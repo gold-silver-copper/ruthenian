@@ -1,1 +1,4 @@
 /target
+/site/data/
+/site/wasm/
+/slovnik-qru.jsonl
