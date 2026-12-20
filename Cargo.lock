@@ -97,6 +97,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "slovnik-phonology"
+version = "0.1.0"
+dependencies = [
+ "ruthenian-orthography",
+ "serde",
+ "serde_json",
+ "sound-law",
+]
+
+[[package]]
+name = "sound-law"
+version = "0.1.0"
+source = "git+https://github.com/gold-silver-copper/flexion.git?rev=c8d1a9fd2c4e98ea97741828f130bf76111549b6#c8d1a9fd2c4e98ea97741828f130bf76111549b6"
+
+[[package]]
 name = "syn"
 version = "3.0.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
