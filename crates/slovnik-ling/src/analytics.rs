@@ -50,7 +50,7 @@ fn entropy<T: Ord>(xs: impl Iterator<Item = T>) -> f64 {
             let p = c as f64 / n;
             -p * p.log2()
         })
-        .sum()
+        .fold(0., |sum, x| sum + x)
 }
 fn ratio(a: usize, b: usize) -> f64 {
     if b == 0 { 0. } else { a as f64 / b as f64 }
@@ -337,7 +337,7 @@ pub fn analyze_corpus(text: &str) -> CorpusStats {
         types,
         frequencies,
         growth,
-        zipf_alpha: -slope,
+        zipf_alpha: 0. - slope,
         zipf_r2,
         heaps_k,
         heaps_beta,

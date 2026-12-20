@@ -16,8 +16,21 @@ pub fn to_prost_word(lemma: &str, pos: Pos) -> String {
             .into(),
         Pos::Verb => match w {
             "bytj" => "je".into(),
-            "njesti" | "njestj" | "njesitj" => "nosi".into(),
-            "vjesti" | "vjestj" | "vjeditj" => "vodi".into(),
+            // §3.3 cites the actual present stems, not the regularized
+            // infinitives used by the six productive conjugations.
+            "klastj" => "kladi".into(),
+            "pjektj" => "pjeki".into(),
+            "mogtj" => "mogi".into(),
+            "idti" => "idi".into(),
+            "njesti" => "njesi".into(),
+            "vjesti" => "vjedi".into(),
+            "sjestj" => "sjadi".into(),
+            "pastj" => "padi".into(),
+            "pomogtj" | "pomoczj" => "pomogi".into(),
+            "zzitj" => "zzivi".into(),
+            "plytj" => "plyvi".into(),
+            "njestj" | "njesitj" => "nosi".into(),
+            "vjestj" | "vjeditj" => "vodi".into(),
             "vjezti" | "vjeztj" | "vjezitj" => "vozi".into(),
             _ => {
                 let form = imperative(&lower, Person::Second, Number::Singular);
@@ -27,6 +40,7 @@ pub fn to_prost_word(lemma: &str, pos: Pos) -> String {
         Pos::Numeral if w == "dvje" => "dva".into(),
         Pos::Preposition if w == "ot" => "od".into(),
         Pos::Preposition if w == "v" => "u".into(),
+        Pos::Preposition if w == "pjerjed" => "prjed".into(),
         Pos::Pronoun => match w {
             "vje" => "my",
             "va" => "vy",
@@ -49,9 +63,9 @@ pub struct ProstTranslation {
     pub tokens: Vec<ProstToken>,
 }
 
-const NOUNS: &str = "voda slovo okno djerjevo dom gorod morje kraj brat zzena sluga vracz son djenj otjec noczj' drug kniga konj polje ruka zjemlja maszina dvjerj centr rabota stol czelovjek";
+const NOUNS: &str = "voda slovo okno djerjevo dom gorod morje kraj brat zzena sluga vracz son djenj otjec noczj' drug kniga konj polje ruka zjemlja maszina dvjerj centr rabota stol czelovjek doroga";
 const ADJECTIVES: &str = "dobr krasn star nov vjelik mal prost kazzd nasz vasz kotor bjel tih";
-const VERBS: &str = "bytj kladitj pjekitj mogitj hotjetj vidjetj iditj voditj nositj znatj pitj datj czitatj pisatj' govoritj imatj mytj ljubitj otvoritj zzivitj pomogitj rabotatj";
+const VERBS: &str = "bytj kladitj pjekitj mogitj hotjetj vidjetj iditj voditj nositj znatj pitj datj czitatj pisatj' govoritj imatj mytj ljubitj otvoritj zzivitj pomogitj rabotatj pomogtj";
 fn has(list: &str, w: &str) -> bool {
     list.split_whitespace().any(|x| x == w)
 }
@@ -65,7 +79,7 @@ fn reading(word: &str, prev: &str) -> Option<MorphAnalysis> {
                 "copula" | "future" | "comparative" | "superlative" => 0,
                 "personal" | "who" | "what" | "relative" | "that" | "this" => 1,
                 "clitic" if matches!(a.case, Some(Case::Accusative | Case::Dative)) => 2,
-                "cardinal" => 3,
+                "cardinal" | "irregular_present" => 3,
                 _ if a.pos == Pos::Noun && has(NOUNS, &a.lemma) => 4,
                 _ if a.pos == Pos::Adjective && has(ADJECTIVES, &a.lemma) => 4,
                 _ if a.pos == Pos::Verb && has(VERBS, &a.lemma) => 4,
@@ -121,10 +135,20 @@ fn clause(words: &[String], out: &mut Vec<ProstToken>) {
     let mut prev = String::new();
     let mut comp = false;
     let mut nominal = false;
-    let conditional = words.iter().any(|w| w == "by");
+    let mut conditional = words
+        .iter()
+        .find(|w| w.eq_ignore_ascii_case("by"))
+        .map(|word| ProstToken {
+            source: word.clone(),
+            target: "bud by".into(),
+            gloss: "COND".into(),
+        });
+    let mut condition_position = None;
+    let mut auxiliary = false;
     let mut items = Vec::new();
     let mut reflexive = None;
     let mut question = None;
+    let mut subject = None;
     let mut predicate = None;
     let mut objects = Vec::new();
     let mut owner = None;
@@ -152,9 +176,9 @@ fn clause(words: &[String], out: &mut Vec<ProstToken>) {
                 item.target = "je li".into();
                 item.gloss = "if".into();
             }
-            "by" => {
-                item.target = "bud by".into();
-                item.gloss = "COND".into();
+            "by" if condition_position.is_none() => {
+                condition_position = Some(items.len());
+                continue;
             }
             "nje" | "ne" => {
                 item.target = "ne".into();
@@ -187,12 +211,17 @@ fn clause(words: &[String], out: &mut Vec<ProstToken>) {
                     item.target = match a.form.as_str() {
                         "future" => "bud".into(),
                         "copula" => "je".into(),
-                        "l_participle" if a.lemma == "bytj" => "by".into(),
-                        "l_participle"
-                            if !conditional
-                                && !matches!(prev.as_str(), "byl" | "byla" | "bylo" | "byli") =>
-                        {
-                            format!("by {target}")
+                        // High second-position by moves immediately before its predicate.
+                        "l_participle" => {
+                            let marked = conditional.is_some() || auxiliary;
+                            items.extend(conditional.take());
+                            if a.lemma == "bytj" {
+                                "by".into()
+                            } else if marked {
+                                target
+                            } else {
+                                format!("by {target}")
+                            }
                         }
                         "comparative" => {
                             comp = true;
@@ -208,6 +237,23 @@ fn clause(words: &[String], out: &mut Vec<ProstToken>) {
                         }
                         _ => target,
                     };
+                    // High V li S (including an initial future auxiliary) → S V … li.
+                    if question.is_some()
+                        && subject.is_none()
+                        && predicate == Some(0)
+                        && items.len() == 1
+                        && is_nominal
+                        && a.case == Some(Case::Nominative)
+                    {
+                        subject = Some(item);
+                        nominal = false;
+                        continue;
+                    }
+                    if a.pos == Pos::Verb {
+                        predicate = Some(items.len());
+                        auxiliary =
+                            a.form == "copula" || (a.form == "l_participle" && a.lemma == "bytj");
+                    }
                     // A prenominal third-person genitive follows the head in Prost (§4.4).
                     if matches!(w, "jeje" | "jego" | "jih")
                         && words
@@ -234,9 +280,6 @@ fn clause(words: &[String], out: &mut Vec<ProstToken>) {
                         objects.push(item);
                         continue;
                     }
-                    if a.pos == Pos::Verb {
-                        predicate = Some(items.len());
-                    }
                 }
             }
         }
@@ -253,8 +296,13 @@ fn clause(words: &[String], out: &mut Vec<ProstToken>) {
         });
         items.splice(at..at, objects);
     }
+    // With no identifiable predicate, retain the original particle position.
+    if let (Some(at), Some(token)) = (condition_position, conditional) {
+        items.insert(at, token);
+    }
     items.extend(owner);
     items.extend(question);
+    out.extend(subject);
     out.extend(items);
 }
 
@@ -314,6 +362,26 @@ mod tests {
         }
     }
     #[test]
+    fn section_three_verb_stems() {
+        for (lemma, target) in [
+            ("klastj", "kladi"),
+            ("pjektj", "pjeki"),
+            ("mogtj", "mogi"),
+            ("idti", "idi"),
+            ("njesti", "njesi"),
+            ("vjesti", "vjedi"),
+            ("sjestj", "sjadi"),
+            ("pastj", "padi"),
+            ("hotjetj", "hoti"),
+            ("pomogtj", "pomogi"),
+            ("pomoczj", "pomogi"),
+            ("zzitj", "zzivi"),
+            ("plytj", "plyvi"),
+        ] {
+            assert_eq!(to_prost_word(lemma, Pos::Verb), target, "{lemma}");
+        }
+    }
+    #[test]
     fn section_five() {
         for (high, prost) in [
             ("ja imaju dva brata", "ja imaj dva brat"),
@@ -353,6 +421,22 @@ mod tests {
     #[test]
     fn clauses() {
         for (high, prost) in [
+            ("ja jesm czital knigu", "ja je czitaj kniga"),
+            ("ja jesm byl czital", "ja je by czitaj"),
+            ("ja czital by knigu", "ja bud by czitaj kniga"),
+            (
+                "jesli by ty czital, ja by vidjel",
+                "je li ty bud by czitaj, ja bud by vidi",
+            ),
+            ("czitajesz li ty knigu?", "ty czitaj kniga li?"),
+            ("budjesz li ty pitj vodu?", "ty bud pij voda li?"),
+            ("pjerjed", "prjed"),
+            ("dorogi", "doroga"),
+            ("hoczesz", "hoti"),
+            ("pomog", "by pomogi"),
+            ("ja by pomog", "ja bud by pomogi"),
+            ("on jest dobrjejszij brata", "on je po dobr od brat"),
+            ("najdobrjejszij gorod", "naj dobr gorod"),
             ("ja go vidzzu", "ja vidi on"),
             ("ja vidzzu jeje novyj dom", "ja vidi nov dom na ona"),
             ("Ja czital knigu.", "ja by czitaj kniga."),

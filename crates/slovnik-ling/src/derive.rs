@@ -98,21 +98,28 @@ fn stem(w: &str, pos: Pos) -> &str {
 
 /// Accept citation forms or roots. A bare soft root must retain its final j.
 pub fn compound(left: &str, right: &str) -> String {
+    if left.is_empty() {
+        return right.into();
+    }
+    if right.is_empty() {
+        return left.into();
+    }
     let left = left.trim_end_matches(['\'', '-']).to_lowercase();
     let left = stem(&left, Adjective);
     let s = stem(left, Noun);
-    let soft = ["j", "je", "ja", "cz", "sz", "zz"]
-        .iter()
-        .any(|e| left.ends_with(e));
-    format!("{s}{}{right}", if soft { "je" } else { "o" })
+    let soft = ["j", "je", "ja"].iter().any(|e| left.ends_with(e))
+        || ["cz", "sz", "zz"].iter().any(|e| s.ends_with(e));
+    format!("{}{right}", join(s, if soft { "je" } else { "o" }))
 }
 
 fn suffix_word(s: &str, source: Pos, target: Pos, suffix: &str) -> String {
     let base = if source == Verb {
+        let root = strip(s, &["ova", "je", "i", "a"]);
         match suffix {
-            "ba" => format!("{}j", strip(s, &["i"])),
-            "ok" => strip(s, &["i"]).to_owned(),
-            "yva" | "ova" | "i" | "nu" | "a" => strip(s, &["ova", "je", "i", "a"]).to_owned(),
+            "ba" => format!("{root}j"),
+            "ok" | "ova" | "i" | "a" if root.ends_with('y') => format!("{root}j"),
+            "yva" if root.ends_with('y') => strip(root, &["y"]).into(),
+            "ok" | "yva" | "ova" | "i" | "nu" | "a" => root.to_owned(),
             "nije"
                 if s.ends_with('i') && s.chars().filter(|&c| "aeiouy".contains(c)).count() > 1 =>
             {
@@ -123,7 +130,7 @@ fn suffix_word(s: &str, source: Pos, target: Pos, suffix: &str) -> String {
     } else {
         match (s, suffix) {
             // These example-specific allomorphs (§8) are not general vowel loss.
-            (_, "sk") if s.ends_with("ss") => strip(s, &["s"]).into(),
+            (_, "sk" | "stvo") if s.ends_with("ss") => strip(s, &["s"]).into(),
             ("otjec", "ov") => "otc".into(),
             ("okn", "cze") => "okon".into(),
             ("dvig", "nu") => "dvi".into(),
@@ -245,7 +252,7 @@ pub fn segment_slavic_word(word: &str, known_roots: &BTreeSet<String>) -> Option
                 }
                 let valid = matches!(
                     suffix,
-                    "" | "yj" | "ij" | "tj" | "a" | "o" | "je" | "ja" | "j"
+                    "" | "jejszij" | "ejszij" | "yj" | "ij" | "tj" | "a" | "o" | "je" | "ja" | "j"
                 ) || [NOMINAL, DEVERBAL, ADJECTIVAL, VERBAL]
                     .iter()
                     .flat_map(|a| a.iter())
@@ -326,6 +333,56 @@ mod tests {
         assert_eq!(
             segment_slavic_word("bjezdomnyj", &roots).unwrap().suffix,
             "nyj"
+        );
+    }
+
+    #[test]
+    fn compound_linker() {
+        for (left, right, stem) in [
+            ("nozz", "djel", "nozz"),
+            ("dusz", "spasjenije", "dusz"),
+            ("noczj'", "ljeg", "nocz"),
+            ("vracz", "djel", "vracz"),
+            ("borszcz", "var", "borszcz"),
+            ("myszj'", "lov", "mysz"),
+        ] {
+            assert_eq!(compound(left, right), format!("{stem}e{right}"));
+            assert_eq!(compound(left, ""), left);
+            assert_eq!(compound("", right), right);
+        }
+    }
+    #[test]
+    fn affix_boundaries() {
+        for (root, pos, rule, expected) in [
+            ("russ", Noun, "-stvo", "russtvo"),
+            ("mytj", Verb, "-yva-", "myvatj"),
+            ("czitatj", Verb, "-ok", "czitok"),
+            ("czitatj", Verb, "-ba", "czitjba"),
+        ] {
+            assert!(
+                generate_word_family(root, pos)
+                    .iter()
+                    .any(|f| f.rule == rule && f.word == expected),
+                "{root}{rule}"
+            );
+        }
+        for root in ["mytj", "czitatj"] {
+            for derived in generate_word_family(root, Verb) {
+                assert!(
+                    !derived
+                        .word
+                        .as_bytes()
+                        .windows(2)
+                        .any(|pair| pair.iter().all(|b| b"aeiouy".contains(b))),
+                    "{}",
+                    derived.word
+                );
+            }
+        }
+        let s = segment_slavic_word("najdobrjejszij", &BTreeSet::from(["dobr".into()])).unwrap();
+        assert_eq!(
+            (s.prefix.as_str(), s.root.as_str(), s.suffix.as_str()),
+            ("naj", "dobr", "jejszij")
         );
     }
 }

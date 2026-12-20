@@ -23,7 +23,7 @@ pub fn normalized_levenshtein(a: &str, b: &str) -> f64 {
 }
 
 /// Language × aligned concept lists; empty strings are missing. Off-diagonal
-/// pairs with no common observations are assigned maximal dissimilarity.
+/// missing entries (including a shorter list’s tail) cost one edit unit.
 pub fn distance_matrix(lists: &[Vec<String>]) -> Vec<Vec<f64>> {
     lists
         .iter()
@@ -36,17 +36,18 @@ pub fn distance_matrix(lists: &[Vec<String>]) -> Vec<Vec<f64>> {
                     if i == j {
                         return 0.;
                     }
-                    let mut sum = 0.;
-                    let mut n = 0;
-                    for (x, y) in a
-                        .iter()
-                        .zip(b)
-                        .filter(|(x, y)| !x.is_empty() && !y.is_empty())
-                    {
-                        sum += normalized_levenshtein(x, y);
-                        n += 1;
+                    let n = a.len().max(b.len());
+                    if n == 0 {
+                        return 1.;
                     }
-                    if n == 0 { 1. } else { sum / n as f64 }
+                    let shared = a.iter().zip(b).map(|(x, y)| {
+                        if x.is_empty() || y.is_empty() {
+                            1.
+                        } else {
+                            normalized_levenshtein(x, y)
+                        }
+                    });
+                    (shared.sum::<f64>() + a.len().abs_diff(b.len()) as f64) / n as f64
                 })
                 .collect()
         })
@@ -160,57 +161,65 @@ fn dot(x: &[f64], y: &[f64]) -> f64 {
     x.iter().zip(y).map(|(a, b)| a * b).sum()
 }
 
-// Gershgorin shift targets the largest algebraic (not absolute) eigenvalues.
-// Project away the first axis on every iteration, including for tied roots.
-fn axis(b: &[Vec<f64>], first: &[f64]) -> (Vec<f64>, f64) {
-    let shift = b
-        .iter()
-        .map(|r| r.iter().map(|x| x.abs()).sum::<f64>())
-        .fold(0., f64::max);
-    let mut seed = 23u32;
-    let mut v: Vec<_> = b
-        .iter()
-        .map(|_| {
-            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
-            f64::from(seed) / f64::from(u32::MAX) - 0.5
-        })
+fn pair<T>(items: &mut [T], p: usize, q: usize) -> Option<(&mut T, &mut T)> {
+    let (before, after) = items.split_at_mut_checked(q)?;
+    Some((before.get_mut(p)?, after.first_mut()?))
+}
+
+// Cyclic Jacobi: accumulate the orthogonal basis as rows, so tied
+// eigenvalues retain independent vectors without a deflation step.
+fn axes(mut b: Vec<Vec<f64>>) -> Option<Vec<(f64, Vec<f64>)>> {
+    let n = b.len();
+    let mut basis: Vec<Vec<_>> = (0..n)
+        .map(|i| (0..n).map(|j| f64::from(i == j)).collect())
         .collect();
-    for _ in 0..512 {
-        let mut next: Vec<_> = b
-            .iter()
-            .zip(&v)
-            .map(|(row, x)| dot(row, &v) + shift * x)
-            .collect();
-        let proj = dot(&next, first);
-        for (x, y) in next.iter_mut().zip(first) {
-            *x -= proj * y;
+    let scale = b.iter().flatten().map(|x| x.abs()).fold(0., f64::max);
+    let tolerance = scale * f64::EPSILON;
+    for _ in 0..64 {
+        let mut changed = false;
+        for p in 0..n {
+            for q in p + 1..n {
+                let (a, d) = pair(&mut b, p, q)?;
+                let off = *a.get(q)?;
+                if off.abs() <= tolerance {
+                    continue;
+                }
+                changed = true;
+                let tau = (d.get(q)? - a.get(p)?) / (2. * off);
+                let t = tau.signum() / (tau.abs() + tau.hypot(1.));
+                let c = 1. / t.hypot(1.);
+                let s = t * c;
+                let rotate = |x: &mut f64, y: &mut f64| {
+                    (*x, *y) = (c * *x - s * *y, s * *x + c * *y);
+                };
+                a.iter_mut().zip(d).for_each(|(x, y)| rotate(x, y));
+                for row in &mut b {
+                    let (x, y) = pair(row, p, q)?;
+                    rotate(x, y);
+                }
+                let (u, v) = pair(&mut basis, p, q)?;
+                u.iter_mut().zip(v).for_each(|(x, y)| rotate(x, y));
+            }
         }
-        let norm = dot(&next, &next).sqrt();
-        if norm <= shift * 1e-13 {
-            return (vec![0.; b.len()], 0.);
-        }
-        for x in &mut next {
-            *x /= norm;
-        }
-        let done = next.iter().zip(&v).all(|(x, y)| (x - y).abs() < 1e-12);
-        v = next;
-        if done {
+        if !changed {
             break;
         }
     }
-    let lambda = b.iter().zip(&v).map(|(r, x)| x * dot(r, &v)).sum::<f64>();
-    (
-        v,
-        if lambda > shift * 1e-12 {
-            lambda.sqrt()
-        } else {
-            0.
-        },
-    )
+    let mut axes: Vec<_> = b
+        .iter()
+        .enumerate()
+        .zip(basis)
+        .filter_map(|((i, row), v)| {
+            let lambda = *row.get(i)?;
+            (lambda > tolerance * n as f64).then(|| (lambda.sqrt(), v))
+        })
+        .collect();
+    axes.sort_by(|a, b| b.0.total_cmp(&a.0));
+    Some(axes)
 }
 
 /// Classical metric scaling: double-center squared distances, retain up to two
-/// positive dimensions with deterministic power iteration.
+/// positive dimensions with deterministic Jacobi rotations.
 pub fn classical_mds(names: &[String], dist: &[Vec<f64>]) -> Vec<MdsPoint> {
     if names.is_empty() || !valid(names.len(), dist) {
         return Vec::new();
@@ -228,16 +237,21 @@ pub fn classical_mds(names: &[String], dist: &[Vec<f64>]) -> Vec<MdsPoint> {
                 .collect()
         })
         .collect();
-    let (x, s) = axis(&b, &[]);
-    let (y, t) = axis(&b, &x);
+    let Some(axes) = axes(b) else {
+        return Vec::new();
+    };
+    let coordinate = |axis: usize, i: usize| {
+        axes.get(axis)
+            .and_then(|(s, v)| v.get(i).map(|x| s * x + 0.))
+            .unwrap_or_default()
+    };
     names
         .iter()
-        .zip(x)
-        .zip(y)
-        .map(|((name, u), v)| MdsPoint {
+        .enumerate()
+        .map(|(i, name)| MdsPoint {
             name: name.clone(),
-            x: s * u,
-            y: t * v,
+            x: coordinate(0, i),
+            y: coordinate(1, i),
         })
         .collect()
 }
