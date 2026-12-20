@@ -2,6 +2,7 @@
 members = [
     "crates/ruthenian-core",
     "crates/ruthenian-orthography",
+    "crates/slovnik-flexion-eval",
     "crates/slovnik-ling",
     "crates/slovnik-phonology",
     "crates/slovnik-wasm",
