@@ -38,11 +38,12 @@ fn all_advertised_operations_are_deterministic() {
         "corpus_analyze":{"text":"dom i dom"},
         "kwic_search":{"text":"dom i dom","query":"dom"},
         "dialectometry_compute":{"names":["A","B","C"],"lists":[["dom"],["dum"],["dim"]]},
-        "typology_profile":{}
+        "typology_profile":{},
+        "translate_en_to_qru":{"text":"from the house"}
     });
     let ping = call("ping", json!({}));
     let ops = ping["ops"].as_array().unwrap();
-    assert_eq!(ops.len(), 28);
+    assert_eq!(ops.len(), 29);
     for (op, req) in requests.as_object().unwrap() {
         assert!(ops.contains(&json!(op)), "{op}");
         assert_eq!(call(op, req.clone()), call(op, req.clone()), "{op}");

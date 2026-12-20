@@ -1,5 +1,5 @@
-// Slovnik WASM client — exact ABI matching crates/slovnik-wasm/js/slovnik_wasm.js
-// Exports createWasmClient() with async call(op, payload) -> data (throws on {ok:false, error})
+// Slovnik VASM klijent — tocznoje sootvjetstvije ABI crates/slovnik-wasm
+// Eksportirujet createWasmClient() s asinhronnym call(op, payload)
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8', { fatal: true });
@@ -16,7 +16,7 @@ export function createWasmClient(wasmUrl = './wasm/slovnik_wasm.wasm') {
     initPromise = (async () => {
       const response = await fetch(wasmUrl);
       if (!response.ok) {
-        throw new Error(`Slovnik WASM fetch failed: HTTP ${response.status} (${wasmUrl})`);
+        throw new Error(`Oszibka zagruzki VASM: HTTP ${response.status} (${wasmUrl})`);
       }
       const bytes = await response.arrayBuffer();
       const { instance } = await WebAssembly.instantiate(bytes);
@@ -41,7 +41,7 @@ export function createWasmClient(wasmUrl = './wasm/slovnik_wasm.wasm') {
 
   function invokeRaw(op, payload = {}) {
     if (!exportsObj) {
-      throw new Error('Slovnik WASM not initialized');
+      throw new Error('VASM modujl nje inicializirovan');
     }
     const { memory, alloc, dealloc, dispatch } = exportsObj;
     const buffers = [];
@@ -50,11 +50,10 @@ export function createWasmClient(wasmUrl = './wasm/slovnik_wasm.wasm') {
       const bytes = encoder.encode(text);
       const ptr = alloc(bytes.length) >>> 0;
       if (!ptr) {
-        throw new RangeError('Slovnik WASM input exceeds 4 MiB allocation limit');
+        throw new RangeError('Vhodnyje dannyje VASM prjevyszajut prjedjel 4 MiB');
       }
       const pair = [ptr, bytes.length];
       buffers.push(pair);
-      // Any allocation can grow linear memory, invalidating previous views.
       new Uint8Array(memory.buffer, pair[0], pair[1]).set(bytes);
       return pair;
     }
@@ -77,7 +76,7 @@ export function createWasmClient(wasmUrl = './wasm/slovnik_wasm.wasm') {
     }
 
     if (!parsed || parsed.ok !== true) {
-      const msg = parsed && parsed.error ? parsed.error : `WASM op "${op}" failed`;
+      const msg = parsed && parsed.error ? parsed.error : `Opjeracija VASM "${op}" nje udalasj`;
       throw new Error(msg);
     }
     return parsed.data;
@@ -90,9 +89,17 @@ export function createWasmClient(wasmUrl = './wasm/slovnik_wasm.wasm') {
     return invokeRaw(op, payload);
   }
 
+  async function translateEnToQru(text) {
+    const res = await call('translate_en_to_qru', { text: String(text || '') });
+    if (res && typeof res.output === 'string') return res.output;
+    if (res && typeof res.ruthenian === 'string') return res.ruthenian;
+    return '';
+  }
+
   return {
     init,
     call,
+    translateEnToQru,
     get status() {
       return meta;
     },

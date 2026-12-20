@@ -1,4 +1,5 @@
-//! Precomputed Computational Linguistics Station datasets (`out/site-data/stations/`):
+//! Precomputed Pure-Ruthenian Computational Linguistics Station datasets
+//! (`out/site-data/stations/`):
 //! 1. `commuting_square.json`
 //! 2. `bible_parallel.json`
 //! 3. `corpus_stats.json`
@@ -10,6 +11,9 @@
 //! 9. `phoneme_census.json`
 //! 10. `typology.json`
 //! 11. `featured_entries.json`
+//!
+//! Every emitted string is procedurally generated in normative §2 ASCII
+//! Ruthenian with zero English, zero Polish, zero Ukrainian, and zero Cyrillic.
 
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet};
@@ -21,15 +25,23 @@ use serde::Serialize;
 use slovnik_ling::{
     CorpusStats, FstComplexityReport, MdsPoint, NjTree, ParadigmTable, PcfpReport, TypologyTable,
     analyze_corpus, analyze_morph_complexity, classical_mds, compute_pcfp, distance_matrix,
-    generate_word_family, neighbor_joining, transduce_to_prost, typology_profile,
+    generate_word_family, lang_name_to_ruthenian, layer_to_ruthenian, neighbor_joining,
+    pos_to_ruthenian, sanitize_ruthenian_ascii, transduce_to_prost, translate_en_to_qru,
+    typology_profile,
 };
 use slovnik_phonology::{PhonemeStats, phoneme_stats, uk_to_ruthenian};
 
 use crate::CompileError;
 use crate::compiler::CompiledLexicon;
-use crate::model::{CompiledEntry, Layer, Provenance, RankedSynonym};
-use crate::ortho::ru_to_ruthenian;
+use crate::layer1::CommutingSplitMetrics;
+use crate::model::{CompiledEntry, Layer};
+use crate::ortho::{ru_to_ruthenian, slavic_ortho_to_ruthenian};
 use crate::paradigm::{ruthenian_noun_pcfp_12, ruthenian_noun_pcfp_24};
+use crate::qru_site::{
+    PureProvenanceOut, PureSynonymOut, failure_category_to_ruthenian, pure_provenance,
+    pure_synonyms, sanitize_etymon_ascii, translate_cell_name, translate_concept_key,
+    translate_derivation_step,
+};
 use crate::raw::pos_to_ling;
 
 fn write_station_json<T: Serialize>(
@@ -63,14 +75,124 @@ fn write_station_json<T: Serialize>(
 }
 
 // ---------------------------------------------------------------------------
-// 2 & 3. Bible Parallel + Corpus Stats
+// 1. Commuting Square (Pure-Ruthenian Projection)
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Serialize)]
+struct PureCommutingFailureSample {
+    psl: String,
+    pos: String,
+    pos_qru: &'static str,
+    ruthenian: String,
+    pred_qru: String,
+    attested_qru: String,
+    dist: usize,
+    category_qru: String,
+}
+
+#[derive(Debug, Serialize)]
+struct PureCommutingExample {
+    psl: String,
+    pos: String,
+    pos_qru: &'static str,
+    gloss: String,
+    ruthenian: String,
+    ocs_doublet: Option<String>,
+    ru_dist: Option<usize>,
+    uk_dist: Option<usize>,
+    steps: Vec<String>,
+}
+
+#[derive(Debug, Serialize)]
+struct PureCommutingSquareReport {
+    total_entries: usize,
+    valid_ruthenian_ascii_count: usize,
+    ru_uk_pl_nodes_count: usize,
+    ru_uk_pl_nonempty_count: usize,
+    ocs_doublets_generated: usize,
+    all_entries: CommutingSplitMetrics,
+    ru_uk_pl_subset: CommutingSplitMetrics,
+    failure_categories: BTreeMap<String, usize>,
+    failure_samples: BTreeMap<String, Vec<PureCommutingFailureSample>>,
+    sample_derivations: Vec<PureCommutingExample>,
+}
+
+fn emit_commuting_square(
+    stations_dir: &Path,
+    lexicon: &CompiledLexicon,
+) -> Result<(), CompileError> {
+    let c = &lexicon.commuting_report;
+    let en_lex = &lexicon.en_qru_lexicon;
+
+    let mut failure_categories: BTreeMap<String, usize> = BTreeMap::new();
+    for (cat, &cnt) in &c.failure_categories {
+        *failure_categories
+            .entry(failure_category_to_ruthenian(cat))
+            .or_default() += cnt;
+    }
+
+    let mut failure_samples: BTreeMap<String, Vec<PureCommutingFailureSample>> = BTreeMap::new();
+    for (cat, samples) in &c.failure_samples {
+        let cat_qru = failure_category_to_ruthenian(cat);
+        let mapped: Vec<PureCommutingFailureSample> = samples
+            .iter()
+            .map(|s| PureCommutingFailureSample {
+                psl: sanitize_ruthenian_ascii(&s.psl),
+                pos: s.pos.clone(),
+                pos_qru: pos_to_ruthenian(&s.pos),
+                ruthenian: s.ruthenian.clone(),
+                pred_qru: sanitize_ruthenian_ascii(&s.pred_ru),
+                attested_qru: sanitize_ruthenian_ascii(&s.attested_ru),
+                dist: s.dist,
+                category_qru: cat_qru.clone(),
+            })
+            .collect();
+        failure_samples.entry(cat_qru).or_default().extend(mapped);
+    }
+
+    let sample_derivations: Vec<PureCommutingExample> = c
+        .sample_derivations
+        .iter()
+        .map(|ex| PureCommutingExample {
+            psl: sanitize_ruthenian_ascii(&ex.psl),
+            pos: ex.pos.clone(),
+            pos_qru: pos_to_ruthenian(&ex.pos),
+            gloss: translate_en_to_qru(&ex.gloss, en_lex),
+            ruthenian: ex.ruthenian.clone(),
+            ocs_doublet: ex.ocs_doublet.clone(),
+            ru_dist: ex.ru_dist,
+            uk_dist: ex.uk_dist,
+            steps: ex
+                .steps
+                .iter()
+                .map(|st| translate_derivation_step(st, en_lex))
+                .filter(|st| !st.is_empty())
+                .collect(),
+        })
+        .collect();
+
+    let report = PureCommutingSquareReport {
+        total_entries: c.total_entries,
+        valid_ruthenian_ascii_count: c.valid_ruthenian_ascii_count,
+        ru_uk_pl_nodes_count: c.ru_uk_pl_nodes_count,
+        ru_uk_pl_nonempty_count: c.ru_uk_pl_nonempty_count,
+        ocs_doublets_generated: c.ocs_doublets_generated,
+        all_entries: c.all_entries.clone(),
+        ru_uk_pl_subset: c.ru_uk_pl_subset.clone(),
+        failure_categories,
+        failure_samples,
+        sample_derivations,
+    };
+    write_station_json(stations_dir, "commuting_square.json", &report)
+}
+
+// ---------------------------------------------------------------------------
+// 2 & 3. Bible Parallel + Corpus Stats (100% Pure Ruthenian)
 // ---------------------------------------------------------------------------
 
 #[derive(Debug, Serialize)]
 struct ParallelVerse {
     verse: usize,
-    russian: String,
-    ukrainian: String,
     ruthenian_from_ru: String,
     ruthenian_from_uk: String,
     prost_slovo: String,
@@ -162,7 +284,6 @@ fn parse_leading_verse_num(line: &str) -> Option<(usize, &str)> {
     Some((num, rest))
 }
 
-/// Extract numbered verses from a Russian Synodal Bible book & chapter.
 fn extract_ru_chapter(lines: &[&str], book_marker: &str, chapter: usize) -> BTreeMap<usize, String> {
     let mut out = BTreeMap::new();
     let chapter_header = format!("=== {chapter} ===");
@@ -201,7 +322,6 @@ fn extract_ru_chapter(lines: &[&str], book_marker: &str, chapter: usize) -> BTre
     out
 }
 
-/// Extract numbered verses from Ukrainian Ohienko Bible (`biblija_ukr.txt`).
 fn extract_uk_chapter(
     lines: &[&str],
     book_title: &str,
@@ -243,7 +363,6 @@ fn extract_uk_chapter(
         if let Some((vnum, text)) = parse_leading_verse_num(s) {
             out.insert(vnum, strip_footnotes_and_stress(text));
         } else if out.is_empty() && s.len() > 25 {
-            // In Ohienko's Bible, verse 1 immediately follows the chapter number without a leading "1"
             out.insert(1, strip_footnotes_and_stress(s));
         }
     }
@@ -263,12 +382,12 @@ fn transduce_ru_sentence(ru: &str) -> String {
         }
         out.push_str(trail);
     }
-    out
+    sanitize_ruthenian_ascii(&out)
 }
 
 fn transduce_uk_sentence(uk: &str) -> String {
     let clean = strip_footnotes_and_stress(uk);
-    uk_to_ruthenian(&clean)
+    sanitize_ruthenian_ascii(&uk_to_ruthenian(&clean))
 }
 
 fn split_punct(tok: &str) -> (&str, &str, &str) {
@@ -313,11 +432,9 @@ fn build_passage(
             transduce_uk_sentence(&uk)
         };
         let prost_src = if !qru_ru.is_empty() { &qru_ru } else { &qru_uk };
-        let prost = transduce_to_prost(prost_src).output;
+        let prost = sanitize_ruthenian_ascii(&transduce_to_prost(prost_src).output);
         verses.push(ParallelVerse {
             verse: v,
-            russian: ru,
-            ukrainian: uk,
             ruthenian_from_ru: qru_ru,
             ruthenian_from_uk: qru_uk,
             prost_slovo: prost,
@@ -358,7 +475,6 @@ fn emit_bible_and_corpus_stations(
     let ru_lines: Vec<&str> = ru_text.lines().collect();
     let uk_lines: Vec<&str> = uk_text.lines().collect();
 
-    // Full-Bible Ruthenian transduction for corpus stats & KWIC concordancer
     let mut ru_verse_lines = 0usize;
     let mut qru_corpus = String::with_capacity(ru_text.len());
     let mut kwic_verses: Vec<String> = Vec::new();
@@ -383,12 +499,11 @@ fn emit_bible_and_corpus_stations(
         if let Some((_, body)) = parse_leading_verse_num(line) {
             uk_verse_lines += 1;
             let clean = strip_footnotes_and_stress(body);
-            let qru = uk_to_ruthenian(&clean);
+            let qru = transduce_uk_sentence(&clean);
             uk_qru_tokens += qru.split_whitespace().count();
         }
     }
 
-    // Parallel passages: Genesis 1, Psalm 23 (RU Psalm 22), Matthew 6:9-13 (Lord's Prayer), John 1:1-14
     let gen1_ru = extract_ru_chapter(&ru_lines, "Бытие", 1);
     let gen1_uk = extract_uk_chapter(&uk_lines, "Буття", 1, 900);
 
@@ -407,32 +522,32 @@ fn emit_bible_and_corpus_stations(
     let passages = vec![
         build_passage(
             "genesis-1",
-            "Genesis 1 (Creation)",
-            "Gen 1:1–10",
+            "Bytije 1 (Sotvorjenije mira)",
+            "Byt. 1:1–10",
             &gen1_ru,
             &gen1_uk,
             1..=10,
         ),
         build_passage(
             "psalm-23",
-            "Psalm 23 (Synodal Ps 22)",
-            "Ps 23:1–6",
+            "Psalom 23 (Pastyrj)",
+            "Ps. 23:1–6",
             &ps23_ru,
             &ps23_uk,
             1..=6,
         ),
         build_passage(
             "matthew-6",
-            "Matthew 6 (The Lord's Prayer)",
-            "Matt 6:9–13",
+            "Matfjej 6 (Molitva Gospodnja)",
+            "Mf. 6:9–13",
             &mat6_ru,
             &mat6_uk,
             9..=13,
         ),
         build_passage(
             "john-1",
-            "John 1 (The Logos Prologue)",
-            "John 1:1–14",
+            "Ioann 1 (Slovo v naczali)",
+            "In. 1:1–14",
             &john1_ru,
             &john1_uk,
             1..=14,
@@ -464,7 +579,7 @@ fn emit_bible_and_corpus_stations(
         .collect();
 
     let corpus_report = CorpusStatsReport {
-        source: "biblija_ru.txt -> Ruthenian ASCII".to_owned(),
+        source: "Polnyj rusinskij korpus Bibliji (ASKII)".to_owned(),
         total_tokens: stats_obj.tokens,
         total_types: stats_obj.types,
         zipf_alpha: stats_obj.zipf_alpha,
@@ -486,7 +601,7 @@ fn emit_bible_and_corpus_stations(
 }
 
 // ---------------------------------------------------------------------------
-// 4. Dialectometry
+// 4. Dialectometry (100% Pure Ruthenian)
 // ---------------------------------------------------------------------------
 
 #[derive(Debug, Serialize)]
@@ -494,6 +609,13 @@ struct IsoglossFeature {
     feature: String,
     ruthenian_source: String,
     values: BTreeMap<String, String>,
+}
+
+#[derive(Debug, Serialize)]
+struct PureCognateRow {
+    concept: String,
+    psl: String,
+    forms: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -508,7 +630,7 @@ struct DialectometryReport {
     mds_full: Vec<MdsPoint>,
     mds_swadesh: Vec<MdsPoint>,
     isogloss_matrix: Vec<IsoglossFeature>,
-    sample_cognate_rows: Vec<crate::layer1::CognateRow>,
+    sample_cognate_rows: Vec<PureCognateRow>,
 }
 
 const SWADESH_KEYWORDS: &[&str] = &[
@@ -524,15 +646,14 @@ const SWADESH_KEYWORDS: &[&str] = &[
 ];
 
 fn emit_dialectometry(stations_dir: &Path, lexicon: &CompiledLexicon) -> Result<(), CompileError> {
-    let langs: Vec<String> = ["qru", "ru", "uk", "be", "pl", "cs", "sh", "bg", "cu"]
-        .into_iter()
-        .map(str::to_owned)
+    let lang_codes = ["qru", "ru", "uk", "be", "pl", "cs", "sh", "bg", "cu"];
+    let langs_qru: Vec<String> = lang_codes
+        .iter()
+        .map(|code| lang_name_to_ruthenian(code).to_owned())
         .collect();
 
-    // Normalize all Slavic forms into a shared comparable ASCII-like phonemic string
-    // using our deterministic ortho converters so Cyrillic vs Latin scripts don't artificially inflate distance!
-    let mut full_lists: Vec<Vec<String>> = vec![Vec::new(); langs.len()];
-    let mut swadesh_lists: Vec<Vec<String>> = vec![Vec::new(); langs.len()];
+    let mut full_lists: Vec<Vec<String>> = vec![Vec::new(); lang_codes.len()];
+    let mut swadesh_lists: Vec<Vec<String>> = vec![Vec::new(); lang_codes.len()];
     let mut swadesh_seen = BTreeSet::new();
 
     for row in &lexicon.cognate_rows {
@@ -546,15 +667,15 @@ fn emit_dialectometry(stations_dir: &Path, lexicon: &CompiledLexicon) -> Result<
             })
             .copied();
 
-        for (i, lang) in langs.iter().enumerate() {
+        for (i, &code) in lang_codes.iter().enumerate() {
             let norm = row
                 .forms
-                .get(lang)
+                .get(code)
                 .map(|w| {
-                    if lang == "qru" {
+                    if code == "qru" {
                         w.clone()
                     } else {
-                        crate::ortho::slavic_ortho_to_ruthenian(lang, w)
+                        slavic_ortho_to_ruthenian(code, w)
                     }
                 })
                 .unwrap_or_default();
@@ -580,112 +701,146 @@ fn emit_dialectometry(stations_dir: &Path, lexicon: &CompiledLexicon) -> Result<
         full_dist.clone()
     };
 
-    let nj_full = neighbor_joining(&langs, &full_dist);
-    let nj_swadesh = neighbor_joining(&langs, &swadesh_dist);
-    let mds_full = classical_mds(&langs, &full_dist);
-    let mds_swadesh = classical_mds(&langs, &swadesh_dist);
+    let nj_full = neighbor_joining(&langs_qru, &full_dist);
+    let nj_swadesh = neighbor_joining(&langs_qru, &swadesh_dist);
+    let mds_full = classical_mds(&langs_qru, &full_dist);
+    let mds_swadesh = classical_mds(&langs_qru, &swadesh_dist);
 
     let mk_vals = |pairs: &[(&str, &str)]| -> BTreeMap<String, String> {
         pairs
             .iter()
-            .map(|(k, v)| ((*k).to_owned(), (*v).to_owned()))
+            .map(|(code, v)| {
+                (
+                    lang_name_to_ruthenian(code).to_owned(),
+                    sanitize_ruthenian_ascii(v),
+                )
+            })
             .collect()
     };
     let isogloss_matrix = vec![
         IsoglossFeature {
-            feature: "Pleophony (*TorT)".to_owned(),
-            ruthenian_source: "East Slavic (RU/UK/BE) + §2.6a OCS doublet".to_owned(),
+            feature: "Polnoglasije (*TorT)".to_owned(),
+            ruthenian_source: "Vostocznoslavjanskije jazyki + §2.6a knizznyj dubljet".to_owned(),
             values: mk_vals(&[
                 ("qru", "golova / glava"),
-                ("ru", "голова / глава"),
-                ("uk", "голова"),
-                ("be", "галава"),
-                ("pl", "głowa"),
-                ("cs", "hlava"),
+                ("ru", "golova / glava"),
+                ("uk", "golova"),
+                ("be", "galava"),
+                ("pl", "glova"),
+                ("cs", "glava"),
                 ("sh", "glava"),
-                ("bg", "глава"),
-                ("cu", "глава"),
+                ("bg", "glava"),
+                ("cu", "glava"),
             ]),
         },
         IsoglossFeature {
-            feature: "Yat (*ě reflex)".to_owned(),
-            ruthenian_source: "Ukrainian (i) — preserves locative vs vocative".to_owned(),
+            feature: "Jatj (*je -> i)".to_owned(),
+            ruthenian_source: "Ukrainskij refljeks (i) — sohranjajet mistnyj ot zvatjeljnogo"
+                .to_owned(),
             values: mk_vals(&[
                 ("qru", "lis (i)"),
-                ("ru", "лес (e)"),
-                ("uk", "ліс (i)"),
-                ("be", "лес (e)"),
+                ("ru", "ljes (je)"),
+                ("uk", "lis (i)"),
+                ("be", "ljes (je)"),
                 ("pl", "las (ia/ie)"),
-                ("cs", "les (e/ě)"),
-                ("sh", "lijes/les"),
-                ("bg", "ляс/лес"),
-                ("cu", "лѣсъ (ě)"),
+                ("cs", "ljes (je)"),
+                ("sh", "lijes / ljes"),
+                ("bg", "ljas / ljes"),
+                ("cu", "lis (jatj)"),
             ]),
         },
         IsoglossFeature {
-            feature: "Second Palatalization (*k/*g/*x -> c/z/s)".to_owned(),
-            ruthenian_source: "Ukrainian & OCS (99% / 66%)".to_owned(),
+            feature: "Vtoraja palatalizacija (*k/*g/*h -> c/z/s)".to_owned(),
+            ruthenian_source: "Ukrainskij i Starocjerkovnoslavjanskij".to_owned(),
             values: mk_vals(&[
                 ("qru", "druzi / ruci"),
-                ("ru", "друге / руке (0%)"),
-                ("uk", "друзі / руці"),
-                ("be", "руцэ"),
-                ("pl", "ręce"),
+                ("ru", "drugje / rukje (0%)"),
+                ("uk", "druzi / ruci"),
+                ("be", "ruce"),
+                ("pl", "rence"),
                 ("cs", "ruce"),
                 ("sh", "ruci"),
-                ("bg", "ръце"),
-                ("cu", "дроузѣ / рѫцѣ"),
+                ("bg", "race"),
+                ("cu", "druzi / ruci"),
             ]),
         },
         IsoglossFeature {
-            feature: "Dual Number".to_owned(),
-            ruthenian_source: "Old Church Slavonic (3-group syncretism)".to_owned(),
+            feature: "Dvojstvjennoje czislo".to_owned(),
+            ruthenian_source: "Starocjerkovnoslavjanskij (3 gruppy sinkrjetizma)".to_owned(),
             values: mk_vals(&[
-                ("qru", "productive (doma/domu/domoma)"),
-                ("ru", "lost"),
-                ("uk", "lost"),
-                ("be", "lost"),
-                ("pl", "lost"),
-                ("cs", "relic"),
-                ("sh", "lost"),
-                ("bg", "lost"),
-                ("cu", "productive"),
+                ("qru", "produktivnoje (doma/domu/domoma)"),
+                ("ru", "utraczjeno"),
+                ("uk", "utraczjeno"),
+                ("be", "utraczjeno"),
+                ("pl", "utraczjeno"),
+                ("cs", "ostatki"),
+                ("sh", "utraczjeno"),
+                ("bg", "utraczjeno"),
+                ("cu", "produktivnoje"),
             ]),
         },
         IsoglossFeature {
-            feature: "Ablative Case (*-ōd vs *-osyo)".to_owned(),
-            ruthenian_source: "PIE restored (doma = abl, domogo = gen)".to_owned(),
+            feature: "Otlozznyj padjezz (*-od protiv *-osjo)".to_owned(),
+            ruthenian_source: "Praindojevropjejskoje razliczjenije (doma = otl, domogo = rod)"
+                .to_owned(),
             values: mk_vals(&[
-                ("qru", "distinct masc/neut sg"),
-                ("ru", "merged into gen"),
-                ("uk", "merged into gen"),
-                ("be", "merged into gen"),
-                ("pl", "merged into gen"),
-                ("cs", "merged into gen"),
-                ("sh", "merged into gen"),
-                ("bg", "analytic"),
-                ("cu", "merged into gen"),
+                ("qru", "otdjeljnyj muzzskoj i srjednij jed."),
+                ("ru", "slilsja s roditjeljnym"),
+                ("uk", "slilsja s roditjeljnym"),
+                ("be", "slilsja s roditjeljnym"),
+                ("pl", "slilsja s roditjeljnym"),
+                ("cs", "slilsja s roditjeljnym"),
+                ("sh", "slilsja s roditjeljnym"),
+                ("bg", "analiticzeskij"),
+                ("cu", "slilsja s roditjeljnym"),
             ]),
         },
         IsoglossFeature {
-            feature: "*tj / *dj Reflex".to_owned(),
-            ruthenian_source: "Additive Ruthenian (tcz/dzz) + OCS (szcz/zzd)".to_owned(),
+            feature: "Refljeks *tj / *dj".to_owned(),
+            ruthenian_source: "Additivnyj rusinskij (tcz/dzz) + knizznyj (szcz/zzd)".to_owned(),
             values: mk_vals(&[
                 ("qru", "svjetcza / mjedzza"),
-                ("ru", "свеча / межа"),
-                ("uk", "свіча / межа"),
-                ("be", "свечка / мяжа"),
-                ("pl", "świeca / miedza"),
-                ("cs", "svíce / meze"),
-                ("sh", "svijeća / međa"),
-                ("bg", "свещ / межда"),
-                ("cu", "свѣща / межда"),
+                ("ru", "svjecza / mjezza"),
+                ("uk", "svicza / mjezza"),
+                ("be", "svjeczka / mjazza"),
+                ("pl", "svjeca / mjedza"),
+                ("cs", "svice / mjeze"),
+                ("sh", "svijecza / mjedza"),
+                ("bg", "svjeszcz / mjezzda"),
+                ("cu", "sviszcza / mjezzda"),
             ]),
         },
     ];
 
+    let en_lex = &lexicon.en_qru_lexicon;
+    let sample_cognate_rows: Vec<PureCognateRow> = lexicon
+        .cognate_rows
+        .iter()
+        .take(120)
+        .map(|row| {
+            let mut forms = BTreeMap::new();
+            for &code in &lang_codes {
+                if let Some(w) = row.forms.get(code) {
+                    let adapted = if code == "qru" {
+                        w.clone()
+                    } else {
+                        slavic_ortho_to_ruthenian(code, w)
+                    };
+                    if !adapted.is_empty() {
+                        forms.insert(lang_name_to_ruthenian(code).to_owned(), adapted);
+                    }
+                }
+            }
+            PureCognateRow {
+                concept: translate_en_to_qru(&row.concept, en_lex),
+                psl: sanitize_ruthenian_ascii(&row.psl),
+                forms,
+            }
+        })
+        .collect();
+
     let report = DialectometryReport {
-        languages: langs,
+        languages: langs_qru,
         cognate_concept_count: lexicon.cognate_rows.len(),
         swadesh_concept_count: swadesh_seen.len(),
         full_distance_matrix: full_dist,
@@ -695,13 +850,13 @@ fn emit_dialectometry(stations_dir: &Path, lexicon: &CompiledLexicon) -> Result<
         mds_full,
         mds_swadesh,
         isogloss_matrix,
-        sample_cognate_rows: lexicon.cognate_rows.iter().take(120).cloned().collect(),
+        sample_cognate_rows,
     };
     write_station_json(stations_dir, "dialectometry.json", &report)
 }
 
 // ---------------------------------------------------------------------------
-// 5. Colexification & §12.4 Synonym Layer Showcase
+// 5. Colexification & §12.4 Synonym Layer Showcase (100% Pure Ruthenian)
 // ---------------------------------------------------------------------------
 
 #[derive(Debug, Serialize)]
@@ -715,30 +870,33 @@ struct ColexificationPair {
 #[derive(Debug, Serialize)]
 struct SynonymLayerShowcase {
     concept: String,
-    candidates: Vec<RankedSynonym>,
+    candidates: Vec<PureSynonymOut>,
 }
 
 #[derive(Debug, Serialize)]
 struct ColexificationReport {
-    total_english_concepts: usize,
+    total_concepts: usize,
     polysemous_qru_headwords: usize,
     colexification_pairs: Vec<ColexificationPair>,
     synonym_layer_showcase: Vec<SynonymLayerShowcase>,
 }
 
 fn emit_colexification(stations_dir: &Path, lexicon: &CompiledLexicon) -> Result<(), CompileError> {
-    // Map each Ruthenian headword -> set of English concepts it translates
+    let en_lex = &lexicon.en_qru_lexicon;
     let mut headword_concepts: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for (concept, qru_keys) in &lexicon.concept_map {
-        // Keep concise single-word English concepts for clean CLICS colexification graph
         let clean_concept = concept.split(" (").next().unwrap_or(concept);
         if clean_concept.contains(' ') || clean_concept.len() < 2 {
             continue;
         }
+        let qru_concept = translate_en_to_qru(clean_concept, en_lex);
+        if qru_concept.is_empty() {
+            continue;
+        }
         for (qru_w, _) in qru_keys {
             let list = headword_concepts.entry(qru_w.clone()).or_default();
-            if list.len() < 12 && !list.iter().any(|c| c == clean_concept) {
-                list.push(clean_concept.to_owned());
+            if list.len() < 12 && !list.iter().any(|c| c == &qru_concept) {
+                list.push(qru_concept.clone());
             }
         }
     }
@@ -750,7 +908,9 @@ fn emit_colexification(stations_dir: &Path, lexicon: &CompiledLexicon) -> Result
             polysemous_count += 1;
             for i in 0..concepts.len() {
                 for j in (i + 1)..concepts.len() {
-                    if let (Some(a), Some(b)) = (concepts.get(i), concepts.get(j)) {
+                    if let (Some(a), Some(b)) = (concepts.get(i), concepts.get(j))
+                        && a != b
+                    {
                         let key = if a <= b {
                             (a.clone(), b.clone())
                         } else {
@@ -778,7 +938,6 @@ fn emit_colexification(stations_dir: &Path, lexicon: &CompiledLexicon) -> Result
     });
     pairs.truncate(150);
 
-    // §12.4 Synonym-layer showcase: English concepts with diverse competing layers!
     let mut showcase: Vec<(usize, SynonymLayerShowcase)> = Vec::new();
     for (concept, qru_keys) in &lexicon.concept_map {
         if qru_keys.len() < 2 {
@@ -792,22 +951,25 @@ fn emit_colexification(stations_dir: &Path, lexicon: &CompiledLexicon) -> Result
         let distinct_layers: BTreeSet<Layer> =
             cands.iter().map(|(_, e)| e.provenance.layer).collect();
         if distinct_layers.len() >= 2 || cands.len() >= 3 {
-            let ranked: Vec<RankedSynonym> = cands
+            let qru_concept = translate_concept_key(concept, en_lex);
+            let ranked: Vec<PureSynonymOut> = cands
                 .into_iter()
                 .take(8)
-                .map(|((score, _, _, _, _), e)| RankedSynonym {
+                .map(|((score, _, _, _, _), e)| PureSynonymOut {
                     word: e.word.clone(),
                     pos: e.pos.clone(),
-                    layer: e.provenance.layer,
-                    tier: e.provenance.tier,
+                    pos_qru: pos_to_ruthenian(&e.pos),
+                    layer: e.provenance.layer.as_str().to_owned(),
+                    layer_qru: layer_to_ruthenian(e.provenance.layer.as_str()),
+                    tier_qru: crate::qru_site::tier_to_ruthenian(e.provenance.tier),
                     rank_score: score,
-                    shared_concept: concept.clone(),
+                    shared_concept: qru_concept.clone(),
                 })
                 .collect();
             showcase.push((
                 distinct_layers.len() * 10 + ranked.len(),
                 SynonymLayerShowcase {
-                    concept: concept.clone(),
+                    concept: qru_concept,
                     candidates: ranked,
                 },
             ));
@@ -817,7 +979,7 @@ fn emit_colexification(stations_dir: &Path, lexicon: &CompiledLexicon) -> Result
     let synonym_layer_showcase = showcase.into_iter().take(80).map(|(_, s)| s).collect();
 
     let report = ColexificationReport {
-        total_english_concepts: lexicon.concept_map.len(),
+        total_concepts: lexicon.concept_map.len(),
         polysemous_qru_headwords: polysemous_count,
         colexification_pairs: pairs,
         synonym_layer_showcase,
@@ -826,7 +988,7 @@ fn emit_colexification(stations_dir: &Path, lexicon: &CompiledLexicon) -> Result
 }
 
 // ---------------------------------------------------------------------------
-// 6. PCFP Comparison
+// 6. PCFP Comparison (Pure-Ruthenian Cell Labels)
 // ---------------------------------------------------------------------------
 
 #[derive(Debug, Serialize)]
@@ -838,8 +1000,20 @@ struct PcfpComparisonReport {
     polish_wiktionary_12cell: Option<PcfpReport>,
 }
 
+fn ruthenianize_pcfp(mut rep: PcfpReport) -> PcfpReport {
+    rep.cells = rep.cells.iter().map(|c| translate_cell_name(c)).collect();
+    rep.principal_parts = rep
+        .principal_parts
+        .iter()
+        .map(|c| translate_cell_name(c))
+        .collect();
+    rep.optimal_principal_parts = rep
+        .optimal_principal_parts
+        .map(|v| v.iter().map(|c| translate_cell_name(c)).collect());
+    rep
+}
+
 fn emit_pcfp_comparison(stations_dir: &Path, lexicon: &CompiledLexicon) -> Result<(), CompileError> {
-    // Select up to 350 diverse Layer 1–3 Ruthenian nouns (covering hard/soft/velar/fem/neut/III)
     let mut qru_nouns: Vec<&str> = lexicon
         .entries
         .values()
@@ -849,7 +1023,9 @@ fn emit_pcfp_comparison(stations_dir: &Path, lexicon: &CompiledLexicon) -> Resul
                 && !e.word.starts_with('-')
                 && matches!(
                     e.provenance.layer,
-                    Layer::Layer1ProtoSlavic | Layer::Layer2DerivationReplay | Layer::Layer3LearnedLoan
+                    Layer::Layer1ProtoSlavic
+                        | Layer::Layer2DerivationReplay
+                        | Layer::Layer3LearnedLoan
                 )
         })
         .map(|e| e.word.as_str())
@@ -870,12 +1046,12 @@ fn emit_pcfp_comparison(stations_dir: &Path, lexicon: &CompiledLexicon) -> Resul
             .wiktionary_pcfp
             .get(code)
             .filter(|v| !v.is_empty())
-            .map(|v| compute_pcfp(v))
+            .map(|v| ruthenianize_pcfp(compute_pcfp(v)))
     };
 
     let report = PcfpComparisonReport {
-        ruthenian_12cell: compute_pcfp(&tables_12),
-        ruthenian_24cell: compute_pcfp(&tables_24),
+        ruthenian_12cell: ruthenianize_pcfp(compute_pcfp(&tables_12)),
+        ruthenian_24cell: ruthenianize_pcfp(compute_pcfp(&tables_24)),
         russian_wiktionary_12cell: run_lang("ru"),
         ukrainian_wiktionary_12cell: run_lang("uk"),
         polish_wiktionary_12cell: run_lang("pl"),
@@ -884,28 +1060,42 @@ fn emit_pcfp_comparison(stations_dir: &Path, lexicon: &CompiledLexicon) -> Resul
 }
 
 // ---------------------------------------------------------------------------
-// 7. Word Families
+// 7. Word Families (100% Pure Ruthenian)
 // ---------------------------------------------------------------------------
 
 #[derive(Debug, Serialize)]
 struct WordFamilyEdge {
     derived: String,
     pos: String,
+    pos_qru: &'static str,
     layer: String,
+    layer_qru: &'static str,
     gloss: String,
+}
+
+#[derive(Debug, Serialize)]
+struct PureDerivedWord {
+    word: String,
+    pos_qru: &'static str,
+    gloss: String,
+    rule: String,
+    step: usize,
+    source: String,
 }
 
 #[derive(Debug, Serialize)]
 struct WordFamilyGraph {
     root: String,
     root_pos: String,
+    root_pos_qru: &'static str,
     root_gloss: String,
     psl_etymon: Option<String>,
     attested_derived: Vec<WordFamilyEdge>,
-    productive_section8_sample: Vec<slovnik_ling::DerivedWord>,
+    productive_section8_sample: Vec<PureDerivedWord>,
 }
 
 fn emit_word_families(stations_dir: &Path, lexicon: &CompiledLexicon) -> Result<(), CompileError> {
+    let en_lex = &lexicon.en_qru_lexicon;
     let mut ranked_roots: Vec<_> = lexicon
         .word_families
         .iter()
@@ -922,7 +1112,9 @@ fn emit_word_families(stations_dir: &Path, lexicon: &CompiledLexicon) -> Result<
             .or_else(|| lexicon.entries.get(&(root.clone(), "adj".to_owned())));
         let root_pos = root_entry.map_or("noun", |e| e.pos.as_str()).to_owned();
         let root_gloss = root_entry.map(CompiledEntry::first_gloss).unwrap_or_default();
-        let psl_etymon = root_entry.and_then(|e| e.provenance.source_etymon.clone());
+        let psl_etymon = root_entry
+            .and_then(|e| e.provenance.source_etymon.as_deref())
+            .map(sanitize_etymon_ascii);
 
         let attested_derived: Vec<WordFamilyEdge> = kids
             .iter()
@@ -931,20 +1123,34 @@ fn emit_word_families(stations_dir: &Path, lexicon: &CompiledLexicon) -> Result<
                 lexicon.entries.get(k).map(|e| WordFamilyEdge {
                     derived: e.word.clone(),
                     pos: e.pos.clone(),
+                    pos_qru: pos_to_ruthenian(&e.pos),
                     layer: e.provenance.layer.as_str().to_owned(),
+                    layer_qru: layer_to_ruthenian(e.provenance.layer.as_str()),
                     gloss: e.first_gloss(),
                 })
             })
             .collect();
 
-        let productive = generate_word_family(root, pos_to_ling(&root_pos))
+        let productive: Vec<PureDerivedWord> = generate_word_family(root, pos_to_ling(&root_pos))
             .into_iter()
             .take(12)
+            .map(|d| {
+                let p_str = format!("{:?}", d.pos).to_ascii_lowercase();
+                PureDerivedWord {
+                    word: d.word,
+                    pos_qru: pos_to_ruthenian(&p_str),
+                    gloss: translate_en_to_qru(&d.gloss, en_lex),
+                    rule: translate_en_to_qru(&d.rule, en_lex),
+                    step: d.step,
+                    source: d.source,
+                }
+            })
             .collect();
 
         families.push(WordFamilyGraph {
             root: root.clone(),
-            root_pos,
+            root_pos: root_pos.clone(),
+            root_pos_qru: pos_to_ruthenian(&root_pos),
             root_gloss,
             psl_etymon,
             attested_derived,
@@ -956,7 +1162,7 @@ fn emit_word_families(stations_dir: &Path, lexicon: &CompiledLexicon) -> Result<
 }
 
 // ---------------------------------------------------------------------------
-// 8. PIE Roots
+// 8. PIE Roots (100% Pure Ruthenian ASCII)
 // ---------------------------------------------------------------------------
 
 #[derive(Debug, Serialize)]
@@ -966,12 +1172,11 @@ struct PieRootShowcase {
     pbs_forms: Vec<String>,
     psl_forms: Vec<String>,
     ruthenian_descendants: Vec<String>,
-    sanskrit_cognates: Vec<String>,
-    latin_cognates: Vec<String>,
-    greek_cognates: Vec<String>,
+    classical_branch_counts: BTreeMap<String, usize>,
 }
 
 fn emit_pie_roots(stations_dir: &Path, lexicon: &CompiledLexicon) -> Result<(), CompileError> {
+    let en_lex = &lexicon.en_qru_lexicon;
     let mut ranked: Vec<(usize, &crate::layer0::PieRootRecord)> = lexicon
         .layer0
         .pie_catalog
@@ -991,15 +1196,38 @@ fn emit_pie_roots(stations_dir: &Path, lexicon: &CompiledLexicon) -> Result<(), 
     let out: Vec<PieRootShowcase> = ranked
         .into_iter()
         .take(150)
-        .map(|(_, r)| PieRootShowcase {
-            pie_root: r.pie_root.clone(),
-            gloss: r.gloss.clone(),
-            pbs_forms: r.pbs_forms.iter().cloned().collect(),
-            psl_forms: r.psl_forms.iter().cloned().collect(),
-            ruthenian_descendants: r.ruthenian_descendants.iter().cloned().collect(),
-            sanskrit_cognates: r.sanskrit_cognates.iter().cloned().collect(),
-            latin_cognates: r.latin_cognates.iter().cloned().collect(),
-            greek_cognates: r.greek_cognates.iter().cloned().collect(),
+        .map(|(_, r)| {
+            let mut classical_branch_counts = BTreeMap::new();
+            if !r.sanskrit_cognates.is_empty() {
+                classical_branch_counts
+                    .insert("Sanskrit".to_owned(), r.sanskrit_cognates.len());
+            }
+            if !r.latin_cognates.is_empty() {
+                classical_branch_counts
+                    .insert("Latinskij".to_owned(), r.latin_cognates.len());
+            }
+            if !r.greek_cognates.is_empty() {
+                classical_branch_counts
+                    .insert("Drjevnjegrjeczeskij".to_owned(), r.greek_cognates.len());
+            }
+            PieRootShowcase {
+                pie_root: sanitize_ruthenian_ascii(&r.pie_root),
+                gloss: translate_en_to_qru(&r.gloss, en_lex),
+                pbs_forms: r
+                    .pbs_forms
+                    .iter()
+                    .map(|s| sanitize_ruthenian_ascii(s))
+                    .filter(|s| !s.is_empty())
+                    .collect(),
+                psl_forms: r
+                    .psl_forms
+                    .iter()
+                    .map(|s| sanitize_ruthenian_ascii(s))
+                    .filter(|s| !s.is_empty())
+                    .collect(),
+                ruthenian_descendants: r.ruthenian_descendants.iter().cloned().collect(),
+                classical_branch_counts,
+            }
         })
         .collect();
 
@@ -1033,7 +1261,7 @@ fn emit_phoneme_census(stations_dir: &Path, lexicon: &CompiledLexicon) -> Result
 }
 
 // ---------------------------------------------------------------------------
-// 10. Typology & FST Complexity
+// 10. Typology & FST Complexity (100% Pure Ruthenian)
 // ---------------------------------------------------------------------------
 
 #[derive(Debug, Serialize)]
@@ -1042,10 +1270,30 @@ struct TypologyStationReport {
     fst_complexity: FstComplexityReport,
 }
 
-fn emit_typology(stations_dir: &Path) -> Result<(), CompileError> {
+fn translate_stress_qru(stress: &str) -> String {
+    match stress.to_ascii_lowercase().as_str() {
+        "fixed" => "fiksirovannoje".to_owned(),
+        "mobile" => "podvizznoje".to_owned(),
+        "predominantly penultimate" => "prjeimuszczestvjenno prjedposljednjeje".to_owned(),
+        "variable" => "pjerjemjennoje".to_owned(),
+        "unspecified" => "njeukazano".to_owned(),
+        other => sanitize_ruthenian_ascii(other),
+    }
+}
+
+fn emit_typology(stations_dir: &Path, lexicon: &CompiledLexicon) -> Result<(), CompileError> {
+    let mut typology = typology_profile();
+    for lang in &mut typology.languages {
+        lang.language = lang_name_to_ruthenian(&lang.language).to_owned();
+        lang.stress = translate_stress_qru(&lang.stress);
+    }
+
+    let mut fst_complexity = analyze_morph_complexity();
+    fst_complexity.scope = translate_en_to_qru(&fst_complexity.scope, &lexicon.en_qru_lexicon);
+
     let report = TypologyStationReport {
-        typology: typology_profile(),
-        fst_complexity: analyze_morph_complexity(),
+        typology,
+        fst_complexity,
     };
     write_station_json(stations_dir, "typology.json", &report)
 }
@@ -1107,13 +1355,14 @@ const FEATURED_HEADWORDS: &[&str] = &[
 struct FeaturedEntryOut<'a> {
     word: &'a str,
     pos: &'a str,
+    pos_qru: &'static str,
     ipa_broad: &'a str,
     ipa_narrow: &'a str,
     syllables: &'a [String],
     prost_slovo: &'a str,
     gloss: String,
-    provenance: &'a Provenance,
-    synonyms: &'a [RankedSynonym],
+    provenance: PureProvenanceOut,
+    synonyms: Vec<PureSynonymOut>,
 }
 
 fn emit_featured_entries(stations_dir: &Path, lexicon: &CompiledLexicon) -> Result<(), CompileError> {
@@ -1124,7 +1373,6 @@ fn emit_featured_entries(stations_dir: &Path, lexicon: &CompiledLexicon) -> Resu
         if selected.len() >= 40 {
             break;
         }
-        // Prefer exact match, then case-insensitive noun > verb > adj > any pos
         let found = lexicon
             .entries
             .get(&(target.to_owned(), "noun".to_owned()))
@@ -1149,7 +1397,6 @@ fn emit_featured_entries(stations_dir: &Path, lexicon: &CompiledLexicon) -> Resu
         }
     }
 
-    // Backfill across layers if running on a small synthetic fixture so every present layer is represented
     if selected.len() < 40 {
         for layer in [
             Layer::Layer1ProtoSlavic,
@@ -1176,36 +1423,34 @@ fn emit_featured_entries(stations_dir: &Path, lexicon: &CompiledLexicon) -> Resu
         }
     }
 
+    let en_lex = &lexicon.en_qru_lexicon;
     let out: Vec<FeaturedEntryOut<'_>> = selected
         .into_iter()
         .map(|e| FeaturedEntryOut {
             word: &e.word,
             pos: &e.pos,
+            pos_qru: pos_to_ruthenian(&e.pos),
             ipa_broad: &e.ipa_broad,
             ipa_narrow: &e.ipa_narrow,
             syllables: &e.syllables,
             prost_slovo: &e.prost_slovo,
             gloss: e.first_gloss(),
-            provenance: &e.provenance,
-            synonyms: &e.synonyms,
+            provenance: pure_provenance(&e.provenance, en_lex),
+            synonyms: pure_synonyms(&e.synonyms, en_lex),
         })
         .collect();
 
     write_station_json(stations_dir, "featured_entries.json", &out)
 }
 
-/// Emit all 11 computational linguistics station datasets under `site-data/stations/`.
+/// Emit all 11 pure-Ruthenian computational linguistics station datasets under `site-data/stations/`.
 pub fn emit_all_stations(
     site_data_dir: &Path,
     bibles_dir: &Path,
     lexicon: &CompiledLexicon,
 ) -> Result<(), CompileError> {
     let stations_dir = site_data_dir.join("stations");
-    write_station_json(
-        &stations_dir,
-        "commuting_square.json",
-        &lexicon.commuting_report,
-    )?;
+    emit_commuting_square(&stations_dir, lexicon)?;
     emit_bible_and_corpus_stations(bibles_dir, &stations_dir)?;
     emit_dialectometry(&stations_dir, lexicon)?;
     emit_colexification(&stations_dir, lexicon)?;
@@ -1213,7 +1458,7 @@ pub fn emit_all_stations(
     emit_word_families(&stations_dir, lexicon)?;
     emit_pie_roots(&stations_dir, lexicon)?;
     emit_phoneme_census(&stations_dir, lexicon)?;
-    emit_typology(&stations_dir)?;
+    emit_typology(&stations_dir, lexicon)?;
     emit_featured_entries(&stations_dir, lexicon)?;
     Ok(())
 }

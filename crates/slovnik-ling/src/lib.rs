@@ -21,3 +21,5 @@ pub mod analytics;
 pub use analytics::*;
 pub mod prost_slovo;
 pub use prost_slovo::*;
+pub mod en_to_qru;
+pub use en_to_qru::*;

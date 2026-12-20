@@ -92,11 +92,11 @@ fn diagnose(
     if regular != expected {
         return (
             "spec_edge",
-            format!("Dump disagrees with core ({regular}); inspect source or generator."),
+            format!("Korpus raszhoditsja s jadrom ({regular}); provjertje istocznik ili gjenerator."),
         );
     }
     if bare(lemma) == "bytj" && matches!(cell, Cell::Imperative(..)) {
-        return ("spec_edge", "§7.9 suppletive imperative bud-.".into());
+        return ("spec_edge", "§7.9 suppljetivnoje povjelitjeljnoje bud-.".into());
     }
     // Only attribute a miss to a lost bit when flipping that bit actually
     // produces the predicted answer. Never infer ambiguity from rarity alone.
@@ -113,7 +113,7 @@ fn diagnose(
                 return (
                     reason,
                     format!(
-                        "Prediction matches §2.1 alternative {other}, identical in bare spelling."
+                        "Prjedskazanije sovpadajet s §2.1 variantom {other}, tozzdjestvjennym bjez znaka."
                     ),
                 );
             }
@@ -122,13 +122,13 @@ fn diagnose(
     if support < 3 {
         (
             "rare_pattern",
-            format!("Only {support} training keys share the final two input characters."),
+            format!("Tolko {support} obuczajuszczih kljuczej imjejut ti zze dva posljednih znaka."),
         )
     } else {
         (
             "learner_limit",
             format!(
-                "Core generates the target; top rule missed despite {support} keys sharing the last two characters."
+                "Jadro stroit cjelj; pjervoje pravilo osziblosj pri {support} shozzih kljuczah."
             ),
         )
     }
@@ -147,6 +147,19 @@ fn columns(width: usize, teaching: &BTreeMap<String, &Word>) -> Vec<usize> {
         }
     }
     ids
+}
+
+fn format_rule_qru(rule: &str) -> String {
+    rule.replace(" after ", " poslje ")
+        .replace(" before ", " pjerjed ")
+        .replace("(the nearest ", "(blizzajsszij ")
+        .replace(" of ", " ot ")
+        .replace(" or ", " ili ")
+        .replace(" and ", " i ")
+        .replace("none", "pust")
+        .replace("other", "inoje")
+        .replace("left", "sljeva")
+        .replace("right", "sprava")
 }
 
 fn score(pos: Pos, words: &[Word], marked: bool) -> Result<Score, String> {
@@ -241,7 +254,11 @@ fn score(pos: Pos, words: &[Word], marked: bool) -> Result<Score, String> {
         held_out_words: test.len(),
         irregular_lines: fit.irregular.len(),
         learned_sound_laws: fit.laws.len(),
-        rules: fit.laws.iter().map(ToString::to_string).collect(),
+        rules: fit
+            .laws
+            .iter()
+            .map(|l| format_rule_qru(&l.to_string()))
+            .collect(),
         ..Default::default()
     };
     for word in test {
@@ -322,12 +339,12 @@ pub fn evaluate_corpus(reader: impl BufRead, max_per_pos: Option<usize>) -> Resu
     Ok(Report {
         results,
         baselines: BTreeMap::from([
-            ("russian", baseline(94.76, 99.84, 96.26)),
-            ("polish", baseline(93.56, 99.86, 97.05)),
-            ("english", baseline(97.17, 96.53, 97.77)),
+            ("Russkij", baseline(94.76, 99.84, 96.26)),
+            ("Poljskij", baseline(93.56, 99.86, 97.05)),
+            ("Anglijskij", baseline(97.17, 96.53, 97.77)),
         ]),
-        baseline_note: "flexion README c8d1a9fd: top-1 headword %, different corpora and cell inventories; excludes typed-back lemma cells.",
-        method: "FNV1a64(stem) % 10 == 9 held out. All paradigm cells scored, not the extra citation; identical training columns share one model. Case-preserving orthography, lowercase evaluation. Marked nouns also supply initial-capital animacy as a feature (ordinal confidence); final apostrophe literal. First sorted citation per training key; all test homographs retained. Confidence not cross-calibrated. Rarity is descriptive, not causal.",
+        baseline_note: "Orientir fljeksiji c8d1a9fd: tocznostj pjervoj formy po slovam, raznyje korpusy i nabory form.",
+        method: "Razdjeljenije po heszu korjenja (mod 10 == 9 na kontrolj). Ocenivajutsja vsje kletki paradigmy; tozzdjestvjennyje stolbcy obuczajutsja odnoj modjeljju. Orfografija sohranjajet rjegistr, ocenka v strocznom vidje. Otmjeczennyje suszczestvitjeljnyje pjerjedajut naczaljnyj rjegistr oduszjevljjennosti i konjecznyj apostrof.",
     })
 }
 
