@@ -717,7 +717,6 @@ pub fn emit_ui_qru_catalog(
         ("paradigm", "Full inflectional paradigm"),
         ("word_family", "Word family"),
         ("derived_words", "Derived words"),
-        ("prost_slovo_form", "Simple Speech form"),
         ("syllables", "Syllables"),
         ("phonetic_ipa", "Phonetics"),
         ("source_counts", "Attested sources"),
@@ -789,7 +788,6 @@ pub fn emit_ui_qru_catalog(
         ("digraph_tokens", "Grapheme segmentation"),
         ("bible_parallel", "Ruthenian Bible parallel reader"),
         ("literary_ruthenian", "Literary Ruthenian"),
-        ("simple_speech", "Simple Speech"),
         ("verse_label", "Verse"),
         ("passage_label", "Passage"),
         ("syntax_input", "Ruthenian sentence"),
@@ -818,8 +816,6 @@ pub fn emit_ui_qru_catalog(
         ("synonym_ranking", "Layered synonym competition"),
         ("typology_matrix", "Typological feature profile"),
         ("syncretism_table", "Case syncretism summary"),
-        ("prost_converter", "Literary Ruthenian to Simple Speech"),
-        ("prost_rules", "Analytic reduction rules"),
         ("fst_states", "Automaton states"),
         ("fst_transitions", "Automaton transitions"),
         ("fst_classes", "Inflectional classes"),
@@ -895,7 +891,7 @@ pub fn emit_ui_qru_catalog(
             "mt",
             "07",
             "Diglossia and Bible reader",
-            "Live literary Ruthenian to Simple Speech converter and parallel Ruthenian Bible passages.",
+            "Parallel Ruthenian Bible passages.",
         ),
         (
             "syntax",
@@ -932,12 +928,6 @@ pub fn emit_ui_qru_catalog(
             "13",
             "Linguistic typology",
             "Cross-linguistic grammatical comparison and Ruthenian case syncretism profiles.",
-        ),
-        (
-            "prost_slovo",
-            "14",
-            "Simple Speech",
-            "Analytic zero-inflection Ruthenian register with live conversion and grammar tables.",
         ),
         (
             "fst",
@@ -1067,7 +1057,6 @@ pub fn emit_ui_qru_catalog(
         "sla-pro",
         "ine-bsl-pro",
         "ine-pro",
-        "prost_slovo",
     ]
     .into_iter()
     .map(|code| (code.to_owned(), lang_name_to_ruthenian(code).to_owned()))

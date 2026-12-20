@@ -61,7 +61,6 @@ struct WiktextractEntryOut<'a> {
     lang_code: &'static str,
     sounds: Vec<WiktextractSoundOut<'a>>,
     syllables: &'a [String],
-    prost_slovo: &'a str,
     etymology_text: String,
     senses: Vec<WiktextractSenseOut<'a>>,
     #[serde(skip_serializing_if = "slice_is_empty")]
@@ -97,7 +96,6 @@ struct EntryDetailOut<'a> {
     ipa_broad: &'a str,
     ipa_narrow: &'a str,
     syllables: &'a [String],
-    prost_slovo: &'a str,
     provenance: PureProvenanceOut,
     senses: Vec<PureSenseOut>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -362,7 +360,6 @@ pub fn emit_jsonl(out_dir: &Path, lexicon: &CompiledLexicon) -> Result<(), Compi
                 },
             ],
             syllables: &entry.syllables,
-            prost_slovo: &entry.prost_slovo,
             etymology_text: etym_text,
             senses: senses_out,
             forms: &entry.forms,
@@ -687,7 +684,6 @@ pub fn emit_search_and_entry_shards(
                 ipa_broad: &e.ipa_broad,
                 ipa_narrow: &e.ipa_narrow,
                 syllables: &e.syllables,
-                prost_slovo: &e.prost_slovo,
                 provenance: pure_provenance(&e.provenance, en_lex),
                 senses: pure_senses(&e.senses, en_lex),
                 synonyms: pure_synonyms(&e.synonyms, en_lex),

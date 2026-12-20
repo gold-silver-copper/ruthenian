@@ -39,7 +39,6 @@ pub fn typology_profile() -> TypologyTable {
         ("Polish", 7, 2, 3, false, "predominantly penultimate"),
         ("Old Church Slavonic", 7, 3, 3, false, "mobile"),
         ("English", 0, 2, 0, true, "variable"),
-        ("Prost Slovo", 0, 0, 0, false, "unspecified"),
     ]
     .into_iter()
     .map(

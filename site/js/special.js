@@ -1,5 +1,5 @@
 // Slovnik — Spjecialjnoje:* interactive WASM labs
-// Consolidates Search, Inflection/Morphology, Phonology/Orthography, and Syntax/Prostoje Slovo
+// Consolidates Search, Inflection/Morphology, Phonology/Orthography, and Syntax
 // into 4 compact, crisp Wiktionary Special pages.
 
 import { buildLiveParadigmHtml, layerBadgeClass } from './article.js';
@@ -380,16 +380,9 @@ async function renderSyntaxSpecial(container, ctx, param) {
     '*dva doma jesut',
     'dobrjejszij brata',
   ];
-  const prostPresets = [
-    'V naczali sotvoril Bog njebo i zjemlju.',
-    'Iz doma vyszel dobryj drug.',
-    'Dva brata idjeta k rjeki.',
-    'Ta dobraja kniga lezzit na stoli.',
-  ];
-
   container.innerHTML = `
     <h1 class="article-title"><span>Spjecialjnoje:Sintaksis</span><span class="layer-tag">§9 · VASM</span></h1>
-    <div class="article-sub">Provjerka soglasovanija i upravljenija padjezzami (§9.2) i pjerjevod v Prostoje Slovo</div>
+    <div class="article-sub">Provjerka soglasovanija i upravljenija padjezzami (§9.2)</div>
 
     <h2 class="wiki-h2">Sintaksis i soglasovanije (§9.2)</h2>
     <div class="chips" id="sx-pre">${synPresets.map((s) => `<button type="button">${esc(s)}</button>`).join('')}</div>
@@ -399,13 +392,6 @@ async function renderSyntaxSpecial(container, ctx, param) {
     </div>
     <div id="sx-out"></div>
 
-    <h2 class="wiki-h2">Litjeraturnyj Rusinskij → Prostoje Slovo</h2>
-    <div class="chips" id="pr-pre">${prostPresets.map((s) => `<button type="button">${esc(s)}</button>`).join('')}</div>
-    <div class="form-row">
-      <textarea id="pr-in" rows="2" aria-label="Tjekst na litjeraturnom rusinskom">${esc(prostPresets[0])}</textarea>
-      <button type="button" class="btn" id="pr-go">Prjeobrazovatj</button>
-    </div>
-    <div id="pr-out"></div>
   `;
 
   const sxIn = container.querySelector('#sx-in');
@@ -440,21 +426,4 @@ async function renderSyntaxSpecial(container, ctx, param) {
   };
   container.querySelector('#sx-go').onclick = runSyntax;
   await runSyntax();
-
-  const prIn = container.querySelector('#pr-in');
-  const prOut = container.querySelector('#pr-out');
-  async function runProst() {
-    try {
-      const res = await ctx.wasm.call('prost_transduce', { text: prIn.value.trim() });
-      prOut.innerHTML = `<div class="said-box">${esc(res.output || '')}</div>`;
-    } catch {
-      prOut.innerHTML = `<div class="err-box">Oszibka prjeobrazovanija.</div>`;
-    }
-  }
-  container.querySelector('#pr-pre').onclick = (e) => {
-    if (e.target.tagName === 'BUTTON') { prIn.value = e.target.textContent; runProst(); }
-  };
-  container.querySelector('#pr-go').onclick = runProst;
-  prIn.oninput = runProst;
-  await runProst();
 }

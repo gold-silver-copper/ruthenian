@@ -122,7 +122,6 @@ export async function renderArticle(container, ctx, rawWord, subTab = 'statja') 
     { label: 'Statja', hash: `#/slovo/${encodeURIComponent(word)}`, active: subTab === 'statja' },
     { label: 'Paradigma', hash: `#/slovo/${encodeURIComponent(word)}/paradigma`, active: subTab === 'paradigma' },
     { label: 'Zakon', hash: `#/slovo/${encodeURIComponent(word)}/zakon`, active: subTab === 'zakon' },
-    { label: 'Prostoje Slovo', hash: `#/slovo/${encodeURIComponent(word)}/prostoje`, active: subTab === 'prostoje' },
   ]);
 
   // Parts of speech without a single dictionary equivalent are shown only when
@@ -202,7 +201,6 @@ export async function renderArticle(container, ctx, rawWord, subTab = 'statja') 
     const showAll = subTab === 'statja';
     const showPara = showAll || subTab === 'paradigma';
     const showZakon = showAll || subTab === 'zakon';
-    const showProst = showAll || subTab === 'prostoje';
 
     return `
       <section id="sec-pos-${n}">
@@ -213,7 +211,6 @@ export async function renderArticle(container, ctx, rawWord, subTab = 'statja') 
           <span class="ipa-inline">${esc(entry.ipa_broad || '—')}</span>
           ${entry.ipa_narrow && entry.ipa_narrow !== entry.ipa_broad ? `<span class="dim ipa-inline">${esc(entry.ipa_narrow)}</span>` : ''}
           ${entry.syllables?.length ? `<span class="dim">Slogi: <span class="bone">${esc(entry.syllables.join('·'))}</span></span>` : ''}
-          ${entry.prost_slovo ? `<span class="dim">Prostoje: <a class="wikilink" href="#/Spjecialjnoje:Sintaksis">${esc(entry.prost_slovo)}</a></span>` : ''}
         </div>
 
         ${showAll ? `
@@ -271,12 +268,6 @@ export async function renderArticle(container, ctx, rawWord, subTab = 'statja') 
             ${entry.word_family_root ? `Korjenj: <a class="wikilink" href="#/slovo/${encodeURIComponent(entry.word_family_root)}">${esc(entry.word_family_root)}</a>. ` : ''}
             ${derived.length ? derived.map((dw) => `<a class="wikilink" href="#/slovo/${encodeURIComponent(dw)}">${esc(dw)}</a>`).join(' · ') : ''}
           </p>
-        ` : ''}
-
-        ${showProst && subTab === 'prostoje' ? `
-          <h3 class="wiki-h3">Prostoje Slovo</h3>
-          <div class="said-box">${esc(entry.prost_slovo || entry.word)}</div>
-          <p class="dim">Analiticzeskaja bjezfljeksijnaja forma dlja slova <code>${esc(entry.word)}</code>. <a href="#/Spjecialjnoje:Sintaksis">Otkrytj pjerjevodnik prjedlozzenij</a>.</p>
         ` : ''}
       </section>
     `;

@@ -7,7 +7,6 @@ use std::io::{BufRead, BufReader};
 use rayon::prelude::*;
 use slovnik_ling::{
     EnQruLexicon, ParadigmTable, compound, project_gloss_lexical, segment_slavic_word,
-    to_prost_word,
 };
 use slovnik_phonology::{
     adapt_greek, adapt_latin, adapt_modern_ipa, adapt_sanskrit, syllabify, to_ipa,
@@ -414,7 +413,6 @@ fn upsert_entry(
         ipa_broad: String::new(),
         ipa_narrow: String::new(),
         syllables: Vec::new(),
-        prost_slovo: String::new(),
         forms: Vec::new(),
         word_family_root: word_family_root.clone(),
         derived_words: BTreeSet::new(),
@@ -1248,7 +1246,7 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
     }
 
     // 8. Build the full §12.4-ranked `en -> qru` bilingual lexicon, then run
-    //    deterministic parallel enrichment (IPA, Syllables, Prost Slovo, Paradigms,
+    //    deterministic parallel enrichment (IPA, Syllables, Paradigms,
     //    AND procedural Ruthenian translation of every single definition/gloss!).
     //    Collect into sorted Vec, enrich in parallel with rayon (pure per-entry function!),
     //    then rebuild deterministic BTreeMap!
@@ -1259,7 +1257,6 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
         entry.ipa_broad = ipa.broad;
         entry.ipa_narrow = ipa.narrow;
         entry.syllables = syllabify(&entry.word);
-        entry.prost_slovo = to_prost_word(&entry.word, pos_to_ling(&entry.pos));
         let full_paradigm = entry.gets_full_paradigm();
         entry.forms = generate_forms(&entry.word, &entry.pos, full_paradigm);
         // Strict lexical projection: a sense survives only as the list of
