@@ -30,6 +30,7 @@ pub mod manifest;
 pub mod model;
 pub mod ortho;
 pub mod paradigm;
+pub mod qru_site;
 pub mod raw;
 pub mod stations;
 
@@ -37,6 +38,7 @@ use std::fmt;
 
 pub use compiler::{CompileConfig, CompiledLexicon, compile_lexicon};
 pub use emit::{emit_colophon, emit_jsonl, emit_search_and_entry_shards};
+pub use qru_site::emit_ui_qru_catalog;
 pub use stations::emit_all_stations;
 
 /// Structured error returned by compilation or emission stages.
@@ -76,6 +78,7 @@ pub fn run_full_build(config: &CompileConfig) -> Result<CompiledLexicon, Compile
     let lexicon = compile_lexicon(config)?;
     let site_data_dir = config.out_dir.join("site-data");
     emit_jsonl(&config.out_dir, &lexicon)?;
+    emit_ui_qru_catalog(&site_data_dir, &lexicon.en_qru_lexicon)?;
     emit_colophon(&site_data_dir, &lexicon)?;
     emit_search_and_entry_shards(&site_data_dir, &lexicon)?;
     emit_all_stations(&site_data_dir, &config.bibles_dir, &lexicon)?;
@@ -847,6 +850,53 @@ mod tests {
                 entry.word
             );
         }
+
+        let _ = fs::remove_dir_all(&work);
+    }
+
+    #[test]
+    fn site_data_is_100_percent_pure_ruthenian_zero_foreign_scripts_or_english() {
+        let work = make_temp_dir("pure_qru_site");
+        let dumps = work.join("dumps");
+        let bibles = work.join("bibles");
+        let out_dir = work.join("out");
+        write_fixture_dumps(&dumps, &bibles);
+
+        let cfg = CompileConfig {
+            dumps_dir: dumps,
+            bibles_dir: bibles,
+            out_dir: out_dir.clone(),
+            verify_manifest: true,
+            max_entries_per_lang: None,
+        };
+        run_full_build(&cfg).unwrap();
+
+        let site_data = out_dir.join("site-data");
+        assert!(site_data.join("ui_qru.json").exists(), "ui_qru.json missing");
+        assert!(site_data.join("search/qru").exists(), "search/qru missing");
+        for forbidden in ["ru", "uk", "pl", "en"] {
+            assert!(
+                !site_data.join("search").join(forbidden).exists(),
+                "foreign search shard {forbidden} must not be emitted"
+            );
+        }
+
+        let files = collect_all_files_bytes(&site_data);
+        let mut violations = Vec::new();
+        for (rel, bytes) in &files {
+            if !rel.ends_with(".json") {
+                continue;
+            }
+            let val: serde_json::Value =
+                serde_json::from_slice(bytes).unwrap_or_else(|e| panic!("bad json {rel}: {e}"));
+            crate::qru_site::audit_pure_ruthenian_json_value(&val, rel, &mut violations);
+        }
+        assert!(
+            violations.is_empty(),
+            "Found {} non-Ruthenian leaks in site-data:\n{}",
+            violations.len(),
+            violations.iter().take(25).cloned().collect::<Vec<_>>().join("\n")
+        );
 
         let _ = fs::remove_dir_all(&work);
     }

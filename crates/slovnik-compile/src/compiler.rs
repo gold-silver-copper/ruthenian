@@ -5,7 +5,9 @@ use std::fs::File;
 use std::io::{BufRead, BufReader};
 
 use rayon::prelude::*;
-use slovnik_ling::{ParadigmTable, compound, segment_slavic_word, to_prost_word};
+use slovnik_ling::{
+    EnQruLexicon, ParadigmTable, compound, segment_slavic_word, to_prost_word, translate_en_to_qru,
+};
 use slovnik_phonology::{
     adapt_greek, adapt_latin, adapt_modern_ipa, adapt_sanskrit, syllabify, to_ipa,
 };
@@ -57,6 +59,9 @@ pub struct CompiledLexicon {
     pub concept_map: BTreeMap<String, BTreeSet<(String, String)>>,
     /// Derivational root -> set of derived `(word, pos)` for `word_families.json`.
     pub word_families: BTreeMap<String, BTreeSet<(String, String)>>,
+    /// Full §12.4-ranked `en -> qru` lexicon built from the compiled dictionary for
+    /// procedural Ruthenian translation of all definitions, concepts, and UI strings.
+    pub en_qru_lexicon: EnQruLexicon,
 }
 
 /// Deferred Slavic entry awaiting English translation alignment before Layer 5 fallback.
@@ -1205,9 +1210,12 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
         }
     }
 
-    // 8. Deterministic Parallel Enrichment (IPA, Syllables, Prost Slovo, Paradigms)
-    // Collect into sorted Vec, enrich in parallel with rayon (pure per-entry function!),
-    // then rebuild deterministic BTreeMap!
+    // 8. Build the full §12.4-ranked `en -> qru` bilingual lexicon, then run
+    //    deterministic parallel enrichment (IPA, Syllables, Prost Slovo, Paradigms,
+    //    AND procedural Ruthenian translation of every single definition/gloss!).
+    //    Collect into sorted Vec, enrich in parallel with rayon (pure per-entry function!),
+    //    then rebuild deterministic BTreeMap!
+    let en_qru_lexicon = crate::qru_site::build_en_qru_lexicon(&entries);
     let mut enriched_vec: Vec<((String, String), CompiledEntry)> = entries.into_iter().collect();
     enriched_vec.par_iter_mut().for_each(|(_, entry)| {
         let ipa = to_ipa(&entry.word);
@@ -1217,6 +1225,14 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
         entry.prost_slovo = to_prost_word(&entry.word, pos_to_ling(&entry.pos));
         let full_paradigm = entry.gets_full_paradigm();
         entry.forms = generate_forms(&entry.word, &entry.pos, full_paradigm);
+        for sense in &mut entry.senses {
+            sense.glosses = sense
+                .glosses
+                .iter()
+                .map(|g| translate_en_to_qru(g, &en_qru_lexicon))
+                .filter(|g| !g.is_empty())
+                .collect();
+        }
     });
     let entries: BTreeMap<(String, String), CompiledEntry> = enriched_vec.into_iter().collect();
 
@@ -1230,5 +1246,6 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
         wiktionary_pcfp,
         concept_map,
         word_families,
+        en_qru_lexicon,
     })
 }

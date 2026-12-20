@@ -1,8 +1,8 @@
 //! Deterministic output emitters:
 //! - Standard Wiktextract JSONL dump (`slovnik-qru.jsonl`)
-//! - `site-data/colophon.json`
-//! - Sharded search indexes (`site-data/search/{qru,ru,uk,pl,en}/<prefix>.json`)
-//! - Sharded entry detail pages (`site-data/entries/<prefix>.json`)
+//! - Pure-Ruthenian `site-data/colophon.json`
+//! - Pure-Ruthenian sharded search index (`site-data/search/qru/<prefix>.json`)
+//! - Pure-Ruthenian sharded entry detail pages (`site-data/entries/<prefix>.json`)
 //!
 //! Uses automatic 3-char prefix sub-sharding whenever any 2-char bucket exceeds
 //! `SUBSHARD_THRESHOLD` (2,500 items), guaranteeing compact fast browser shards
@@ -14,13 +14,16 @@ use std::io::{BufWriter, Write};
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
+use slovnik_ling::{lang_name_to_ruthenian, layer_to_ruthenian, pos_to_ruthenian};
 
 use crate::CompileError;
 use crate::compiler::CompiledLexicon;
-use crate::model::{
-    CompiledEntry, CompiledSense, Layer, Provenance, RankedSynonym, SupersetAudit, WiktextractForm,
+use crate::model::{CompiledEntry, Layer, Provenance, WiktextractForm};
+use crate::qru_site::{
+    PureProvenanceOut, PureSenseOut, PureSynonymOut, failure_category_to_ruthenian,
+    pure_provenance, pure_senses, pure_synonyms, sanitize_etymon_ascii, short_layer_qru,
+    source_file_to_ruthenian,
 };
-use crate::ortho::normalize_lookup_key;
 
 const SUBSHARD_THRESHOLD: usize = 2_500;
 
@@ -28,7 +31,7 @@ fn slice_is_empty<T>(s: &&[T]) -> bool {
     s.is_empty()
 }
 
-/// Standard Wiktextract JSONL output record (`lang_code: "qru"`, `lang: "Ruthenian"`).
+/// Standard Wiktextract JSONL output record (`lang_code: "qru"`, `lang: "Rusinskij"`).
 #[derive(Debug, Serialize)]
 struct WiktextractSoundOut<'a> {
     ipa: &'a str,
@@ -68,34 +71,37 @@ struct WiktextractEntryOut<'a> {
     provenance: &'a Provenance,
 }
 
-/// Compact search index entry for instant static prefix lookup.
+/// Compact pure-Ruthenian search index entry for instant static prefix lookup.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SearchIndexRow {
-    /// Query key (Ruthenian headword for `qru`, or source word for `ru`/`uk`/`pl`/`en`).
+    /// Query key (Ruthenian headword).
     pub q: String,
     /// Target Ruthenian headword.
     pub w: String,
-    /// Canonical POS.
+    /// Canonical POS key (for entry lookup / WASM routing).
     pub p: String,
-    /// Short layer tag (`L1`, `OCS`, `L2`, `L3`, `L4`, `L5`).
+    /// Ruthenian POS label.
+    pub pq: String,
+    /// Short Ruthenian layer tag (`S1`, `S1a`, `S2`, `S2m`, `S3`, `S4f`, `S4o`, `S5v`, `S5o`).
     pub l: String,
-    /// Concise first gloss (truncated to 96 chars).
+    /// Concise first Ruthenian gloss (truncated to 96 chars).
     pub g: String,
 }
 
-/// Rich entry detail payload for static Wiktionary entry pages.
+/// Pure-Ruthenian entry detail payload for static Wiktionary entry pages.
 #[derive(Debug, Serialize)]
 struct EntryDetailOut<'a> {
     word: &'a str,
     pos: &'a str,
+    pos_qru: &'static str,
     ipa_broad: &'a str,
     ipa_narrow: &'a str,
     syllables: &'a [String],
     prost_slovo: &'a str,
-    provenance: &'a Provenance,
-    senses: &'a [CompiledSense],
-    #[serde(skip_serializing_if = "slice_is_empty")]
-    synonyms: &'a [RankedSynonym],
+    provenance: PureProvenanceOut,
+    senses: Vec<PureSenseOut>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    synonyms: Vec<PureSynonymOut>,
     #[serde(skip_serializing_if = "Option::is_none")]
     word_family_root: Option<&'a str>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -118,22 +124,59 @@ struct SearchManifest {
 struct SampleEntrySummary {
     word: String,
     pos: String,
+    pos_qru: &'static str,
     layer: String,
+    layer_qru: &'static str,
     source_etymon: Option<String>,
     gloss: String,
     sources: Vec<String>,
 }
 
 #[derive(Debug, Serialize)]
-struct ColophonOut<'a> {
+struct PureManifestFile {
+    label_qru: String,
+    sha256: Option<String>,
+    bytes: u64,
+    matched: bool,
+}
+
+#[derive(Debug, Serialize)]
+struct PureManifestReport {
+    manifest_present: bool,
+    verified: bool,
+    files: Vec<PureManifestFile>,
+}
+
+#[derive(Debug, Serialize)]
+struct PureSourceAuditRow {
+    lang_qru: String,
+    lemmas_total: usize,
+    lemmas_mapped: usize,
+    senses_total: usize,
+    senses_mapped: usize,
+    form_of_skipped: usize,
+}
+
+#[derive(Debug, Serialize)]
+struct PureSupersetAudit {
+    total_qru_entries: usize,
+    total_qru_unique_headwords: usize,
+    totality_verified: bool,
+    layer_counts: BTreeMap<String, usize>,
+    sources: Vec<PureSourceAuditRow>,
+    english_origin_counts: BTreeMap<String, usize>,
+}
+
+#[derive(Debug, Serialize)]
+struct ColophonOut {
     compiler: &'static str,
     schema_version: &'static str,
     lang: &'static str,
     lang_code: &'static str,
     deterministic_tie_break: &'static str,
-    manifest: &'a crate::manifest::ManifestReport,
-    layer0_loaded: &'a BTreeMap<String, usize>,
-    superset_audit: &'a SupersetAudit,
+    manifest: PureManifestReport,
+    layer0_loaded: BTreeMap<String, usize>,
+    superset_audit: PureSupersetAudit,
     commuting_square_summary: CommutingColophonSummary,
     honest_english_tail_samples: Vec<SampleEntrySummary>,
     honest_fallback_samples: Vec<SampleEntrySummary>,
@@ -153,20 +196,6 @@ struct CommutingColophonSummary {
     ru_uk_pl_uk_exact_pos_aware: usize,
     ru_uk_pl_uk_ed1_pos_aware: usize,
     failure_categories: BTreeMap<String, usize>,
-}
-
-fn short_layer_code(layer: Layer) -> &'static str {
-    match layer {
-        Layer::Layer1ProtoSlavic => "L1",
-        Layer::Layer1OcsDoublet => "OCS",
-        Layer::Layer2DerivationReplay => "L2d",
-        Layer::Layer2MorphSegmentation => "L2s",
-        Layer::Layer3LearnedLoan => "L3",
-        Layer::Layer4ModernIpaLoan => "L4i",
-        Layer::Layer4ModernSpellingLoan => "L4s",
-        Layer::Layer5FallbackAligned => "L5a",
-        Layer::Layer5FallbackOrtho => "L5o",
-    }
 }
 
 fn truncate_chars(s: &str, max_chars: usize) -> String {
@@ -201,7 +230,6 @@ pub fn shard_prefix(s: &str, len: usize, ascii_only: bool) -> String {
     if out.is_empty() {
         "_other".to_owned()
     } else {
-        // Keep exact char count up to `len`
         let exact: String = out.chars().take(len).collect();
         if exact.chars().count() < 2 {
             format!("{exact}_")
@@ -321,7 +349,7 @@ pub fn emit_jsonl(out_dir: &Path, lexicon: &CompiledLexicon) -> Result<(), Compi
         let rec = WiktextractEntryOut {
             word: &entry.word,
             pos: &entry.pos,
-            lang: "Ruthenian",
+            lang: "Rusinskij",
             lang_code: "qru",
             sounds: vec![
                 WiktextractSoundOut {
@@ -359,12 +387,21 @@ pub fn emit_jsonl(out_dir: &Path, lexicon: &CompiledLexicon) -> Result<(), Compi
     Ok(())
 }
 
-/// Emit `site-data/colophon.json` (deterministic — NO wall-clock timestamps!).
+/// Emit pure-Ruthenian `site-data/colophon.json` (deterministic — NO wall-clock timestamps!).
 pub fn emit_colophon(site_data_dir: &Path, lexicon: &CompiledLexicon) -> Result<(), CompileError> {
     let mut en_tail_samples = Vec::new();
     let mut fallback_samples = Vec::new();
 
     for entry in lexicon.entries.values() {
+        let mut src_qru: Vec<String> = entry
+            .provenance
+            .attested_sources
+            .keys()
+            .map(|k| lang_name_to_ruthenian(k).to_owned())
+            .collect();
+        src_qru.sort();
+        src_qru.dedup();
+
         if en_tail_samples.len() < 25
             && matches!(
                 entry.provenance.layer,
@@ -374,10 +411,16 @@ pub fn emit_colophon(site_data_dir: &Path, lexicon: &CompiledLexicon) -> Result<
             en_tail_samples.push(SampleEntrySummary {
                 word: entry.word.clone(),
                 pos: entry.pos.clone(),
+                pos_qru: pos_to_ruthenian(&entry.pos),
                 layer: entry.provenance.layer.as_str().to_owned(),
-                source_etymon: entry.provenance.source_etymon.clone(),
+                layer_qru: layer_to_ruthenian(entry.provenance.layer.as_str()),
+                source_etymon: entry
+                    .provenance
+                    .source_etymon
+                    .as_deref()
+                    .map(sanitize_etymon_ascii),
                 gloss: truncate_chars(&entry.first_gloss(), 80),
-                sources: entry.provenance.attested_sources.keys().cloned().collect(),
+                sources: src_qru.clone(),
             });
         }
         if fallback_samples.len() < 25
@@ -389,10 +432,16 @@ pub fn emit_colophon(site_data_dir: &Path, lexicon: &CompiledLexicon) -> Result<
             fallback_samples.push(SampleEntrySummary {
                 word: entry.word.clone(),
                 pos: entry.pos.clone(),
+                pos_qru: pos_to_ruthenian(&entry.pos),
                 layer: entry.provenance.layer.as_str().to_owned(),
-                source_etymon: entry.provenance.source_etymon.clone(),
+                layer_qru: layer_to_ruthenian(entry.provenance.layer.as_str()),
+                source_etymon: entry
+                    .provenance
+                    .source_etymon
+                    .as_deref()
+                    .map(sanitize_etymon_ascii),
                 gloss: truncate_chars(&entry.first_gloss(), 80),
-                sources: entry.provenance.attested_sources.keys().cloned().collect(),
+                sources: src_qru,
             });
         }
         if en_tail_samples.len() >= 25 && fallback_samples.len() >= 25 {
@@ -400,16 +449,108 @@ pub fn emit_colophon(site_data_dir: &Path, lexicon: &CompiledLexicon) -> Result<
         }
     }
 
+    let manifest = PureManifestReport {
+        manifest_present: lexicon.manifest.manifest_present,
+        verified: lexicon.manifest.verified,
+        files: lexicon
+            .manifest
+            .files
+            .iter()
+            .map(|f| PureManifestFile {
+                label_qru: source_file_to_ruthenian(&f.filename),
+                sha256: f.actual_sha256.clone().or_else(|| f.expected_sha256.clone()),
+                bytes: f.bytes,
+                matched: f.matched,
+            })
+            .collect(),
+    };
+
+    let mut layer0_loaded: BTreeMap<String, usize> = BTreeMap::new();
+    for (k, &v) in &lexicon.layer0.loaded_counts {
+        *layer0_loaded
+            .entry(lang_name_to_ruthenian(k).to_owned())
+            .or_default() += v;
+    }
+
+    let mut layer_counts: BTreeMap<String, usize> = BTreeMap::new();
+    for (k, &v) in &lexicon.audit.layer_counts {
+        *layer_counts
+            .entry(layer_to_ruthenian(k).to_owned())
+            .or_default() += v;
+    }
+
+    let sources: Vec<PureSourceAuditRow> = lexicon
+        .audit
+        .source_lemmas_total
+        .iter()
+        .map(|(lang, &total)| PureSourceAuditRow {
+            lang_qru: lang_name_to_ruthenian(lang).to_owned(),
+            lemmas_total: total,
+            lemmas_mapped: lexicon
+                .audit
+                .source_lemmas_mapped
+                .get(lang)
+                .copied()
+                .unwrap_or(0),
+            senses_total: lexicon
+                .audit
+                .source_senses_total
+                .get(lang)
+                .copied()
+                .unwrap_or(0),
+            senses_mapped: lexicon
+                .audit
+                .source_senses_mapped
+                .get(lang)
+                .copied()
+                .unwrap_or(0),
+            form_of_skipped: lexicon
+                .audit
+                .form_of_skipped
+                .get(lang)
+                .copied()
+                .unwrap_or(0),
+        })
+        .collect();
+
+    let mut english_origin_counts: BTreeMap<String, usize> = BTreeMap::new();
+    for (k, &v) in &lexicon.audit.english_origin_counts {
+        let label = match k.as_str() {
+            "SlavicTranslationJoined" => "Sojedinjeno so slavjanskim korjenjem",
+            "Layer3LearnedLoan" => "Sloj 3 · Knizznoje zaimstvovanije",
+            "Layer4IpaLoan" => "Sloj 4 · Fonjeticzeskoje zaimstvovanije",
+            "Layer4SpellingLoan" => "Sloj 4 · Orfograficzeskoje zaimstvovanije",
+            _ => "Inoje",
+        };
+        *english_origin_counts.entry(label.to_owned()).or_default() += v;
+    }
+
+    let superset_audit = PureSupersetAudit {
+        total_qru_entries: lexicon.audit.total_qru_entries,
+        total_qru_unique_headwords: lexicon.audit.total_qru_unique_headwords,
+        totality_verified: lexicon.audit.totality_verified,
+        layer_counts,
+        sources,
+        english_origin_counts,
+    };
+
     let c = &lexicon.commuting_report;
+    let mut failure_categories: BTreeMap<String, usize> = BTreeMap::new();
+    for (k, &v) in &c.failure_categories {
+        *failure_categories
+            .entry(failure_category_to_ruthenian(k))
+            .or_default() += v;
+    }
+
     let colophon = ColophonOut {
-        compiler: "slovnik-compile/0.1.0",
-        schema_version: "1.0",
-        lang: "Ruthenian",
+        compiler: "slovnik-kompiljator/0.1.0",
+        schema_version: "2.0",
+        lang: "Rusinskij",
         lang_code: "qru",
-        deterministic_tie_break: "(layer_rank, tier_rank, Reverse(attestation_count), lemma_ascii, pos)",
-        manifest: &lexicon.manifest,
-        layer0_loaded: &lexicon.layer0.loaded_counts,
-        superset_audit: &lexicon.audit,
+        deterministic_tie_break: "(rang_sloja, rang_urovnja, obratno(czislo_svidjetjeljstv), slovo_askii, czastj_rjeczi)",
+        manifest,
+        layer0_loaded,
+        superset_audit,
         commuting_square_summary: CommutingColophonSummary {
             total_psl_entries: c.total_entries,
             valid_ruthenian_ascii_count: c.valid_ruthenian_ascii_count,
@@ -422,7 +563,7 @@ pub fn emit_colophon(site_data_dir: &Path, lexicon: &CompiledLexicon) -> Result<
             ru_uk_pl_ru_ed1_pos_aware: c.ru_uk_pl_subset.ru_ed1_pos_aware,
             ru_uk_pl_uk_exact_pos_aware: c.ru_uk_pl_subset.uk_exact_pos_aware,
             ru_uk_pl_uk_ed1_pos_aware: c.ru_uk_pl_subset.uk_ed1_pos_aware,
-            failure_categories: c.failure_categories.clone(),
+            failure_categories,
         },
         honest_english_tail_samples: en_tail_samples,
         honest_fallback_samples: fallback_samples,
@@ -487,54 +628,28 @@ where
     })
 }
 
-/// Emit all sharded search indexes (`qru`, `ru`, `uk`, `pl`, `en`) AND entry detail shards.
+/// Emit pure-Ruthenian (`qru`-only) sharded search index AND pure-Ruthenian entry detail shards.
 pub fn emit_search_and_entry_shards(
     site_data_dir: &Path,
     lexicon: &CompiledLexicon,
 ) -> Result<(), CompileError> {
     let mut qru_rows: Vec<SearchIndexRow> = Vec::with_capacity(lexicon.entries.len());
-    let mut rev_rows: BTreeMap<&'static str, Vec<SearchIndexRow>> = BTreeMap::new();
-    for lang in ["ru", "uk", "pl", "en"] {
-        rev_rows.insert(lang, Vec::new());
-    }
 
     for entry in lexicon.entries.values() {
         let gloss = truncate_chars(&entry.first_gloss(), 96);
-        let ltag = short_layer_code(entry.provenance.layer).to_owned();
+        let ltag = short_layer_qru(entry.provenance.layer).to_owned();
         qru_rows.push(SearchIndexRow {
             q: entry.word.clone(),
             w: entry.word.clone(),
             p: entry.pos.clone(),
-            l: ltag.clone(),
-            g: gloss.clone(),
+            pq: pos_to_ruthenian(&entry.pos).to_owned(),
+            l: ltag,
+            g: gloss,
         });
-
-        for &lang in &["ru", "uk", "pl", "en"] {
-            if let Some(src_words) = entry.provenance.attested_sources.get(lang)
-                && let Some(dest) = rev_rows.get_mut(lang)
-            {
-                for sw in src_words {
-                    let norm_q = normalize_lookup_key(lang, sw);
-                    if !norm_q.is_empty() {
-                        dest.push(SearchIndexRow {
-                            q: norm_q,
-                            w: entry.word.clone(),
-                            p: entry.pos.clone(),
-                            l: ltag.clone(),
-                            g: gloss.clone(),
-                        });
-                    }
-                }
-            }
-        }
     }
 
     // Sort deterministically before sharding
     qru_rows.sort_by(|a, b| (&a.q, &a.w, &a.p).cmp(&(&b.q, &b.w, &b.p)));
-    for rows in rev_rows.values_mut() {
-        rows.sort_by(|a, b| (&a.q, &a.w, &a.p).cmp(&(&b.q, &b.w, &b.p)));
-        rows.dedup_by(|a, b| a.q == b.q && a.w == b.w && a.p == b.p);
-    }
 
     let search_dir = site_data_dir.join("search");
     let mut lang_manifests: BTreeMap<String, ShardManifest> = BTreeMap::new();
@@ -548,18 +663,6 @@ pub fn emit_search_and_entry_shards(
     )?;
     lang_manifests.insert("qru".to_owned(), qru_manifest);
 
-    for (lang, rows) in rev_rows {
-        let ascii_only = matches!(lang, "en");
-        let manifest = write_sharded_bucket(
-            &search_dir.join(lang),
-            rows,
-            ascii_only,
-            |r| r.q.as_str(),
-            |r| serde_json::to_value(r).unwrap_or(serde_json::Value::Null),
-        )?;
-        lang_manifests.insert(lang.to_owned(), manifest);
-    }
-
     write_json_pretty(
         &search_dir.join("manifest.json"),
         &SearchManifest {
@@ -567,9 +670,10 @@ pub fn emit_search_and_entry_shards(
         },
     )?;
 
-    // Emit Entry Detail Shards (`site-data/entries/<prefix>.json`)
+    // Emit Pure-Ruthenian Entry Detail Shards (`site-data/entries/<prefix>.json`)
     let entries_dir = site_data_dir.join("entries");
     let all_entries: Vec<&CompiledEntry> = lexicon.entries.values().collect();
+    let en_lex = &lexicon.en_qru_lexicon;
     let entries_manifest = write_sharded_bucket(
         &entries_dir,
         all_entries,
@@ -579,13 +683,14 @@ pub fn emit_search_and_entry_shards(
             let detail = EntryDetailOut {
                 word: &e.word,
                 pos: &e.pos,
+                pos_qru: pos_to_ruthenian(&e.pos),
                 ipa_broad: &e.ipa_broad,
                 ipa_narrow: &e.ipa_narrow,
                 syllables: &e.syllables,
                 prost_slovo: &e.prost_slovo,
-                provenance: &e.provenance,
-                senses: &e.senses,
-                synonyms: &e.synonyms,
+                provenance: pure_provenance(&e.provenance, en_lex),
+                senses: pure_senses(&e.senses, en_lex),
+                synonyms: pure_synonyms(&e.synonyms, en_lex),
                 word_family_root: e.word_family_root.as_deref(),
                 derived_words: e.derived_words.iter().map(String::as_str).collect(),
             };

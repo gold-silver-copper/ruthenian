@@ -159,4 +159,8 @@ routes! {
     "typology_profile" {} => Ok(json!({
         "profile": ling::typology_profile(), "complexity": ling::analyze_morph_complexity()
     })),
+    "translate_en_to_qru" { text: String } => {
+        let lex = ling::EnQruLexicon::new();
+        Ok(json!({ "output": ling::translate_en_to_qru(&text, &lex) }))
+    },
 }

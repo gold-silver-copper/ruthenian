@@ -1,59 +1,59 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="qru">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SLOVNIK · Ruthenian Computational Linguistics Instrument</title>
+  <title>SLOVNIK · Rusinskij vyczislitjeljnyj lingvisticzeskij instrumjent</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b0e14'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-size='20' fill='%23e5b96c'%3E%E2%97%88%3C/text%3E%3C/svg%3E">
-  <meta name="description" content="Slovnik (qru): Five-layer Ruthenian dictionary, Proto-Slavic sound-law compiler, live WASM morphology & phonology engine, and 17 computational linguistics stations.">
+  <meta name="description" content="Slovnik: Pjatislojnyj rusinskij slovarj, kompiljator praslavjanskih zvukovyh zakonov i sjemnadcatj lingvisticzeskih stancij.">
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
   <div class="app-shell">
     <header class="topbar">
       <div class="topbar-left">
-        <button id="sidebar-toggle" class="btn btn-secondary sidebar-toggle" type="button" aria-label="Toggle navigation">☰</button>
+        <button id="sidebar-toggle" class="btn btn-secondary sidebar-toggle" type="button" aria-label="Pjerjekljuczitj navigaciju">☰</button>
         <a href="#/lexicography" class="brand" id="brand-link">
           <span class="brand-sigil" aria-hidden="true">◈</span>
           <span class="brand-text">
             <span class="brand-title">SLOVNIK</span>
-            <span class="brand-sub">Ruthenian · qru · 17 Stations</span>
+            <span class="brand-sub" id="brand-subtitle">Rusinskij · 17 stancij</span>
           </span>
         </a>
       </div>
 
-      <div class="topbar-center" id="header-metrics" aria-label="Corpus summary">
-        <span class="metric-chip muted">Loading colophon…</span>
+      <div class="topbar-center" id="header-metrics" aria-label="Svodka korpusa">
+        <span class="metric-chip muted">Zagruzka kolofona…</span>
       </div>
 
       <div class="topbar-right">
-        <button id="quick-search-btn" class="btn btn-secondary quick-search-btn" type="button" title="Jump to dictionary search (/)">
-          <span>Search</span>
+        <button id="quick-search-btn" class="btn btn-secondary quick-search-btn" type="button" title="Pjerjejti k poisku po slovarju (/)">
+          <span id="quick-search-label">Poisk</span>
           <kbd>/</kbd>
         </button>
         <div id="wasm-status" class="wasm-pill wasm-loading" role="status" aria-live="polite">
           <span class="status-dot"></span>
-          <span class="wasm-pill-text">WASM Loading…</span>
+          <span class="wasm-pill-text">VASM zagruzka…</span>
         </div>
       </div>
     </header>
 
     <div class="workspace">
-      <aside class="sidebar" id="sidebar" aria-label="Linguistics stations">
+      <aside class="sidebar" id="sidebar" aria-label="Lingvisticzeskije stanciji">
         <nav id="station-nav" class="station-nav"></nav>
         <div class="sidebar-footer">
           <div class="sidebar-footer-line">
-            <span class="mono">ASCII §2.1</span> · <span>8 cases × 3 nums</span>
+            <span class="mono">ASKII §2.1</span> · <span>8 padjezzej × 3 czisla</span>
           </div>
           <div class="sidebar-footer-line muted">
-            100% offline · Rust → WASM
+            100% avtonomno · Rast → VASM
           </div>
         </div>
       </aside>
 
       <main class="main-stage" id="main-stage" tabindex="-1">
         <div id="station-root" class="station-root">
-          <div class="loading-box">Initializing Slovnik instrument…</div>
+          <div class="loading-box">Zapuska instrumjenta Slovnik…</div>
         </div>
       </main>
     </div>
