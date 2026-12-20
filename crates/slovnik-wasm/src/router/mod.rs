@@ -1,0 +1,162 @@
+#![forbid(unsafe_code)]
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use slovnik_ling::{self as ling, Pos};
+use slovnik_phonology as ph;
+use std::collections::BTreeMap;
+mod conversion;
+mod morphology;
+
+type Response = Result<Value, String>;
+
+#[derive(Serialize)]
+#[serde(untagged)]
+enum Envelope {
+    Success { ok: bool, data: Value },
+    Failure { ok: bool, error: String },
+}
+
+/// Every operation accepts a JSON object and returns `{ok,data}` or `{ok,error}`.
+pub fn dispatch_json(op: &str, req_json: &str) -> String {
+    let response = match route(op, req_json) {
+        Ok(data) => Envelope::Success { ok: true, data },
+        Err(error) => Envelope::Failure { ok: false, error },
+    };
+    serde_json::to_string(&response)
+        .unwrap_or_else(|_| r#"{"ok":false,"error":"serialization failed"}"#.into())
+}
+
+// Keep discovery, request schemas and dispatch together. Deserialize directly
+// from the request so large texts and word lists need no intermediate JSON tree.
+macro_rules! routes {
+    ($($name:literal { $($field:ident : $ty:ty),* $(,)? } => $body:expr),* $(,)?) => {
+        const OPS: &[&str] = &[$($name),*];
+
+        fn route(op: &str, request: &str) -> Response {
+            if !request.trim_start().starts_with('{') {
+                return Err("expected a JSON object".into());
+            }
+            match op {
+                $($name => {
+                    #[derive(Deserialize)]
+                    struct Request { $($field: $ty),* }
+                    let Request { $($field),* } = serde_json::from_str(request)
+                        .map_err(|e| e.to_string())?;
+                    $body
+                },)*
+                _ => Err(format!("unknown operation: {op}")),
+            }
+        }
+    };
+}
+
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum Tokens {
+    Text(String),
+    List(Vec<String>),
+}
+impl Tokens {
+    fn words(&self) -> Vec<&str> {
+        match self {
+            Self::Text(text) => text.split_whitespace().collect(),
+            Self::List(words) => words.iter().map(String::as_str).collect(),
+        }
+    }
+}
+fn phonetics(word: &str) -> Value {
+    json!({
+        "word": word, "ipa": ph::to_ipa(word),
+        "syllables": ph::syllabify(word), "phonotactics": ph::validate_phonotactics(word)
+    })
+}
+
+routes! {
+    "ping" {} => Ok(json!({"version": env!("CARGO_PKG_VERSION"), "ops": OPS})),
+    "inflect_noun" { lemma: String } => morphology::noun_table(&lemma),
+    "inflect_adj" { lemma: String } => morphology::adj_table(&lemma),
+    "inflect_verb" { lemma: String } => morphology::verb_table(&lemma),
+    "inflect_pronoun" {
+        kind: String, person: Option<Value>, number: Option<String>, gender: Option<String>
+    } => morphology::pronouns(&kind, person, number, gender),
+    "inflect_numeral" { value: u64 } => Ok(morphology::numerals(value)),
+    "analyze_form" {
+        surface: String, known_lemmas: Option<BTreeMap<String, Vec<Pos>>>
+    } => Ok(json!(ling::analyze_form(&surface, known_lemmas.as_ref()))),
+    "derive_psl" { proto: String } => {
+        let trace = ph::derive_psl(&proto);
+        let word = &trace.output;
+        Ok(json!({
+            "trace": trace,
+            "russian": ph::project_trace_to_russian(&trace),
+            "ukrainian": ph::project_trace_to_ukrainian(&trace, word.ends_with("tj")),
+            "polish": ph::project_to_polish_approx(word),
+            "doublet": ph::is_eligible_for_ocs_doublet(word).then(|| ph::generate_ocs_doublet(word))
+        }))
+    },
+    "ocs_doublet" { word: String } => Ok(json!(ph::generate_ocs_doublet(&word))),
+    "adapt_loan" {
+        source_lang: String, lemma: String, genitive: Option<String>, ipa: Option<String>,
+        pos: Option<String>
+    } => conversion::loan(
+        &source_lang, &lemma, genitive.as_deref(), ipa.as_deref(), pos.as_deref().unwrap_or("noun")
+    ),
+    "run_rule_playground" { rules_text: String, words: Tokens } => {
+        Ok(json!(ph::run_custom_rules(&rules_text, &words.words())?))
+    },
+    "generate_word_family" { root: String, pos: Pos } => Ok(json!(ling::generate_word_family(&root, pos))),
+    "compound" { left: String, right: String } => Ok(phonetics(&ling::compound(&left, &right))),
+    "to_ipa" { word: String } => Ok(phonetics(&word)),
+    "generate_nonce" { seed: u64, count: usize, min_syllables: usize, max_syllables: usize } => {
+        if count > 200 || !(1..=6).contains(&min_syllables) || !(min_syllables..=6).contains(&max_syllables) {
+            return Err("expected count <= 200 and 1 <= min_syllables <= max_syllables <= 6".into());
+        }
+        Ok(json!(ph::generate_nonce_words(seed, count, min_syllables, max_syllables)))
+    },
+    "phoneme_stats" { text: String } => {
+        Ok(json!(ph::phoneme_stats(&text.split_whitespace().collect::<Vec<_>>())))
+    },
+    "ortho_convert" { script: String, direction: String, text: String, mode: Option<String> } => {
+        conversion::ortho(&script, &direction, &text, mode.as_deref())
+    },
+    "mt_transduce" {
+        source_lang: ling::EastSlavicLang, text: String, lexicon: Option<ling::TransducerLexicon>
+    } => Ok(json!(ling::transduce_east_slavic(&text, source_lang, &lexicon.unwrap_or_default()))),
+    "syntax_check" { sentence: String } => Ok(json!(ling::check_sentence(&sentence))),
+    "clitic_place" { clause: Tokens, clitics: Tokens } => {
+        Ok(json!(ling::place_clitics(&clause.words(), &clitics.words())))
+    },
+    "generate_sentence" { seed: u64, spec: Option<ling::SentenceSpec> } => {
+        Ok(json!(ling::generate_sentence(seed, spec.unwrap_or_default())))
+    },
+    "prost_word" { lemma: String, pos: Pos } => Ok(json!(ling::to_prost_word(&lemma, pos))),
+    "prost_transduce" { text: String } => Ok(json!(ling::transduce_to_prost(&text))),
+    "pcfp_compute" { paradigms: Vec<ling::ParadigmTable> } => {
+        if paradigms.first().is_some_and(|p| p.cells.len() > 512) {
+            return Err("at most 512 PCFP columns".into());
+        }
+        Ok(json!(ling::compute_pcfp(&paradigms)))
+    },
+    "corpus_analyze" { text: String } => Ok(json!(ling::analyze_corpus(&text))),
+    "kwic_search" { text: String, query: String, window: Option<usize>, limit: Option<usize> } => {
+        let window = window.unwrap_or(5);
+        let limit = limit.unwrap_or(100);
+        if window > 256 || limit > 10_000 {
+            return Err("expected KWIC window <= 256 and limit <= 10000".into());
+        }
+        Ok(json!(ling::kwic_concordance(&text, &query, window, limit)))
+    },
+    "dialectometry_compute" { names: Vec<String>, lists: Vec<Vec<String>> } => {
+        if names.len() != lists.len() || !(1..=128).contains(&names.len()) {
+            return Err("expected 1..128 names and one word list per name".into());
+        }
+        let matrix = ling::distance_matrix(&lists);
+        Ok(json!({
+            "matrix": matrix, "tree": ling::neighbor_joining(&names, &matrix),
+            "points": ling::classical_mds(&names, &matrix)
+        }))
+    },
+    "typology_profile" {} => Ok(json!({
+        "profile": ling::typology_profile(), "complexity": ling::analyze_morph_complexity()
+    })),
+}

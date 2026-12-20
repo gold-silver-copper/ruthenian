@@ -2228,24 +2228,29 @@ above.**
 | the dual | lost | OCS 77 714 forms |
 | nasal vowels (etymology) | lost | **Polish only** (`ą`, `ę`) |
 
-Measured lemma inventories, each from a full scan:
+Measured lemma inventories, each from a full scan of the pinned Kaikki
+Wiktionary dumps (distinguishing true lemmas from inflectional `form-of`
+entries; an earlier revision of this table counted form-of rows and listed
+Russian as 419 283, 85.9 % of which are inflected forms):
 
-| Language | Tier | Single-word lemmas |
-|---|---|---:|
-| Russian | primary | 419 283 |
-| Ukrainian | primary | 52 223 |
-| Belarusian | primary | 6 899 |
-| Polish | secondary | 152 325 |
-| Old Church Slavonic | secondary | 4 311 |
-| Czech | secondary | *not yet measured* |
-| Serbo-Croatian | secondary | *not yet measured* |
+| Language | Tier | Total records | Form-of-only | Distinct lemmas | Single-word lemmas |
+|---|---|---:|---:|---:|---:|
+| Russian | primary | 443 260 | 380 661 | 60 154 | 56 138 |
+| Ukrainian | primary | 60 297 | 28 634 | 30 129 | 28 940 |
+| Belarusian | primary | 11 053 | 2 325 | 8 372 | 8 168 |
+| Polish | secondary | 200 176 | 86 064 | 98 150 | 88 909 |
+| Old Church Slavonic | secondary | 4 635 | 476 | 4 105 | 4 075 |
+| Czech | secondary | 72 441 | 23 654 | 47 949 | 44 341 |
+| Serbo-Croatian | secondary | 70 466 | 9 977 | 58 100 | 56 903 |
 
 Czech and Serbo-Croatian are added for **lexical breadth**, not for a feature:
 the arguments that once justified them — Czech vowel length, Serbo-Croatian pitch
 accent and a living aorist — are all moot, since Ruthenian marks neither length
 nor pitch (§2.1) and has no aorist at all (§7.1). They supply attested
-cognates where East Slavic has gaps, and nothing else. Their counts must be
-measured by a full scan before they appear here.
+cognates where East Slavic has gaps, and nothing else. Note also that roughly
+4 010 Russian `form-of` rows are derivational lemmas (such as `царица` as a
+female equivalent of `царь`) carrying lemma categories, so a lexicon compiler
+must filter inflectional form-of entries rather than all `form_of` tags blindly.
 
 ## 12.2 How a Ruthenian word is chosen
 
@@ -2257,8 +2262,9 @@ cognates as evidence.
 Russian-centred (§1), Ruthenian is not the average of seven languages — it is
 Russian, adjusted wherever Russian destroyed something the grammar needs:
 
-1. **Take the Russian lemma as the spine.** It is by far the largest inventory
-   (419 283), and it is what the vocabulary brief asks for.
+1. **Take the Russian lemma as the spine.** It is by far the largest East Slavic
+   inventory (60 154 distinct lemmas, 56 138 single-word), and it is what the
+   vocabulary brief asks for.
 2. **Consult the other six only at known gaps.** Russian's mergers are a short,
    enumerable list, and each has a designated source:
 
@@ -2279,11 +2285,16 @@ is what makes the lexicon buildable at all. **Where Russian has no lemma**, the
 entry falls back to grouping across the remaining six, and `Provenance` records
 that it did.
 
-**An honest limit, measured.** Explicit Proto-Slavic etymology links are thin:
-5 517 distinct etyma, of which only 88 have reflexes tagged in all five original
-languages and 2 700 in just one. The anchored method sidesteps most of this — it
-needs correspondence, not etymology tags — but the fallback path does not, and
-that path remains the hardest unsolved problem in the lexicon.
+**An honest limit, measured.** Upward Proto-Slavic `{{inh}}` links in the
+per-language extracts are thin, but downward **descendant trees** on the
+5 473 Proto-Slavic (`sla-pro`) entries in the raw Wiktionary extract are far
+richer: 4 078 have attested descendants in at least two of Russian/Ukrainian/
+Polish and 3 004 (3 001 with non-empty word strings) in all three; Polish also
+carries 47 316 structured `Etymology tree` headers, of which 39 183 cite a
+Proto-Slavic etymon. In the compiled superset lexicon (`qru`, private-use code
+since `rue` is Rusyn), union replaces destructive choice: every source lemma
+and sense maps by a total function to a Ruthenian headword, cognates merge into
+one entry, and §12.4 ranks synonyms rather than deleting losers.
 
 Where reconstruction is uncertain, the entry records that. A form derived from
 one language's reflex is not the same claim as one attested across four, and
