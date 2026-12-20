@@ -11,7 +11,7 @@ use ruthenian_core::{
 use serde::{Deserialize, Serialize};
 
 pub fn governed_cases(preposition: &str) -> &'static [Case] {
-    match preposition {
+    match preposition.to_ascii_lowercase().as_str() {
         "iz" | "ot" | "do" => &[Ablative],
         "s" => &[Ablative, Instrumental],
         "u" | "bjez" | "dlja" | "okolo" | "protiv" | "vmjesto" | "kromje" | "radi" => &[Genitive],
@@ -157,6 +157,18 @@ impl<'a> Word<'a> {
         }
         Self { text, forms }
     }
+    fn finite(&self) -> impl Iterator<Item = (r::Person, r::Number)> + '_ {
+        self.forms.iter().filter_map(|m| {
+            if matches!(
+                m.form.as_str(),
+                "copula" | "future" | "present" | "irregular_present"
+            ) {
+                Some((m.person?, m.number?))
+            } else {
+                None
+            }
+        })
+    }
     fn modifier(&self) -> bool {
         dual(self.text)
             || demonstrative(self.text)
@@ -258,11 +270,91 @@ fn agrees(w: &Word<'_>, head: &MorphAnalysis, long: bool) -> bool {
             && m.number == Some(n)
             && m.gender == Some(g)
             && m.animacy.is_none_or(|v| v == a)
-            && m.form == if long { "long" } else { "short" }
+            && if long {
+                matches!(m.form.as_str(), "long" | "comparative" | "superlative")
+            } else {
+                m.form == "short"
+            }
     })
 }
 
+// Check only local complements. In particular an oblique numeral agrees
+// with its head instead of imposing the direct-case counting rule (§6.1).
+fn check_complements(words: &[Word<'_>], base: usize, issues: &mut Vec<SyntaxIssue>) {
+    let negated = words.iter().any(|w| w.text == "nje");
+    for (i, w) in words.iter().enumerate() {
+        if !negated
+            && w.forms
+                .iter()
+                .any(|m| matches!(m.form.as_str(), "who" | "what") && m.lemma.starts_with("ni"))
+            && words.iter().any(|v| v.finite().next().is_some())
+        {
+            issues.push(issue(
+                base + i,
+                "negation",
+                "Negative pronouns require nje before the verb",
+            ));
+        }
+        let Some(head) = words.get(i + 1) else {
+            continue;
+        };
+        if !governed_cases(w.text).is_empty()
+            && head.text.strip_prefix('n').is_some_and(|plain| {
+                plain.starts_with('j')
+                    && analyze_form(plain, None)
+                        .iter()
+                        .any(|m| m.form == "personal" && m.person == Some(Third))
+            })
+        {
+            issues.push(issue(
+                base + i + 1,
+                "pronoun",
+                "Remove post-prepositional n-",
+            ));
+        }
+        if !head.forms.iter().any(known_noun) {
+            continue;
+        }
+        if let Some(value) = w
+            .forms
+            .iter()
+            .filter(|m| m.form == "cardinal" && m.case == Some(Nominative))
+            .find_map(|m| m.value)
+            .filter(|&n| n >= 3)
+        {
+            let case = if value <= 4 { Nominative } else { Genitive };
+            if !head
+                .forms
+                .iter()
+                .any(|m| m.number == Some(Plural) && m.case == Some(case))
+            {
+                issues.push(issue(
+                    base + i + 1,
+                    "numeral",
+                    &format!("Expected {case:?} plural after {}", w.text),
+                ));
+            }
+        }
+        if i > 0
+            && words.get(i - 1).is_some_and(|p| p.text == "nje")
+            && w.finite().next().is_some()
+            && head.forms.iter().any(|m| m.case == Some(Accusative))
+            // A bare singular accusative like knigu is also genitive
+            // dual. Do not posit a pair without a dual cue.
+            && !head.forms.iter().any(|m| m.case == Some(Genitive) && m.number != Some(Dual))
+        {
+            issues.push(issue(
+                base + i + 1,
+                "negation",
+                "A negated verb takes a genitive object",
+            ));
+        }
+    }
+}
+
 fn check_clause(words: &[Word<'_>], base: usize, issues: &mut Vec<SyntaxIssue>) {
+    check_complements(words, base, issues);
+    let mut subjects = Vec::new();
     let mut previous = None;
     let mut start = 0;
     let mut cases: &[Case] = &[];
@@ -297,9 +389,45 @@ fn check_clause(words: &[Word<'_>], base: usize, issues: &mut Vec<SyntaxIssue>) 
             previous = Some((i, r));
             continue;
         }
-        if w.modifier() && words.get(i + 1).is_some() {
+        if !subjects.is_empty() && w.finite().next().is_some() {
+            // §10.2 illustrates jesta for dual nouns; §7 also gives jestje.
+            if !w.finite().any(|features| subjects.contains(&features))
+                && !(w.text == "jesta" && subjects.contains(&(Third, Dual)))
+            {
+                issues.push(issue(
+                    index,
+                    "verb",
+                    "Agree with the subject in person and number",
+                ));
+            }
+            subjects.clear();
+        }
+        let standard = w.forms.iter().any(|m| m.form == "comparative")
+            && words.get(i + 1).is_some_and(|head| {
+                head.forms
+                    .iter()
+                    .any(|m| m.pos == Pos::Noun && m.case == Some(Ablative))
+            });
+        if w.modifier() && !standard && words.get(i + 1).is_some() {
             mods.push(w);
             continue;
+        }
+        let compatible = |h: &MorphAnalysis| {
+            [false, true]
+                .into_iter()
+                .any(|long| mods.iter().all(|m| agrees(m, h, long)))
+        };
+        if cases.is_empty() && i == mods.len() {
+            subjects.extend(
+                w.forms
+                    .iter()
+                    .filter(|m| {
+                        m.case == Some(Nominative)
+                            && (m.form == "personal" || known_noun(m))
+                            && compatible(m)
+                    })
+                    .filter_map(|m| Some((m.person.unwrap_or(Third), m.number?))),
+            );
         }
         if !cases.is_empty() || !mods.is_empty() {
             let heads: Vec<_> = w
@@ -321,11 +449,7 @@ fn check_clause(words: &[Word<'_>], base: usize, issues: &mut Vec<SyntaxIssue>) 
                     "dual",
                     "Two requires a dual noun and modifiers",
                 ));
-            } else if !heads.iter().any(|h| {
-                [false, true]
-                    .into_iter()
-                    .any(|long| mods.iter().all(|m| agrees(m, h, long)))
-            }) {
+            } else if !heads.iter().any(|h| compatible(h)) {
                 let definite = mods.iter().any(|m| demonstrative(m.text));
                 issues.push(issue(index,if definite{"definiteness"}else{"agreement"},"Agree in gender, number, case and definiteness; demonstratives require long adjectives"));
             }
@@ -363,11 +487,11 @@ pub fn check_sentence(sentence: &str) -> SyntaxReport {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct SentenceSpec {
-    /// nom, voc, acc, gen, abl, dat, ins, loc
+    /// Full name or nom, voc, acc, gen, abl, dat, ins, loc
     pub case: Option<String>,
-    /// sg, du, pl
+    /// Full name or sg, du, pl
     pub number: Option<String>,
-    /// present, past, pluperfect, future, conditional
+    /// present, past (perfect), pluperfect, future, conditional
     pub tense: Option<String>,
     pub definite: Option<bool>,
     pub question: Option<bool>,
@@ -409,27 +533,39 @@ impl Line {
 
 pub fn generate_sentence(seed: u64, spec: SentenceSpec) -> GlossedSentence {
     let cases = [
-        ("nom", Nominative),
-        ("voc", Vocative),
-        ("acc", Accusative),
-        ("gen", Genitive),
-        ("abl", Ablative),
-        ("dat", Dative),
-        ("ins", Instrumental),
-        ("loc", Locative),
+        ("nom", "nominative", Nominative),
+        ("voc", "vocative", Vocative),
+        ("acc", "accusative", Accusative),
+        ("gen", "genitive", Genitive),
+        ("abl", "ablative", Ablative),
+        ("dat", "dative", Dative),
+        ("ins", "instrumental", Instrumental),
+        ("loc", "locative", Locative),
     ];
-    let numbers = [("sg", Singular), ("du", Dual), ("pl", Plural)];
+    let numbers = [
+        ("sg", "singular", Singular),
+        ("du", "dual", Dual),
+        ("pl", "plural", Plural),
+    ];
     let tenses = ["present", "past", "pluperfect", "future", "conditional"];
-    let (case, c) = cases
+    let (case, _, c) = cases
         .into_iter()
-        .find(|(k, _)| Some(*k) == spec.case.as_deref())
+        .find(|(short, full, _)| {
+            spec.case
+                .as_deref()
+                .is_some_and(|s| s == *short || s == *full)
+        })
         .or_else(|| cases.get((seed % 8) as usize).copied())
-        .unwrap_or(("nom", Nominative));
-    let (num, n) = numbers
+        .unwrap_or(("nom", "nominative", Nominative));
+    let (num, _, n) = numbers
         .into_iter()
-        .find(|(k, _)| Some(*k) == spec.number.as_deref())
+        .find(|(short, full, _)| {
+            spec.number
+                .as_deref()
+                .is_some_and(|s| s == *short || s == *full)
+        })
         .or_else(|| numbers.get(((seed / 8) % 3) as usize).copied())
-        .unwrap_or(("sg", Singular));
+        .unwrap_or(("sg", "singular", Singular));
     let tense = spec.tense.as_deref().unwrap_or_else(|| {
         tenses
             .get(((seed / 24) % 5) as usize)
@@ -534,7 +670,7 @@ pub fn generate_sentence(seed: u64, spec: SentenceSpec) -> GlossedSentence {
     let mut aux = "";
     let mut main = "read";
     match tense {
-        "past" | "pluperfect" | "conditional" => {
+        "past" | "perfect" | "pluperfect" | "conditional" => {
             aux = if tense == "conditional" {
                 "would"
             } else if tense == "pluperfect" {
@@ -702,6 +838,80 @@ mod tests {
             assert_eq!(s.tokens.len(), s.morphemes.len());
             for (m, g) in s.morphemes.iter().zip(s.glosses) {
                 assert_eq!(m.split('-').count(), g.split('-').count());
+            }
+        }
+    }
+
+    #[test]
+    fn constraints_distinguish_minimal_pairs() {
+        for (good, bad) in [
+            ("dva doma jestje", "dva doma jesut"),
+            ("ta dobraja knizi jesta", "ta dobraja knizi jesut"),
+            ("ta dobraja knizi jestje", "ta dobraja knizi jest"),
+            ("ja czitaju", "ja czitajet"),
+            ("oni czitajut", "oni czitajet"),
+            ("vje jesvje", "vje jesmy"),
+            ("tri domy", "tri doma"),
+            ("pjatj domov", "pjatj domy"),
+            ("pjatj domov", "pjatj doma"),
+            ("nikto nje czitajet", "nikto czitajet"),
+            ("nje vidzzu domogo", "nje vidzzu dom"),
+            ("nje czitaju knigi", "nje czitaju knigu"),
+            ("u jego", "u njego"),
+            ("s jim", "s njim"),
+            ("k jej", "k njej"),
+            ("o jih", "o njih"),
+            ("v jem", "v njem"),
+        ] {
+            let issues = check_sentence(good).issues;
+            assert!(issues.is_empty(), "{good}: {issues:?}");
+            assert!(!check_sentence(bad).issues.is_empty(), "{bad}");
+        }
+    }
+    #[test]
+    fn comparison_standard_is_not_an_agreement_target() {
+        for s in [
+            "dobrjejszij brata",
+            "on jest dobrjejszij brata",
+            "najdobrjejszij gorod",
+        ] {
+            assert!(check_sentence(s).issues.is_empty(), "{s}");
+        }
+    }
+    #[test]
+    fn case_insensitive_government() {
+        for p in ["iz", "s", "pjerjed", "u", "k", "po", "v", "pri"] {
+            assert_eq!(governed_cases(&p.to_uppercase()), governed_cases(p));
+        }
+    }
+    #[test]
+    fn feature_aliases_are_equivalent() {
+        let generate = |c: &str, n: &str, t: &str| {
+            generate_sentence(
+                0,
+                SentenceSpec {
+                    case: Some(c.into()),
+                    number: Some(n.into()),
+                    tense: Some(t.into()),
+                    ..Default::default()
+                },
+            )
+        };
+        for (short, long) in [
+            ("nom", "nominative"),
+            ("voc", "vocative"),
+            ("acc", "accusative"),
+            ("gen", "genitive"),
+            ("abl", "ablative"),
+            ("dat", "dative"),
+            ("ins", "instrumental"),
+            ("loc", "locative"),
+        ] {
+            for (n, number) in [("sg", "singular"), ("du", "dual"), ("pl", "plural")] {
+                assert_eq!(
+                    generate(short, n, "past"),
+                    generate(long, number, "perfect")
+                );
             }
         }
     }

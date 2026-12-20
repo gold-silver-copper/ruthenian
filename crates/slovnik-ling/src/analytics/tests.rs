@@ -94,3 +94,43 @@ fn paradigm_sizes_and_classifier_inventory() {
     assert_eq!(fst.ruthenian_nouns.classes, 3);
     assert_eq!(fst.ruthenian_verbs.classes, 6);
 }
+
+#[test]
+fn repeated_eigenvalues_preserve_both_axes() {
+    let d = 2_f64.sqrt();
+    for distances in [
+        vec![vec![0., 1., 1.], vec![1., 0., 1.], vec![1., 1., 0.]],
+        vec![
+            vec![0., 1., d, 1.],
+            vec![1., 0., 1., d],
+            vec![d, 1., 0., 1.],
+            vec![1., d, 1., 0.],
+        ],
+    ] {
+        let names = vec![String::new(); distances.len()];
+        let points = classical_mds(&names, &distances);
+        assert_eq!(points.len(), names.len());
+        for (p, row) in points.iter().zip(distances) {
+            for (q, distance) in points.iter().zip(row) {
+                assert!(((p.x - q.x).hypot(p.y - q.y) - distance).abs() < 1e-14);
+            }
+        }
+    }
+}
+
+#[test]
+fn missing_concepts_cost_one_each() {
+    let d = distance_matrix(&[vec!["dom".into()], vec!["dom".into(), "sad".into()], vec![]]);
+    assert_eq!(d[0][1], 0.5);
+    assert_eq!(d[1][0], 0.5);
+    assert_eq!(d[0][2], 1.);
+    assert_eq!(d[2][2], 0.);
+}
+
+#[test]
+fn zero_statistics_have_positive_sign() {
+    assert!(compute_pcfp(&[]).paradigm_entropy.is_sign_positive());
+    assert!(analyze_corpus("a b").zipf_alpha.is_sign_positive());
+    let points = classical_mds(&["a".into(), "b".into()], &[vec![0., 1.], vec![1., 0.]]);
+    assert!(points.iter().all(|p| p.y == 0. && p.y.is_sign_positive()));
+}
