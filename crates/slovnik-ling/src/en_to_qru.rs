@@ -34,6 +34,10 @@ enum AdjDegree {
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct EnQruLexicon {
     entries: BTreeMap<String, (String, Pos)>,
+    /// Ranked Ruthenian citations (best first) per `(part of speech, English word)`;
+    /// build-time only (used for strict gloss projection), never serialized.
+    #[serde(skip)]
+    by_pos: BTreeMap<(u8, String), Vec<String>>,
 }
 
 impl EnQruLexicon {
@@ -49,10 +53,28 @@ impl EnQruLexicon {
         }
     }
 
+    /// Append the next-best Ruthenian citation for an English word *as a given
+    /// part of speech* (call in rank order, best first; duplicates are ignored).
+    pub fn insert_for_pos(&mut self, english: &str, ruthenian_citation: &str, pos: Pos) {
+        let key = english.trim().to_ascii_lowercase();
+        let cit = ruthenian_citation.trim();
+        if !key.is_empty() && !cit.is_empty() {
+            let slot = self.by_pos.entry((pos as u8, key)).or_default();
+            if !slot.iter().any(|c| c == cit) {
+                slot.push(cit.to_owned());
+            }
+        }
+    }
+
+    /// Ranked citations (best first) for an English word as a given part of speech.
+    pub fn get_for_pos(&self, english: &str, pos: Pos) -> &[String] {
+        self.by_pos
+            .get(&(pos as u8, english.to_owned()))
+            .map_or(&[], Vec::as_slice)
+    }
+
     pub fn get(&self, english: &str) -> Option<(&str, Pos)> {
-        self.entries
-            .get(english)
-            .map(|(w, p)| (w.as_str(), *p))
+        self.entries.get(english).map(|(w, p)| (w.as_str(), *p))
     }
 
     pub fn len(&self) -> usize {
@@ -1054,9 +1076,7 @@ pub fn adapt_word_to_ruthenian(raw: &str) -> String {
     }
     // 1. If it contains Cyrillic, transliterate directly with ruthenian-orthography
     //    and skip English digraph rules (so `othod` never becomes `otod`).
-    let has_cyr = raw
-        .chars()
-        .any(|c| ('\u{0400}'..='\u{052F}').contains(&c));
+    let has_cyr = raw.chars().any(|c| ('\u{0400}'..='\u{052F}').contains(&c));
     if has_cyr {
         let norm = normalize_extended_cyrillic(raw);
         let lat = to_latin_mixed(&norm).0;
@@ -1206,9 +1226,7 @@ pub fn adapt_word_to_ruthenian(raw: &str) -> String {
 /// to pure normative ASCII Ruthenian without English-specific digraph mangling
 /// (preserves `cz`, `sz`, `zz`, `szcz`, `ja`, `je`, `jo`, `ju`, `'`).
 pub fn sanitize_ruthenian_ascii(raw: &str) -> String {
-    let has_cyr = raw
-        .chars()
-        .any(|c| ('\u{0400}'..='\u{052F}').contains(&c));
+    let has_cyr = raw.chars().any(|c| ('\u{0400}'..='\u{052F}').contains(&c));
     let seed = if has_cyr {
         let norm = normalize_extended_cyrillic(raw);
         to_latin_mixed(&norm).0
@@ -1427,9 +1445,18 @@ fn inflect_verb_past_safe(citation: &str) -> String {
 #[derive(Clone, Debug)]
 enum ResolvedWord {
     Fixed(String),
-    Noun { citation: String, plural: bool },
-    Adj { citation: String, degree: Option<AdjDegree> },
-    Verb { citation: String, form: VerbForm },
+    Noun {
+        citation: String,
+        plural: bool,
+    },
+    Adj {
+        citation: String,
+        degree: Option<AdjDegree>,
+    },
+    Verb {
+        citation: String,
+        form: VerbForm,
+    },
     Adv(String),
 }
 
@@ -1755,24 +1782,76 @@ fn apply_definition_template(trimmed: &str) -> Option<(&'static str, &str, Optio
             "priczastije proszjedszego vremjeni ot ",
             Some(Case::Ablative),
         ),
-        ("past tense of ", "proszjedszeje vremja ot ", Some(Case::Ablative)),
-        ("alternative form of ", "inaja forma ot ", Some(Case::Ablative)),
-        ("alternative spelling of ", "inoje napisanije ot ", Some(Case::Ablative)),
-        ("plural of ", "mnozzestvjennoje czislo ot ", Some(Case::Ablative)),
-        ("singular of ", "jedinstvjennoje czislo ot ", Some(Case::Ablative)),
-        ("dual of ", "dvojstvjennoje czislo ot ", Some(Case::Ablative)),
-        ("diminutive of ", "umjenjszitjeljnoje ot ", Some(Case::Ablative)),
-        ("augmentative of ", "uvjeliczitjeljnoje ot ", Some(Case::Ablative)),
-        ("comparative form of ", "sravnitjeljnaja stjepjenj ot ", Some(Case::Ablative)),
-        ("superlative form of ", "prjevoshodnaja stjepjenj ot ", Some(Case::Ablative)),
+        (
+            "past tense of ",
+            "proszjedszeje vremja ot ",
+            Some(Case::Ablative),
+        ),
+        (
+            "alternative form of ",
+            "inaja forma ot ",
+            Some(Case::Ablative),
+        ),
+        (
+            "alternative spelling of ",
+            "inoje napisanije ot ",
+            Some(Case::Ablative),
+        ),
+        (
+            "plural of ",
+            "mnozzestvjennoje czislo ot ",
+            Some(Case::Ablative),
+        ),
+        (
+            "singular of ",
+            "jedinstvjennoje czislo ot ",
+            Some(Case::Ablative),
+        ),
+        (
+            "dual of ",
+            "dvojstvjennoje czislo ot ",
+            Some(Case::Ablative),
+        ),
+        (
+            "diminutive of ",
+            "umjenjszitjeljnoje ot ",
+            Some(Case::Ablative),
+        ),
+        (
+            "augmentative of ",
+            "uvjeliczitjeljnoje ot ",
+            Some(Case::Ablative),
+        ),
+        (
+            "comparative form of ",
+            "sravnitjeljnaja stjepjenj ot ",
+            Some(Case::Ablative),
+        ),
+        (
+            "superlative form of ",
+            "prjevoshodnaja stjepjenj ot ",
+            Some(Case::Ablative),
+        ),
         ("inflection of ", "forma ot ", Some(Case::Ablative)),
         ("form of ", "forma ot ", Some(Case::Ablative)),
         ("synonym of ", "sinonim k ", Some(Case::Dative)),
         ("antonym of ", "antonim k ", Some(Case::Dative)),
-        ("of or relating to ", "otnosjaszczijsja k ", Some(Case::Dative)),
-        ("of or pertaining to ", "otnosjaszczijsja k ", Some(Case::Dative)),
+        (
+            "of or relating to ",
+            "otnosjaszczijsja k ",
+            Some(Case::Dative),
+        ),
+        (
+            "of or pertaining to ",
+            "otnosjaszczijsja k ",
+            Some(Case::Dative),
+        ),
         ("relating to ", "otnosjaszczijsja k ", Some(Case::Dative)),
-        ("pertaining to ", "prinadljezzaszczij k ", Some(Case::Dative)),
+        (
+            "pertaining to ",
+            "prinadljezzaszczij k ",
+            Some(Case::Dative),
+        ),
         ("a person who ", "czelovjek, izze ", None),
         ("person who ", "czelovjek, izze ", None),
         ("one who ", "tot, kto ", None),
@@ -1782,7 +1861,11 @@ fn apply_definition_template(trimmed: &str) -> Option<(&'static str, &str, Optio
         ("the process of ", "process ", Some(Case::Genitive)),
         ("process of ", "process ", Some(Case::Genitive)),
         ("the state of ", "sostojanije ", Some(Case::Genitive)),
-        ("state or quality of ", "sostojanije ili kaczestvo ", Some(Case::Genitive)),
+        (
+            "state or quality of ",
+            "sostojanije ili kaczestvo ",
+            Some(Case::Genitive),
+        ),
         ("a type of ", "vid ", Some(Case::Genitive)),
         ("a kind of ", "vid ", Some(Case::Genitive)),
         ("a sort of ", "vid ", Some(Case::Genitive)),
@@ -1793,7 +1876,11 @@ fn apply_definition_template(trimmed: &str) -> Option<(&'static str, &str, Optio
         ("used for ", "ispoljzujemyj dlja ", Some(Case::Genitive)),
         ("capable of ", "sposobnyj k ", Some(Case::Dative)),
         ("similar to ", "podobnyj ", Some(Case::Dative)),
-        ("characteristic of ", "harakternyj dlja ", Some(Case::Genitive)),
+        (
+            "characteristic of ",
+            "harakternyj dlja ",
+            Some(Case::Genitive),
+        ),
         ("out of ", "iz ", Some(Case::Ablative)),
     ];
     for &(prefix, qru_prefix, gov_case) in templates {
@@ -1818,11 +1905,12 @@ pub fn translate_en_to_qru(text: &str, lexicon: &EnQruLexicon) -> String {
         .is_some_and(|c| c.is_ascii_uppercase());
 
     // Handle leading template prefix if present.
-    let (prefix_qru, body, initial_case) = if let Some((pq, rest, gov)) = apply_definition_template(trimmed) {
-        (pq, rest, gov)
-    } else {
-        ("", trimmed, None)
-    };
+    let (prefix_qru, body, initial_case) =
+        if let Some((pq, rest, gov)) = apply_definition_template(trimmed) {
+            (pq, rest, gov)
+        } else {
+            ("", trimmed, None)
+        };
 
     let raw_tokens: Vec<&str> = body.split_whitespace().collect();
     let pieces: Vec<TokenPiece<'_>> = raw_tokens.iter().map(|t| split_token(t)).collect();
@@ -1836,35 +1924,34 @@ pub fn translate_en_to_qru(text: &str, lexicon: &EnQruLexicon) -> String {
     let mut pending_def = Definiteness::None;
     let mut pending_adjs: Vec<(String, String, Option<AdjDegree>, Definiteness)> = Vec::new();
 
-    let flush_pending_adjs =
-        |adjs: &mut Vec<(String, String, Option<AdjDegree>, Definiteness)>,
-         out: &mut Vec<String>,
-         gender: Gender,
-         case: Case,
-         number: Number,
-         animacy: Animacy| {
-            for (lead, cit, deg, def) in adjs.drain(..) {
-                let surface = if let Some(d) = deg {
-                    let stem = adj_stem_for_core(&cit);
-                    if !stem.is_empty() && !is_unreadable(stem) && !cit.contains(' ') {
-                        let c = match d {
-                            AdjDegree::Comparative => comparative(stem),
-                            AdjDegree::Superlative => superlative(stem),
-                        };
-                        if !c.is_empty() && !is_unreadable(&c) {
-                            c
-                        } else {
-                            strip_citation_marks(&cit)
-                        }
+    let flush_pending_adjs = |adjs: &mut Vec<(String, String, Option<AdjDegree>, Definiteness)>,
+                              out: &mut Vec<String>,
+                              gender: Gender,
+                              case: Case,
+                              number: Number,
+                              animacy: Animacy| {
+        for (lead, cit, deg, def) in adjs.drain(..) {
+            let surface = if let Some(d) = deg {
+                let stem = adj_stem_for_core(&cit);
+                if !stem.is_empty() && !is_unreadable(stem) && !cit.contains(' ') {
+                    let c = match d {
+                        AdjDegree::Comparative => comparative(stem),
+                        AdjDegree::Superlative => superlative(stem),
+                    };
+                    if !c.is_empty() && !is_unreadable(&c) {
+                        c
                     } else {
                         strip_citation_marks(&cit)
                     }
                 } else {
-                    inflect_adj_safe(&cit, gender, case, number, animacy, def)
-                };
-                out.push(format!("{lead}{surface}"));
-            }
-        };
+                    strip_citation_marks(&cit)
+                }
+            } else {
+                inflect_adj_safe(&cit, gender, case, number, animacy, def)
+            };
+            out.push(format!("{lead}{surface}"));
+        }
+    };
 
     let mut idx = 0;
     while idx < pieces.len() {
@@ -2117,7 +2204,12 @@ pub fn translate_en_to_qru(text: &str, lexicon: &EnQruLexicon) -> String {
                 if !word_qru.is_empty() {
                     out_words.push(format!("{clean_lead}{word_qru}{clean_trail}"));
                 }
-                if breaks_phrase || matches!(lower.as_str(), "and" | "or" | "but" | "that" | "which" | "who") {
+                if breaks_phrase
+                    || matches!(
+                        lower.as_str(),
+                        "and" | "or" | "but" | "that" | "which" | "who"
+                    )
+                {
                     pending_case = None;
                     pending_def = Definiteness::None;
                 }
@@ -2147,6 +2239,144 @@ pub fn translate_en_to_qru(text: &str, lexicon: &EnQruLexicon) -> String {
     } else {
         sanitized
     }
+}
+
+/// Remove every parenthesised / bracketed aside from a gloss.
+fn strip_parentheticals(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut depth = 0usize;
+    for c in text.chars() {
+        match c {
+            '(' | '[' | '{' => depth += 1,
+            ')' | ']' | '}' => depth = depth.saturating_sub(1),
+            _ if depth == 0 => out.push(c),
+            _ => {}
+        }
+    }
+    out
+}
+
+/// Split an English gloss into its short lexical alternatives (lowercased,
+/// at most two plain ASCII words each). Sentence-like alternatives, forms
+/// with digits, hyphens or non-ASCII letters are discarded: word-by-word
+/// substitution cannot translate them faithfully.
+pub fn gloss_alternatives(gloss: &str) -> Vec<String> {
+    let stripped = strip_parentheticals(gloss);
+    let mut out = Vec::new();
+    for alt in stripped.split([',', ';', '/']) {
+        let alt = alt.trim().trim_end_matches(['.', '!', '?', ':']);
+        let mut words: Vec<&str> = alt.split_whitespace().collect();
+        // "a surname", "a village", "an abbreviation": an indefinite article marks
+        // a category label, not an equivalent, so the alternative is skipped.
+        if words
+            .first()
+            .is_some_and(|w| matches!(w.to_ascii_lowercase().as_str(), "a" | "an"))
+        {
+            continue;
+        }
+        while words
+            .first()
+            .is_some_and(|w| matches!(w.to_ascii_lowercase().as_str(), "to" | "the"))
+        {
+            words.remove(0);
+        }
+        if words.is_empty() || words.len() > 2 {
+            continue;
+        }
+        if !words
+            .iter()
+            .all(|w| w.len() >= 2 && w.chars().all(|c| c.is_ascii_alphabetic()))
+        {
+            continue;
+        }
+        let joined = words.join(" ").to_ascii_lowercase();
+        if !out.contains(&joined) {
+            out.push(joined);
+        }
+    }
+    out
+}
+
+/// Ranked Ruthenian citations of an English word *as the given part of speech*,
+/// when (and only when) the curated kernel or the compiled lexicon attests it.
+/// Never falls back to spelling adaptation.
+fn lexical_citations(lower: &str, pos: Pos, lexicon: &EnQruLexicon) -> Vec<String> {
+    let mut out: Vec<String> = match (lookup_closed(lower), pos) {
+        (Some(ClosedKind::Noun(n)), Pos::Noun) => vec![n.to_owned()],
+        (Some(ClosedKind::Adj(a)), Pos::Adjective) => vec![a.to_owned()],
+        (Some(ClosedKind::Verb(v)), Pos::Verb) => vec![v.to_owned()],
+        _ => Vec::new(),
+    };
+    for cit in lexicon.get_for_pos(lower, pos) {
+        if !out.contains(cit) {
+            out.push(cit.clone());
+        }
+    }
+    out
+}
+
+/// Strict lexical projection of one English gloss onto Ruthenian headwords.
+///
+/// Returns the Ruthenian equivalents of those alternatives whose every word is
+/// an attested lexicon entry of the right part of speech (a single word of the
+/// headword's own class; phrases are never assembled). Anything else is
+/// dropped rather than transliterated, and the headword never glosses itself.
+pub fn project_gloss_lexical(
+    gloss: &str,
+    pos: Pos,
+    headword: &str,
+    lexicon: &EnQruLexicon,
+) -> Vec<String> {
+    let head = strip_citation_marks(headword).to_ascii_lowercase();
+    let mut out: Vec<String> = Vec::new();
+    for alt in gloss_alternatives(gloss) {
+        let words: Vec<&str> = alt.split(' ').collect();
+        let projected = match words.as_slice() {
+            // The best-ranked equivalent that is not the headword itself.
+            [w] => lexical_citations(w, pos, lexicon)
+                .iter()
+                .map(|cit| strip_citation_marks(cit))
+                .find(|cit| !cit.eq_ignore_ascii_case(&head)),
+            _ => None,
+        };
+        let Some(qru) = projected else {
+            continue;
+        };
+        let qru = sanitize_ruthenian_ascii(&qru);
+        let qru = qru.trim();
+        if qru.is_empty()
+            || qru.split(' ').count() != words.len()
+            || !qru
+                .chars()
+                .all(|c| c.is_ascii_alphabetic() || c == ' ' || c == '\'')
+            || qru
+                .split(' ')
+                .any(|w| w.trim_matches('\'').eq_ignore_ascii_case(&head))
+        {
+            continue;
+        }
+        let qru = qru.to_owned();
+        if !out.contains(&qru) {
+            out.push(qru);
+        }
+    }
+    out
+}
+
+/// Strict lexical projection of a gloss whose part of speech is unknown or mixed
+/// (roots, reconstructions): each alternative is tried as verb, noun, adjective
+/// and adverb, in that order. Returns a comma-separated list, possibly empty.
+pub fn project_gloss_any_pos(gloss: &str, headword: &str, lexicon: &EnQruLexicon) -> String {
+    let mut out: Vec<String> = Vec::new();
+    for pos in [Pos::Verb, Pos::Noun, Pos::Adjective, Pos::Adverb] {
+        for alt in project_gloss_lexical(gloss, pos, headword, lexicon) {
+            if !out.contains(&alt) {
+                out.push(alt);
+            }
+        }
+    }
+    out.truncate(4);
+    out.join(", ")
 }
 
 /// Procedurally translate a single canonical POS tag into normative Ruthenian.
@@ -2244,7 +2474,11 @@ mod tests {
         assert!(!gloss.to_ascii_lowercase().contains("working"));
         assert!(!gloss.to_ascii_lowercase().contains(" and "));
         assert!(!gloss.to_ascii_lowercase().contains(" to "));
-        assert!(!gloss.chars().any(|c| matches!(c, 'q' | 'w' | 'x' | 'Q' | 'W' | 'X')));
+        assert!(
+            !gloss
+                .chars()
+                .any(|c| matches!(c, 'q' | 'w' | 'x' | 'Q' | 'W' | 'X'))
+        );
     }
 
     #[test]
@@ -2255,5 +2489,67 @@ mod tests {
         assert!(!s.contains('q'));
         assert!(!s.contains('w'));
         assert!(!s.contains('x'));
+    }
+
+    #[test]
+    fn gloss_projection_is_strictly_lexical_and_never_circular() {
+        let mut lex = EnQruLexicon::new();
+        for (en, qru, pos) in [
+            ("head", "golova", Pos::Noun),
+            ("chief", "vozzdj", Pos::Noun),
+            ("chapter", "glava", Pos::Noun),
+            ("light", "svit", Pos::Noun),
+            ("light", "ljegkij", Pos::Adjective),
+            ("lead", "vjesti", Pos::Verb),
+        ] {
+            lex.insert(en, qru, pos);
+            lex.insert_for_pos(en, qru, pos);
+        }
+
+        lex.insert_for_pos("head", "glava", Pos::Noun);
+
+        // Parentheticals go; category labels with an indefinite article are skipped;
+        // the headword never defines itself but its next-best equivalent may.
+        assert_eq!(
+            project_gloss_lexical(
+                "the head (body part); a chief, chapter",
+                Pos::Noun,
+                "golova",
+                &lex
+            ),
+            vec!["glava".to_owned()]
+        );
+        assert_eq!(
+            project_gloss_lexical("head; chief", Pos::Noun, "glava", &lex),
+            vec!["golova".to_owned(), "vozzdj".to_owned()]
+        );
+        // Part of speech decides between homographs.
+        assert_eq!(
+            project_gloss_lexical("light", Pos::Adjective, "x", &lex),
+            vec!["ljegkij"]
+        );
+        assert_eq!(
+            project_gloss_lexical("light", Pos::Noun, "x", &lex),
+            vec!["svit"]
+        );
+        assert_eq!(
+            project_gloss_lexical("to lead", Pos::Verb, "x", &lex),
+            vec!["vjesti"]
+        );
+        // Unknown words, wrong classes and sentences are dropped, never transliterated.
+        assert!(project_gloss_lexical("sparking plug", Pos::Noun, "x", &lex).is_empty());
+        assert!(project_gloss_lexical("lead", Pos::Noun, "x", &lex).is_empty());
+        assert!(
+            project_gloss_lexical(
+                "A light source consisting of a wick embedded in wax.",
+                Pos::Noun,
+                "x",
+                &lex
+            )
+            .is_empty()
+        );
+        assert!(
+            project_gloss_lexical("genitive singular of вода", Pos::Noun, "x", &lex).is_empty()
+        );
     }
 }

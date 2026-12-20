@@ -4,7 +4,9 @@
 use std::collections::BTreeMap;
 
 use ruthenian_orthography::to_latin_mixed;
-use slovnik_phonology::{be_to_ruthenian, is_valid_ruthenian_ascii, uk_to_ruthenian};
+use slovnik_phonology::{
+    be_to_ruthenian, is_valid_ruthenian_ascii, levenshtein_chars, uk_to_ruthenian,
+};
 
 use crate::raw::GrammaticalHints;
 
@@ -258,11 +260,7 @@ pub fn sanitize_to_ruthenian_ascii(raw: &str) -> String {
 /// 2. Feminine Declension III consonant/soft i-stems: ensure trailing `'` citation mark
 ///    (`noczj` → `noczj'`, `myszj` → `myszj'`, `kostj` → `kostj'`).
 /// 3. Animate nouns: capitalize the first ASCII letter (`drug` → `Drug`, `muzz` → `Muzz`).
-pub fn apply_section_2_1_citation_form(
-    word: &str,
-    pos: &str,
-    hints: &GrammaticalHints,
-) -> String {
+pub fn apply_section_2_1_citation_form(word: &str, pos: &str, hints: &GrammaticalHints) -> String {
     if pos != "noun"
         || word.is_empty()
         || word.contains(' ')
@@ -385,7 +383,10 @@ pub fn pl_to_ruthenian(word: &str) -> String {
             continue;
         }
         if c == 'r' && next == Some('z') {
-            let after_vowel = matches!(next2, Some('a' | 'e' | 'i' | 'o' | 'u' | 'y' | 'ą' | 'ę' | 'ó'));
+            let after_vowel = matches!(
+                next2,
+                Some('a' | 'e' | 'i' | 'o' | 'u' | 'y' | 'ą' | 'ę' | 'ó')
+            );
             if after_vowel {
                 out.push_str("rj");
             } else {
@@ -531,7 +532,9 @@ pub fn cs_to_ruthenian(word: &str) -> String {
 /// Deterministic Serbo-Croatian (Latin or Cyrillic) → Ruthenian converter.
 pub fn sh_to_ruthenian(word: &str) -> String {
     let lower = normalize_lookup_key("sh", word);
-    let has_cyr = lower.chars().any(|c| ('\u{0400}'..='\u{04FF}').contains(&c));
+    let has_cyr = lower
+        .chars()
+        .any(|c| ('\u{0400}'..='\u{04FF}').contains(&c));
     if has_cyr {
         let mut out = String::with_capacity(lower.len() * 2);
         for c in lower.chars() {
@@ -606,6 +609,47 @@ pub fn slavic_ortho_to_ruthenian(lang: &str, word: &str) -> String {
     }
 }
 
+/// Consonant skeleton of a Ruthenian ASCII word, one symbol per consonant
+/// phoneme (digraphs folded), ignoring vowels, `j` and the soft sign.
+fn consonant_skeleton(word: &str) -> String {
+    word.to_ascii_lowercase()
+        .replace("szcz", "S")
+        .replace("cz", "C")
+        .replace("sz", "S")
+        .replace("zz", "Z")
+        .chars()
+        .filter(|c| c.is_ascii_alphabetic() && !"aeiouyj".contains(*c))
+        .collect()
+}
+
+/// Is the attested Slavic word `word` a *direct reflex* of the Ruthenian
+/// headword `qru` — the same word in another language — rather than a
+/// derivative, compound or other member of its word family?
+///
+/// Etymology trees list whole families under one reconstruction (Czech
+/// `hlavička`, `hlavolam` under `*golva`); only true reflexes may lend their
+/// senses and attestation to the root's entry. The test is deliberately strict
+/// on consonants (a reflex never gains or loses one) and lenient on vowels
+/// (pleophony, yat, nasals): equal consonant count and a spelling distance of at
+/// most `max(2, len / 3)` after the language's regular orthographic adaptation.
+pub fn is_direct_reflex(lang: &str, word: &str, qru: &str) -> bool {
+    if word.trim().contains(' ') != qru.trim().contains(' ') {
+        return false;
+    }
+    let adapted = slavic_ortho_to_ruthenian(lang, word).to_ascii_lowercase();
+    let target = qru.to_ascii_lowercase();
+    if adapted.is_empty() || target.is_empty() {
+        return false;
+    }
+    if consonant_skeleton(&adapted).chars().count() != consonant_skeleton(&target).chars().count() {
+        return false;
+    }
+    // `g` ~ `h` is one phoneme across the family (Czech `hlava`, Ukrainian `holova`).
+    let (adapted, target) = (adapted.replace('h', "g"), target.replace('h', "g"));
+    let longest = adapted.chars().count().max(target.chars().count());
+    levenshtein_chars(&adapted, &target) <= (longest / 3).max(2)
+}
+
 /// Layer 5 cognate-aligned fallback: when a Russian lemma aligns via English
 /// translations with a Ukrainian and/or Polish cognate, recover:
 /// 1. Yat (`*ě`: RU `е`/`je` vs UK `і` → Ruthenian `i`),
@@ -636,9 +680,7 @@ pub fn cognate_aligned_fallback(
         if let Some(pl_list) = aligned_cognates.get("pl") {
             for pl_word in pl_list {
                 if pl_word.contains('ą') || pl_word.contains('ę') {
-                    steps.push(format!(
-                        "cognate_align(ru+pl nasal evidence): pl:{pl_word}"
-                    ));
+                    steps.push(format!("cognate_align(ru+pl nasal evidence): pl:{pl_word}"));
                     return (base, true, steps);
                 }
             }
@@ -670,9 +712,7 @@ fn recover_yat_from_ru_uk(ru_qru: &str, uk_qru: &str) -> Option<String> {
     }
 
     let candidate_je = ru_qru.replace("je", "i");
-    if candidate_je != ru_qru
-        && slovnik_phonology::levenshtein_chars(&candidate_je, uk_qru) <= 1
-    {
+    if candidate_je != ru_qru && slovnik_phonology::levenshtein_chars(&candidate_je, uk_qru) <= 1 {
         return Some(candidate_je);
     }
 
@@ -696,4 +736,39 @@ fn recover_yat_from_ru_uk(ru_qru: &str, uk_qru: &str) -> Option<String> {
     }
 
     None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{is_direct_reflex, slavic_ortho_to_ruthenian};
+
+    #[test]
+    fn only_direct_reflexes_join_a_root_entry() {
+        // The same word in another language, across pleophony / yat / g~h.
+        for (lang, word) in [
+            ("ru", "голова"),
+            ("uk", "голова"),
+            ("pl", "głowa"),
+            ("cs", "hlava"),
+            ("bg", "глава"),
+        ] {
+            assert!(
+                is_direct_reflex(lang, word, "golova"),
+                "{lang} {word} -> {}",
+                slavic_ortho_to_ruthenian(lang, word)
+            );
+        }
+        assert!(is_direct_reflex("ru", "хлеб", "hlib"));
+        // Members of the word family are not reflexes of the root.
+        for (lang, word) in [
+            ("cs", "hlavička"),
+            ("cs", "hlavolam"),
+            ("cs", "dvouhlavý"),
+            ("pl", "głowić"),
+            ("ru", "головка"),
+            ("bg", "главоболие"),
+        ] {
+            assert!(!is_direct_reflex(lang, word, "golova"), "{lang} {word}");
+        }
+    }
 }

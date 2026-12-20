@@ -112,16 +112,16 @@ function parseRoute() {
 }
 
 async function pickRandomWord() {
+  // Draw from the search index, where every row carries its short definition,
+  // so a random article is always one that actually defines its headword.
   try {
-    const manifest = await fetch('./data/entries/manifest.json').then((r) => r.json());
-    const keys = Object.keys(manifest.shards || {}).filter((k) => k !== '_other');
-    if (keys.length) {
+    const manifest = await fetch('./data/search/manifest.json').then((r) => r.json());
+    const keys = Object.keys(manifest.languages?.qru?.shards || {});
+    for (let attempt = 0; attempt < 6 && keys.length; attempt += 1) {
       const shardKey = keys[Math.floor(Math.random() * keys.length)];
-      const bucket = await fetch(`./data/entries/${encodeURIComponent(shardKey)}.json`).then((r) => r.json());
-      if (Array.isArray(bucket) && bucket.length) {
-        const pick = bucket[Math.floor(Math.random() * bucket.length)];
-        if (pick?.word) return pick.word;
-      }
+      const rows = await fetch(`./data/search/qru/${encodeURIComponent(shardKey)}.json`).then((r) => r.json());
+      const defined = (Array.isArray(rows) ? rows : []).filter((r) => r.g && r.w && !r.w.includes(' ') && !r.w.includes('-'));
+      if (defined.length) return defined[Math.floor(Math.random() * defined.length)].w;
     }
   } catch {
     // Fallback to featured list
@@ -155,7 +155,7 @@ async function renderMainPage(container, ctx) {
   container.innerHTML = `
     <h1 class="article-title">
       <span>Dobro pozzalovatj v Slovnik</span>
-      <span class="layer-tag">${fmtNum(audit.total_qru_entries || 1061173)} statjej</span>
+      <span class="layer-tag">${fmtNum(audit.total_qru_entries || 0)} statjej</span>
     </h1>
     <div class="article-sub">Svobodnyj pjatislojnyj rusinskij slovarj · normativnaja orfografija ASKII §2 · 100% avtonomno</div>
 

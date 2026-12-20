@@ -16,9 +16,7 @@ use slovnik_phonology::{
 
 use crate::CompileError;
 use crate::layer0::Layer0Index;
-use crate::model::{
-    CompiledEntry, CompiledSense, Confidence, Layer, Provenance, SourceTier,
-};
+use crate::model::{CompiledEntry, CompiledSense, Confidence, Layer, Provenance, SourceTier};
 use crate::ortho::{normalize_lookup_key, sanitize_to_ruthenian_ascii};
 use crate::raw::{
     GrammaticalHints, RawDescendant, RawEntry, canonical_pos, extract_grammatical_hints,
@@ -133,14 +131,10 @@ fn collect_descendants_recursive(
     for node in nodes {
         let is_ocs = in_ocs_branch
             || node.lang_code == "cu"
-            || node
-                .raw_tags
-                .iter()
-                .chain(node.tags.iter())
-                .any(|t| {
-                    let tl = t.to_ascii_lowercase();
-                    tl.contains("church slavonic") || tl.contains("borrowed")
-                });
+            || node.raw_tags.iter().chain(node.tags.iter()).any(|t| {
+                let tl = t.to_ascii_lowercase();
+                tl.contains("church slavonic") || tl.contains("borrowed")
+            });
         if !node.lang_code.is_empty() {
             langs_present.insert(node.lang_code.clone());
             if let Some(ref w) = node.word {
@@ -248,8 +242,7 @@ fn classify_failure(psl: &str, pos: &str, pred: &str, att: &str, dist: usize) ->
     {
         return "init_or_ol_acute_ra_la";
     }
-    if (pred.ends_with('ь') && !att.ends_with('ь'))
-        || (!pred.ends_with('ь') && att.ends_with('ь'))
+    if (pred.ends_with('ь') && !att.ends_with('ь')) || (!pred.ends_with('ь') && att.ends_with('ь'))
     {
         return "final_soft_sign_diff";
     }
@@ -760,7 +753,9 @@ pub fn run_layer1(
                     word_family_root: Some(qru.clone()),
                     derived_words: BTreeSet::new(),
                 });
-            if d_entry.provenance.doublet_of.is_none() && d_entry.provenance.layer == Layer::Layer1OcsDoublet {
+            if d_entry.provenance.doublet_of.is_none()
+                && d_entry.provenance.layer == Layer::Layer1OcsDoublet
+            {
                 d_entry.provenance.doublet_of = Some(qru.clone());
             }
             if let Some(cu_list) = attested_sources.get("cu") {

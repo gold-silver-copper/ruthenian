@@ -6,7 +6,8 @@ use std::io::{BufRead, BufReader};
 
 use rayon::prelude::*;
 use slovnik_ling::{
-    EnQruLexicon, ParadigmTable, compound, segment_slavic_word, to_prost_word, translate_en_to_qru,
+    EnQruLexicon, ParadigmTable, compound, project_gloss_lexical, segment_slavic_word,
+    to_prost_word,
 };
 use slovnik_phonology::{
     adapt_greek, adapt_latin, adapt_modern_ipa, adapt_sanskrit, syllabify, to_ipa,
@@ -24,8 +25,8 @@ use crate::model::{
     SourceTier, SupersetAudit,
 };
 use crate::ortho::{
-    apply_section_2_1_citation_form, cognate_aligned_fallback, normalize_lookup_key,
-    sanitize_to_ruthenian_ascii, slavic_ortho_to_ruthenian,
+    apply_section_2_1_citation_form, cognate_aligned_fallback, is_direct_reflex,
+    normalize_lookup_key, sanitize_to_ruthenian_ascii, slavic_ortho_to_ruthenian,
 };
 use crate::paradigm::{extract_wiktionary_noun_pcfp, generate_forms};
 use crate::raw::{
@@ -33,6 +34,11 @@ use crate::raw::{
     extract_sense_glosses, is_inflectional_form_of_entry, is_sense_inflectional_form_of,
     pos_to_ling,
 };
+
+/// Upper bound on projected senses kept per headword + part of speech.
+const MAX_SENSES_PER_ENTRY: usize = 8;
+const MAX_WEAK_SENSES_PER_ENTRY: usize = 2;
+const MAX_EQUIVALENTS_PER_SENSE: usize = 3;
 
 /// Compiler invocation options.
 #[derive(Debug, Clone)]
@@ -236,7 +242,20 @@ fn try_replay_derivation(
     }
 
     let final_qru = sanitize_to_ruthenian_ascii(&formed);
-    if final_qru.is_empty() {
+    // A replay that could not resolve every stem (`voda` + ? for Russian `водолей`)
+    // or that reproduces its own root has derived nothing: the word must not be
+    // filed under the root's headword.
+    let stem_parts = affix
+        .parts
+        .iter()
+        .filter(|p| !p.starts_with('-') && !p.ends_with('-'))
+        .count();
+    if final_qru.is_empty()
+        || stems.len() < stem_parts
+        || final_qru
+            .trim_end_matches('\'')
+            .eq_ignore_ascii_case(primary_root.trim_end_matches('\''))
+    {
         return None;
     }
     Some((final_qru, primary_root, steps))
@@ -534,8 +553,13 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
                 && let Some(psl_norm) = extract_psl_etymon(&raw)
             {
                 if let Some((qru_w, qru_p)) = psl_etymon_index.get(&psl_norm) {
-                    let target_pos = if qru_p == &pos { qru_p.clone() } else { pos.clone() };
-                    matched_layer1 = Some((qru_w.clone(), target_pos, Some(format!("*{psl_norm}"))));
+                    let target_pos = if qru_p == &pos {
+                        qru_p.clone()
+                    } else {
+                        pos.clone()
+                    };
+                    matched_layer1 =
+                        Some((qru_w.clone(), target_pos, Some(format!("*{psl_norm}"))));
                 } else {
                     // Derive directly via §2.6 sound law if this PSl etymon wasn't in ProtoSlavic.jsonl
                     let trace = slovnik_phonology::derive_psl(&psl_norm);
@@ -545,6 +569,16 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
                     }
                 }
             }
+
+            // The descendant tree is trusted as is. The upward path is not: a word
+            // merely *derived from* a Proto-Slavic etymon (Polish `głowić`, Czech
+            // `hlavička` under `*golva`) is not its reflex and keeps its own headword
+            // through the later layers instead of polluting the root's entry.
+            // Proper names (Czech surname `Voda`) never join a common word's entry.
+            let is_name = raw_word.chars().next().is_some_and(char::is_uppercase);
+            let matched_layer1 = matched_layer1.filter(|(qru_w, _, upward)| {
+                !is_name && (upward.is_none() || is_direct_reflex(lang, &raw_word, qru_w))
+            });
 
             if let Some((qru_w, target_pos, extra_psl)) = matched_layer1 {
                 let steps = extra_psl
@@ -651,8 +685,7 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
                     .or_default()
                     .insert((qru_w.clone(), pos.clone()));
                 for root_pos in ["noun", "verb", "adj"] {
-                    if let Some(root_entry) =
-                        entries.get_mut(&(root.clone(), root_pos.to_owned()))
+                    if let Some(root_entry) = entries.get_mut(&(root.clone(), root_pos.to_owned()))
                     {
                         root_entry.derived_words.insert(qru_w.clone());
                         break;
@@ -1201,8 +1234,12 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
     }
     for (key, mut syns) in ranked_synonym_updates {
         syns.sort_by(|a, b| {
-            (a.rank_score, a.tier.rank(), &a.word, &a.pos)
-                .cmp(&(b.rank_score, b.tier.rank(), &b.word, &b.pos))
+            (a.rank_score, a.tier.rank(), &a.word, &a.pos).cmp(&(
+                b.rank_score,
+                b.tier.rank(),
+                &b.word,
+                &b.pos,
+            ))
         });
         syns.truncate(16);
         if let Some(entry) = entries.get_mut(&key) {
@@ -1225,14 +1262,69 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
         entry.prost_slovo = to_prost_word(&entry.word, pos_to_ling(&entry.pos));
         let full_paradigm = entry.gets_full_paradigm();
         entry.forms = generate_forms(&entry.word, &entry.pos, full_paradigm);
-        for sense in &mut entry.senses {
-            sense.glosses = sense
+        // Strict lexical projection: a sense survives only as the list of
+        // attested Ruthenian headwords its English gloss maps onto. Senses that
+        // project onto the same list are merged, best-attested first.
+        let ling_pos = pos_to_ling(&entry.pos);
+        let mut merged: Vec<CompiledSense> = Vec::new();
+        for mut sense in std::mem::take(&mut entry.senses) {
+            let mut alts: Vec<String> = Vec::new();
+            for gloss in &sense.glosses {
+                for alt in project_gloss_lexical(gloss, ling_pos, &entry.word, &en_qru_lexicon) {
+                    if !alts.contains(&alt) {
+                        alts.push(alt);
+                    }
+                }
+            }
+            if alts.is_empty() {
+                continue;
+            }
+            sense.glosses = vec![alts.join(", ")];
+            if let Some(existing) = merged.iter_mut().find(|m| m.glosses == sense.glosses) {
+                existing.source_langs.extend(sense.source_langs);
+                existing.english_lemmas.extend(sense.english_lemmas);
+                existing.tags.extend(sense.tags);
+            } else {
+                merged.push(sense);
+            }
+        }
+        // Support = number of Slavic (non-English) source languages behind a sense.
+        let support = |s: &CompiledSense| s.source_langs.iter().filter(|l| *l != "en").count();
+        merged.sort_by_key(|s| std::cmp::Reverse((support(s), s.source_langs.len())));
+        // A sense attested by a single source language is usually that language's
+        // private (figurative, regional) usage: it is kept only when the entry has
+        // nothing better, and then only the leading ones.
+        match merged.first().map_or(0, support) {
+            2.. => merged.retain(|s| support(s) >= 2),
+            1 => {
+                merged.retain(|s| support(s) >= 1);
+                merged.truncate(MAX_WEAK_SENSES_PER_ENTRY);
+            }
+            0 => merged.truncate(1),
+        }
+        // Register labels are only trustworthy when they come from one language;
+        // the union over merged sources would contradict itself.
+        for sense in &mut merged {
+            if support(sense) != 1 {
+                sense.tags.clear();
+            }
+        }
+        // Each equivalent is listed once, under the best-attested sense that has it.
+        let mut seen: BTreeSet<String> = BTreeSet::new();
+        merged.retain_mut(|sense| {
+            let fresh: Vec<String> = sense
                 .glosses
                 .iter()
-                .map(|g| translate_en_to_qru(g, &en_qru_lexicon))
-                .filter(|g| !g.is_empty())
+                .flat_map(|g| g.split(", "))
+                .filter(|w| seen.insert((*w).to_owned()))
+                .take(MAX_EQUIVALENTS_PER_SENSE)
+                .map(str::to_owned)
                 .collect();
-        }
+            sense.glosses = vec![fresh.join(", ")];
+            !fresh.is_empty()
+        });
+        merged.truncate(MAX_SENSES_PER_ENTRY);
+        entry.senses = merged;
     });
     let entries: BTreeMap<(String, String), CompiledEntry> = enriched_vec.into_iter().collect();
 
