@@ -1,0 +1,49 @@
+# Publishes Slovnik (site/) to GitHub Pages. Because grift.rs is the custom
+# domain of the user site, this project site is served at grift.rs/ruthenian/.
+#
+# The dictionary data and the WebAssembly engine are generated from 6.8 GB of
+# Wiktionary dumps and are not in git. tools/publish_site_data.sh packs a
+# build into a release asset and pins it in site/data.lock; this workflow
+# fetches exactly that asset.
+name: pages
+
+on:
+  push:
+    branches: [master]
+    paths: ['site/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch the pinned data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          . site/data.lock
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "$asset" --dir "$RUNNER_TEMP"
+          echo "$sha256  $RUNNER_TEMP/$asset" | sha256sum --check
+          tar --zstd -xf "$RUNNER_TEMP/$asset" -C site
+          test -f site/data/ui_qru.json
+          test -f site/wasm/slovnik_wasm.wasm
+          du -sh site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4

@@ -43,13 +43,25 @@ export function shardPrefix(str, len) {
   return exact;
 }
 
-function countAlphaChars(str) {
-  let n = 0;
+function alphaChars(str) {
+  let out = '';
   for (const c of String(str || '')) {
     const first = (c.toLowerCase())[0] || c;
-    if (first >= 'a' && first <= 'z') n += 1;
+    if (first >= 'a' && first <= 'z') out += first;
   }
-  return n;
+  return out;
+}
+
+// A word lives in the shard named by its longest letter prefix (at most
+// `max_depth` letters) that the manifest lists.
+function shardFor(manifest, word) {
+  const shards = manifest?.shards;
+  if (!shards) return null;
+  for (let len = manifest.max_depth || 3; len >= 2; len -= 1) {
+    const key = shardPrefix(word, len);
+    if (shards[key]) return key;
+  }
+  return null;
 }
 
 export function createDataClient(baseUrl = './data') {
@@ -94,48 +106,65 @@ export function createDataClient(baseUrl = './data') {
     return fetchJson('entries/manifest.json');
   }
 
+  // Shards a typed prefix can match: its own shard, then every shard below it.
   function resolveShardKeys(manifest, rawQuery, maxMulti = 8) {
-    if (!manifest || !manifest.shards) return [];
-    const shards = manifest.shards;
-    const subsharded = new Set(manifest.subsharded_2char_prefixes || []);
-    const alphaCount = countAlphaChars(rawQuery);
-
-    if (alphaCount === 0) {
-      return shards._other ? ['_other'] : [];
+    const shards = manifest?.shards;
+    if (!shards) return [];
+    const alpha = alphaChars(rawQuery);
+    if (!alpha) return shards._other ? ['_other'] : [];
+    const own = shardFor(manifest, rawQuery);
+    const keys = own ? [own] : [];
+    for (const k of Object.keys(shards)) {
+      if (keys.length >= maxMulti) break;
+      if (k !== own && k.startsWith(alpha)) keys.push(k);
     }
+    return keys;
+  }
 
-    if (alphaCount === 1) {
-      const p1 = shardPrefix(rawQuery, 2);
-      const letter = p1[0];
-      const keys = [];
-      if (shards[p1]) keys.push(p1);
-      for (const k of Object.keys(shards)) {
-        if (k !== p1 && k.startsWith(letter)) {
-          keys.push(k);
-          if (keys.length >= maxMulti) break;
-        }
+  // Entry shards store codes and indices; the labels live once in the UI catalog.
+  let legendPromise = null;
+  function loadLegend() {
+    legendPromise ||= loadUi().then((ui) => {
+      const layerOfShort = {};
+      for (const [k, v] of Object.entries(ui.layer_short || {})) {
+        if (k.startsWith('Layer')) layerOfShort[v] = k;
       }
-      return keys;
+      return { ui, layerOfShort };
+    });
+    return legendPromise;
+  }
+
+  function langName(ui, code) {
+    return ui.languages?.[code] || 'Inoj jazyk';
+  }
+
+  function inflateEntry(raw, { ui, layerOfShort }) {
+    const p = raw.provenance || {};
+    const layer = layerOfShort[p.layer] || p.layer;
+    const counts = {};
+    for (const [code, n] of Object.entries(p.source_counts || {})) {
+      const name = langName(ui, code);
+      counts[name] = (counts[name] || 0) + n;
     }
-
-    const p2 = shardPrefix(rawQuery, 2);
-    if (subsharded.has(p2)) {
-      if (alphaCount >= 3) {
-        const p3 = shardPrefix(rawQuery, 3);
-        return shards[p3] ? [p3] : [];
-      }
-      const keys = [];
-      if (shards[p2]) keys.push(p2);
-      for (const k of Object.keys(shards)) {
-        if (k !== p2 && k.startsWith(p2)) {
-          keys.push(k);
-          if (keys.length >= maxMulti) break;
-        }
-      }
-      return keys;
-    }
-
-    return shards[p2] ? [p2] : [];
+    const sortedCounts = Object.fromEntries(Object.entries(counts).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+    return {
+      ...raw,
+      pos_qru: ui.pos?.[raw.pos] || 'slovo',
+      senses: (raw.senses || []).map((s) => ({
+        ...s,
+        source_langs: [...new Set((s.source_langs || []).map((c) => langName(ui, c)))].sort(),
+      })),
+      synonyms: raw.synonyms || [],
+      provenance: {
+        ...p,
+        layer,
+        layer_short: p.layer,
+        layer_qru: ui.layers?.[layer] || p.layer,
+        tier_qru: ui.tiers?.[p.tier] || '',
+        confidence_qru: ui.confidence?.[p.confidence] || '',
+        source_counts: sortedCounts,
+      },
+    };
   }
 
   /**
@@ -174,12 +203,11 @@ export function createDataClient(baseUrl = './data') {
     for (const rows of chunks) {
       if (!Array.isArray(rows)) continue;
       for (const row of rows) {
-        const rq = normalizeLookupKey(row.q);
-        const rw = (row.w || '').toLowerCase();
+        const rq = normalizeLookupKey(row.w);
         let score = 99;
-        if (rq === normQuery || rw === normQuery) {
+        if (rq === normQuery) {
           score = 0;
-        } else if (rq.startsWith(normQuery) || rw.startsWith(normQuery)) {
+        } else if (rq.startsWith(normQuery)) {
           score = 1;
         } else if (rq.includes(normQuery)) {
           score = 2;
@@ -206,24 +234,13 @@ export function createDataClient(baseUrl = './data') {
     const trimmed = String(lemma || '').trim();
     if (!trimmed) return [];
 
-    const manifest = await loadEntriesManifest();
-    const subsharded = new Set(manifest?.subsharded_2char_prefixes || []);
-    const p2 = shardPrefix(trimmed, 2);
-    let shardKey = p2;
-    if (subsharded.has(p2)) {
-      shardKey = shardPrefix(trimmed, 3);
-    }
+    const [manifest, legend] = await Promise.all([loadEntriesManifest(), loadLegend()]);
+    const shardKey = shardFor(manifest, trimmed);
+    if (!shardKey) return [];
 
-    if (!manifest?.shards?.[shardKey]) {
-      if (manifest?.shards?.[p2]) {
-        shardKey = p2;
-      } else {
-        return [];
-      }
-    }
-
-    const bucket = await fetchJson(`entries/${encodeURIComponent(shardKey)}.json`);
-    if (!Array.isArray(bucket)) return [];
+    const raw = await fetchJson(`entries/${encodeURIComponent(shardKey)}.json`);
+    if (!Array.isArray(raw)) return [];
+    const bucket = raw.map((e) => inflateEntry(e, legend));
 
     const exact = bucket.filter((e) => e.word === trimmed);
     if (exact.length > 0) return exact;

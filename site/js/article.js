@@ -177,18 +177,19 @@ export async function renderArticle(container, ctx, rawWord, subTab = 'statja') 
       seenDerived.add(k);
       return true;
     }).slice(0, 24);
-    // Concept-map neighbours: same part of speech, inherited/derived/learned layers
-    // only (layers 4-5 are other languages' spellings of the same word), and not
-    // already listed in a definition.
-    const glossWords = new Set(senses.flatMap((s) => (s.glosses || []).join(', ').split(/[ ,]+/)));
-    const seenSyn = new Set();
-    const syns = (Array.isArray(entry.synonyms) ? entry.synonyms : []).filter((s) => {
-      const w = String(s.word || '').toLowerCase().replace(/'$/, '');
-      if (s.pos !== entry.pos || (LAYER_PRIORITY[s.layer] ?? 99) > 5) return false;
-      if (!w || w.includes(' ') || glossWords.has(w) || seenSyn.has(w)) return false;
-      seenSyn.add(w);
-      return true;
-    }).slice(0, 8);
+    // The compiler has already chosen which synonyms are worth showing.
+    const syns = Array.isArray(entry.synonyms) ? entry.synonyms : [];
+    // Pronunciation and syllables come from the engine, not from the data.
+    if (!entry.ipa_broad) {
+      try {
+        const ph = await ctx.wasm.call('to_ipa', { word: entry.word });
+        entry.ipa_broad = ph.ipa?.broad || '';
+        entry.ipa_narrow = ph.ipa?.narrow || '';
+        entry.syllables = ph.syllables || [];
+      } catch {
+        entry.ipa_broad = '';
+      }
+    }
     const steps = Array.isArray(p.derivation_steps) ? p.derivation_steps : [];
     const srcCounts = p.source_counts && typeof p.source_counts === 'object' ? Object.entries(p.source_counts) : [];
 
@@ -259,7 +260,7 @@ export async function renderArticle(container, ctx, rawWord, subTab = 'statja') 
 
         ${showAll && syns.length ? `
           <h3 class="wiki-h3">Sinonimy (§12.4)</h3>
-          <p>${syns.map((s) => `<a class="wikilink" href="#/slovo/${encodeURIComponent(s.word)}">${esc(s.word)}</a>`).join(' · ')}</p>
+          <p>${syns.map((w) => `<a class="wikilink" href="#/slovo/${encodeURIComponent(w)}">${esc(w)}</a>`).join(' · ')}</p>
         ` : ''}
 
         ${showAll && (entry.word_family_root || derived.length) ? `
