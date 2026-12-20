@@ -129,7 +129,7 @@ async function renderSearchSpecial(container, ctx, initialQuery) {
         <tbody>${rows.map((r) => `
           <tr>
             <td><a class="wikilink" href="#/slovo/${encodeURIComponent(r.w)}"><b>${esc(r.w)}</b></a></td>
-            <td class="dim">${esc(r.pq || ctx.posLabel(r.p))}</td>
+            <td class="dim">${esc(ctx.posLabel(r.p))}</td>
             <td><span class="layer-tag ${layerBadgeClass(r.l)}">${esc(r.l)}</span></td>
             <td>${esc(r.g || '—')}</td>
           </tr>`).join('')}

@@ -531,6 +531,134 @@ pub struct PureSynonymOut {
     pub shared_concept: String,
 }
 
+/// Order of the source tiers in `ui_qru.json` (`tiers`); entry shards store the index.
+pub const SITE_TIERS: [SourceTier; 4] = [
+    SourceTier::Primary,
+    SourceTier::Secondary,
+    SourceTier::Classical,
+    SourceTier::Modern,
+];
+
+/// Order of the confidence classes in `ui_qru.json` (`confidence`); entry shards store the index.
+pub const SITE_CONFIDENCES: [Confidence; 8] = [
+    Confidence::ExactSoundLaw,
+    Confidence::DoubletRule,
+    Confidence::DerivationRule,
+    Confidence::EtymonLoan,
+    Confidence::IpaLoan,
+    Confidence::SpellingLoan,
+    Confidence::CognateAligned,
+    Confidence::UnreconstructedFallback,
+];
+
+/// Compact provenance of an entry shard. Every label the page shows (layer,
+/// tier, confidence, language names) is stored once in `ui_qru.json`; the
+/// shard carries only the short layer code, catalog indices and language codes.
+#[derive(Debug, Clone, Serialize)]
+pub struct SiteProvenanceOut {
+    pub layer: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub source_etymon: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pie_root: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pbs_etymon: Option<String>,
+    pub derivation_steps: Vec<String>,
+    /// Attested source lemmas per language code.
+    pub source_counts: BTreeMap<String, usize>,
+    pub tier: usize,
+    pub confidence: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub doublet_of: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ocs_doublet: Option<String>,
+}
+
+/// Compact sense of an entry shard: source languages are codes.
+#[derive(Debug, Clone, Serialize)]
+pub struct SiteSenseOut {
+    pub glosses: Vec<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub source_langs: Vec<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub tags: Vec<String>,
+}
+
+pub fn site_provenance(prov: &Provenance, en_lex: &EnQruLexicon) -> SiteProvenanceOut {
+    let pure = pure_provenance(prov, en_lex);
+    SiteProvenanceOut {
+        layer: pure.layer_short,
+        source_etymon: pure.source_etymon,
+        pie_root: pure.pie_root,
+        pbs_etymon: pure.pbs_etymon,
+        derivation_steps: pure.derivation_steps,
+        source_counts: prov
+            .attested_sources
+            .iter()
+            .map(|(lang, words)| (lang.clone(), words.len()))
+            .collect(),
+        tier: SITE_TIERS
+            .iter()
+            .position(|t| *t == prov.tier)
+            .unwrap_or_default(),
+        confidence: SITE_CONFIDENCES
+            .iter()
+            .position(|c| *c == prov.confidence)
+            .unwrap_or_default(),
+        doublet_of: pure.doublet_of,
+        ocs_doublet: pure.ocs_doublet,
+    }
+}
+
+pub fn site_senses(senses: &[CompiledSense], en_lex: &EnQruLexicon) -> Vec<SiteSenseOut> {
+    pure_senses(senses, en_lex)
+        .into_iter()
+        .zip(senses)
+        .map(|(pure, sense)| SiteSenseOut {
+            glosses: pure.glosses,
+            source_langs: sense.source_langs.iter().cloned().collect(),
+            tags: pure.tags,
+        })
+        .collect()
+}
+
+/// Synonyms worth showing on an article: the same part of speech, inherited,
+/// derived or learned layers only (layers 4-5 are other languages' spellings of
+/// the same word), single words, not already given as an equivalent, at most 8.
+pub fn site_synonyms(entry: &CompiledEntry) -> Vec<&str> {
+    const MAX_SITE_SYNONYMS: usize = 8;
+    let norm = |w: &str| w.trim_end_matches('\'').to_ascii_lowercase();
+    let mut seen: std::collections::BTreeSet<String> = entry
+        .senses
+        .iter()
+        .flat_map(|s| s.glosses.iter())
+        .flat_map(|g| g.split([' ', ',']))
+        .filter(|w| !w.is_empty())
+        .map(norm)
+        .collect();
+    seen.insert(norm(&entry.word));
+    entry
+        .synonyms
+        .iter()
+        .filter(|s| {
+            s.pos == entry.pos
+                && matches!(
+                    s.layer,
+                    Layer::Layer1ProtoSlavic
+                        | Layer::Layer1OcsDoublet
+                        | Layer::Layer2DerivationReplay
+                        | Layer::Layer2MorphSegmentation
+                        | Layer::Layer3LearnedLoan
+                )
+                && !s.word.is_empty()
+                && !s.word.contains(' ')
+        })
+        .filter(|s| seen.insert(norm(&s.word)))
+        .take(MAX_SITE_SYNONYMS)
+        .map(|s| s.word.as_str())
+        .collect()
+}
+
 pub fn pure_provenance(prov: &Provenance, en_lex: &EnQruLexicon) -> PureProvenanceOut {
     let mut source_counts: BTreeMap<String, usize> = BTreeMap::new();
     for (lang, words) in &prov.attested_sources {
@@ -667,6 +795,10 @@ pub struct UiQruCatalog {
     pub pos: BTreeMap<String, String>,
     pub layers: BTreeMap<String, String>,
     pub layer_short: BTreeMap<String, String>,
+    /// Source tier labels, indexed by `provenance.tier` of the entry shards.
+    pub tiers: Vec<&'static str>,
+    /// Confidence labels, indexed by `provenance.confidence` of the entry shards.
+    pub confidence: Vec<&'static str>,
     pub cases: BTreeMap<String, String>,
     pub numbers: BTreeMap<String, String>,
     pub genders: BTreeMap<String, String>,
@@ -1071,6 +1203,11 @@ pub fn emit_ui_qru_catalog(
         pos,
         layers,
         layer_short,
+        tiers: SITE_TIERS.iter().map(|t| tier_to_ruthenian(*t)).collect(),
+        confidence: SITE_CONFIDENCES
+            .iter()
+            .map(|c| confidence_to_ruthenian(*c))
+            .collect(),
         cases,
         numbers,
         genders,

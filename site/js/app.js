@@ -246,6 +246,14 @@ async function renderCurrentRoute() {
     return;
   }
 
+  // As on the rest of the site, opening another page sews another cloth.
+  const page = `${route.kind}:${route.tool || route.name || ''}`;
+  if (page !== clothPage) {
+    clothPage = page;
+    clothIndex = [...page].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 9973, 7);
+    clothPart?.(clothIndex);
+  }
+
   // Trigger coarse-row demoscene decrunch animation on page switch
   paper.classList.remove('enter');
   void paper.offsetWidth;
@@ -302,7 +310,7 @@ function initSearchBox() {
           `<a class="search-row" href="#/slovo/${encodeURIComponent(r.w)}">
             <span class="s-word">${esc(r.w)}</span>
             <span class="layer-tag ${layerBadgeClass(r.l)}">${esc(r.l)}</span>
-            <span class="dim s-gloss">${esc(r.g || r.pq || '')}</span>
+            <span class="dim s-gloss">${esc(r.g || posLabel(r.p))}</span>
           </a>`
         ).join('');
       }
@@ -336,15 +344,42 @@ function initSearchBox() {
   });
 }
 
-// Understated 90s demoscene obsidian weave + subtle gold nodes (zero WebGL faults)
-function initWeaveCanvas() {
-  const canvas = document.getElementById('fx');
-  const toggle = document.getElementById('fx-toggle');
-  if (!canvas) return;
-  const ctx2d = canvas.getContext('2d');
-  if (!ctx2d) return;
+// The background. Under the site's roof it is the site's own cloth (the
+// great-schema robe of cloth.js, two directories up); served alone, or where
+// the cloth cannot start, it is a plain woven grid.
+let clothPart = null;
+let clothPage = '';
+let clothIndex = 2;
 
-  let enabled = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+async function initBackground() {
+  const toggle = document.getElementById('fx-toggle');
+  let enabled = true;
+  let weave = null;
+  try {
+    const { startCloth } = await import(new URL('../../cloth.js', import.meta.url).href);
+    clothPart = startCloth(null);
+    clothPart(clothIndex);
+  } catch {
+    weave = startWeave(document.getElementById('fx'));
+  }
+  const sync = () => {
+    // The cloth may have replaced the canvas, so it is looked up each time.
+    const canvas = document.getElementById('fx');
+    if (canvas) canvas.hidden = !enabled;
+    weave?.setEnabled(enabled);
+    toggle?.setAttribute('aria-pressed', String(enabled));
+    if (toggle) toggle.textContent = enabled ? 'Fon: vkl.' : 'Fon: vykl.';
+  };
+  toggle?.addEventListener('click', () => { enabled = !enabled; sync(); });
+  sync();
+}
+
+function startWeave(canvas) {
+  const ctx2d = canvas?.getContext('2d');
+  if (!ctx2d) return null;
+
+  const moving = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let enabled = true;
   let rafId = 0;
 
   function resize() {
@@ -385,24 +420,17 @@ function initWeaveCanvas() {
         }
       }
     }
-    rafId = requestAnimationFrame(draw);
+    if (moving) rafId = requestAnimationFrame(draw);
   }
 
-  function syncToggle() {
-    if (!toggle) return;
-    toggle.setAttribute('aria-pressed', String(enabled));
-    toggle.textContent = enabled ? 'Fon: vkl.' : 'Fon: vykl.';
-  }
-
-  toggle?.addEventListener('click', () => {
-    enabled = !enabled;
-    syncToggle();
-    cancelAnimationFrame(rafId);
-    draw(performance.now());
-  });
-
-  syncToggle();
   draw(0);
+  return {
+    setEnabled(on) {
+      enabled = on;
+      cancelAnimationFrame(rafId);
+      draw(performance.now());
+    },
+  };
 }
 
 async function hydrateChrome() {
@@ -439,7 +467,7 @@ document.getElementById('rail-nav')?.addEventListener('click', (e) => {
 });
 
 initSearchBox();
-initWeaveCanvas();
+initBackground();
 hydrateChrome();
 window.addEventListener('hashchange', renderCurrentRoute);
 renderCurrentRoute();

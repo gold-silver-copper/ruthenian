@@ -16,9 +16,62 @@
   --copper: #b87333;
   --mono: 'JetBrains Mono', ui-monospace, 'DejaVu Sans Mono', 'Liberation Mono', monospace;
   --serif: Georgia, 'Liberation Serif', 'DejaVu Serif', serif;
+  --ustav: 'Monomakh', Georgia, 'Liberation Serif', serif;
+}
+
+/* The faces of the whole site live at its root; served alone, the page falls
+   back to the system faces named after them. */
+@font-face {
+  font-family: 'Monomakh';
+  src: url('../fonts/MonomakhUnicode.otf') format('opentype');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('../fonts/JetBrainsMono-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('../fonts/JetBrainsMono-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
 }
 
 * { box-sizing: border-box; }
+
+/* ── Tab bar of the whole site ───────────────────────────────────────── */
+
+.site-nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  padding: 12px 12px 0;
+}
+.site-nav a {
+  font: 700 12px/1 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--ash);
+  background: rgba(5, 4, 4, 0.88);
+  border: 1px solid var(--iron);
+  padding: 8px 12px;
+}
+.site-nav a:hover {
+  color: var(--bone);
+  background: rgba(5, 4, 4, 0.88);
+  border-color: var(--bone);
+  box-shadow: 0 0 12px rgba(232, 226, 210, 0.25);
+}
+.site-nav a[aria-current='page'] {
+  color: var(--black);
+  background: var(--bone);
+  border-color: var(--bone);
+  box-shadow: 4px 4px 0 var(--dust);
+}
 
 html {
   background: var(--black);
@@ -96,8 +149,8 @@ a:hover {
 .logo-link:hover { background: none; color: var(--bone); }
 
 .logo {
-  font: 700 24px/1 var(--serif);
-  letter-spacing: 0.1em;
+  font: 400 27px/1 var(--ustav);
+  letter-spacing: 0.06em;
   color: var(--bone);
   text-shadow: 2px 2px 0 var(--black);
 }
