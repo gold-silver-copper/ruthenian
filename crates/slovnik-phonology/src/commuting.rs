@@ -114,9 +114,27 @@ pub fn project_trace_to_ukrainian(trace: &DerivationTrace, is_verb: bool) -> Str
         trace.output.replace('i', "y")
     };
 
-    if is_verb && qru.ends_with("tj") {
-        qru.truncate(qru.len() - 2);
-        qru.push_str("ty");
+    if is_verb {
+        if trace.normalized.ends_with("ěti") && qru.ends_with("jetj") {
+            let cut = qru.len().saturating_sub(4);
+            let after_cons = qru
+                .get(..cut)
+                .and_then(|prefix| prefix.chars().last())
+                .is_some_and(|p| {
+                    p.is_ascii_alphabetic()
+                        && !matches!(p, 'a' | 'e' | 'i' | 'o' | 'u' | 'y' | 'j')
+                });
+            if after_cons {
+                qru.truncate(cut);
+                qru.push_str("ity");
+            } else {
+                qru.truncate(qru.len().saturating_sub(3));
+                qru.push_str("ity");
+            }
+        } else if qru.ends_with("tj") {
+            qru.truncate(qru.len().saturating_sub(2));
+            qru.push_str("ty");
+        }
     }
 
     project_to_ukrainian_inner(&qru, true)

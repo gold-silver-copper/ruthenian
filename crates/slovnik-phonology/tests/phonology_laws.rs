@@ -112,7 +112,8 @@ fn psl_havlik_liquids_clusters_and_infinitives() {
     assert_eq!(derive_psl("*polьdza").output, "poljza");
     assert_eq!(derive_psl("*orǫžьje").output, "oruzzjje");
     assert_eq!(derive_psl("*pľьvati").output, "pljevatj");
-    assert_eq!(derive_psl("*mǫžь").output, "muzz");
+    // Word-final soft jer after hushing consonants preserves `-j` phonologically (§3.2/§3.6).
+    assert_eq!(derive_psl("*mǫžь").output, "muzzj");
 
     // Second palatalization across v & dz -> z
     assert_eq!(derive_psl("*květъ").output, "cvit");
@@ -440,4 +441,272 @@ fn playground_runs_custom_rules_and_enforces_dos_bounds() {
     assert!(run_custom_rules("r: a => b", &[long_word.as_str()]).is_err());
     let explosive = "r1: a => aaaaaaaaaaaaaaaa\nr2: a => aaaaaaaaaaaaaaaa";
     assert!(run_custom_rules(explosive, &["aa"]).is_err());
+}
+
+// ---------------------------------------------------------------------------
+// Regression law tests for the 8 blind adversarial counterexamples
+// ---------------------------------------------------------------------------
+
+#[test]
+fn law_1_nfd_nfc_equivalence_for_psl_and_loans() {
+    // Proto-Slavic NFD inputs must match their NFC counterparts identically.
+    let psl_nfd_nfc = [
+        ("le\u{030c}sъ", "lěsъ", "lis"),
+        ("pe\u{0328}tь", "pętь", "pjatj"),
+        ("ro\u{0328}ka", "rǫka", "ruka"),
+        ("med\u{030c}a", "meďa", "mjedzza"),
+        ("*ro\u{0328}\u{0304}ka", "*rǭka", "ruka"),
+        ("*le\u{030c}\u{0300}sъ", "*lě̀sъ", "lis"),
+        ("*vьs\u{0301}ь", "*vьśь", "vjesj"),
+    ];
+    for (nfd, nfc, expected) in psl_nfd_nfc {
+        let t_nfd = derive_psl(nfd);
+        let t_nfc = derive_psl(nfc);
+        assert_eq!(t_nfd.output, expected, "NFD derive_psl({nfd:?})");
+        assert_eq!(t_nfd.output, t_nfc.output, "NFD/NFC output mismatch for {nfc:?}");
+        assert_eq!(t_nfd.normalized, t_nfc.normalized, "NFD/NFC normalization mismatch for {nfc:?}");
+    }
+
+    // Sanskrit NFD inputs must preserve long ā -> feminine I / -tā -> fem III -ostj.
+    let vidya_nfd = adapt_sanskrit("vidya\u{0304}", "noun");
+    let vidya_nfc = adapt_sanskrit("vidyā", "noun");
+    assert_eq!(vidya_nfd.ruthenian, "vidja");
+    assert_eq!(vidya_nfd.gender, Some(LoanGender::Feminine));
+    assert_eq!(vidya_nfd.declension, Some(LoanDeclension::I));
+    assert_eq!(vidya_nfd.ruthenian, vidya_nfc.ruthenian);
+    assert_eq!(vidya_nfd.gender, vidya_nfc.gender);
+    assert_eq!(vidya_nfd.declension, vidya_nfc.declension);
+
+    let samata_nfd = adapt_sanskrit("samata\u{0304}", "noun");
+    let samata_nfc = adapt_sanskrit("samatā", "noun");
+    assert_eq!(samata_nfd.ruthenian, "samostj");
+    assert_eq!(samata_nfd.gender, Some(LoanGender::Feminine));
+    assert_eq!(samata_nfd.declension, Some(LoanDeclension::III));
+    assert_eq!(samata_nfd.ruthenian, samata_nfc.ruthenian);
+    assert_eq!(samata_nfd.gender, samata_nfc.gender);
+    assert_eq!(samata_nfd.declension, samata_nfc.declension);
+
+    let sunyata_nfd = adapt_sanskrit("s\u{0301}u\u{0304}nyata\u{0304}", "noun");
+    assert_eq!(sunyata_nfd.ruthenian, "szunjostj");
+    assert_eq!(sunyata_nfd.gender, Some(LoanGender::Feminine));
+    assert_eq!(sunyata_nfd.declension, Some(LoanDeclension::III));
+
+    // Latin & Greek NFD inputs match NFC identically.
+    assert_eq!(
+        adapt_latin("natio\u{0304}nem", None, "noun").ruthenian,
+        adapt_latin("natiōnem", None, "noun").ruthenian
+    );
+    assert_eq!(
+        adapt_greek("poie\u{0304}te\u{0304}s", "noun").ruthenian,
+        adapt_greek("poiētēs", "noun").ruthenian
+    );
+    assert_eq!(
+        adapt_greek("ο\u{0313}ργανισμο\u{0301}ς", "noun").ruthenian,
+        "organizm"
+    );
+}
+
+#[test]
+fn law_2_word_final_soft_sign_preserved_after_hushing_consonants() {
+    // §3.2/§3.6 feminine hushing i-stems keep word-final `-j` (matching RU ночь, мышь, печь, речь, рожь).
+    let cases = [
+        ("*noťь", "noczj", "ночь"),
+        ("*nočь", "noczj", "ночь"),
+        ("*myšь", "myszj", "мышь"),
+        ("*peťь", "pjeczj", "печь"),
+        ("*moťь", "moczj", "мочь"),
+        ("*vъšь", "voszj", "вошь"),
+        ("*rъžь", "rozzj", "рожь"),
+        ("*rěčь", "riczj", "речь"),
+    ];
+    for (proto, expected_qru, expected_ru) in cases {
+        let trace = derive_psl(proto);
+        assert_eq!(
+            trace.output, expected_qru,
+            "derive_psl({proto:?}) gave {:?}",
+            trace.output
+        );
+        assert_eq!(
+            project_trace_to_russian(&trace),
+            expected_ru,
+            "RU projection for {proto:?}"
+        );
+        assert!(
+            validate_phonotactics(&trace.output).valid,
+            "{} must pass phonotactics",
+            trace.output
+        );
+    }
+
+    // §3.8 rule 2a still forbids `j` after hushing consonants before vowels.
+    assert_eq!(derive_psl("*žena").output, "zzena");
+    assert_eq!(derive_psl("*čęstь").output, "czastj");
+    assert!(!validate_phonotactics("noczja").valid);
+    assert!(!validate_phonotactics("myszje").valid);
+}
+
+#[test]
+fn law_3_belarusian_short_u_round_trips_in_all_positions() {
+    let cases = [
+        "я ў Мінску",
+        "ўвага",
+        "Ўвага",
+        "ЎВАГА",
+        "Я Ў МІНСКУ",
+        "я у Мінску",
+        "увага",
+        "Увага",
+        "праўда",
+        "воўк",
+        "быў",
+        "чуў",
+        "аудыторыя",
+        "ўў",
+        "ўу",
+        "кў",
+        "йў",
+        "йу",
+    ];
+    for text in cases {
+        let rep = verify_be_round_trip(text);
+        assert!(
+            rep.exact,
+            "BE round-trip failed for {text:?}: ruthenian={:?}, back={:?}",
+            rep.ruthenian, rep.round_tripped
+        );
+        assert!(
+            is_valid_ruthenian_ascii(&rep.ruthenian),
+            "BE encoding {:?} for {text:?} must be valid Ruthenian ASCII",
+            rep.ruthenian
+        );
+    }
+    // Distinct encodings for `ў` vs `у` in standalone and word-initial position.
+    assert_ne!(be_to_ruthenian("я ў Мінску"), be_to_ruthenian("я у Мінску"));
+    assert_ne!(be_to_ruthenian("ўвага"), be_to_ruthenian("увага"));
+}
+
+#[test]
+fn law_4_class_5_verb_infinitive_eti_gives_jetj_while_root_yat_stays_i() {
+    let vid = derive_psl("*viděti");
+    assert_eq!(vid.output, "vidjetj");
+    assert_eq!(project_trace_to_russian(&vid), "видеть");
+    assert_eq!(project_trace_to_ukrainian(&vid, true), "видіти");
+
+    let let_v = derive_psl("*letěti");
+    assert_eq!(let_v.output, "ljetjetj");
+    assert_eq!(project_trace_to_russian(&let_v), "лететь");
+    assert_eq!(project_trace_to_ukrainian(&let_v, true), "летіти");
+
+    // Root yat `*ě` stays `i` while thematic `-ěti` becomes `-jetj` (§7.3).
+    let sed = derive_psl("*sěděti");
+    assert_eq!(sed.output, "sidjetj");
+    assert!(sed.has_yat);
+
+    let bel = derive_psl("*bělěti");
+    assert_eq!(bel.output, "biljetj");
+    assert_eq!(project_trace_to_russian(&bel), "белеть");
+    assert_eq!(project_trace_to_ukrainian(&bel, true), "біліти");
+
+    let gre = derive_psl("*grěti");
+    assert_eq!(gre.output, "grjetj");
+    assert_eq!(project_trace_to_russian(&gre), "греть");
+    assert_eq!(project_trace_to_ukrainian(&gre, true), "гріти");
+
+    // Non-infinitive yat continues to give `i`, and hushing + `-ěti` still backs to `-atj`.
+    assert_eq!(derive_psl("*lěsъ").output, "lis");
+    assert_eq!(derive_psl("*xlěbъ").output, "hlib");
+    assert_eq!(derive_psl("*domě").output, "domi");
+    assert_eq!(derive_psl("*slyšěti").output, "slyszatj");
+    assert_eq!(derive_psl("*ležěti").output, "ljezzatj");
+}
+
+#[test]
+fn law_5_ipa_affricate_dzz_matches_section_2_4() {
+    let mjedzza = to_ipa("mjedzza");
+    assert_eq!(mjedzza.broad, "/mʲed͡ʒa/");
+    assert_eq!(mjedzza.narrow, "[mʲed͡ʒa]");
+    assert!(!mjedzza.broad.contains('ʑ') && !mjedzza.narrow.contains('ʑ'));
+
+    let vidzzu = to_ipa("vidzzu");
+    assert_eq!(vidzzu.broad, "/vʲid͡ʒu/");
+    assert_eq!(vidzzu.narrow, "[vʲid͡ʒu]");
+    assert!(!vidzzu.broad.contains('ʑ') && !vidzzu.narrow.contains('ʑ'));
+}
+
+#[test]
+fn law_6_latin_accusative_oblique_forms_match_section_12_3() {
+    let cases = [
+        ("natiōnem", "natio", "nacija", LoanGender::Feminine, LoanDeclension::I),
+        ("nationem", "natio", "nacija", LoanGender::Feminine, LoanDeclension::I),
+        ("universitātem", "universitas", "universitet", LoanGender::Masculine, LoanDeclension::II),
+        ("universitatem", "universitas", "universitet", LoanGender::Masculine, LoanDeclension::II),
+        ("doctōrem", "doctor", "doktor", LoanGender::Masculine, LoanDeclension::II),
+        ("doctorem", "doctor", "doktor", LoanGender::Masculine, LoanDeclension::II),
+    ];
+    for (acc, nom, expected, gender, decl) in cases {
+        let r_acc = adapt_latin(acc, None, "noun");
+        let r_nom = adapt_latin(nom, None, "noun");
+        assert_eq!(r_acc.ruthenian, expected, "adapt_latin({acc:?})");
+        assert_eq!(r_acc.gender, Some(gender));
+        assert_eq!(r_acc.declension, Some(decl));
+        // Accusative and nominative inputs converge to the exact same Ruthenian lemma & class.
+        assert_eq!(r_acc.ruthenian, r_nom.ruthenian);
+        assert_eq!(r_acc.gender, r_nom.gender);
+        assert_eq!(r_acc.declension, r_nom.declension);
+    }
+}
+
+#[test]
+fn law_7_phonotactics_rejects_nucleus_free_consonant_clusters() {
+    for bad in ["bb", "bc", "sd", "bcd", "cz", "sz", "zz", "b", "d", "j"] {
+        let rep = validate_phonotactics(bad);
+        assert!(
+            !rep.valid,
+            "nucleus-free string {bad:?} must fail validate_phonotactics"
+        );
+    }
+    // Single-letter nonsyllabic Slavic clitic prepositions remain valid.
+    for clitic in ["v", "s", "k"] {
+        let rep = validate_phonotactics(clitic);
+        assert!(
+            rep.valid,
+            "nonsyllabic Slavic clitic {clitic:?} must pass validate_phonotactics: {:?}",
+            rep.issues
+        );
+    }
+}
+
+#[test]
+fn law_8_empty_and_unsupported_non_ascii_inputs_never_claim_valid_noun() {
+    for bad in ["", "   ", "-", "'", "🐺"] {
+        assert!(
+            !is_valid_ruthenian_ascii(bad),
+            "is_valid_ruthenian_ascii({bad:?}) must be false"
+        );
+    }
+
+    for bad in ["", "   ", "🐺", "---"] {
+        let lat = adapt_latin(bad, None, "noun");
+        assert!(lat.ruthenian.is_empty() && !is_valid_ruthenian_ascii(&lat.ruthenian));
+        assert_eq!(lat.gender, None, "adapt_latin({bad:?}) must not claim a gender");
+        assert_eq!(lat.declension, None, "adapt_latin({bad:?}) must not claim a declension");
+
+        let gk = adapt_greek(bad, "noun");
+        assert!(gk.ruthenian.is_empty() && !is_valid_ruthenian_ascii(&gk.ruthenian));
+        assert_eq!(gk.gender, None, "adapt_greek({bad:?}) must not claim a gender");
+        assert_eq!(gk.declension, None, "adapt_greek({bad:?}) must not claim a declension");
+
+        let skt = adapt_sanskrit(bad, "noun");
+        assert!(skt.ruthenian.is_empty() && !is_valid_ruthenian_ascii(&skt.ruthenian));
+        assert_eq!(skt.gender, None, "adapt_sanskrit({bad:?}) must not claim a gender");
+        assert_eq!(skt.declension, None, "adapt_sanskrit({bad:?}) must not claim a declension");
+
+        let mod_ipa = adapt_modern_ipa(bad, bad, "noun");
+        assert!(mod_ipa.ruthenian.is_empty() && !is_valid_ruthenian_ascii(&mod_ipa.ruthenian));
+        assert_eq!(mod_ipa.gender, None, "adapt_modern_ipa({bad:?}) must not claim a gender");
+        assert_eq!(
+            mod_ipa.declension, None,
+            "adapt_modern_ipa({bad:?}) must not claim a declension"
+        );
+    }
 }

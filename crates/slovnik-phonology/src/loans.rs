@@ -61,7 +61,10 @@ fn infer_gender_declension(word: &str, pos: &str, sex_marked_masc_a: bool) -> (O
     if !p.is_empty() && p != "noun" && p != "n" && p != "name" && !p.contains("noun") {
         return (None, None);
     }
-    let clean = word.trim_end_matches('\'').to_ascii_lowercase();
+    let clean = word.trim().trim_end_matches('\'').to_ascii_lowercase();
+    if !clean.chars().any(|c| c.is_ascii_alphabetic()) {
+        return (None, None);
+    }
     if sex_marked_masc_a || word.ends_with("a'") {
         return (Some(LoanGender::Masculine), Some(LoanDeclension::I));
     }
@@ -84,15 +87,16 @@ fn infer_gender_declension(word: &str, pos: &str, sex_marked_masc_a: bool) -> (O
 // ---------------------------------------------------------------------------
 
 fn strip_latin_diacritics(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    for c in s.trim().chars() {
+    let composed = crate::compose_nfd(s.trim());
+    let mut out = String::with_capacity(composed.len());
+    for c in composed.chars() {
         match c {
-            'ā' | 'ă' | 'á' | 'à' | 'â' | 'Ā' | 'Ă' => out.push('a'),
-            'ē' | 'ĕ' | 'é' | 'è' | 'ê' | 'Ē' | 'Ĕ' => out.push('e'),
-            'ī' | 'ĭ' | 'í' | 'ì' | 'î' | 'Ī' | 'Ĭ' => out.push('i'),
-            'ō' | 'ŏ' | 'ó' | 'ò' | 'ô' | 'Ō' | 'Ŏ' => out.push('o'),
-            'ū' | 'ŭ' | 'ú' | 'ù' | 'û' | 'Ū' | 'Ŭ' => out.push('u'),
-            'ȳ' | 'ý' | 'Ȳ' => out.push('y'),
+            'ā' | 'ă' | 'á' | 'à' | 'â' | 'ä' | 'Ā' | 'Ă' | 'Á' | 'À' | 'Â' | 'Ä' => out.push('a'),
+            'ē' | 'ĕ' | 'é' | 'è' | 'ê' | 'ë' | 'Ē' | 'Ĕ' | 'É' | 'È' | 'Ê' | 'Ë' => out.push('e'),
+            'ī' | 'ĭ' | 'í' | 'ì' | 'î' | 'ï' | 'Ī' | 'Ĭ' | 'Í' | 'Ì' | 'Î' | 'Ï' => out.push('i'),
+            'ō' | 'ŏ' | 'ó' | 'ò' | 'ô' | 'ö' | 'Ō' | 'Ŏ' | 'Ó' | 'Ò' | 'Ô' | 'Ö' => out.push('o'),
+            'ū' | 'ŭ' | 'ú' | 'ù' | 'û' | 'ü' | 'Ū' | 'Ŭ' | 'Ú' | 'Ù' | 'Û' | 'Ü' => out.push('u'),
+            'ȳ' | 'ý' | 'Ȳ' | 'Ý' => out.push('y'),
             'æ' | 'Æ' | 'œ' | 'Œ' => out.push('e'),
             other if other.is_ascii_alphabetic() => out.push(other.to_ascii_lowercase()),
             other if other == '-' || other == ' ' => out.push(other),
@@ -152,15 +156,30 @@ pub fn adapt_latin(lemma: &str, genitive: Option<&str>, pos: &str) -> LoanAdapta
         && pos.to_ascii_lowercase().contains("masc");
 
     let norm = strip_latin_diacritics(trimmed);
+    if !norm.chars().any(|c| c.is_ascii_alphabetic()) {
+        return LoanAdaptation {
+            source: lemma.to_owned(),
+            source_lang: "la".to_owned(),
+            ruthenian: String::new(),
+            gender: None,
+            declension: None,
+            rule_applied: "Latin: unadaptable input (no supported letters)".to_owned(),
+            steps: Vec::new(),
+        };
+    }
     let gen_norm = genitive.map(strip_latin_diacritics);
 
     // Apply phonological mapping BEFORE stripping `-us` so `c` before `u` becomes `k` (`circus` -> `cirk`).
     let (phono, mut steps) = step_program(latin_program(), &norm);
 
-    let (adapted_stem, rule_applied) = if norm.ends_with("tio")
+    let (adapted_stem, rule_applied) = if norm.ends_with("tionem")
+        || norm.ends_with("tio")
         || gen_norm.as_deref().is_some_and(|g| g.ends_with("tionis"))
     {
-        let stem = norm.strip_suffix("tio").unwrap_or(&norm);
+        let stem = norm
+            .strip_suffix("tionem")
+            .or_else(|| norm.strip_suffix("tio"))
+            .unwrap_or(&norm);
         let (stem_p, _) = step_program(latin_program(), stem);
         let res = format!("{stem_p}cija");
         steps.push(DerivationStep {
@@ -169,8 +188,15 @@ pub fn adapt_latin(lemma: &str, genitive: Option<&str>, pos: &str) -> LoanAdapta
             after: res.clone(),
         });
         (res, "Latin -tio/-tionem -> -cija (fem., I)")
-    } else if norm.ends_with("sio") || norm.ends_with("xio") {
-        let stem = norm.strip_suffix('o').unwrap_or(&norm);
+    } else if norm.ends_with("sionem")
+        || norm.ends_with("xionem")
+        || norm.ends_with("sio")
+        || norm.ends_with("xio")
+    {
+        let stem = norm
+            .strip_suffix("onem")
+            .or_else(|| norm.strip_suffix('o'))
+            .unwrap_or(&norm);
         let (stem_p, _) = step_program(latin_program(), stem);
         let res = format!("{stem_p}ja");
         steps.push(DerivationStep {
@@ -179,10 +205,14 @@ pub fn adapt_latin(lemma: &str, genitive: Option<&str>, pos: &str) -> LoanAdapta
             after: res.clone(),
         });
         (res, "Latin -sio/-xio -> -sija/-ksija (fem., I)")
-    } else if norm.ends_with("tas")
+    } else if norm.ends_with("tatem")
+        || norm.ends_with("tas")
         || gen_norm.as_deref().is_some_and(|g| g.ends_with("tatis"))
     {
-        let stem = norm.strip_suffix("tas").unwrap_or(&norm);
+        let stem = norm
+            .strip_suffix("tatem")
+            .or_else(|| norm.strip_suffix("tas"))
+            .unwrap_or(&norm);
         let (stem_p, _) = step_program(latin_program(), stem);
         let res = format!("{stem_p}tet");
         steps.push(DerivationStep {
@@ -191,6 +221,15 @@ pub fn adapt_latin(lemma: &str, genitive: Option<&str>, pos: &str) -> LoanAdapta
             after: res.clone(),
         });
         (res, "Latin -tas/-tatem -> -tet (masc., II)")
+    } else if norm.ends_with("orem") && norm.len() > 4 {
+        let stem = norm.strip_suffix("em").unwrap_or(&norm);
+        let (res, _) = step_program(latin_program(), stem);
+        steps.push(DerivationStep {
+            rule: "latin_orem_to_or".to_owned(),
+            before: phono.clone(),
+            after: res.clone(),
+        });
+        (res, "Latin -or/-orem -> -or (masc., II)")
     } else if norm.ends_with("or")
         || gen_norm.as_deref().is_some_and(|g| g.ends_with("oris"))
     {
@@ -249,8 +288,14 @@ pub fn adapt_latin(lemma: &str, genitive: Option<&str>, pos: &str) -> LoanAdapta
 // ---------------------------------------------------------------------------
 
 fn greek_to_roman_base(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    let chars: Vec<char> = s.trim().chars().collect();
+    let composed = crate::compose_nfd(s.trim());
+    // Filter out residual combining marks (e.g., Greek NFD breathing/accent marks)
+    // so adjacent digraphs such as `ο` + `υ` -> `u` remain contiguous.
+    let chars: Vec<char> = composed
+        .chars()
+        .filter(|&c| !matches!(c as u32, 0x0300..=0x036F))
+        .collect();
+    let mut out = String::with_capacity(composed.len());
     let mut i = 0;
 
     while let Some(&ch) = chars.get(i) {
@@ -295,12 +340,12 @@ fn greek_to_roman_base(s: &str) -> String {
             'ψ' | 'Ψ' => Some("ps"),
             'ω' | 'Ω' | 'ώ' | 'Ώ' | 'ὠ' | 'ὡ' | 'ὢ' | 'ὣ' | 'ὤ' | 'ὥ' | 'ὦ' | 'ὧ' | 'ὼ' | 'ῶ' | 'ῳ' => Some("o"),
             // Romanized Greek macrons/diacritics
-            'ā' | 'á' | 'à' | 'â' => Some("a"),
-            'ē' | 'é' | 'è' | 'ê' => Some("e"),
-            'ī' | 'í' | 'ì' | 'î' => Some("i"),
-            'ō' | 'ó' | 'ò' | 'ô' => Some("o"),
-            'ū' | 'ú' | 'ù' | 'û' => Some("u"),
-            'ȳ' | 'ý' => Some("y"),
+            'ā' | 'á' | 'à' | 'â' | 'Ā' | 'Á' | 'À' | 'Â' => Some("a"),
+            'ē' | 'é' | 'è' | 'ê' | 'Ē' | 'É' | 'È' | 'Ê' => Some("e"),
+            'ī' | 'í' | 'ì' | 'î' | 'Ī' | 'Í' | 'Ì' | 'Î' => Some("i"),
+            'ō' | 'ó' | 'ò' | 'ô' | 'Ō' | 'Ó' | 'Ò' | 'Ô' => Some("o"),
+            'ū' | 'ú' | 'ù' | 'û' | 'Ū' | 'Ú' | 'Ù' | 'Û' => Some("u"),
+            'ȳ' | 'ý' | 'Ȳ' | 'Ý' => Some("y"),
             _ => None,
         };
         if let Some(rep) = base {
@@ -353,6 +398,17 @@ fn greek_program() -> &'static Program<'static> {
 /// - `poiētēs` / `ποιητής` → `pojet` (masc., II)
 pub fn adapt_greek(lemma: &str, pos: &str) -> LoanAdaptation {
     let roman = greek_to_roman_base(lemma);
+    if !roman.chars().any(|c| c.is_ascii_alphabetic()) {
+        return LoanAdaptation {
+            source: lemma.to_owned(),
+            source_lang: "el".to_owned(),
+            ruthenian: String::new(),
+            gender: None,
+            declension: None,
+            rule_applied: "Greek: unadaptable input (no supported letters)".to_owned(),
+            steps: Vec::new(),
+        };
+    }
     let (adapted, steps) = step_program(greek_program(), &roman);
     let ruthenian = sanitize_ruthenian_ascii(&adapted);
 
@@ -386,15 +442,18 @@ pub fn adapt_greek(lemma: &str, pos: &str) -> LoanAdaptation {
 // ---------------------------------------------------------------------------
 
 fn normalize_sanskrit_iast(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    for c in s.trim().trim_end_matches('-').chars() {
+    let composed = crate::compose_nfd(s.trim().trim_end_matches('-'));
+    let mut out = String::with_capacity(composed.len());
+    for c in composed.chars() {
         match c {
             // Preserve long ā as `Ā` so `-ā` (fem) and `-tā` stay distinct from `-a` (masc).
             'ā' | 'Ā' => out.push('Ā'),
             'ī' | 'Ī' => out.push('i'),
             'ū' | 'Ū' => out.push('u'),
+            'ē' | 'Ē' => out.push('e'),
+            'ō' | 'Ō' => out.push('o'),
             'ṛ' | 'ṝ' | 'Ṛ' | 'Ṝ' => out.push_str("ri"),
-            'ḷ' | 'ḹ' | 'Ḷ' => out.push_str("li"),
+            'ḷ' | 'ḹ' | 'Ḷ' | 'Ḹ' => out.push_str("li"),
             'ṃ' | 'ṁ' | 'Ṃ' | 'Ṁ' => out.push('m'),
             'ḥ' | 'Ḥ' => out.push('h'),
             'ṅ' | 'ñ' | 'ṇ' | 'Ṅ' | 'Ñ' | 'Ṇ' => out.push('n'),
@@ -455,6 +514,17 @@ fn sanskrit_program() -> &'static Program<'static> {
 /// `-tva` → `-stvo`, `-tā` → `-ostj`, `-am` → `-o`, `-ā` → `-a`, `-a` → `-∅`.
 pub fn adapt_sanskrit(lemma: &str, pos: &str) -> LoanAdaptation {
     let norm = normalize_sanskrit_iast(lemma);
+    if !norm.chars().any(char::is_alphabetic) {
+        return LoanAdaptation {
+            source: lemma.to_owned(),
+            source_lang: "sa".to_owned(),
+            ruthenian: String::new(),
+            gender: None,
+            declension: None,
+            rule_applied: "Sanskrit: unadaptable input (no supported letters)".to_owned(),
+            steps: Vec::new(),
+        };
+    }
     let (adapted, steps) = step_program(sanskrit_program(), &norm);
     let ruthenian = sanitize_ruthenian_ascii(&adapted);
 
@@ -615,14 +685,15 @@ fn modern_ortho_program() -> &'static Program<'static> {
 }
 
 fn strip_modern_spelling(spelling: &str) -> String {
-    let mut out = String::with_capacity(spelling.len());
-    for c in spelling.trim().chars() {
+    let composed = crate::compose_nfd(spelling.trim());
+    let mut out = String::with_capacity(composed.len());
+    for c in composed.chars() {
         match c {
-            'é' | 'è' | 'ê' | 'ë' | 'É' | 'È' | 'Ê' => out.push('e'),
-            'á' | 'à' | 'â' | 'ä' | 'Á' | 'À' => out.push('a'),
-            'í' | 'ì' | 'î' | 'ï' => out.push('i'),
-            'ó' | 'ò' | 'ô' | 'ö' => out.push('o'),
-            'ú' | 'ù' | 'û' | 'ü' => out.push('u'),
+            'é' | 'è' | 'ê' | 'ë' | 'ē' | 'É' | 'È' | 'Ê' | 'Ë' | 'Ē' => out.push('e'),
+            'á' | 'à' | 'â' | 'ä' | 'ā' | 'Á' | 'À' | 'Â' | 'Ä' | 'Ā' => out.push('a'),
+            'í' | 'ì' | 'î' | 'ï' | 'ī' | 'Í' | 'Ì' | 'Î' | 'Ï' | 'Ī' => out.push('i'),
+            'ó' | 'ò' | 'ô' | 'ö' | 'ō' | 'Ó' | 'Ò' | 'Ô' | 'Ö' | 'Ō' => out.push('o'),
+            'ú' | 'ù' | 'û' | 'ü' | 'ū' | 'Ú' | 'Ù' | 'Û' | 'Ü' | 'Ū' => out.push('u'),
             'ç' | 'Ç' => out.push('s'),
             'ß' => out.push_str("ss"),
             other if other.is_ascii_alphabetic() => out.push(other.to_ascii_lowercase()),
@@ -692,13 +763,32 @@ pub fn adapt_modern_ipa(ipa: &str, spelling: &str, pos: &str) -> LoanAdaptation 
     let (raw_out, steps, via_ipa) = if !ipa_clean.is_empty() {
         let refined = refine_ipa_with_spelling(&ipa_clean, &sp);
         let (out, st) = step_program(modern_ipa_program(), &refined);
-        (out, st, true)
+        let sanitized_ipa = sanitize_ruthenian_ascii(&out);
+        if sanitized_ipa.chars().any(|c| c.is_ascii_alphabetic()) {
+            (out, st, true)
+        } else if sp.chars().any(|c| c.is_ascii_alphabetic()) {
+            let (o_out, o_st) = step_program(modern_ortho_program(), &sp);
+            (o_out, o_st, false)
+        } else {
+            (String::new(), Vec::new(), true)
+        }
     } else {
         let (out, st) = step_program(modern_ortho_program(), &sp);
         (out, st, false)
     };
 
     let ruthenian = sanitize_ruthenian_ascii(&raw_out);
+    if !ruthenian.chars().any(|c| c.is_ascii_alphabetic()) {
+        return LoanAdaptation {
+            source: if spelling.is_empty() { ipa.to_owned() } else { spelling.to_owned() },
+            source_lang: "modern".to_owned(),
+            ruthenian: String::new(),
+            gender: None,
+            declension: None,
+            rule_applied: "Modern: unadaptable input (no supported letters)".to_owned(),
+            steps: Vec::new(),
+        };
+    }
     let (gender, declension) = infer_gender_declension(&ruthenian, pos, false);
 
     let rule_applied = if sp.ends_with("ing") || ruthenian.ends_with("ing") {

@@ -78,9 +78,12 @@ pub fn normalize_psl(proto: &str) -> String {
     let trimmed = proto.trim().trim_start_matches('*');
     // Strip Wiktionary optional post-prepositional `(n)` (`vъ(n)`, `sъ(n)`, `kъ(n)` — not adopted per §1/§5.1).
     let trimmed = trimmed.strip_suffix("(n)").unwrap_or(trimmed);
-    let mut out = String::with_capacity(trimmed.len());
+    // Compose NFD base + combining pairs (e.g. e+030C->ě, e+0328->ę, o+0328->ǫ, d+030C->ď)
+    // BEFORE stripping accent/tone/length marks.
+    let composed = crate::compose_nfd(trimmed);
+    let mut out = String::with_capacity(composed.len());
 
-    for ch in trimmed.chars() {
+    for ch in composed.chars() {
         // Skip combining accent / tone / length marks, but keep U+0325 (syllabic ring below).
         if matches!(
             ch as u32,
@@ -192,6 +195,10 @@ pub const PSL_LAWS: RuleSet<'static> = sound_laws! {
         VOICED_OBST = ["b", "d", "g", "z", "ž", "đ", "Ž"];
         SOFT_KEEP_BEFORE = ["k", "g", "b", "m", "n", "p", "s", "t", "v", "z", "c", "č", "š", "ž"];
         PALATALIZABLE_C = ["p", "b", "t", "d", "k", "g", "f", "v", "s", "z", "x", "m", "n", "l", "r"];
+        PALATALIZABLE_OR_HUSH = [
+            "p", "b", "t", "d", "k", "g", "f", "v", "s", "z", "x", "m", "n", "l", "r",
+            "č", "š", "ž", "ŝ", "ć", "đ", "Ž"
+        ];
         BACK_OR_CONS = [
             "a", "o", "u", "y",
             "p", "b", "t", "d", "k", "g", "f", "v", "s", "z", "c", "x",
@@ -256,6 +263,8 @@ pub const PSL_LAWS: RuleSet<'static> = sound_laws! {
         cluster_stj: "{[stj|skj|sť|šč]}" => "ŝ";
         cluster_zdj: "{[zdj|zgj|zď|ždž]}" => "Ž";
         velar_infinitive: "{[kti|gti|ťi]}" => "čᵴ" / "" _ "$";
+        // Word-final *ktь / *ťь (*noťь -> noczj, *peťь -> pjeczj, *moťь -> moczj, §3.6)
+        final_kt_tj_jer: "{[kt|ť|tj]}" => "č" / "" _ "ь$";
         additive_tj: "{[tj|ť]}" => "ć";
         additive_dj: "{[dj|ď]}" => "đ";
         kt_front: "kt" => "ć" / "" _ "{V_FRONT}";
@@ -308,7 +317,9 @@ pub const PSL_LAWS: RuleSet<'static> = sound_laws! {
         weak_hard_jer_before_j: "ᵂ" => "'" / "{C_NO_J}" _ "j";
         weak_hard_jer: "ᵂ" => "";
 
-        // 12. Infinitive reduction (-ti -> -tj after vowel; -sti stays -sti)
+        // 12. Infinitive reduction (§7.3: Class-5 / monosyllabic -ěti -> -jetj;
+        //     other -ti -> -tj after vowel; -sti stays -sti)
+        infinitive_eti: "ěti" => "etᵽ" / "" _ "$";
         infinitive_ti: "ti" => "tᵽ" / "{V_FULL}" _ "$";
 
         // 13. Yat reflex (*ě -> i — Ukrainian reflex, §2.6)
@@ -320,11 +331,14 @@ pub const PSL_LAWS: RuleSet<'static> = sound_laws! {
         // 15. Resolve weak soft jer ᵽ
         // Keep softness before j + vowel first (*orǫžьje -> oruzzjje, *kopьje -> kopjje, *sъčęstьje -> szczęstjje)
         weak_soft_jer_before_j: "ᵽ" => "j" / "{C_NO_J}" _ "j";
-        // Drop after vowels, hushing consonants (§2.2), c, or j
+        // Drop after vowels, c, or j (never take final soft sign)
         weak_soft_jer_after_v: "ᵽ" => "" / "{V_PLAIN}" _ "";
-        weak_soft_jer_after_hush_c: "ᵽ" => "" / "{HUSH_OR_C}" _ "";
-        // Word-final soft sign after palatalizable consonant (*pętь -> pjatj, *dьnь -> djenj)
-        weak_soft_jer_final: "ᵽ" => "j" / "{PALATALIZABLE_C}" _ "$";
+        weak_soft_jer_after_c_j: "ᵽ" => "" / "{[c|j]}" _ "";
+        // Word-final soft sign after palatalizable or hushing consonants
+        // (*pętь -> pjatj, *dьnь -> djenj, *noťь/*nočь -> noczj, *myšь -> myszj, §3.2/§3.6)
+        weak_soft_jer_final: "ᵽ" => "j" / "{PALATALIZABLE_OR_HUSH}" _ "$";
+        // Drop medial weak soft jers after hushing consonants (§3.8 rule 2a: no j before V/C)
+        weak_soft_jer_after_hush_medial: "ᵽ" => "" / "{HUSH}" _ "";
         // Keep medial soft sign after l before consonant (*tolьko -> toljko, *bolьnъ -> boljn)
         weak_soft_jer_medial_l: "ᵽ" => "j" / "{[l|ľ]}" _ "{SOFT_KEEP_BEFORE}";
         // Drop remaining medial weak soft jers (*bьrati -> bratj, *sьrdьce -> sjerdcje, *sъlnьce -> solncje)
