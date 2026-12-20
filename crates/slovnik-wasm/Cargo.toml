@@ -1,0 +1,20 @@
+[package]
+name = "slovnik-wasm"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "JSON interface to Slovnik's local language engines"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+ruthenian-core = { path = "../ruthenian-core" }
+ruthenian-orthography = { path = "../ruthenian-orthography" }
+slovnik-ling = { path = "../slovnik-ling" }
+slovnik-phonology = { path = "../slovnik-phonology" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

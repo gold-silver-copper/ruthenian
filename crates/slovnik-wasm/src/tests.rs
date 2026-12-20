@@ -1,0 +1,171 @@
+use crate::dispatch_json;
+use serde_json::{Value, json};
+
+fn call(op: &str, request: Value) -> Value {
+    let mut result: Value = serde_json::from_str(&dispatch_json(op, &request.to_string())).unwrap();
+    assert_eq!(result["ok"], true, "{op}: {result}");
+    assert!(!result["data"].is_null(), "{op}");
+    result["data"].take()
+}
+
+#[test]
+fn all_advertised_operations_are_deterministic() {
+    let requests = json!({
+        "ping":{},
+        "inflect_noun":{"lemma":"dom"},
+        "inflect_adj":{"lemma":"dobr"},
+        "inflect_verb":{"lemma":"czitatj"},
+        "inflect_pronoun":{"kind":"personal","person":1,"number":"du"},
+        "inflect_numeral":{"value":42},
+        "analyze_form":{"surface":"domogo","known_lemmas":{"dom":["noun"]}},
+        "derive_psl":{"proto":"*gordъ"},
+        "ocs_doublet":{"word":"gorod"},
+        "adapt_loan":{"source_lang":"latin","lemma":"natio","genitive":"nationis"},
+        "run_rule_playground":{"rules_text":"shift: k => g","words":["kolo"]},
+        "generate_word_family":{"root":"dom","pos":"noun"},
+        "compound":{"left":"vod","right":"pad"},
+        "to_ipa":{"word":"dom"},
+        "generate_nonce":{"seed":2,"count":8,"min_syllables":1,"max_syllables":3},
+        "phoneme_stats":{"text":"dom i voda"},
+        "ortho_convert":{"script":"ru","direction":"to_qru","text":"подъезд"},
+        "mt_transduce":{"source_lang":"ru","text":"дом"},
+        "syntax_check":{"sentence":"Ja czitaju."},
+        "clitic_place":{"clause":["Ja","czitaju"],"clitics":["li"]},
+        "generate_sentence":{"seed":7,"spec":{"number":"du"}},
+        "prost_word":{"lemma":"czitatj","pos":"verb"},
+        "prost_transduce":{"text":"Ja czitaju."},
+        "pcfp_compute":{"paradigms":[{"lemma":"dom","cells":{"nom":"dom","gen":"domogo"}}]},
+        "corpus_analyze":{"text":"dom i dom"},
+        "kwic_search":{"text":"dom i dom","query":"dom"},
+        "dialectometry_compute":{"names":["A","B","C"],"lists":[["dom"],["dum"],["dim"]]},
+        "typology_profile":{}
+    });
+    let ping = call("ping", json!({}));
+    let ops = ping["ops"].as_array().unwrap();
+    assert_eq!(ops.len(), 28);
+    for (op, req) in requests.as_object().unwrap() {
+        assert!(ops.contains(&json!(op)), "{op}");
+        assert_eq!(call(op, req.clone()), call(op, req.clone()), "{op}");
+    }
+}
+
+#[test]
+fn invalid_input_is_an_error_envelope() {
+    for (op, req) in [
+        ("ping", "{"),
+        ("ping", "[]"),
+        ("unknown", "{}"),
+        ("inflect_noun", "{}"),
+        ("inflect_verb", r#"{"lemma":"!"}"#),
+        ("inflect_pronoun", r#"{"kind":"who","number":"bogus"}"#),
+        (
+            "generate_nonce",
+            r#"{"seed":0,"count":201,"min_syllables":1,"max_syllables":3}"#,
+        ),
+        (
+            "generate_nonce",
+            r#"{"seed":0,"count":1,"min_syllables":7,"max_syllables":7}"#,
+        ),
+        (
+            "ortho_convert",
+            r#"{"script":"ru","direction":"to_qru","mode":"strict","text":"cat дом"}"#,
+        ),
+        (
+            "run_rule_playground",
+            r#"{"rules_text":"bad","words":["dom"]}"#,
+        ),
+    ] {
+        let result: Value = serde_json::from_str(&dispatch_json(op, req)).unwrap();
+        assert_eq!(result["ok"], false, "{op}: {result}");
+        assert!(!result["error"].as_str().unwrap().is_empty());
+    }
+}
+
+#[test]
+fn paradigms_cover_their_axes() {
+    for (lemma, gender, declension, stem) in [
+        ("Sluga'", "Masculine", "I", "slug"),
+        ("Polje", "Neuter", "II", "pol"),
+        ("Noczj'", "Feminine", "III", "nocz"),
+    ] {
+        let data = call("inflect_noun", json!({"lemma":lemma}));
+        assert_eq!(data["animacy"], "Animate");
+        assert_eq!(data["gender"], gender);
+        assert_eq!(data["declension"], declension);
+        assert_eq!(data["stem"], stem);
+        let cells = data["paradigm"].as_array().unwrap();
+        let axes: std::collections::BTreeSet<_> = cells
+            .iter()
+            .map(|v| (v["case"].as_str(), v["number"].as_str()))
+            .collect();
+        assert_eq!(axes.len(), 8 * 3);
+    }
+    let adj = call("inflect_adj", json!({"lemma":"dobryj"}));
+    for key in ["long", "short"] {
+        assert_eq!(adj[key].as_array().unwrap().len(), 8 * 3 * 3 * 2);
+    }
+    let verb = call("inflect_verb", json!({"lemma":"czitatj"}));
+    for key in ["imperative", "non_past", "l_participle"] {
+        assert_eq!(verb[key].as_array().unwrap().len(), 9);
+    }
+    assert_eq!(verb["participles"].as_object().unwrap().len(), 6);
+    for kind in [
+        "personal",
+        "clitic",
+        "reflexive",
+        "clitic_reflexive",
+        "this",
+        "that",
+        "who",
+        "what",
+        "relative",
+    ] {
+        let data = call("inflect_pronoun", json!({"kind":kind}));
+        assert!(data["paradigm"].as_array().unwrap().len() >= 8);
+    }
+}
+
+#[test]
+fn adapted_paradigms_replay_through_core_routes() {
+    for (lang, lemma, pos) in [
+        ("latin", "natio", "noun"),
+        ("greek", "logos", "adj"),
+        ("sanskrit", "yoga", "noun"),
+        ("modern", "test", "verb"),
+    ] {
+        let data = call(
+            "adapt_loan",
+            json!({"source_lang":lang,"lemma":lemma,"pos":pos}),
+        );
+        let paradigm = &data["paradigm"];
+        assert_eq!(
+            paradigm,
+            &call(
+                &format!("inflect_{pos}"),
+                json!({"lemma":paradigm["lemma"]})
+            )
+        );
+    }
+}
+
+#[test]
+fn witnesses_replay_and_mixed_spans_are_byte_offsets() {
+    for (script, text) in [("ru", "подъезд"), ("uk", "мова"), ("be", "мова")] {
+        let forward = call(
+            "ortho_convert",
+            json!({"script":script,"direction":"to_qru","text":text}),
+        );
+        let reverse = call(
+            "ortho_convert",
+            json!({"script":script,"direction":"from_qru","text":forward["output"]}),
+        );
+        assert_eq!(forward["round_trip"], reverse["output"]);
+        assert_eq!(forward["exact"], reverse["output"] == text);
+    }
+    let mixed = call(
+        "ortho_convert",
+        json!({"script":"ru","direction":"to_qru","text":"дом cat"}),
+    );
+    assert_eq!(mixed["strict_error"]["offset"], "дом ".len());
+    assert_eq!(mixed["skipped"][0]["start"], "дом ".len());
+}
