@@ -1,62 +1,19 @@
-// Slovnik marshrutizator, bokovaja panjelj, gorjaczije klaviszi i obszczij kontekst `ctx`
-// Vjesj intjerfjejs proczedurno gjenerirujetsja iz `site-data/ui_qru.json`.
+// Slovnik — Wiktionary namespace router, Main Page, live search, random article,
+// and understated 90s demoscene geometric weave canvas.
 
 import { createWasmClient } from './wasm.js';
 import { createDataClient } from './data.js';
+import { renderArticle, layerBadgeClass } from './article.js';
+import { renderSpecial } from './special.js';
+import { renderAppendix } from './appendix.js';
 
-export const STATION_GROUP_DEFS = [
-  {
-    key: 'dictionary',
-    fallback: 'Slovarj',
-    items: [
-      { id: 'lexicography', num: '01', fallback: 'Slovnik · Rusinskij slovarj' },
-    ],
-  },
-  {
-    key: 'phonology',
-    fallback: 'Fonologija i pismo',
-    items: [
-      { id: 'historical', num: '02', fallback: 'Istoriczeskaja fonologija' },
-      { id: 'phonetics', num: '05', fallback: 'Fonologija i fonjetika' },
-      { id: 'orthography', num: '06', fallback: 'Normativnaja orfografija' },
-    ],
-  },
-  {
-    key: 'morphology',
-    fallback: 'Morfologija i slovoobrazovanije',
-    items: [
-      { id: 'morphology', num: '03', fallback: 'Slovoizmjenjenije' },
-      { id: 'derivation', num: '04', fallback: 'Slovoobrazovanije' },
-      { id: 'infotheory', num: '10', fallback: 'Informacionnaja morfologija' },
-      { id: 'fst', num: '15', fallback: 'Konjecznyje avtomaty' },
-    ],
-  },
-  {
-    key: 'syntax',
-    fallback: 'Sintaksis i korpus',
-    items: [
-      { id: 'mt', num: '07', fallback: 'Diglossija i cztenije Bibliji' },
-      { id: 'syntax', num: '08', fallback: 'Sintaksis i klitiki' },
-      { id: 'corpus', num: '09', fallback: 'Korpus i zakony czastot' },
-      { id: 'prost_slovo', num: '14', fallback: 'Prostoje Slovo' },
-    ],
-  },
-  {
-    key: 'comparative',
-    fallback: 'Sravnjenije i dokazatjeljstvo',
-    items: [
-      { id: 'dialectometry', num: '11', fallback: 'Leksikostatistika i dialjektomjetrija' },
-      { id: 'semantics', num: '12', fallback: 'Leksiczeskaja sjemantika' },
-      { id: 'typology', num: '13', fallback: 'Tipologija jazykov' },
-      { id: 'pie', num: '16', fallback: 'Praindojevropjejskije korni' },
-      { id: 'colophon', num: '17', fallback: 'Kolofon i dokazatjeljstvo' },
-    ],
-  },
-];
+const wasm = createWasmClient('./wasm/slovnik_wasm.wasm');
+const data = createDataClient('./data');
 
-const ALL_STATION_IDS = new Set(
-  STATION_GROUP_DEFS.flatMap((g) => g.items.map((item) => item.id))
-);
+let uiCatalog = null;
+let featuredCache = null;
+let colophonCache = null;
+let renderSeq = 0;
 
 export function esc(str) {
   if (str === null || str === undefined) return '';
@@ -80,300 +37,410 @@ export function fmtPct(n, digits = 1) {
   return `${pct.toFixed(digits)}%`;
 }
 
-const wasm = createWasmClient('./wasm/slovnik_wasm.wasm');
-const data = createDataClient('./data');
-const moduleCache = new Map();
-
-let uiCatalog = null;
-let renderSeq = 0;
-
-function t(key, fallback = '') {
-  return uiCatalog?.strings?.[key] || fallback || key;
-}
-
-function stationMeta(id) {
-  const fromUi = uiCatalog?.stations?.[id];
-  if (fromUi) return fromUi;
-  for (const g of STATION_GROUP_DEFS) {
-    const found = g.items.find((i) => i.id === id);
-    if (found) return { num: found.num, title: found.fallback, subtitle: '' };
-  }
-  return { num: '00', title: id, subtitle: '' };
-}
-
 function posLabel(pos) {
-  if (!pos) return 'slovo';
-  const k = String(pos).toLowerCase();
-  return uiCatalog?.pos?.[k] || k;
+  const k = String(pos || '').toLowerCase();
+  return uiCatalog?.pos?.[k] || k || 'slovo';
 }
-
 function layerLabel(layer) {
-  if (!layer) return 'Sloj';
-  return uiCatalog?.layers?.[layer] || uiCatalog?.layer_short?.[layer] || layer;
+  return uiCatalog?.layers?.[layer] || uiCatalog?.layer_short?.[layer] || layer || 'Sloj';
 }
-
 function layerShort(layer) {
-  if (!layer) return 'S1';
   const s = uiCatalog?.layer_short?.[layer];
   if (s && s.length <= 4) return s;
-  return layer.length <= 4 ? layer : 'S1';
+  return String(layer || 'S1').slice(0, 3);
 }
 
-function caseLabel(c) {
-  return uiCatalog?.cases?.[c] || c;
+function setTabs(items) {
+  const host = document.getElementById('wiki-tabs');
+  if (!host) return;
+  host.innerHTML = items.map((it) =>
+    `<a class="wiki-tab ${it.active ? 'active' : ''}" href="${esc(it.hash)}">${esc(it.label)}</a>`
+  ).join('');
 }
 
-function numLabel(n) {
-  return uiCatalog?.numbers?.[n] || n;
-}
-
-function genderLabel(g) {
-  return uiCatalog?.genders?.[g] || g;
-}
-
-function langLabel(code) {
-  if (!code) return '';
-  return uiCatalog?.languages?.[String(code).toLowerCase()] || code;
-}
-
-function parseHash() {
-  const raw = (window.location.hash || '').replace(/^#\/?/, '');
-  if (!raw) return { stationId: 'lexicography', param: null };
-  const slash = raw.indexOf('/');
-  const stationId = slash === -1 ? raw : raw.slice(0, slash);
-  const param = slash === -1 ? null : decodeURIComponent(raw.slice(slash + 1));
-  if (!ALL_STATION_IDS.has(stationId)) {
-    return { stationId: 'lexicography', param: null };
-  }
-  return { stationId, param: param || null };
-}
-
-function navigate(stationId, param = null) {
-  const target = ALL_STATION_IDS.has(stationId) ? stationId : 'lexicography';
-  const nextHash = param
-    ? `#/${target}/${encodeURIComponent(param)}`
-    : `#/${target}`;
-  if (window.location.hash === nextHash) {
-    renderCurrentRoute();
-  } else {
-    window.location.hash = nextHash;
-  }
-}
-
-function openEntry(lemma) {
-  if (!lemma) return;
-  navigate('lexicography', lemma);
-}
-
-function buildSidebar() {
-  const nav = document.getElementById('station-nav');
-  if (!nav) return;
-  nav.innerHTML = STATION_GROUP_DEFS.map((group) => {
-    const gLabel = uiCatalog?.nav_groups?.[group.key] || group.fallback;
-    return `
-    <div class="nav-group">
-      <div class="nav-group-label">${esc(gLabel)}</div>
-      ${group.items.map((item) => {
-        const meta = stationMeta(item.id);
-        return `
-        <a class="nav-item" href="#/${esc(item.id)}" data-station="${esc(item.id)}">
-          <span class="nav-num">${esc(item.num)}</span>
-          <span class="nav-title">${esc(meta.title)}</span>
-        </a>`;
-      }).join('')}
-    </div>`;
-  }).join('');
-
-  if (!nav.dataset.bound) {
-    nav.dataset.bound = '1';
-    nav.addEventListener('click', (e) => {
-      if (e.target.closest('.nav-item')) {
-        document.getElementById('sidebar')?.classList.remove('open');
-      }
-    });
-  }
-}
-
-function updateActiveNav(stationId) {
-  const links = document.querySelectorAll('#station-nav .nav-item');
-  for (const el of links) {
-    el.classList.toggle('active', el.dataset.station === stationId);
-  }
-}
-
-function updateWasmPill(state, label) {
-  const pill = document.getElementById('wasm-status');
-  if (!pill) return;
-  pill.className = `wasm-pill wasm-${state}`;
-  const txt = pill.querySelector('.wasm-pill-text');
-  if (txt) txt.textContent = label;
-}
-
-async function hydrateShell() {
-  try {
-    uiCatalog = await data.loadUi();
-    if (uiCatalog?.strings?.site_title) {
-      document.title = `SLOVNIK · ${uiCatalog.strings.site_title}`;
-    }
-    const sub = document.getElementById('brand-subtitle');
-    if (sub && uiCatalog?.strings?.brand_subtitle) {
-      sub.textContent = `${uiCatalog.strings.brand_subtitle} · 17`;
-    }
-    buildSidebar();
-  } catch (err) {
-    console.warn('Katalog ui_qru.json nje zagruzzen:', err);
-  }
-
-  wasm.init().then((meta) => {
-    const count = meta.ops.length || 29;
-    updateWasmPill('ready', `VASM ${t('wasm_ready', 'gotov')} · ${count} ${t('ops_unit', 'opjeracij')}`);
-  }).catch((err) => {
-    updateWasmPill('error', t('wasm_error', 'VASM njedostupjen'));
-    console.error('Oszibka zapuska VASM:', err);
+function setActiveRail(routeKey) {
+  document.querySelectorAll('#rail-nav a[data-route]').forEach((el) => {
+    el.classList.toggle('active', el.dataset.route === routeKey);
   });
-
-  try {
-    const colophon = await data.loadColophon();
-    const el = document.getElementById('header-metrics');
-    if (!el || !colophon) return;
-    const audit = colophon.superset_audit || {};
-    const totalEntries = audit.total_qru_entries;
-    const uniqueWords = audit.total_qru_unique_headwords;
-    const verified = audit.totality_verified;
-
-    el.innerHTML = `
-      <span class="metric-chip">${esc(t('entries_label', 'Statji'))} <strong>${esc(fmtNum(totalEntries))}</strong></span>
-      <span class="metric-chip">${esc(t('headwords_label', 'Slova'))} <strong>${esc(fmtNum(uniqueWords))}</strong></span>
-      <span class="metric-chip ${verified ? 'metric-chip-ok' : ''}">
-        ${verified ? `✓ ${esc(t('superset_verified', 'Polnota provjerjena'))}` : 'Provjerka'}
-      </span>
-    `;
-  } catch (err) {
-    const el = document.getElementById('header-metrics');
-    if (el) {
-      el.innerHTML = `<span class="metric-chip muted">Dannyje nje zagruzzeny</span>`;
-    }
-    console.warn('Oszibka zagruzki kolofona:', err);
-  }
 }
 
-async function loadStationModule(stationId) {
-  if (moduleCache.has(stationId)) return moduleCache.get(stationId);
-  const mod = await import(`./stations/${stationId}.js`);
-  moduleCache.set(stationId, mod);
-  return mod;
+// Backwards-compatible aliases from legacy station hashes -> Wiktionary namespaces
+const LEGACY_MAP = {
+  lexicography: (p) => (p ? { kind: 'slovo', word: p, sub: 'statja' } : { kind: 'glavnaja' }),
+  morphology: (p) => ({ kind: 'special', tool: 'Sklonjenije', param: p }),
+  historical: (p) => ({ kind: 'special', tool: 'Fonologija', param: p }),
+  phonetics: (p) => ({ kind: 'special', tool: 'Fonologija', param: p }),
+  orthography: (p) => ({ kind: 'special', tool: 'Fonologija', param: p }),
+  derivation: (p) => ({ kind: 'special', tool: 'Sklonjenije', param: p }),
+  syntax: (p) => ({ kind: 'special', tool: 'Sintaksis', param: p }),
+  mt: (p) => ({ kind: 'special', tool: 'Sintaksis', param: p }),
+  prost_slovo: (p) => ({ kind: 'special', tool: 'Sintaksis', param: p }),
+  corpus: () => ({ kind: 'appendix', name: 'Biblija' }),
+  dialectometry: () => ({ kind: 'appendix', name: 'Sravnjenije' }),
+  semantics: () => ({ kind: 'appendix', name: 'Sravnjenije' }),
+  pie: () => ({ kind: 'appendix', name: 'Sravnjenije' }),
+  typology: () => ({ kind: 'appendix', name: 'Grammatika' }),
+  fst: () => ({ kind: 'appendix', name: 'Grammatika' }),
+  infotheory: () => ({ kind: 'appendix', name: 'Kolofon' }),
+  colophon: () => ({ kind: 'appendix', name: 'Kolofon' }),
+};
+
+function parseRoute() {
+  const raw = (window.location.hash || '').replace(/^#\/?/, '').trim();
+  if (!raw || raw === 'Glavnaja') return { kind: 'glavnaja' };
+
+  const parts = raw.split('/').map((s) => {
+    try { return decodeURIComponent(s); } catch { return s; }
+  });
+  const head = parts[0];
+
+  if (head === 'slovo') {
+    return { kind: 'slovo', word: parts[1] || 'golova', sub: parts[2] || 'statja' };
+  }
+  if (head.startsWith('Spjecialjnoje:')) {
+    const tool = head.slice('Spjecialjnoje:'.length) || 'Poisk';
+    return { kind: 'special', tool, param: parts[1] || null };
+  }
+  if (head.startsWith('Prilozzjenije:')) {
+    const name = head.slice('Prilozzjenije:'.length) || 'Grammatika';
+    return { kind: 'appendix', name };
+  }
+  if (LEGACY_MAP[head]) {
+    return LEGACY_MAP[head](parts[1] || null);
+  }
+  return { kind: 'slovo', word: head, sub: 'statja' };
+}
+
+async function pickRandomWord() {
+  try {
+    const manifest = await fetch('./data/entries/manifest.json').then((r) => r.json());
+    const keys = Object.keys(manifest.shards || {}).filter((k) => k !== '_other');
+    if (keys.length) {
+      const shardKey = keys[Math.floor(Math.random() * keys.length)];
+      const bucket = await fetch(`./data/entries/${encodeURIComponent(shardKey)}.json`).then((r) => r.json());
+      if (Array.isArray(bucket) && bucket.length) {
+        const pick = bucket[Math.floor(Math.random() * bucket.length)];
+        if (pick?.word) return pick.word;
+      }
+    }
+  } catch {
+    // Fallback to featured list
+  }
+  const f = featuredCache || [];
+  return f.length ? f[Math.floor(Math.random() * f.length)].word : 'golova';
+}
+
+async function renderMainPage(container, ctx) {
+  setTabs([
+    { label: 'Glavnaja', hash: '#/Glavnaja', active: true },
+    { label: 'Poisk', hash: '#/Spjecialjnoje:Poisk', active: false },
+    { label: 'Grammatika', hash: '#/Prilozzjenije:Grammatika', active: false },
+    { label: 'Kolofon', hash: '#/Prilozzjenije:Kolofon', active: false },
+  ]);
+
+  const [col, featured] = await Promise.all([
+    colophonCache ? Promise.resolve(colophonCache) : data.loadColophon().catch(() => ({})),
+    featuredCache ? Promise.resolve(featuredCache) : data.loadStation('featured_entries').catch(() => []),
+  ]);
+  colophonCache = col;
+  featuredCache = featured;
+
+  const audit = col.superset_audit || {};
+  const dayIdx = Math.floor(Date.now() / 86400000) % Math.max(1, featured.length);
+  const wotd = featured[dayIdx] || { word: 'svjetcza', pos_qru: 'suszczestvitjeljnoje', gloss: 'svjetcza', ipa_broad: '/svʲet.t͡ʃa/', provenance: { layer: 'Layer1ProtoSlavic', layer_short: 'S1' } };
+
+  const wotdLink = document.getElementById('wotd-link');
+  if (wotdLink) wotdLink.href = `#/slovo/${encodeURIComponent(wotd.word)}`;
+
+  container.innerHTML = `
+    <h1 class="article-title">
+      <span>Dobro pozzalovatj v Slovnik</span>
+      <span class="layer-tag">${fmtNum(audit.total_qru_entries || 1061173)} statjej</span>
+    </h1>
+    <div class="article-sub">Svobodnyj pjatislojnyj rusinskij slovarj · normativnaja orfografija ASKII §2 · 100% avtonomno</div>
+
+    <div class="form-row">
+      <input id="home-search" type="text" placeholder="Otkrytj statju ili najti slovo (napr. golova, svjetcza, Drug)…" style="flex:1;min-width:220px" />
+      <button type="button" class="btn" id="home-go">Otkrytj</button>
+      <a class="btn" href="#/Spjecialjnoje:Sluczajnaja">Sluczajnaja</a>
+    </div>
+
+    <div class="portal-grid">
+      <div class="portal-box">
+        <h3>╬ Slovo dnja</h3>
+        <p>
+          <a class="wikilink" href="#/slovo/${encodeURIComponent(wotd.word)}"><b style="font-size:17px">${esc(wotd.word)}</b></a>
+          <span class="layer-tag ${layerBadgeClass(wotd.provenance?.layer)}">${esc(wotd.provenance?.layer_short || 'S1')}</span>
+          <span class="dim">(${esc(wotd.pos_qru || posLabel(wotd.pos))})</span>
+        </p>
+        <p class="ipa-inline">${esc(wotd.ipa_broad || '')} ${wotd.syllables?.length ? `· ${esc(wotd.syllables.join('·'))}` : ''}</p>
+        <p>${esc(wotd.gloss || '—')}</p>
+        <p class="dim"><a href="#/slovo/${encodeURIComponent(wotd.word)}">Czitatj polnuju statju →</a></p>
+      </div>
+
+      <div class="portal-box">
+        <h3>╬ Svodka korpusa</h3>
+        <p><b>${fmtNum(audit.total_qru_entries)}</b> slovarnyh statjej · <b>${fmtNum(audit.total_qru_unique_headwords)}</b> unikaljnyh slov.</p>
+        <p class="dim">Polnota ohvata: <b class="gold">${audit.totality_verified ? '✓ Provjerjena (100%)' : '—'}</b> · 8 padjezzej × 3 czisla · 29 opjeracij VASM.</p>
+        <p>
+          <a href="#/Spjecialjnoje:Sklonjenije">Sklonjenije</a> ·
+          <a href="#/Spjecialjnoje:Fonologija">Fonologija</a> ·
+          <a href="#/Spjecialjnoje:Sintaksis">Sintaksis</a> ·
+          <a href="#/Prilozzjenije:Biblija">Biblija</a> ·
+          <a href="#/Prilozzjenije:Kolofon">Kolofon</a>
+        </p>
+      </div>
+    </div>
+
+    <h2 class="wiki-h2">Izbrannyje statji Slovnika</h2>
+    <div class="scroll-x"><table class="wikitable">
+      <thead><tr><th>Slovo</th><th>Czastj rjeczi</th><th>Sloj</th><th>Proiznoszjenije</th><th>Znaczenije</th></tr></thead>
+      <tbody>${featured.slice(0, 24).map((e) => `
+        <tr>
+          <td><a class="wikilink" href="#/slovo/${encodeURIComponent(e.word)}"><b>${esc(e.word)}</b></a></td>
+          <td class="dim">${esc(e.pos_qru || posLabel(e.pos))}</td>
+          <td><span class="layer-tag ${layerBadgeClass(e.provenance?.layer)}">${esc(e.provenance?.layer_short || 'S1')}</span></td>
+          <td class="ipa-inline dim">${esc(e.ipa_broad || '—')}</td>
+          <td>${esc(e.gloss || '—')}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table></div>
+
+    <div class="portal-grid">
+      <div class="portal-box">
+        <h3>╬ Instrumjenty (Spjecialjnoje)</h3>
+        <p><a href="#/Spjecialjnoje:Sklonjenije"><b>Sklonjenije i razbor</b></a> — sklonjenije suszczestvitjeljnyh, prilagatjeljnyh, glagolov, mjestoimjenij i czislitjeljnyh v VASM.</p>
+        <p><a href="#/Spjecialjnoje:Fonologija"><b>Fonologija i pismo</b></a> — praslavjanskije zvukovyje zakony, normativnaja orfografija §2 ASKII i razdjeljenije na grafjemy.</p>
+        <p><a href="#/Spjecialjnoje:Sintaksis"><b>Sintaksis i Prostoje Slovo</b></a> — provjerka soglasovanija §9.2 i pjerjevod v analiticzeskij rjegistr.</p>
+      </div>
+      <div class="portal-box">
+        <h3>╬ Prilozzjenija</h3>
+        <p><a href="#/Prilozzjenije:Grammatika"><b>Grammatika i FST</b></a> — 32-bukvjennyj alfavit, tipologija, sinkrjetizm i konjecznyje avtomaty.</p>
+        <p><a href="#/Prilozzjenije:Biblija"><b>Biblija i korpus</b></a> — paralljeljnyje rusinskije pjerjevody, zakony Cipfa/Hipsa i poisk KWIC.</p>
+        <p><a href="#/Prilozzjenije:Sravnjenije"><b>Korjeni i dialjekty</b></a> — praindojevropjejskije korni, karta MDS, izoglossy i koljeksifikacija.</p>
+        <p><a href="#/Prilozzjenije:Kolofon"><b>Kolofon i mjetriki</b></a> — entropija paradigmy PCFP, kontroljnaja tocznostj i hjeszy SHA-256.</p>
+      </div>
+    </div>
+  `;
+
+  const inp = container.querySelector('#home-search');
+  const go = () => {
+    const q = inp.value.trim();
+    if (q) window.location.hash = `#/slovo/${encodeURIComponent(q)}`;
+  };
+  container.querySelector('#home-go').onclick = go;
+  inp.onkeydown = (e) => { if (e.key === 'Enter') go(); };
 }
 
 async function renderCurrentRoute() {
   const seq = ++renderSeq;
   if (!uiCatalog) {
-    try {
-      uiCatalog = await data.loadUi();
-      buildSidebar();
-    } catch {
-      // Fallback labels remain active
-    }
+    uiCatalog = await data.loadUi().catch(() => null);
   }
-  const { stationId, param } = parseHash();
-  updateActiveNav(stationId);
+  const route = parseRoute();
+  const paper = document.getElementById('wiki-content');
+  if (!paper) return;
 
-  const root = document.getElementById('station-root');
-  if (!root) return;
-  const meta = stationMeta(stationId);
-  root.innerHTML = `<div class="loading-box">${esc(t('loading_station', 'Zagruzka stanciji'))} <span class="mono">${esc(meta.title)}</span>…</div>`;
+  if (route.kind === 'special' && route.tool === 'Sluczajnaja') {
+    const word = await pickRandomWord();
+    window.location.hash = `#/slovo/${encodeURIComponent(word)}`;
+    return;
+  }
+
+  // Trigger coarse-row demoscene decrunch animation on page switch
+  paper.classList.remove('enter');
+  void paper.offsetWidth;
+  paper.classList.add('enter');
 
   const ctx = {
-    wasm,
-    data,
-    ui: uiCatalog,
-    t,
-    stationMeta,
-    posLabel,
-    layerLabel,
-    layerShort,
-    caseLabel,
-    numLabel,
-    genderLabel,
-    langLabel,
-    openEntry,
-    navigate,
-    esc,
-    fmtNum,
-    fmtPct,
-    param,
+    wasm, data, ui: uiCatalog, esc, fmtNum, fmtPct,
+    posLabel, layerLabel, layerShort, setTabs,
   };
 
   try {
-    const mod = await loadStationModule(stationId);
-    if (seq !== renderSeq) return;
-    if (typeof mod.render !== 'function') {
-      throw new Error(`Modulj stanciji "${stationId}" nje eksportirujet funkciju render`);
+    if (route.kind === 'glavnaja') {
+      setActiveRail('Glavnaja');
+      document.title = 'SLOVNIK — Svobodnyj rusinskij slovarj';
+      await renderMainPage(paper, ctx);
+    } else if (route.kind === 'slovo') {
+      setActiveRail('');
+      document.title = `${route.word} — SLOVNIK`;
+      await renderArticle(paper, ctx, route.word, route.sub);
+    } else if (route.kind === 'special') {
+      setActiveRail(`Spjecialjnoje:${route.tool}`);
+      document.title = `Spjecialjnoje:${route.tool} — SLOVNIK`;
+      await renderSpecial(paper, ctx, route.tool, route.param);
+    } else if (route.kind === 'appendix') {
+      setActiveRail(`Prilozzjenije:${route.name}`);
+      document.title = `Prilozzjenije:${route.name} — SLOVNIK`;
+      await renderAppendix(paper, ctx, route.name);
     }
-    root.innerHTML = '';
-    await mod.render(root, ctx);
-    if (seq === renderSeq) {
-      document.getElementById('main-stage')?.scrollTo?.(0, 0);
-      window.scrollTo(0, 0);
-    }
+    if (seq === renderSeq) window.scrollTo(0, 0);
   } catch (err) {
     if (seq !== renderSeq) return;
-    console.error(`Oszibka otrisovki stanciji "${stationId}":`, err);
-    root.innerHTML = `
-      <div class="station-header">
-        <h1>${esc(meta.num)} · ${esc(meta.title)}</h1>
-      </div>
-      <div class="error-box">
-        <strong>${esc(t('error_title', 'Oszibka'))}:</strong> ${esc(err.message || String(err))}
-      </div>
-      <button class="btn btn-primary" type="button" id="back-lex-btn">V Slovarj</button>
-    `;
-    root.querySelector('#back-lex-btn')?.addEventListener('click', () => navigate('lexicography'));
+    paper.innerHTML = `<div class="err-box"><strong>Oszibka zagruzki:</strong> ${esc(err.message || String(err))}</div>
+      <p><a class="btn" href="#/Glavnaja">Na glavnuju</a></p>`;
   }
 }
 
-function focusDictionarySearch() {
-  const existing = document.getElementById('lex-search-input');
-  if (existing) {
-    existing.focus();
-    existing.select();
-    return;
-  }
-  navigate('lexicography');
-  setTimeout(() => {
-    const input = document.getElementById('lex-search-input');
-    if (input) {
-      input.focus();
-      input.select();
-    }
-  }, 80);
-}
+function initSearchBox() {
+  const form = document.getElementById('wiki-search-form');
+  const inp = document.getElementById('wiki-search-input');
+  const drop = document.getElementById('wiki-search-drop');
+  if (!form || !inp || !drop) return;
 
-function initGlobalControls() {
-  const toggleBtn = document.getElementById('sidebar-toggle');
-  const sidebar = document.getElementById('sidebar');
-  if (toggleBtn && sidebar) {
-    toggleBtn.addEventListener('click', () => sidebar.classList.toggle('open'));
-  }
+  let timer = null;
+  inp.addEventListener('input', () => {
+    clearTimeout(timer);
+    const q = inp.value.trim();
+    if (!q) { drop.hidden = true; drop.innerHTML = ''; return; }
+    timer = setTimeout(async () => {
+      const rows = await data.search(q, 14).catch(() => []);
+      if (!rows.length) {
+        drop.innerHTML = `<a class="search-row" href="#/slovo/${encodeURIComponent(q)}"><span class="s-word">${esc(q)}</span><span class="layer-tag l-l5">VASM</span><span class="dim s-gloss">Otkrytj zzivuju paradigmu</span></a>`;
+      } else {
+        drop.innerHTML = rows.map((r) =>
+          `<a class="search-row" href="#/slovo/${encodeURIComponent(r.w)}">
+            <span class="s-word">${esc(r.w)}</span>
+            <span class="layer-tag ${layerBadgeClass(r.l)}">${esc(r.l)}</span>
+            <span class="dim s-gloss">${esc(r.g || r.pq || '')}</span>
+          </a>`
+        ).join('');
+      }
+      drop.hidden = false;
+    }, 90);
+  });
 
-  const quickBtn = document.getElementById('quick-search-btn');
-  if (quickBtn) {
-    quickBtn.addEventListener('click', focusDictionarySearch);
-  }
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const q = inp.value.trim();
+    drop.hidden = true;
+    if (q) window.location.hash = `#/slovo/${encodeURIComponent(q)}`;
+  });
+
+  drop.addEventListener('click', () => { drop.hidden = true; });
+  document.addEventListener('click', (e) => {
+    if (!form.contains(e.target)) drop.hidden = true;
+  });
 
   document.addEventListener('keydown', (e) => {
     const tag = (e.target?.tagName || '').toUpperCase();
-    const isEditing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable;
-    if (e.key === '/' && !isEditing && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    const editing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+    if (e.key === '/' && !editing && !e.ctrlKey && !e.metaKey && !e.altKey) {
       e.preventDefault();
-      focusDictionarySearch();
+      inp.focus();
+      inp.select();
     } else if (e.key === 'Escape') {
-      sidebar?.classList.remove('open');
+      drop.hidden = true;
+      document.getElementById('wiki-rail')?.classList.remove('open');
     }
   });
 }
 
-buildSidebar();
-initGlobalControls();
-hydrateShell();
+// Understated 90s demoscene obsidian weave + subtle gold nodes (zero WebGL faults)
+function initWeaveCanvas() {
+  const canvas = document.getElementById('fx');
+  const toggle = document.getElementById('fx-toggle');
+  if (!canvas) return;
+  const ctx2d = canvas.getContext('2d');
+  if (!ctx2d) return;
+
+  let enabled = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let rafId = 0;
+
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  function draw(t) {
+    const w = canvas.width, h = canvas.height;
+    ctx2d.fillStyle = '#050404';
+    ctx2d.fillRect(0, 0, w, h);
+    if (!enabled) return;
+
+    const step = 36;
+    const phase = (t || 0) * 0.00025;
+    ctx2d.strokeStyle = 'rgba(61, 59, 56, 0.24)';
+    ctx2d.lineWidth = 1;
+    ctx2d.beginPath();
+    for (let x = 0; x < w; x += step) {
+      ctx2d.moveTo(x + 0.5, 0);
+      ctx2d.lineTo(x + 0.5, h);
+    }
+    for (let y = 0; y < h; y += step) {
+      ctx2d.moveTo(0, y + 0.5);
+      ctx2d.lineTo(w, y + 0.5);
+    }
+    ctx2d.stroke();
+
+    // Subtle shifting woven crosses (gold & copper stitches along the dark cloth)
+    for (let gx = step; gx < w; gx += step * 2) {
+      for (let gy = step; gy < h; gy += step * 2) {
+        const wave = Math.sin(gx * 0.012 + phase * 3.0) * Math.cos(gy * 0.012 - phase * 2.2);
+        if (wave > 0.62) {
+          ctx2d.fillStyle = wave > 0.84 ? 'rgba(207, 181, 59, 0.28)' : 'rgba(184, 115, 51, 0.18)';
+          ctx2d.fillRect(gx - 1, gy - 1, 3, 3);
+        }
+      }
+    }
+    rafId = requestAnimationFrame(draw);
+  }
+
+  function syncToggle() {
+    if (!toggle) return;
+    toggle.setAttribute('aria-pressed', String(enabled));
+    toggle.textContent = enabled ? 'Fon: vkl.' : 'Fon: vykl.';
+  }
+
+  toggle?.addEventListener('click', () => {
+    enabled = !enabled;
+    syncToggle();
+    cancelAnimationFrame(rafId);
+    draw(performance.now());
+  });
+
+  syncToggle();
+  draw(0);
+}
+
+async function hydrateChrome() {
+  wasm.init().then((meta) => {
+    const el = document.getElementById('wasm-pill');
+    if (el) {
+      el.className = 'wasm-line ready';
+      el.textContent = `VASM: gotov (${meta.ops.length || 29} op.)`;
+    }
+  }).catch(() => {
+    const el = document.getElementById('wasm-pill');
+    if (el) {
+      el.className = 'wasm-line error';
+      el.textContent = 'VASM: oszibka';
+    }
+  });
+
+  const col = await data.loadColophon().catch(() => null);
+  if (col) {
+    colophonCache = col;
+    const audit = col.superset_audit || {};
+    const rs = document.getElementById('rail-stats');
+    const fs = document.getElementById('footer-stats');
+    if (rs) rs.textContent = `${fmtNum(audit.total_qru_entries)} statjej · ${fmtNum(audit.total_qru_unique_headwords)} slov`;
+    if (fs) fs.textContent = `${fmtNum(audit.total_qru_entries)} statjej`;
+  }
+}
+
+document.getElementById('rail-toggle')?.addEventListener('click', () => {
+  document.getElementById('wiki-rail')?.classList.toggle('open');
+});
+document.getElementById('rail-nav')?.addEventListener('click', (e) => {
+  if (e.target.closest('a')) document.getElementById('wiki-rail')?.classList.remove('open');
+});
+
+initSearchBox();
+initWeaveCanvas();
+hydrateChrome();
 window.addEventListener('hashchange', renderCurrentRoute);
 renderCurrentRoute();

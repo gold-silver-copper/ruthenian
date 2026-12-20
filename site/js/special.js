@@ -1,0 +1,438 @@
+// Slovnik — Spjecialjnoje:* interactive WASM labs
+// Consolidates Search, Inflection/Morphology, Phonology/Orthography, and Syntax/Prostoje Slovo
+// into 4 compact, crisp Wiktionary Special pages.
+
+import { buildLiveParadigmHtml, layerBadgeClass } from './article.js';
+
+const GRAM_TAG = {
+  Noun: 'Suszczestvitjeljnoje', Verb: 'Glagol', Adjective: 'Prilagatjeljnoje', Adverb: 'Narjeczije',
+  Pronoun: 'Mjestoimjenije', Preposition: 'Prjedlog', Conjunction: 'Sojuz', Numeral: 'Czislitjeljnoje',
+  Particle: 'Czastica', Nominative: 'Im.', Vocative: 'Zv.', Accusative: 'Vin.', Genitive: 'Rod.',
+  Ablative: 'Otl.', Dative: 'Dat.', Instrumental: 'Tv.', Locative: 'Mist.',
+  Singular: 'Jed.', Dual: 'Dv.', Plural: 'Mn.', Masculine: 'M.', Feminine: 'Zz.', Neuter: 'Sr.',
+  Animate: 'Od.', Inanimate: 'Njeod.', Definite: 'Opr.', Indefinite: 'Njeopr.',
+  First: '1-je', Second: '2-je', Third: '3-je',
+};
+
+function fmtFeature(v) {
+  if (!v) return '';
+  const s = String(v);
+  const cap = s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
+  return GRAM_TAG[s] || GRAM_TAG[cap] || s;
+}
+
+function segmentRuthenianGraphemes(text) {
+  const out = [];
+  const s = String(text || '');
+  let i = 0;
+  while (i < s.length) {
+    const rest = s.slice(i);
+    const low = rest.toLowerCase();
+    if (low.startsWith('szcz')) { out.push(rest.slice(0, 4)); i += 4; continue; }
+    if (/^(cz|sz|zz|ja|je|ji|jo|ju|jy)/.test(low)) { out.push(rest.slice(0, 2)); i += 2; continue; }
+    out.push(s[i]);
+    i += 1;
+  }
+  return out;
+}
+
+function validateRuthenianAscii(text) {
+  const bad = [];
+  for (const ch of String(text || '')) {
+    const ok = /[A-PR-VYZ'0-9\s.,;:!?()\-—–/]/i.test(ch);
+    if (!ok) bad.push(ch);
+  }
+  const doubled = /''/.test(text);
+  const badHush = /(cz|sz|zz|szcz)j[aeiouy]/i.test(text);
+  return { valid: bad.length === 0 && !doubled && !badHush, bad: [...new Set(bad)], doubled, badHush };
+}
+
+export async function renderSpecial(container, ctx, tool, param) {
+  const { esc, fmtNum } = ctx;
+  const activeTool = tool || 'Poisk';
+
+  ctx.setTabs([
+    { label: 'Poisk', hash: '#/Spjecialjnoje:Poisk', active: activeTool === 'Poisk' },
+    { label: 'Sklonjenije', hash: '#/Spjecialjnoje:Sklonjenije', active: activeTool === 'Sklonjenije' },
+    { label: 'Fonologija', hash: '#/Spjecialjnoje:Fonologija', active: activeTool === 'Fonologija' },
+    { label: 'Sintaksis', hash: '#/Spjecialjnoje:Sintaksis', active: activeTool === 'Sintaksis' },
+  ]);
+
+  if (activeTool === 'Poisk') {
+    await renderSearchSpecial(container, ctx, param);
+  } else if (activeTool === 'Sklonjenije') {
+    await renderMorphologySpecial(container, ctx, param);
+  } else if (activeTool === 'Fonologija') {
+    await renderPhonologySpecial(container, ctx, param);
+  } else if (activeTool === 'Sintaksis') {
+    await renderSyntaxSpecial(container, ctx, param);
+  } else {
+    await renderSearchSpecial(container, ctx, param);
+  }
+}
+
+async function renderSearchSpecial(container, ctx, initialQuery) {
+  const { esc, fmtNum } = ctx;
+  const featured = await ctx.data.loadStation('featured_entries').catch(() => []);
+  container.innerHTML = `
+    <h1 class="article-title"><span>Spjecialjnoje:Poisk</span><span class="layer-tag">1 061 173</span></h1>
+    <div class="article-sub">Mgnovjennyj poisk po vsjem rusinskim zaglavnym slovam</div>
+    <div class="form-row">
+      <input id="sp-q" type="text" value="${esc(initialQuery || '')}" placeholder="Vvjeditje rusinskoje slovo…" style="flex:1;min-width:200px" />
+      <button type="button" class="btn" id="sp-go">Najti</button>
+    </div>
+    <div id="sp-results"></div>
+    <h2 class="wiki-h2">Izbrannyje statji po pjatim slojam</h2>
+    <div class="scroll-x"><table class="wikitable">
+      <thead><tr><th>Slovo</th><th>Czastj rjeczi</th><th>Sloj</th><th>Oprjedjeljenije</th></tr></thead>
+      <tbody>${featured.slice(0, 30).map((e) => `
+        <tr>
+          <td><a class="wikilink" href="#/slovo/${encodeURIComponent(e.word)}"><b>${esc(e.word)}</b></a></td>
+          <td class="dim">${esc(e.pos_qru || ctx.posLabel(e.pos))}</td>
+          <td><span class="layer-tag ${layerBadgeClass(e.provenance?.layer)}">${esc(e.provenance?.layer_short || 'S1')}</span></td>
+          <td>${esc(e.gloss || '—')}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table></div>
+  `;
+
+  const inp = container.querySelector('#sp-q');
+  const box = container.querySelector('#sp-results');
+  async function run() {
+    const q = inp.value.trim();
+    if (!q) { box.innerHTML = ''; return; }
+    const rows = await ctx.data.search(q, 50);
+    if (!rows.length) {
+      box.innerHTML = `<p class="dim">Po zaprosu <code>${esc(q)}</code> niczego nje najdjeno. <a href="#/slovo/${encodeURIComponent(q)}">Otkrytj zzivuju paradigmu</a>.</p>`;
+      return;
+    }
+    box.innerHTML = `
+      <p class="dim">Najdjeno: ${fmtNum(rows.length)}</p>
+      <div class="scroll-x"><table class="wikitable">
+        <thead><tr><th>Slovo</th><th>Czastj rjeczi</th><th>Sloj</th><th>Oprjedjeljenije</th></tr></thead>
+        <tbody>${rows.map((r) => `
+          <tr>
+            <td><a class="wikilink" href="#/slovo/${encodeURIComponent(r.w)}"><b>${esc(r.w)}</b></a></td>
+            <td class="dim">${esc(r.pq || ctx.posLabel(r.p))}</td>
+            <td><span class="layer-tag ${layerBadgeClass(r.l)}">${esc(r.l)}</span></td>
+            <td>${esc(r.g || '—')}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table></div>`;
+  }
+  container.querySelector('#sp-go').onclick = run;
+  inp.oninput = () => run();
+  if (initialQuery) await run();
+}
+
+async function renderMorphologySpecial(container, ctx, param) {
+  const { esc } = ctx;
+  const presets = {
+    noun: ['dom', 'Drug', 'drug', "noczj'", 'noczj', "sluga'", 'zzena', 'okno', 'polje', 'konj', 'golova'],
+    adj: ['dobryj', 'novyj', 'svjetlyj', 'sladkij'],
+    verb: ["pisatj'", 'pisatj', 'czitatj', 'bytj', 'idti'],
+    pronoun: ['personal', 'clitic', 'reflexive', 'this', 'that', 'who', 'what', 'relative'],
+    numeral: ['1', '2', '3', '4', '5', '11', '21', '1988'],
+  };
+  const posNames = {
+    noun: 'Suszczestvitjeljnoje', adj: 'Prilagatjeljnoje', verb: 'Glagol',
+    pronoun: 'Mjestoimjenije', numeral: 'Czislitjeljnoje',
+  };
+  const pronNames = {
+    personal: 'Licznoje', clitic: 'Klitika', reflexive: 'Vozvratnoje',
+    this: 'Sjej', that: 'Tot', who: 'Kto', what: 'Czto', relative: 'Otnositjeljnoje',
+  };
+
+  let curPos = param && /tj'?$/.test(param) ? 'verb' : param && /[yi]j$/.test(param) ? 'adj' : 'noun';
+  container.innerHTML = `
+    <h1 class="article-title"><span>Spjecialjnoje:Sklonjenije</span><span class="layer-tag">VASM</span></h1>
+    <div class="article-sub">Zzivoje sklonjenije, sprjazzenije i obratnyj razbor form bjez slovnika</div>
+    <div class="chips" id="m-pos-bar">${Object.entries(posNames).map(([k, v]) => `<button type="button" data-pos="${k}" class="${k === curPos ? 'btn active' : 'btn'}">${esc(v)}</button>`).join('')}</div>
+    <div id="m-ctrl"></div>
+    <div id="m-out"></div>
+    <h2 class="wiki-h2">Obratnyj razbor formy</h2>
+    <div class="form-row">
+      <input id="m-ana-in" type="text" value="doma" aria-label="Forma slova" />
+      <button type="button" class="btn" id="m-ana-go">Razobratj</button>
+    </div>
+    <div id="m-ana-out"></div>
+  `;
+
+  const ctrl = container.querySelector('#m-ctrl');
+  const out = container.querySelector('#m-out');
+
+  async function selectPos(pos, initVal) {
+    curPos = pos;
+    container.querySelectorAll('#m-pos-bar button').forEach((b) => b.classList.toggle('active', b.dataset.pos === pos));
+    ctrl.innerHTML = `
+      ${pos !== 'pronoun' ? `<div class="chips" id="m-pre">${presets[pos].map((w) => `<button type="button">${esc(w)}</button>`).join('')}</div>` : ''}
+      <div class="form-row">
+        ${pos === 'pronoun'
+          ? `<select id="m-kind">${presets.pronoun.map((k) => `<option value="${k}">${esc(pronNames[k])}</option>`).join('')}</select>
+             <select id="m-person"><option value="First">1-je</option><option value="Second">2-je</option><option value="Third" selected>3-je</option></select>
+             <select id="m-num"><option value="Singular">Jedinstvjennoje</option><option value="Dual">Dvojstvjennoje</option><option value="Plural">Mnozzestvjennoje</option></select>
+             <select id="m-gen"><option value="Masculine">Muzzskoj</option><option value="Feminine">Zzjenskij</option><option value="Neuter">Srjednij</option></select>`
+          : `<input id="m-val" type="text" value="${esc(initVal || presets[pos][0])}" aria-label="Citatnaja forma" />`}
+        ${pos === 'adj' ? `<select id="m-style"><option value="long">Polnaja forma</option><option value="short">Kratkaja forma</option></select>` : ''}
+        ${['adj', 'pronoun', 'numeral'].includes(pos) ? `<select id="m-anim"><option value="Inanimate">Njeoduszjevljjennyj</option><option value="Animate">Oduszjevljjennyj</option></select>` : ''}
+        <button type="button" class="btn" id="m-run">Postrojitj</button>
+      </div>`;
+
+    async function run(flash = false) {
+      const val = ctrl.querySelector('#m-val')?.value.trim() || '';
+      const html = await buildLiveParadigmHtml(ctx, pos, val, {
+        kind: ctrl.querySelector('#m-kind')?.value,
+        person: ctrl.querySelector('#m-person')?.value,
+        number: ctrl.querySelector('#m-num')?.value,
+        gender: ctrl.querySelector('#m-gen')?.value,
+        style: ctrl.querySelector('#m-style')?.value,
+        animacy: ctrl.querySelector('#m-anim')?.value,
+        flash,
+      });
+      out.innerHTML = html || `<div class="err-box">Nje udalosj postrojitj paradigmu dlja <code>${esc(val)}</code>.</div>`;
+    }
+    ctrl.querySelector('#m-run').onclick = () => run(true);
+    ctrl.querySelector('#m-pre')?.addEventListener('click', (e) => {
+      if (e.target.tagName === 'BUTTON') {
+        const inp = ctrl.querySelector('#m-val');
+        if (inp) inp.value = e.target.textContent;
+        run(true);
+      }
+    });
+    ctrl.oninput = () => run(false);
+    await run(false);
+  }
+
+  container.querySelector('#m-pos-bar').onclick = (e) => {
+    const pos = e.target.dataset?.pos;
+    if (pos) selectPos(pos);
+  };
+  await selectPos(curPos, param);
+
+  const anaIn = container.querySelector('#m-ana-in');
+  const anaOut = container.querySelector('#m-ana-out');
+  async function runAnalyze() {
+    try {
+      const list = await ctx.wasm.call('analyze_form', { surface: anaIn.value.trim() });
+      if (!list.length) {
+        anaOut.innerHTML = `<p class="dim">Razborov nje najdjeno.</p>`;
+        return;
+      }
+      anaOut.innerHTML = `<div class="scroll-x"><table class="wikitable">
+        <thead><tr><th>Osnova</th><th>Czastj rjeczi</th><th>Priznaki</th></tr></thead>
+        <tbody>${list.slice(0, 18).map((r) => `
+          <tr>
+            <td><a class="wikilink" href="#/slovo/${encodeURIComponent(r.lemma)}"><b>${esc(r.lemma)}</b></a></td>
+            <td>${esc(fmtFeature(r.pos))}</td>
+            <td class="dim">${[r.case, r.number, r.gender, r.person, r.animacy, r.definiteness].map(fmtFeature).filter(Boolean).join(' · ')}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table></div>`;
+    } catch {
+      anaOut.innerHTML = `<div class="err-box">Oszibka razbora formy.</div>`;
+    }
+  }
+  container.querySelector('#m-ana-go').onclick = runAnalyze;
+  await runAnalyze();
+}
+
+async function renderPhonologySpecial(container, ctx, param) {
+  const { esc } = ctx;
+  const pslPresets = [
+    { label: '*golva', psl: '*golvà' },
+    { label: '*gord', psl: '*gordъ' },
+    { label: '*djn', psl: '*dьnь' },
+    { label: '*svit', psl: '*světъ' },
+    { label: '*svjetcza', psl: '*svěťa' },
+    { label: '*mjedzza', psl: '*medja' },
+    { label: '*noczj', psl: '*noťь' },
+    { label: '*moloko', psl: '*melko' },
+  ];
+
+  container.innerHTML = `
+    <h1 class="article-title"><span>Spjecialjnoje:Fonologija</span><span class="layer-tag">§2 · VASM</span></h1>
+    <div class="article-sub">Praslavjanskije zvukovyje zakony, normativnaja orfografija ASKII i fonjetika</div>
+
+    <h2 class="wiki-h2">Praslavjanskij vyvod (zvukovyje zakony)</h2>
+    <div class="chips" id="ph-psl-pre">${pslPresets.map((p, i) => `<button type="button" data-idx="${i}">${esc(p.label)}</button>`).join('')}</div>
+    <div class="form-row">
+      <input id="ph-psl-in" type="text" value="*golvà" aria-label="Praslavjanskij korjenj" />
+      <button type="button" class="btn" id="ph-psl-go">Vyvjesti</button>
+    </div>
+    <div id="ph-psl-out"></div>
+
+    <h2 class="wiki-h2">Normativnaja orfografija (§2.1–§2.5) i fonjetika</h2>
+    <div class="chips" id="ph-ort-pre">
+      <button type="button">svjetcza</button>
+      <button type="button">sz'czi</button>
+      <button type="button">szczi</button>
+      <button type="button">pod'jezd</button>
+      <button type="button">V naczali sotvoril Bog njebo i zjemlju.</button>
+    </div>
+    <div class="form-row">
+      <input id="ph-ort-in" type="text" value="${esc(param || 'svjetcza')}" style="flex:1;min-width:220px" aria-label="Rusinskij tjekst" />
+      <button type="button" class="btn" id="ph-ort-go">Provjeritj</button>
+    </div>
+    <div id="ph-ort-out"></div>
+  `;
+
+  const pslIn = container.querySelector('#ph-psl-in');
+  const pslOut = container.querySelector('#ph-psl-out');
+  async function runPsl(proto) {
+    try {
+      const res = await ctx.wasm.call('derive_psl', { proto });
+      const outW = res.trace?.output || '—';
+      const ocs = res.ocs_doublet || null;
+      const rawSteps = res.trace?.steps || [];
+      const stepsQru = await Promise.all(rawSteps.map(async (st) => {
+        const name = await ctx.wasm.translateEnToQru(String(st.rule || '').replace(/_/g, ' '));
+        const cleanBefore = await ctx.wasm.translateEnToQru(String(st.before || ''));
+        const cleanAfter = await ctx.wasm.translateEnToQru(String(st.after || ''));
+        return `${name || 'Zakon'}: ${cleanBefore} → ${cleanAfter}`;
+      }));
+      pslOut.innerHTML = `
+        <div class="said-box">
+          Rusinskij: <a class="wikilink" href="#/slovo/${encodeURIComponent(outW)}">${esc(outW)}</a>
+          ${ocs ? ` · Knizznyj dubljet (§2.6a): <a class="wikilink" href="#/slovo/${encodeURIComponent(ocs)}">${esc(ocs)}</a>` : ''}
+        </div>
+        ${stepsQru.length ? `<ol class="def-list">${stepsQru.map((s) => `<li class="mono">${esc(s)}</li>`).join('')}</ol>` : ''}`;
+    } catch {
+      pslOut.innerHTML = `<div class="err-box">Nje udalosj vyvjesti korjenj.</div>`;
+    }
+  }
+  container.querySelector('#ph-psl-pre').onclick = (e) => {
+    const i = e.target.dataset?.idx;
+    if (i !== undefined) {
+      pslIn.value = pslPresets[Number(i)].psl;
+      runPsl(pslIn.value);
+    }
+  };
+  container.querySelector('#ph-psl-go').onclick = () => runPsl(pslIn.value.trim());
+  await runPsl(pslIn.value.trim());
+
+  const ortIn = container.querySelector('#ph-ort-in');
+  const ortOut = container.querySelector('#ph-ort-out');
+  async function runOrtho() {
+    const text = ortIn.value.trim();
+    const v = validateRuthenianAscii(text);
+    const graphemes = segmentRuthenianGraphemes(text);
+    let phonHtml = '';
+    const firstWord = text.split(/\s+/)[0]?.replace(/[^A-Za-z']/g, '') || '';
+    if (firstWord && v.valid) {
+      try {
+        const ph = await ctx.wasm.call('to_ipa', { word: firstWord });
+        phonHtml = `<div class="meta-strip">
+          <span>MFA: <span class="ipa-inline">${esc(ph.ipa?.broad || '—')}</span> / <span class="ipa-inline">${esc(ph.ipa?.narrow || '—')}</span></span>
+          <span>Slogi: <b>${esc((ph.syllables || []).join('·') || '—')}</b></span>
+          <span>Fonotaktika: <b>${ph.phonotactics?.valid ? 'Vierno' : 'Naruszjenije'}</b></span>
+        </div>`;
+      } catch {
+        phonHtml = '';
+      }
+    }
+    ortOut.innerHTML = `
+      <div class="${v.valid ? 'said-box' : 'err-box'}">
+        ${v.valid ? '✓ Normativnoje napisanije §2 ASKII vjerno.' : `✗ Naruszjenije normy §2${v.badHush ? ' (poslje szipjaszczih njelzja j)' : ''}${v.doubled ? ' (dvojnoj apostrof)' : ''}.`}
+      </div>
+      ${phonHtml}
+      <div class="alphabet-grid">${graphemes.slice(0, 48).map((g) => `<span class="alpha-cell"><b>${esc(g === ' ' ? '·' : g)}</b></span>`).join('')}</div>`;
+  }
+  container.querySelector('#ph-ort-pre').onclick = (e) => {
+    if (e.target.tagName === 'BUTTON') { ortIn.value = e.target.textContent; runOrtho(); }
+  };
+  container.querySelector('#ph-ort-go').onclick = runOrtho;
+  ortIn.oninput = runOrtho;
+  await runOrtho();
+}
+
+async function renderSyntaxSpecial(container, ctx, param) {
+  const { esc } = ctx;
+  const synPresets = [
+    'ta dobraja kniga',
+    '*ta dobra kniga',
+    '*iz domogo',
+    'iz doma',
+    'ta dobraja knizi jesta',
+    '*dva doma jesut',
+    'dobrjejszij brata',
+  ];
+  const prostPresets = [
+    'V naczali sotvoril Bog njebo i zjemlju.',
+    'Iz doma vyszel dobryj drug.',
+    'Dva brata idjeta k rjeki.',
+    'Ta dobraja kniga lezzit na stoli.',
+  ];
+
+  container.innerHTML = `
+    <h1 class="article-title"><span>Spjecialjnoje:Sintaksis</span><span class="layer-tag">§9 · VASM</span></h1>
+    <div class="article-sub">Provjerka soglasovanija i upravljenija padjezzami (§9.2) i pjerjevod v Prostoje Slovo</div>
+
+    <h2 class="wiki-h2">Sintaksis i soglasovanije (§9.2)</h2>
+    <div class="chips" id="sx-pre">${synPresets.map((s) => `<button type="button">${esc(s)}</button>`).join('')}</div>
+    <div class="form-row">
+      <input id="sx-in" type="text" value="${esc(param || 'ta dobraja kniga')}" style="flex:1;min-width:220px" aria-label="Rusinskoje prjedlozzjenije" />
+      <button type="button" class="btn" id="sx-go">Provjeritj</button>
+    </div>
+    <div id="sx-out"></div>
+
+    <h2 class="wiki-h2">Litjeraturnyj Rusinskij → Prostoje Slovo</h2>
+    <div class="chips" id="pr-pre">${prostPresets.map((s) => `<button type="button">${esc(s)}</button>`).join('')}</div>
+    <div class="form-row">
+      <textarea id="pr-in" rows="2" aria-label="Tjekst na litjeraturnom rusinskom">${esc(prostPresets[0])}</textarea>
+      <button type="button" class="btn" id="pr-go">Prjeobrazovatj</button>
+    </div>
+    <div id="pr-out"></div>
+  `;
+
+  const sxIn = container.querySelector('#sx-in');
+  const sxOut = container.querySelector('#sx-out');
+  async function runSyntax() {
+    const clean = sxIn.value.trim().replace(/^\*+/, '').trim();
+    if (!clean) { sxOut.innerHTML = ''; return; }
+    try {
+      const res = await ctx.wasm.call('syntax_check', { sentence: clean });
+      const issues = res.issues || res.diagnostics || [];
+      const tokens = res.tokens || res.gloss || [];
+      const msgs = await Promise.all(issues.map(async (it) => {
+        const raw = typeof it === 'string' ? it : (it.message || it.reason || it.rule || '');
+        return ctx.wasm.translateEnToQru(raw);
+      }));
+      sxOut.innerHTML = `
+        <div class="${msgs.length ? 'err-box' : 'said-box'}">
+          ${msgs.length ? msgs.map((m) => `<div>✗ ${esc(m)}</div>`).join('') : '✓ Oszibok soglasovanija i upravljenija nje najdjeno.'}
+        </div>
+        ${tokens.length ? `<div class="scroll-x"><table class="wikitable">
+          <thead><tr>${tokens.map((tk) => `<th>${esc(tk.surface || tk.word || tk.token || '')}</th>`).join('')}</tr></thead>
+          <tbody><tr>${tokens.map((tk) => {
+            const top = (tk.analyses && tk.analyses[0]) || tk;
+            const tags = [top.pos, top.case, top.number, top.gender, top.definiteness].map(fmtFeature).filter(Boolean).join(' · ');
+            return `<td><code>${esc(top.lemma || tk.surface || '')}</code><div class="dim">${esc(tags || '—')}</div></td>`;
+          }).join('')}</tr></tbody>
+        </table></div>` : ''}`;
+    } catch {
+      sxOut.innerHTML = `<div class="err-box">Nje udalosj provjeritj prjedlozzjenije.</div>`;
+    }
+  }
+  container.querySelector('#sx-pre').onclick = (e) => {
+    if (e.target.tagName === 'BUTTON') { sxIn.value = e.target.textContent; runSyntax(); }
+  };
+  container.querySelector('#sx-go').onclick = runSyntax;
+  await runSyntax();
+
+  const prIn = container.querySelector('#pr-in');
+  const prOut = container.querySelector('#pr-out');
+  async function runProst() {
+    try {
+      const res = await ctx.wasm.call('prost_transduce', { text: prIn.value.trim() });
+      prOut.innerHTML = `<div class="said-box">${esc(res.output || '')}</div>`;
+    } catch {
+      prOut.innerHTML = `<div class="err-box">Oszibka prjeobrazovanija.</div>`;
+    }
+  }
+  container.querySelector('#pr-pre').onclick = (e) => {
+    if (e.target.tagName === 'BUTTON') { prIn.value = e.target.textContent; runProst(); }
+  };
+  container.querySelector('#pr-go').onclick = runProst;
+  prIn.oninput = runProst;
+  await runProst();
+}
