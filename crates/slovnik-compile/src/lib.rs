@@ -1,0 +1,672 @@
+//! Deterministic 5-layer Ruthenian Wiktionary compiler (`slovnik-compile`).
+//!
+//! Pure function of `(pinned Kaikki JSONL dumps + MANIFEST.sha256, Bibles, checked-in rules)`
+//! emitting:
+//! 1. Standard Wiktextract JSONL dump (`slovnik-qru.jsonl`, `lang_code: "qru"`, `lang: "Ruthenian"`),
+//! 2. Sharded static site search & entry detail JSON (`site-data/search/`, `site-data/entries/`),
+//! 3. `site-data/colophon.json` with verified SHA-256 manifest and checked superset proof,
+//! 4. All 11 precomputed computational linguistics station datasets (`site-data/stations/`).
+//!
+//! Zero timestamps, zero randomness, zero `HashMap`/`HashSet` iteration order,
+//! `#![forbid(unsafe_code)]`, and zero panics outside tests.
+
+#![forbid(unsafe_code)]
+#![cfg_attr(
+    not(test),
+    deny(
+        clippy::unwrap_used,
+        clippy::expect_used,
+        clippy::indexing_slicing,
+        clippy::panic
+    )
+)]
+
+pub mod compiler;
+pub mod emit;
+pub mod etym;
+pub mod layer0;
+pub mod layer1;
+pub mod manifest;
+pub mod model;
+pub mod ortho;
+pub mod paradigm;
+pub mod raw;
+pub mod stations;
+
+use std::fmt;
+
+pub use compiler::{CompileConfig, CompiledLexicon, compile_lexicon};
+pub use emit::{emit_colophon, emit_jsonl, emit_search_and_entry_shards};
+pub use stations::emit_all_stations;
+
+/// Structured error returned by compilation or emission stages.
+#[derive(Debug)]
+pub enum CompileError {
+    Io {
+        path: String,
+        source: std::io::Error,
+    },
+    Serialize {
+        path: String,
+        source: serde_json::Error,
+    },
+    ManifestMismatch(String),
+    SupersetInvariantViolation(String),
+    CliUsage(String),
+}
+
+impl fmt::Display for CompileError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Io { path, source } => write!(f, "I/O error at {path}: {source}"),
+            Self::Serialize { path, source } => write!(f, "JSON error at {path}: {source}"),
+            Self::ManifestMismatch(msg) => write!(f, "manifest verification failed: {msg}"),
+            Self::SupersetInvariantViolation(msg) => {
+                write!(f, "superset totality invariant failed: {msg}")
+            }
+            Self::CliUsage(msg) => write!(f, "CLI usage error: {msg}"),
+        }
+    }
+}
+
+impl std::error::Error for CompileError {}
+
+/// Run the entire end-to-end compilation and emit `slovnik-qru.jsonl` + `site-data/`.
+pub fn run_full_build(config: &CompileConfig) -> Result<CompiledLexicon, CompileError> {
+    let lexicon = compile_lexicon(config)?;
+    let site_data_dir = config.out_dir.join("site-data");
+    emit_jsonl(&config.out_dir, &lexicon)?;
+    emit_colophon(&site_data_dir, &lexicon)?;
+    emit_search_and_entry_shards(&site_data_dir, &lexicon)?;
+    emit_all_stations(&site_data_dir, &config.bibles_dir, &lexicon)?;
+    Ok(lexicon)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::manifest::sha256_file;
+    use crate::model::Layer;
+    use std::collections::BTreeMap;
+    use std::fs;
+    use std::path::{Path, PathBuf};
+
+    fn make_temp_dir(label: &str) -> PathBuf {
+        let base = std::env::temp_dir().join(format!(
+            "slovnik_compile_test_{}_{}",
+            std::process::id(),
+            label
+        ));
+        let _ = fs::remove_dir_all(&base);
+        fs::create_dir_all(&base).unwrap();
+        base
+    }
+
+    fn write_fixture_dumps(dumps_dir: &Path, bibles_dir: &Path) {
+        fs::create_dir_all(dumps_dir).unwrap();
+        fs::create_dir_all(bibles_dir).unwrap();
+
+        // Layer 0: PIE, PBS, Latin, AncientGreek, Sanskrit
+        fs::write(
+            dumps_dir.join("ProtoIndoEuropean.jsonl"),
+            concat!(
+                r#"{"word":"*gelH-","pos":"root","lang_code":"ine-pro","senses":[{"glosses":["head, round object"]}],"descendants":[{"lang_code":"ine-bsl-pro","word":"*galˀwā́ˀ","descendants":[{"lang_code":"sla-pro","word":"*golvà"}]},{"lang_code":"sa","word":"gala"},{"lang_code":"la","word":"glomus"}]}"#,
+                "\n"
+            ),
+        )
+        .unwrap();
+
+        fs::write(
+            dumps_dir.join("ProtoBaltoSlavic.jsonl"),
+            concat!(
+                r#"{"word":"*galˀwā́ˀ","pos":"noun","lang_code":"ine-bsl-pro","senses":[{"glosses":["head"]}],"descendants":[{"lang_code":"sla-pro","word":"*golvà"}]}"#,
+                "\n"
+            ),
+        )
+        .unwrap();
+
+        fs::write(
+            dumps_dir.join("Latin.jsonl"),
+            concat!(
+                r#"{"word":"natio","pos":"noun","lang_code":"la","forms":[{"form":"nātiōnis","tags":["genitive","singular"]}]}"#,
+                "\n",
+                r#"{"word":"universitas","pos":"noun","lang_code":"la","forms":[{"form":"ūniversitātis","tags":["genitive","singular"]}]}"#,
+                "\n",
+                r#"{"word":"museum","pos":"noun","lang_code":"la","forms":[{"form":"mūsēī","tags":["genitive","singular"]}]}"#,
+                "\n"
+            ),
+        )
+        .unwrap();
+
+        fs::write(
+            dumps_dir.join("AncientGreek.jsonl"),
+            concat!(
+                r#"{"word":"φιλοσοφία","pos":"noun","lang_code":"grc","forms":[{"form":"philosophía","tags":["romanization"]}]}"#,
+                "\n"
+            ),
+        )
+        .unwrap();
+
+        fs::write(
+            dumps_dir.join("Sanskrit.jsonl"),
+            concat!(
+                r#"{"word":"योग","pos":"noun","lang_code":"sa","forms":[{"form":"yoga","tags":["romanization"]}]}"#,
+                "\n"
+            ),
+        )
+        .unwrap();
+
+        // Layer 1: Proto-Slavic with descendants across RU, UK, PL, CU, BE, CS, SH, BG
+        fs::write(
+            dumps_dir.join("ProtoSlavic.jsonl"),
+            concat!(
+                r#"{"word":"*golvà","pos":"noun","lang_code":"sla-pro","senses":[{"glosses":["head"]}],"descendants":[{"lang_code":"ru","word":"голова́"},{"lang_code":"uk","word":"голова́"},{"lang_code":"be","word":"галава́"},{"lang_code":"pl","word":"głowa"},{"lang_code":"cu","word":"глава"},{"lang_code":"cs","word":"hlava"},{"lang_code":"sh","word":"glava"},{"lang_code":"bg","word":"глава"}]}"#,
+                "\n",
+                r#"{"word":"*gordъ","pos":"noun","lang_code":"sla-pro","senses":[{"glosses":["city, town"]}],"descendants":[{"lang_code":"ru","word":"го́род"},{"lang_code":"uk","word":"го́род"},{"lang_code":"pl","word":"gród"},{"lang_code":"cu","word":"градъ"}]}"#,
+                "\n",
+                r#"{"word":"*vodà","pos":"noun","lang_code":"sla-pro","senses":[{"glosses":["water"]}],"descendants":[{"lang_code":"ru","word":"вода́"},{"lang_code":"uk","word":"вода́"},{"lang_code":"pl","word":"woda"},{"lang_code":"cu","word":"вода"}]}"#,
+                "\n",
+                r#"{"word":"*cěsarь","pos":"noun","lang_code":"sla-pro","senses":[{"glosses":["tsar, emperor"]}],"descendants":[{"lang_code":"ru","word":"царь"},{"lang_code":"uk","word":"цар"},{"lang_code":"pl","word":"car"}]}"#,
+                "\n"
+            ),
+        )
+        .unwrap();
+
+        // Russian: includes Layer 1 cognates, derivational form-of (`царица` MUST be kept!),
+        // purely inflectional form-of (`воды` MUST be skipped!), §12.3 Latin/Greek loans,
+        // and a Layer 5 yat-recoverable word (`хлеб`).
+        fs::write(
+            dumps_dir.join("Russian.jsonl"),
+            concat!(
+                r#"{"word":"голова","pos":"noun","lang_code":"ru","senses":[{"glosses":["head (body part)"]}],"forms":[{"form":"голова","tags":["nominative","singular"]},{"form":"головы","tags":["genitive","singular"]},{"form":"голове","tags":["dative","singular"]},{"form":"голову","tags":["accusative","singular"]},{"form":"головой","tags":["instrumental","singular"]},{"form":"голове","tags":["prepositional","singular"]},{"form":"головы","tags":["nominative","plural"]},{"form":"голов","tags":["genitive","plural"]},{"form":"головам","tags":["dative","plural"]},{"form":"головы","tags":["accusative","plural"]},{"form":"головами","tags":["instrumental","plural"]},{"form":"головах","tags":["prepositional","plural"]}]}"#,
+                "\n",
+                r#"{"word":"царь","pos":"noun","lang_code":"ru","senses":[{"glosses":["tsar"]}]}"#,
+                "\n",
+                r#"{"word":"царица","pos":"noun","lang_code":"ru","etymology_templates":[{"name":"af","args":{"1":"ru","2":"царь","3":"-ица"}}],"senses":[{"glosses":["female equivalent of царь: tsarina"],"tags":["feminine","form-of"],"categories":["Russian lemmas"],"form_of":[{"word":"царь"}]}]}"#,
+                "\n",
+                r#"{"word":"воды","pos":"noun","lang_code":"ru","senses":[{"glosses":["genitive singular of вода"],"tags":["form-of","genitive","singular"],"form_of":[{"word":"вода"}]}]}"#,
+                "\n",
+                r#"{"word":"нация","pos":"noun","lang_code":"ru","etymology_templates":[{"name":"bor+","args":{"1":"ru","2":"la","3":"nātiō"}}],"senses":[{"glosses":["nation"]}]}"#,
+                "\n",
+                r#"{"word":"университет","pos":"noun","lang_code":"ru","etymology_templates":[{"name":"der","args":{"1":"ru","2":"la","3":"ūniversitās"}}],"senses":[{"glosses":["university"]}]}"#,
+                "\n",
+                r#"{"word":"философия","pos":"noun","lang_code":"ru","etymology_templates":[{"name":"bor","args":{"1":"ru","2":"grc","3":"φιλοσοφία"}}],"senses":[{"glosses":["philosophy"]}]}"#,
+                "\n",
+                r#"{"word":"хлеб","pos":"noun","lang_code":"ru","senses":[{"glosses":["bread"]}]}"#,
+                "\n"
+            ),
+        )
+        .unwrap();
+
+        // Ukrainian: Layer 1 cognate + Layer 5 yat witness `хліб`
+        fs::write(
+            dumps_dir.join("Ukrainian.jsonl"),
+            concat!(
+                r#"{"word":"голова","pos":"noun","lang_code":"uk","senses":[{"glosses":["head"]}]}"#,
+                "\n",
+                r#"{"word":"хліб","pos":"noun","lang_code":"uk","senses":[{"glosses":["bread"]}]}"#,
+                "\n"
+            ),
+        )
+        .unwrap();
+
+        // Polish: Layer 1 cognate + Polish Etymology tree citing Proto-Slavic *lěsъ
+        fs::write(
+            dumps_dir.join("Polish.jsonl"),
+            concat!(
+                r#"{"word":"głowa","pos":"noun","lang_code":"pl","senses":[{"glosses":["head"]}]}"#,
+                "\n",
+                r#"{"word":"las","pos":"noun","lang_code":"pl","etymology_text":"Etymology tree\nProto-Slavic *lěsъ\nPolish las","senses":[{"glosses":["forest, woods"]}]}"#,
+                "\n"
+            ),
+        )
+        .unwrap();
+
+        // English: combining acute stress on RU translations (`голова́`, `хле́б`),
+        // synonym competition on "head" (golova [L1] vs glava [OCS] vs capitulum [L3]),
+        // IPA loan (`computer`), and spelling-only tail (`quasar`).
+        fs::write(
+            dumps_dir.join("English.jsonl"),
+            concat!(
+                r#"{"word":"head","pos":"noun","lang_code":"en","senses":[{"glosses":["uppermost part of body"]}],"translations":[{"lang_code":"ru","word":"голова́"},{"lang_code":"uk","word":"голова́"},{"lang_code":"pl","word":"głowa"},{"lang_code":"cu","word":"глава"}]}"#,
+                "\n",
+                r#"{"word":"bread","pos":"noun","lang_code":"en","senses":[{"glosses":["baked food made of flour"]}],"translations":[{"lang_code":"ru","word":"хле́б"},{"lang_code":"uk","word":"хліб"}]}"#,
+                "\n",
+                r#"{"word":"computer","pos":"noun","lang_code":"en","sounds":[{"ipa":"/kəmˈpjuːtə(ɹ)/","tags":["Received-Pronunciation"]}],"senses":[{"glosses":["programmable electronic device"]}]}"#,
+                "\n",
+                r#"{"word":"museum","pos":"noun","lang_code":"en","etymology_templates":[{"name":"bor","args":{"1":"en","2":"la","3":"museum"}}],"senses":[{"glosses":["institution displaying artifacts"]}]}"#,
+                "\n",
+                r#"{"word":"quasar","pos":"noun","lang_code":"en","senses":[{"glosses":["luminous active galactic nucleus"]}]}"#,
+                "\n"
+            ),
+        )
+        .unwrap();
+
+        // Generate valid MANIFEST.sha256 for every dump file created above
+        let mut manifest_lines = Vec::new();
+        let mut names: Vec<String> = fs::read_dir(dumps_dir)
+            .unwrap()
+            .filter_map(|e| e.ok())
+            .map(|e| e.file_name().to_string_lossy().into_owned())
+            .collect();
+        names.sort();
+        for name in names {
+            let (hash, _) = sha256_file(&dumps_dir.join(&name)).unwrap();
+            manifest_lines.push(format!("{hash}  {name}"));
+        }
+        fs::write(dumps_dir.join("MANIFEST.sha256"), manifest_lines.join("\n") + "\n").unwrap();
+
+        // Minimal parallel Bible fixtures
+        fs::write(
+            bibles_dir.join("biblija_ru.txt"),
+            "== Бытие ==\n=== 1 ===\n1 В начале сотворил Бог небо и землю.\n2 Земля же была безвидна и пуста.\n",
+        )
+        .unwrap();
+        fs::write(
+            bibles_dir.join("biblija_ukr.txt"),
+            "Буття\n1\nНа поча́тку Бог створив небо та землю.\n2 А земля́ була пуста та порожня.\n",
+        )
+        .unwrap();
+    }
+
+    fn collect_all_files_bytes(root: &Path) -> BTreeMap<String, Vec<u8>> {
+        fn walk(base: &Path, dir: &Path, out: &mut BTreeMap<String, Vec<u8>>) {
+            let mut entries: Vec<_> = fs::read_dir(dir)
+                .unwrap()
+                .filter_map(|e| e.ok())
+                .collect();
+            entries.sort_by_key(|e| e.file_name());
+            for entry in entries {
+                let p = entry.path();
+                if p.is_dir() {
+                    walk(base, &p, out);
+                } else {
+                    let rel = p.strip_prefix(base).unwrap().to_string_lossy().into_owned();
+                    let bytes = fs::read(&p).unwrap();
+                    out.insert(rel, bytes);
+                }
+            }
+        }
+        let mut out = BTreeMap::new();
+        walk(root, root, &mut out);
+        out
+    }
+
+    #[test]
+    fn synthetic_5layer_invariants_and_cognate_merging() {
+        let work = make_temp_dir("invariants");
+        let dumps = work.join("dumps");
+        let bibles = work.join("bibles");
+        let out_dir = work.join("out");
+        write_fixture_dumps(&dumps, &bibles);
+
+        let cfg = CompileConfig {
+            dumps_dir: dumps,
+            bibles_dir: bibles,
+            out_dir: out_dir.clone(),
+            verify_manifest: true,
+            max_entries_per_lang: None,
+        };
+        let lex = run_full_build(&cfg).unwrap();
+
+        // 1. Manifest verified strictly
+        assert!(lex.manifest.verified);
+
+        // 2. Checked superset totality invariant holds 100.00%
+        assert!(lex.audit.totality_verified);
+        for lang in ["ru", "uk", "pl", "en"] {
+            assert_eq!(
+                lex.audit.source_lemmas_mapped.get(lang),
+                lex.audit.source_lemmas_total.get(lang),
+                "superset lemma mismatch for {lang}"
+            );
+            assert_eq!(
+                lex.audit.source_senses_mapped.get(lang),
+                lex.audit.source_senses_total.get(lang),
+                "superset sense mismatch for {lang}"
+            );
+        }
+
+        // 3. Inflectional form-of (`воды`) skipped, derivational (`царица`) KEPT and replayed via Layer 2!
+        assert_eq!(lex.audit.form_of_skipped.get("ru").copied(), Some(1));
+        let carica_entry = lex
+            .entries
+            .values()
+            .find(|e| {
+                e.provenance
+                    .attested_sources
+                    .get("ru")
+                    .is_some_and(|v| v.iter().any(|w| w == "царица"))
+            })
+            .expect("derivational lemma царица must be preserved (not filtered as inflectional form-of)");
+        assert_eq!(carica_entry.provenance.layer, Layer::Layer2DerivationReplay);
+        assert_eq!(carica_entry.word_family_root.as_deref(), Some("cisarj"));
+
+        // 4. Cognate merging: PSl *golvà merges RU голова + UK голова + PL głowa + EN head into ONE `golova`!
+        let golova = lex
+            .entries
+            .get(&("golova".to_owned(), "noun".to_owned()))
+            .expect("golova entry must exist");
+        assert_eq!(golova.provenance.layer, Layer::Layer1ProtoSlavic);
+        assert!(golova.provenance.attested_sources.contains_key("ru"));
+        assert!(golova.provenance.attested_sources.contains_key("uk"));
+        assert!(golova.provenance.attested_sources.contains_key("pl"));
+        assert!(golova.provenance.attested_sources.contains_key("en"));
+        assert_eq!(golova.provenance.pie_root.as_deref(), Some("*gelH-"));
+        assert_eq!(golova.provenance.ocs_doublet.as_deref(), Some("glava"));
+        assert_eq!(
+            golova.forms.len(),
+            24,
+            "Layer 1 noun must emit full 24-cell ruthenian-core paradigm"
+        );
+
+        // 5. §2.6a productive OCS doublet `glava` generated AND linked, NOT deleted!
+        let glava = lex
+            .entries
+            .get(&("glava".to_owned(), "noun".to_owned()))
+            .expect("glava §2.6a OCS doublet must exist");
+        assert_eq!(glava.provenance.layer, Layer::Layer1OcsDoublet);
+        assert_eq!(glava.provenance.doublet_of.as_deref(), Some("golova"));
+
+        // 6. §12.4 synonym ranking on "head": `golova` (L1) ranks above `glava` (OCS), loser NOT deleted!
+        assert!(
+            golova.synonyms.iter().any(|s| s.word == "glava"),
+            "golova should list glava as a ranked synonym"
+        );
+        assert!(
+            glava.synonyms.iter().any(|s| s.word == "golova" && s.rank_score == 1),
+            "glava should rank golova as rank-1 Layer 1 synonym"
+        );
+
+        // 7. §12.3 Learned loans directly from Latin/Greek etymons using Layer 0 genitive stems!
+        let nacija = lex
+            .entries
+            .get(&("nacija".to_owned(), "noun".to_owned()))
+            .expect("Latin natio -> nacija must exist");
+        assert_eq!(nacija.provenance.layer, Layer::Layer3LearnedLoan);
+
+        let univ = lex
+            .entries
+            .get(&("universitet".to_owned(), "noun".to_owned()))
+            .expect("Latin universitas -> universitet must exist");
+        assert_eq!(univ.provenance.layer, Layer::Layer3LearnedLoan);
+
+        let museum = lex
+            .entries
+            .get(&("museum".to_owned(), "noun".to_owned()))
+            .expect("Latin museum -> museum must exist");
+        assert_eq!(museum.provenance.layer, Layer::Layer3LearnedLoan);
+
+        let philo = lex
+            .entries
+            .get(&("filosofija".to_owned(), "noun".to_owned()))
+            .expect("Greek φιλοσοφία -> filosofija must exist");
+        assert_eq!(philo.provenance.layer, Layer::Layer3LearnedLoan);
+
+        // 8. Polish Etymology tree citing Proto-Slavic *lěsъ -> `lis`!
+        let lis = lex
+            .entries
+            .get(&("lis".to_owned(), "noun".to_owned()))
+            .expect("Polish las via Etymology tree *lěsъ -> lis must exist");
+        assert_eq!(lis.provenance.layer, Layer::Layer1ProtoSlavic);
+
+        // 9. Layer 5 cognate-aligned yat recovery: RU `хлеб` + UK `хліб` joined via EN `bread` -> `hlib`!
+        let hlib = lex
+            .entries
+            .get(&("hlib".to_owned(), "noun".to_owned()))
+            .expect("RU хлеб aligned with UK хліб must recover yat -> hlib!");
+        assert_eq!(hlib.provenance.layer, Layer::Layer5FallbackAligned);
+        assert!(hlib.provenance.attested_sources.contains_key("ru"));
+        assert!(hlib.provenance.attested_sources.contains_key("uk"));
+        assert!(hlib.provenance.attested_sources.contains_key("en"));
+
+        // 10. Layer 4 English IPA loan (`computer`) & spelling tail (`quasar` -> valid Ruthenian ASCII, no 'q'!)
+        assert!(
+            lex.entries
+                .values()
+                .any(|e| e.provenance.layer == Layer::Layer4ModernIpaLoan)
+        );
+        let quasar = lex
+            .entries
+            .values()
+            .find(|e| {
+                e.provenance
+                    .attested_sources
+                    .get("en")
+                    .is_some_and(|v| v.iter().any(|w| w == "quasar"))
+            })
+            .expect("English tail word quasar must be mapped");
+        assert!(slovnik_phonology::is_valid_ruthenian_ascii(&quasar.word));
+        assert!(!quasar.word.contains('q'));
+
+        // 11. All 11 station JSON files + colophon + jsonl + search/entry manifests exist!
+        assert!(out_dir.join("slovnik-qru.jsonl").exists());
+        assert!(out_dir.join("site-data/colophon.json").exists());
+        assert!(out_dir.join("site-data/search/manifest.json").exists());
+        assert!(out_dir.join("site-data/entries/manifest.json").exists());
+        for station in [
+            "commuting_square.json",
+            "bible_parallel.json",
+            "corpus_stats.json",
+            "dialectometry.json",
+            "colexification.json",
+            "pcfp_comparison.json",
+            "word_families.json",
+            "pie_roots.json",
+            "phoneme_census.json",
+            "typology.json",
+            "featured_entries.json",
+        ] {
+            assert!(
+                out_dir.join("site-data/stations").join(station).exists(),
+                "missing station file {station}"
+            );
+        }
+
+        let _ = fs::remove_dir_all(&work);
+    }
+
+    #[test]
+    fn same_run_byte_identical_determinism() {
+        let work = make_temp_dir("determinism");
+        let dumps = work.join("dumps");
+        let bibles = work.join("bibles");
+        let out_a = work.join("out_a");
+        let out_b = work.join("out_b");
+        write_fixture_dumps(&dumps, &bibles);
+
+        let cfg_a = CompileConfig {
+            dumps_dir: dumps.clone(),
+            bibles_dir: bibles.clone(),
+            out_dir: out_a.clone(),
+            verify_manifest: true,
+            max_entries_per_lang: None,
+        };
+        let cfg_b = CompileConfig {
+            dumps_dir: dumps,
+            bibles_dir: bibles,
+            out_dir: out_b.clone(),
+            verify_manifest: true,
+            max_entries_per_lang: None,
+        };
+
+        run_full_build(&cfg_a).unwrap();
+        run_full_build(&cfg_b).unwrap();
+
+        let files_a = collect_all_files_bytes(&out_a);
+        let files_b = collect_all_files_bytes(&out_b);
+
+        assert!(!files_a.is_empty());
+        assert_eq!(
+            files_a.keys().collect::<Vec<_>>(),
+            files_b.keys().collect::<Vec<_>>(),
+            "emitted file sets differ between runs"
+        );
+        for (rel_path, bytes_a) in &files_a {
+            let bytes_b = files_b.get(rel_path).unwrap();
+            assert_eq!(
+                bytes_a, bytes_b,
+                "non-deterministic byte difference in emitted file: {rel_path}"
+            );
+        }
+
+        let _ = fs::remove_dir_all(&work);
+    }
+
+    #[test]
+    fn strict_manifest_verification_fails_on_tampered_dump() {
+        let work = make_temp_dir("manifest_fail");
+        let dumps = work.join("dumps");
+        let bibles = work.join("bibles");
+        let out_dir = work.join("out");
+        write_fixture_dumps(&dumps, &bibles);
+
+        // Tamper with Russian.jsonl without updating MANIFEST.sha256
+        fs::write(dumps.join("Russian.jsonl"), "{}\n").unwrap();
+
+        let cfg = CompileConfig {
+            dumps_dir: dumps,
+            bibles_dir: bibles,
+            out_dir,
+            verify_manifest: true,
+            max_entries_per_lang: None,
+        };
+        let err = run_full_build(&cfg).unwrap_err();
+        assert!(
+            matches!(err, CompileError::ManifestMismatch(_)),
+            "expected ManifestMismatch, got {err}"
+        );
+
+        let _ = fs::remove_dir_all(&work);
+    }
+
+    #[test]
+    fn section_12_3_sanskrit_collision_and_section_12_4_rank_order_laws() {
+        use crate::model::{CompiledEntry, Confidence, Provenance, SourceTier};
+        use std::collections::BTreeSet;
+
+        let mk_entry = |word: &str, layer: Layer, sources: &[(&str, &str)]| -> CompiledEntry {
+            let mut prov = Provenance {
+                layer,
+                source_etymon: None,
+                pie_root: None,
+                pbs_etymon: None,
+                derivation_steps: Vec::new(),
+                attested_sources: BTreeMap::new(),
+                tier: SourceTier::Modern,
+                confidence: Confidence::ExactSoundLaw,
+                english_origin: None,
+                doublet_of: None,
+                ocs_doublet: None,
+            };
+            for &(l, w) in sources {
+                prov.add_source(l, w);
+            }
+            CompiledEntry {
+                word: word.to_owned(),
+                pos: "noun".to_owned(),
+                provenance: prov,
+                senses: Vec::new(),
+                synonyms: Vec::new(),
+                ipa_broad: String::new(),
+                ipa_narrow: String::new(),
+                syllables: Vec::new(),
+                prost_slovo: String::new(),
+                forms: Vec::new(),
+                word_family_root: None,
+                derived_words: BTreeSet::new(),
+            }
+        };
+
+        // §12.4 strict ordering:
+        // L1 (>=2 Slavic) < L1 (1 Slavic, Primary) < L1 (1 Slavic, Secondary)
+        // < OCS < L2 < L3 < L4 < L5_aligned < L5_ortho
+        let e_l1_multi = mk_entry("golova", Layer::Layer1ProtoSlavic, &[("ru", "голова"), ("uk", "голова")]);
+        let e_l1_single_pri = mk_entry("slovo", Layer::Layer1ProtoSlavic, &[("ru", "слово")]);
+        let e_l1_single_sec = mk_entry("grod", Layer::Layer1ProtoSlavic, &[("pl", "gród")]);
+        let e_ocs = mk_entry("glava", Layer::Layer1OcsDoublet, &[("cu", "глава")]);
+        let e_l2 = mk_entry("dobrostj", Layer::Layer2DerivationReplay, &[("ru", "добрость")]);
+        let e_l3 = mk_entry("nacija", Layer::Layer3LearnedLoan, &[("ru", "нация")]);
+        let e_l4 = mk_entry("kompjutjer", Layer::Layer4ModernIpaLoan, &[("en", "computer")]);
+        let e_l5a = mk_entry("hlib", Layer::Layer5FallbackAligned, &[("ru", "хлеб"), ("uk", "хліб")]);
+        let e_l5o = mk_entry("stol", Layer::Layer5FallbackOrtho, &[("ru", "стол")]);
+
+        let ordered = [
+            &e_l1_multi,
+            &e_l1_single_pri,
+            &e_l1_single_sec,
+            &e_ocs,
+            &e_l2,
+            &e_l3,
+            &e_l4,
+            &e_l5a,
+            &e_l5o,
+        ];
+        for pair in ordered.windows(2) {
+            assert!(
+                pair[0].rank_key() < pair[1].rank_key(),
+                "§12.4 rank order violated: {} ({:?}) should precede {} ({:?})",
+                pair[0].word,
+                pair[0].rank_key(),
+                pair[1].word,
+                pair[1].rank_key()
+            );
+        }
+
+        // §12.3 Sanskrit collision law: inherited Layer 1 word `dom` wins over Sanskrit loan colliding on `dom`!
+        let work = make_temp_dir("sanskrit_collision");
+        let dumps = work.join("dumps");
+        let bibles = work.join("bibles");
+        let out_dir = work.join("out");
+        fs::create_dir_all(&dumps).unwrap();
+        fs::create_dir_all(&bibles).unwrap();
+        fs::write(
+            dumps.join("ProtoSlavic.jsonl"),
+            r#"{"word":"*domъ","pos":"noun","lang_code":"sla-pro","senses":[{"glosses":["house"]}],"descendants":[{"lang_code":"ru","word":"дом"}]}"#.to_owned() + "\n",
+        )
+        .unwrap();
+        fs::write(
+            dumps.join("Sanskrit.jsonl"),
+            r#"{"word":"दम्","pos":"noun","lang_code":"sa","forms":[{"form":"dom","tags":["romanization"]}]}"#.to_owned() + "\n",
+        )
+        .unwrap();
+        fs::write(
+            dumps.join("Russian.jsonl"),
+            concat!(
+                r#"{"word":"дом","pos":"noun","lang_code":"ru","senses":[{"glosses":["house"]}]}"#,
+                "\n",
+                r#"{"word":"бездомный","pos":"adj","lang_code":"ru","senses":[{"glosses":["homeless"]}]}"#,
+                "\n",
+                r#"{"word":"дом-санскр","pos":"noun","lang_code":"ru","etymology_templates":[{"name":"bor","args":{"1":"ru","2":"sa","3":"दम्"}}],"senses":[{"glosses":["hypothetical Sanskrit loan colliding with dom"]}]}"#,
+                "\n"
+            ),
+        )
+        .unwrap();
+        let cfg = CompileConfig {
+            dumps_dir: dumps,
+            bibles_dir: bibles,
+            out_dir,
+            verify_manifest: false,
+            max_entries_per_lang: None,
+        };
+        let lex = run_full_build(&cfg).unwrap();
+        let dom = lex
+            .entries
+            .get(&("dom".to_owned(), "noun".to_owned()))
+            .expect("dom must exist");
+        assert_eq!(
+            dom.provenance.layer,
+            Layer::Layer1ProtoSlavic,
+            "inherited Slavic must win over §12.3 Sanskrit collision"
+        );
+        // Untemplated `бездомный` -> `bjezdomnyj` must be caught by Layer 2 morphological segmentation!
+        let bjezdomnyj = lex
+            .entries
+            .get(&("bjezdomnyj".to_owned(), "adj".to_owned()))
+            .expect("bjezdomnyj must exist");
+        assert_eq!(bjezdomnyj.provenance.layer, Layer::Layer2MorphSegmentation);
+        assert_eq!(bjezdomnyj.word_family_root.as_deref(), Some("dom"));
+
+        let _ = fs::remove_dir_all(&work);
+    }
+}

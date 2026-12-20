@@ -1,0 +1,622 @@
+//! Normalization, cross-Slavic orthographic fallback conversion, cognate-aligned
+//! yat/palatalization/nasal recovery, and guaranteed valid Ruthenian ASCII sanitization.
+
+use std::collections::BTreeMap;
+
+use ruthenian_orthography::to_latin_mixed;
+use slovnik_phonology::{be_to_ruthenian, is_valid_ruthenian_ascii, uk_to_ruthenian};
+
+/// Strip combining acute/grave/circumflex/macron stress marks (`U+0301`, etc.)
+/// and normalize Cyrillic `ё`→`е`, `ґ`→`г` for reliable cross-dump joins.
+pub fn normalize_lookup_key(lang: &str, word: &str) -> String {
+    let mut out = String::with_capacity(word.len());
+    for ch in word.trim().chars() {
+        // Strip combining diacritical stress/length marks (especially U+0301 in English translations!).
+        if matches!(
+            ch as u32,
+            0x0300 | 0x0301 | 0x0302 | 0x0304 | 0x0306 | 0x0308 | 0x030F | 0x0311
+        ) {
+            continue;
+        }
+        let mapped = match ch {
+            'ё' | 'Ё' => 'е',
+            'ґ' | 'Ґ' => 'г',
+            '’' | '\u{02BC}' => '\'',
+            other => {
+                for lc in other.to_lowercase() {
+                    out.push(lc);
+                }
+                continue;
+            }
+        };
+        out.push(mapped);
+    }
+    if matches!(lang, "la" | "grc" | "sa") {
+        strip_classical_macrons(&out)
+    } else {
+        out
+    }
+}
+
+/// Strip Latin/Greek/Sanskrit length & accent marks for dictionary key lookups.
+pub fn strip_classical_macrons(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for c in s.trim().chars() {
+        if matches!(
+            c as u32,
+            0x0300..=0x036F | 0x1FBF..=0x1FFF
+        ) {
+            continue;
+        }
+        let mapped = match c {
+            'ā' | 'ă' | 'á' | 'à' | 'â' | 'ä' | 'ą' => 'a',
+            'ē' | 'ĕ' | 'é' | 'è' | 'ê' | 'ë' | 'ę' => 'e',
+            'ī' | 'ĭ' | 'í' | 'ì' | 'î' | 'ï' => 'i',
+            'ō' | 'ŏ' | 'ó' | 'ò' | 'ô' | 'ö' => 'o',
+            'ū' | 'ŭ' | 'ú' | 'ù' | 'û' | 'ü' => 'u',
+            'ȳ' | 'ý' => 'y',
+            'α' | 'ά' | 'ἀ' | 'ἁ' | 'ἂ' | 'ἃ' | 'ἄ' | 'ἅ' | 'ἆ' | 'ἇ' | 'ὰ' | 'ᾶ' | 'ᾳ' => {
+                'α'
+            }
+            'ε' | 'έ' | 'ἐ' | 'ἑ' | 'ἒ' | 'ἓ' | 'ἔ' | 'ἕ' | 'ὲ' => 'ε',
+            'η' | 'ή' | 'ἠ' | 'ἡ' | 'ἢ' | 'ἣ' | 'ἤ' | 'ἥ' | 'ἦ' | 'ἧ' | 'ὴ' | 'ῆ' | 'ῃ' => {
+                'η'
+            }
+            'ι' | 'ί' | 'ἰ' | 'ἱ' | 'ἲ' | 'ἳ' | 'ἴ' | 'ἵ' | 'ἶ' | 'ἷ' | 'ὶ' | 'ῖ' | 'ϊ' => {
+                'ι'
+            }
+            'ο' | 'ό' | 'ὀ' | 'ὁ' | 'ὂ' | 'ὃ' | 'ὄ' | 'ὅ' | 'ὸ' => 'ο',
+            'υ' | 'ύ' | 'ὐ' | 'ὑ' | 'ὒ' | 'ὓ' | 'ὔ' | 'ὕ' | 'ὖ' | 'ὗ' | 'ὺ' | 'ῦ' | 'ϋ' => {
+                'υ'
+            }
+            'ω' | 'ώ' | 'ὠ' | 'ὡ' | 'ὢ' | 'ὣ' | 'ὤ' | 'ὥ' | 'ὦ' | 'ὧ' | 'ὼ' | 'ῶ' | 'ῳ' => {
+                'ω'
+            }
+            'ῥ' | 'ῤ' => 'ρ',
+            other => other,
+        };
+        out.push(mapped);
+    }
+    out
+}
+
+/// Sanitize ANY candidate string into valid non-empty Ruthenian ASCII (§2.1:
+/// `a`–`z` excluding `q`, `w`, `x`, plus `'`, `-`, and spaces).
+pub fn sanitize_to_ruthenian_ascii(raw: &str) -> String {
+    let mut out = String::with_capacity(raw.len() + 8);
+    let mut last_was_space = false;
+
+    for ch in raw.trim().chars() {
+        if ch.is_ascii_alphabetic() {
+            let lower = ch.to_ascii_lowercase();
+            match lower {
+                'q' => out.push('k'),
+                'w' => out.push('v'),
+                'x' => out.push_str("ks"),
+                c => out.push(c),
+            }
+            last_was_space = false;
+            continue;
+        }
+        match ch {
+            '\'' | '’' | '\u{02BC}' => {
+                if !out.is_empty() && !out.ends_with('\'') {
+                    out.push('\'');
+                }
+                last_was_space = false;
+            }
+            '-' | '–' | '—' => {
+                if !out.is_empty() && !out.ends_with('-') && !out.ends_with(' ') {
+                    out.push('-');
+                }
+                last_was_space = false;
+            }
+            ' ' | '\t' | '\n' | '_' | '/' => {
+                if !out.is_empty() && !last_was_space {
+                    out.push(' ');
+                    last_was_space = true;
+                }
+            }
+            // Transliterate any stray accented Latin or Greek/Cyrillic chars deterministically
+            'á' | 'à' | 'â' | 'ä' | 'ã' | 'å' | 'ā' | 'ă' | 'Á' | 'À' | 'Â' | 'Ä' => {
+                out.push('a');
+                last_was_space = false;
+            }
+            'é' | 'è' | 'ê' | 'ë' | 'ē' | 'ĕ' | 'É' | 'È' | 'Ê' | 'Ë' => {
+                out.push('e');
+                last_was_space = false;
+            }
+            'í' | 'ì' | 'î' | 'ï' | 'ī' | 'ĭ' | 'Í' | 'Ì' | 'Î' | 'Ï' => {
+                out.push('i');
+                last_was_space = false;
+            }
+            'ó' | 'ò' | 'ô' | 'ö' | 'õ' | 'ø' | 'ō' | 'ŏ' | 'Ó' | 'Ò' | 'Ô' | 'Ö' => {
+                out.push('o');
+                last_was_space = false;
+            }
+            'ú' | 'ù' | 'û' | 'ü' | 'ū' | 'ŭ' | 'ů' | 'Ú' | 'Ù' | 'Û' | 'Ü' => {
+                out.push('u');
+                last_was_space = false;
+            }
+            'ý' | 'ÿ' | 'ȳ' | 'Ý' => {
+                out.push('y');
+                last_was_space = false;
+            }
+            'æ' | 'Æ' | 'œ' | 'Œ' => {
+                out.push('e');
+                last_was_space = false;
+            }
+            'ß' => {
+                out.push_str("ss");
+                last_was_space = false;
+            }
+            'ç' | 'ć' | 'č' | 'Ç' | 'Ć' | 'Č' => {
+                out.push_str("cz");
+                last_was_space = false;
+            }
+            'š' | 'ś' | 'ş' | 'Š' | 'Ś' => {
+                out.push_str("sz");
+                last_was_space = false;
+            }
+            'ž' | 'ź' | 'ż' | 'Ž' | 'Ź' | 'Ż' => {
+                out.push_str("zz");
+                last_was_space = false;
+            }
+            'ñ' | 'ń' | 'ň' => {
+                out.push_str("nj");
+                last_was_space = false;
+            }
+            'ł' | 'Ł' => {
+                out.push('l');
+                last_was_space = false;
+            }
+            'ř' | 'Ř' => {
+                out.push_str("rj");
+                last_was_space = false;
+            }
+            'ť' | 'Ť' => {
+                out.push_str("tj");
+                last_was_space = false;
+            }
+            'ď' | 'Ď' => {
+                out.push_str("dj");
+                last_was_space = false;
+            }
+            'đ' | 'Đ' => {
+                out.push_str("dzz");
+                last_was_space = false;
+            }
+            'ě' | 'Ě' => {
+                out.push('i');
+                last_was_space = false;
+            }
+            'ą' | 'Ą' => {
+                out.push('u');
+                last_was_space = false;
+            }
+            'ę' | 'Ę' => {
+                out.push_str("ja");
+                last_was_space = false;
+            }
+            'þ' | 'ð' => {
+                out.push('t');
+                last_was_space = false;
+            }
+            // Digits: spell deterministically only if needed for non-alphabetic entries
+            '0'..='9' => {}
+            _ => {}
+        }
+    }
+
+    let cleaned = out.trim().trim_matches('-').to_owned();
+    if !cleaned.is_empty() && is_valid_ruthenian_ascii(&cleaned) {
+        return cleaned;
+    }
+
+    // Deterministic non-empty fallback for purely numeric/symbolic Wiktionary entries
+    // (e.g. "1984", "C++", "π", "№") so 100% superset totality NEVER drops a record.
+    let mut sym = String::from("znak-");
+    for ch in raw.chars().take(12) {
+        match ch {
+            '0' => sym.push_str("nul"),
+            '1' => sym.push_str("odin"),
+            '2' => sym.push_str("dva"),
+            '3' => sym.push_str("tri"),
+            '4' => sym.push_str("czet"),
+            '5' => sym.push_str("pjat"),
+            '6' => sym.push_str("szest"),
+            '7' => sym.push_str("sem"),
+            '8' => sym.push_str("osm"),
+            '9' => sym.push_str("dev"),
+            '+' => sym.push_str("pljus"),
+            '#' => sym.push_str("kriz"),
+            '%' => sym.push_str("proc"),
+            '&' => sym.push('i'),
+            c => {
+                // Encode Unicode scalar deterministically in base-20 letters (no q/w/x).
+                let alphabet = b"abcdefghijklnoprstuv";
+                let mut code = c as u32;
+                for _ in 0..3 {
+                    let idx = (code % 20) as usize;
+                    if let Some(&b) = alphabet.get(idx) {
+                        sym.push(b as char);
+                    }
+                    code /= 20;
+                }
+            }
+        }
+    }
+    sym
+}
+
+/// Convert a Russian Cyrillic word to Ruthenian ASCII via `ruthenian-orthography`.
+pub fn ru_to_ruthenian(word: &str) -> String {
+    let mut pre = String::with_capacity(word.len());
+    for c in word.trim().chars() {
+        if matches!(c as u32, 0x0300 | 0x0301 | 0x0302 | 0x0304 | 0x0308) {
+            continue;
+        }
+        match c {
+            'ё' => pre.push('е'),
+            'Ё' => pre.push('Е'),
+            'ѣ' | 'Ѣ' => pre.push('и'),
+            'і' | 'І' => pre.push('и'),
+            'ѳ' | 'Ѳ' => pre.push('ф'),
+            'ѵ' | 'Ѵ' => pre.push('и'),
+            other => pre.push(other),
+        }
+    }
+    let (lat, _) = to_latin_mixed(&pre);
+    sanitize_to_ruthenian_ascii(&lat)
+}
+
+/// Deterministic Polish → Ruthenian orthographic/phonological fallback converter.
+pub fn pl_to_ruthenian(word: &str) -> String {
+    let lower = word.trim().to_lowercase();
+    let chars: Vec<char> = lower.chars().collect();
+    let mut out = String::with_capacity(lower.len() + 8);
+    let mut i = 0;
+
+    while let Some(&c) = chars.get(i) {
+        let next = chars.get(i + 1).copied();
+        let next2 = chars.get(i + 2).copied();
+        let next3 = chars.get(i + 3).copied();
+
+        if c == 's' && next == Some('z') && next2 == Some('c') && next3 == Some('z') {
+            out.push_str("szcz");
+            i += 4;
+            continue;
+        }
+        if c == 'd' && next == Some('z') && next2 == Some('i') {
+            out.push_str("di");
+            i += 3;
+            continue;
+        }
+        if c == 'c' && next == Some('z') {
+            out.push_str("cz");
+            i += 2;
+            continue;
+        }
+        if c == 's' && next == Some('z') {
+            out.push_str("sz");
+            i += 2;
+            continue;
+        }
+        if c == 'c' && next == Some('h') {
+            out.push('h');
+            i += 2;
+            continue;
+        }
+        if c == 'r' && next == Some('z') {
+            let after_vowel = matches!(next2, Some('a' | 'e' | 'i' | 'o' | 'u' | 'y' | 'ą' | 'ę' | 'ó'));
+            if after_vowel {
+                out.push_str("rj");
+            } else {
+                out.push('r');
+            }
+            i += 2;
+            continue;
+        }
+        if c == 'd' && next == Some('ż') {
+            out.push_str("dzz");
+            i += 2;
+            continue;
+        }
+        if c == 'd' && next == Some('ź') {
+            out.push_str("dj");
+            i += 2;
+            continue;
+        }
+        if c == 'i' && next == Some('e') {
+            out.push_str("je");
+            i += 2;
+            continue;
+        }
+        if c == 'i' && matches!(next, Some('a' | 'o' | 'u')) {
+            out.push('j');
+            i += 1;
+            continue;
+        }
+
+        match c {
+            'w' => out.push('v'),
+            'ł' => out.push('l'),
+            'ó' => out.push('o'),
+            'ą' => out.push('u'),
+            'ę' => out.push_str("ja"),
+            'ż' => out.push_str("zz"),
+            'ź' => out.push_str("zj"),
+            'ś' => out.push_str("sj"),
+            'ć' => out.push_str("tj"),
+            'ń' => out.push_str("nj"),
+            other => out.push(other),
+        }
+        i += 1;
+    }
+
+    sanitize_to_ruthenian_ascii(&out)
+}
+
+/// Deterministic Old Church Slavonic (Cyrillic) → Ruthenian converter.
+pub fn ocs_to_ruthenian(word: &str) -> String {
+    let lower = normalize_lookup_key("cu", word);
+    let chars: Vec<char> = lower.chars().collect();
+    let mut out = String::with_capacity(lower.len() * 2);
+    for (idx, &c) in chars.iter().enumerate() {
+        let is_last = idx + 1 == chars.len();
+        match c {
+            'а' => out.push('a'),
+            'б' => out.push('b'),
+            'в' => out.push('v'),
+            'г' => out.push('g'),
+            'д' => out.push('d'),
+            'е' | 'є' => out.push('e'),
+            'ѥ' => out.push_str("je"),
+            'ж' => out.push_str("zz"),
+            'ѕ' | 'з' => out.push('z'),
+            'и' | 'і' | 'ї' | 'ѵ' => out.push('i'),
+            'й' => out.push('j'),
+            'к' => out.push('k'),
+            'л' => out.push('l'),
+            'м' => out.push('m'),
+            'н' => out.push('n'),
+            'о' | 'ѡ' | 'ѻ' => out.push('o'),
+            'п' => out.push('p'),
+            'р' => out.push('r'),
+            'с' => out.push('s'),
+            'т' => out.push('t'),
+            'у' | 'ѹ' | 'ꙋ' | 'ѫ' => out.push('u'),
+            'ф' | 'ѳ' => out.push('f'),
+            'х' => out.push('h'),
+            'ц' => out.push('c'),
+            'ч' => out.push_str("cz"),
+            'ш' => out.push_str("sz"),
+            'щ' => out.push_str("szcz"),
+            'ъ' => {
+                if !is_last {
+                    out.push('o');
+                }
+            }
+            'ь' => {
+                if is_last {
+                    out.push('j');
+                } else {
+                    out.push('e');
+                }
+            }
+            'ы' => out.push('y'),
+            'ѣ' => out.push('i'),
+            'ю' => out.push_str("ju"),
+            'я' | 'ꙗ' | 'ѧ' | 'ѩ' => out.push_str("ja"),
+            'ѭ' => out.push_str("ju"),
+            'ѯ' => out.push_str("ks"),
+            'ѱ' => out.push_str("ps"),
+            other => out.push(other),
+        }
+    }
+    sanitize_to_ruthenian_ascii(&out)
+}
+
+/// Deterministic Czech → Ruthenian converter.
+pub fn cs_to_ruthenian(word: &str) -> String {
+    let lower = word.trim().to_lowercase();
+    let chars: Vec<char> = lower.chars().collect();
+    let mut out = String::with_capacity(lower.len() + 8);
+    let mut i = 0;
+    while let Some(&c) = chars.get(i) {
+        if c == 'c' && chars.get(i + 1) == Some(&'h') {
+            out.push('h');
+            i += 2;
+            continue;
+        }
+        match c {
+            'č' => out.push_str("cz"),
+            'š' => out.push_str("sz"),
+            'ž' => out.push_str("zz"),
+            'ř' => out.push_str("rj"),
+            'ě' => out.push('i'),
+            'ň' => out.push_str("nj"),
+            'ť' => out.push_str("tj"),
+            'ď' => out.push_str("dj"),
+            'á' => out.push('a'),
+            'é' => out.push('e'),
+            'í' => out.push('i'),
+            'ó' => out.push('o'),
+            'ú' | 'ů' => out.push('u'),
+            'ý' => out.push('y'),
+            other => out.push(other),
+        }
+        i += 1;
+    }
+    sanitize_to_ruthenian_ascii(&out)
+}
+
+/// Deterministic Serbo-Croatian (Latin or Cyrillic) → Ruthenian converter.
+pub fn sh_to_ruthenian(word: &str) -> String {
+    let lower = normalize_lookup_key("sh", word);
+    let has_cyr = lower.chars().any(|c| ('\u{0400}'..='\u{04FF}').contains(&c));
+    if has_cyr {
+        let mut out = String::with_capacity(lower.len() * 2);
+        for c in lower.chars() {
+            match c {
+                'ћ' => out.push_str("cz"),
+                'ђ' | 'џ' => out.push_str("dzz"),
+                'љ' => out.push_str("lj"),
+                'њ' => out.push_str("nj"),
+                'ј' => out.push('j'),
+                other => out.push(other),
+            }
+        }
+        return ru_to_ruthenian(&out);
+    }
+    let chars: Vec<char> = lower.chars().collect();
+    let mut out = String::with_capacity(lower.len() + 8);
+    let mut i = 0;
+    while let Some(&c) = chars.get(i) {
+        if c == 'd' && chars.get(i + 1) == Some(&'ž') {
+            out.push_str("dzz");
+            i += 2;
+            continue;
+        }
+        match c {
+            'č' | 'ć' => out.push_str("cz"),
+            'š' => out.push_str("sz"),
+            'ž' => out.push_str("zz"),
+            'đ' => out.push_str("dzz"),
+            other => out.push(other),
+        }
+        i += 1;
+    }
+    sanitize_to_ruthenian_ascii(&out)
+}
+
+/// Deterministic Bulgarian Cyrillic → Ruthenian converter.
+pub fn bg_to_ruthenian(word: &str) -> String {
+    let lower = normalize_lookup_key("bg", word);
+    let chars: Vec<char> = lower.chars().collect();
+    let mut pre = String::with_capacity(lower.len());
+    for (idx, &c) in chars.iter().enumerate() {
+        if c == 'ъ' {
+            if idx + 1 < chars.len() {
+                pre.push('о');
+            }
+        } else {
+            pre.push(c);
+        }
+    }
+    ru_to_ruthenian(&pre)
+}
+
+/// Dispatch any supported Slavic language to its deterministic Layer 5
+/// orthographic Ruthenian conversion.
+pub fn slavic_ortho_to_ruthenian(lang: &str, word: &str) -> String {
+    match lang {
+        "ru" | "orv" => ru_to_ruthenian(word),
+        "uk" => {
+            let clean = normalize_lookup_key("uk", word);
+            sanitize_to_ruthenian_ascii(&uk_to_ruthenian(&clean))
+        }
+        "be" => {
+            let clean = normalize_lookup_key("be", word);
+            sanitize_to_ruthenian_ascii(&be_to_ruthenian(&clean))
+        }
+        "pl" => pl_to_ruthenian(word),
+        "cu" => ocs_to_ruthenian(word),
+        "cs" => cs_to_ruthenian(word),
+        "sh" => sh_to_ruthenian(word),
+        "bg" => bg_to_ruthenian(word),
+        _ => sanitize_to_ruthenian_ascii(word),
+    }
+}
+
+/// Layer 5 cognate-aligned fallback: when a Russian lemma aligns via English
+/// translations with a Ukrainian and/or Polish cognate, recover:
+/// 1. Yat (`*ě`: RU `е`/`je` vs UK `і` → Ruthenian `i`),
+/// 2. Second palatalization (`к`/`г`/`х` → `ц`/`з`/`с` before `і` in UK),
+/// 3. Nasal reflexes (`ą`/`ę` noted in provenance when Polish cognate aligns).
+///
+/// Returns `(ruthenian_form, was_aligned, steps)`.
+pub fn cognate_aligned_fallback(
+    lang: &str,
+    word: &str,
+    aligned_cognates: &BTreeMap<String, Vec<String>>,
+) -> (String, bool, Vec<String>) {
+    let base = slavic_ortho_to_ruthenian(lang, word);
+    let mut steps = vec![format!("ortho({lang}): {word} -> {base}")];
+
+    if lang == "ru" {
+        if let Some(uk_list) = aligned_cognates.get("uk") {
+            for uk_word in uk_list {
+                let uk_qru = slavic_ortho_to_ruthenian("uk", uk_word);
+                if let Some(recovered) = recover_yat_from_ru_uk(&base, &uk_qru) {
+                    steps.push(format!(
+                        "cognate_align(ru+uk yat): {base} + uk:{uk_word}({uk_qru}) -> {recovered}"
+                    ));
+                    return (sanitize_to_ruthenian_ascii(&recovered), true, steps);
+                }
+            }
+        }
+        if let Some(pl_list) = aligned_cognates.get("pl") {
+            for pl_word in pl_list {
+                if pl_word.contains('ą') || pl_word.contains('ę') {
+                    steps.push(format!(
+                        "cognate_align(ru+pl nasal evidence): pl:{pl_word}"
+                    ));
+                    return (base, true, steps);
+                }
+            }
+        }
+    }
+
+    (base, false, steps)
+}
+
+/// If `ru_qru` differs from `uk_qru` solely by `je`/`e` ↔ `i` (classic yat `*ě`
+/// reflex: e.g. RU `hljeb`/`hleb` vs UK `hlib`, RU `ljes` vs UK `lis`),
+/// recover the Ruthenian yat `i`!
+fn recover_yat_from_ru_uk(ru_qru: &str, uk_qru: &str) -> Option<String> {
+    if ru_qru == uk_qru || !uk_qru.contains('i') {
+        return None;
+    }
+    // Check if replacing `je` -> `i` or `e` -> `i` at matching consonant skeleton yields `uk_qru`
+    // (allowing also UK `y` <-> RU `i` for original *i).
+    let ru_skeleton: String = ru_qru
+        .chars()
+        .filter(|c| !matches!(c, 'a' | 'e' | 'i' | 'o' | 'u' | 'y' | 'j'))
+        .collect();
+    let uk_skeleton: String = uk_qru
+        .chars()
+        .filter(|c| !matches!(c, 'a' | 'e' | 'i' | 'o' | 'u' | 'y' | 'j'))
+        .collect();
+    if ru_skeleton.is_empty() || ru_skeleton != uk_skeleton {
+        return None;
+    }
+
+    let candidate_je = ru_qru.replace("je", "i");
+    if candidate_je != ru_qru
+        && slovnik_phonology::levenshtein_chars(&candidate_je, uk_qru) <= 1
+    {
+        return Some(candidate_je);
+    }
+
+    // Check single-vowel e -> i where uk has i
+    let ru_chars: Vec<char> = ru_qru.chars().collect();
+    let uk_chars: Vec<char> = uk_qru.chars().collect();
+    if ru_chars.len() == uk_chars.len() {
+        let mut out = String::with_capacity(ru_qru.len());
+        let mut changed = false;
+        for (&rc, &uc) in ru_chars.iter().zip(uk_chars.iter()) {
+            if rc == 'e' && uc == 'i' {
+                out.push('i');
+                changed = true;
+            } else {
+                out.push(rc);
+            }
+        }
+        if changed {
+            return Some(out);
+        }
+    }
+
+    None
+}

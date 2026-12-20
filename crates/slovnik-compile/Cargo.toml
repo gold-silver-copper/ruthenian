@@ -1,0 +1,19 @@
+[package]
+name = "slovnik-compile"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Deterministic 5-layer Ruthenian Wiktionary compiler and static computational linguistics site generator"
+
+[dependencies]
+rayon = "1"
+ruthenian-core = { path = "../ruthenian-core" }
+ruthenian-orthography = { path = "../ruthenian-orthography" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+slovnik-ling = { path = "../slovnik-ling" }
+slovnik-phonology = { path = "../slovnik-phonology" }

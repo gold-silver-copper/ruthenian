@@ -1,0 +1,327 @@
+//! Lightweight streaming Serde models for Kaikki Wiktextract JSONL dumps
+//! and inflectional `form-of` filtering.
+
+use std::collections::BTreeMap;
+
+use serde::Deserialize;
+use slovnik_ling::Pos;
+
+/// Minimal deserialization of one Kaikki Wiktextract JSONL record.
+/// Deliberately omits unused large fields (`head_templates`, `examples`, etc.)
+/// to keep streaming over 7.3 GB of dumps fast and low-memory.
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct RawEntry {
+    #[serde(default)]
+    pub word: String,
+    #[serde(default)]
+    pub pos: String,
+    #[serde(default)]
+    pub lang_code: String,
+    #[serde(default)]
+    pub categories: Vec<String>,
+    #[serde(default)]
+    pub etymology_text: Option<String>,
+    #[serde(default)]
+    pub etymology_templates: Vec<RawEtymTemplate>,
+    #[serde(default)]
+    pub senses: Vec<RawSense>,
+    #[serde(default)]
+    pub forms: Vec<RawForm>,
+    #[serde(default)]
+    pub sounds: Vec<RawSound>,
+    #[serde(default)]
+    pub translations: Vec<RawTranslation>,
+    #[serde(default)]
+    pub descendants: Vec<RawDescendant>,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct RawEtymTemplate {
+    #[serde(default)]
+    pub name: String,
+    #[serde(default)]
+    pub args: BTreeMap<String, serde_json::Value>,
+    #[serde(default)]
+    pub expansion: Option<String>,
+}
+
+impl RawEtymTemplate {
+    pub fn arg_str(&self, key: &str) -> Option<&str> {
+        self.args.get(key).and_then(|v| v.as_str())
+    }
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct RawFormOf {
+    #[serde(default)]
+    pub word: String,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct RawSense {
+    #[serde(default)]
+    pub glosses: Vec<String>,
+    #[serde(default)]
+    pub raw_glosses: Vec<String>,
+    #[serde(default)]
+    pub tags: Vec<String>,
+    #[serde(default)]
+    pub form_of: Vec<RawFormOf>,
+    #[serde(default)]
+    pub categories: Vec<String>,
+    #[serde(default)]
+    pub translations: Vec<RawTranslation>,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct RawForm {
+    #[serde(default)]
+    pub form: String,
+    #[serde(default)]
+    pub tags: Vec<String>,
+    #[serde(default)]
+    pub source: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct RawSound {
+    #[serde(default)]
+    pub ipa: Option<String>,
+    #[serde(default)]
+    pub tags: Vec<String>,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct RawTranslation {
+    #[serde(default)]
+    pub lang_code: Option<String>,
+    #[serde(default)]
+    pub code: Option<String>,
+    #[serde(default)]
+    pub word: Option<String>,
+    #[serde(default)]
+    pub sense: Option<String>,
+}
+
+impl RawTranslation {
+    pub fn effective_lang_code(&self) -> Option<&str> {
+        self.lang_code
+            .as_deref()
+            .filter(|s| !s.is_empty())
+            .or_else(|| self.code.as_deref().filter(|s| !s.is_empty()))
+    }
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct RawDescendant {
+    #[serde(default)]
+    pub lang_code: String,
+    #[serde(default)]
+    pub lang: String,
+    #[serde(default)]
+    pub word: Option<String>,
+    #[serde(default)]
+    pub raw_tags: Vec<String>,
+    #[serde(default)]
+    pub tags: Vec<String>,
+    #[serde(default)]
+    pub descendants: Vec<RawDescendant>,
+}
+
+const DERIVATIONAL_TAGS: &[&str] = &[
+    "female-equivalent",
+    "diminutive",
+    "augmentative",
+    "abstract-noun",
+    "verbal-noun",
+    "agent-noun",
+    "pejorative",
+    "endearing",
+    "relational",
+    "possessive",
+    "collective",
+    "singulative",
+];
+
+const INFLECTIONAL_TAGS: &[&str] = &[
+    "inflection-of",
+    "genitive",
+    "dative",
+    "accusative",
+    "instrumental",
+    "prepositional",
+    "locative",
+    "vocative",
+    "nominative",
+    "ablative",
+    "plural",
+    "dual",
+    "first-person",
+    "second-person",
+    "third-person",
+    "past",
+    "present",
+    "future",
+    "imperative",
+    "participle",
+    "gerund",
+    "comparative",
+    "superlative",
+    "short-form",
+    "adverbial",
+    "oblique",
+    "aorist",
+    "imperfect",
+    "subjunctive",
+    "optative",
+    "conditional",
+    "passive",
+    "active",
+];
+
+fn has_tag(tags: &[String], needle: &[&str]) -> bool {
+    tags.iter().any(|t| needle.iter().any(|&n| t == n))
+}
+
+fn has_lemma_category(cats: &[String]) -> bool {
+    cats.iter().any(|c| c.ends_with(" lemmas"))
+}
+
+fn has_non_lemma_category(cats: &[String]) -> bool {
+    cats.iter().any(|c| c.ends_with(" non-lemma forms"))
+}
+
+/// Returns `true` if a single sense is a purely inflectional `form-of` entry.
+/// Preserves derivational lemmas such as Russian `царица` (`female-equivalent`
+/// or `feminine` + `Russian lemmas` category without inflectional case/tense tags).
+pub fn is_sense_inflectional_form_of(entry: &RawEntry, sense: &RawSense) -> bool {
+    let is_form_of = !sense.form_of.is_empty()
+        || sense
+            .tags
+            .iter()
+            .any(|t| t == "form-of" || t == "inflection-of");
+    if !is_form_of {
+        return false;
+    }
+
+    // Explicitly derivational tags are ALWAYS true lemmas.
+    if has_tag(&sense.tags, DERIVATIONAL_TAGS) {
+        return false;
+    }
+
+    let entry_is_lemma = has_lemma_category(&entry.categories)
+        || has_lemma_category(&sense.categories);
+    let entry_is_non_lemma = has_non_lemma_category(&entry.categories)
+        || has_non_lemma_category(&sense.categories);
+
+    let has_inflection_tag = has_tag(&sense.tags, INFLECTIONAL_TAGS);
+
+    // If explicitly marked as a lemma and NOT a non-lemma form, and lacks
+    // inflectional case/person/tense tags (like `царица` with `["feminine", "form-of"]`
+    // and category `"Russian lemmas"`), KEEP it as a derivational lemma!
+    if entry_is_lemma && !entry_is_non_lemma && !has_inflection_tag {
+        return false;
+    }
+
+    // Also keep if it's a noun with `"feminine"` + `"form-of"` and NO inflectional tags
+    // (covers minimal fixtures that may omit categories).
+    if entry.pos == "noun"
+        && sense.tags.iter().any(|t| t == "feminine" || t == "masculine")
+        && !has_inflection_tag
+        && !entry_is_non_lemma
+    {
+        return false;
+    }
+
+    // Otherwise, if it has inflectional tags OR lacks any `" lemmas"` category,
+    // treat it as a purely inflectional form-of row.
+    has_inflection_tag || !entry_is_lemma || entry_is_non_lemma
+}
+
+/// Returns `true` when an entire Wiktextract record is purely inflectional
+/// `form-of` and should be excluded from the lemma inventory.
+pub fn is_inflectional_form_of_entry(entry: &RawEntry) -> bool {
+    if entry.word.trim().is_empty() {
+        return true;
+    }
+    if entry.senses.is_empty() {
+        return has_non_lemma_category(&entry.categories)
+            && !has_lemma_category(&entry.categories);
+    }
+    entry
+        .senses
+        .iter()
+        .all(|s| is_sense_inflectional_form_of(entry, s))
+}
+
+/// Canonicalize a Wiktextract POS string into our small closed inventory.
+pub fn canonical_pos(raw: &str) -> &'static str {
+    match raw.trim().to_ascii_lowercase().as_str() {
+        "noun" | "name" | "proper noun" => "noun",
+        "verb" => "verb",
+        "adj" | "adjective" | "det" | "determiner" => "adj",
+        "adv" | "adverb" => "adv",
+        "pron" | "pronoun" => "pron",
+        "num" | "numeral" => "num",
+        "prep" | "preposition" | "postp" => "prep",
+        "conj" | "conjunction" => "conj",
+        "particle" | "intj" | "interjection" => "particle",
+        _ => "other",
+    }
+}
+
+/// Convert canonical POS string to `slovnik_ling::Pos`.
+pub fn pos_to_ling(pos: &str) -> Pos {
+    match pos {
+        "noun" => Pos::Noun,
+        "verb" => Pos::Verb,
+        "adj" => Pos::Adjective,
+        "adv" => Pos::Adverb,
+        "pron" => Pos::Pronoun,
+        "num" => Pos::Numeral,
+        "prep" => Pos::Preposition,
+        "conj" => Pos::Conjunction,
+        "particle" => Pos::Particle,
+        _ => Pos::Other,
+    }
+}
+
+/// Extract clean gloss strings from a `RawSense`.
+pub fn extract_sense_glosses(sense: &RawSense) -> Vec<String> {
+    let mut out = Vec::new();
+    let src = if !sense.glosses.is_empty() {
+        &sense.glosses
+    } else {
+        &sense.raw_glosses
+    };
+    for g in src {
+        let trimmed = g.trim();
+        if !trimmed.is_empty() && !out.iter().any(|x| x == trimmed) {
+            out.push(trimmed.to_owned());
+        }
+    }
+    out
+}
+
+/// Extract the best IPA string from an entry's `sounds` array (preferring
+/// Received Pronunciation / General American / unmarked phonemic IPA).
+pub fn extract_best_ipa(sounds: &[RawSound]) -> Option<&str> {
+    let mut fallback: Option<&str> = None;
+    for s in sounds {
+        if let Some(ref ipa) = s.ipa {
+            let trimmed = ipa.trim();
+            if trimmed.is_empty() {
+                continue;
+            }
+            if s.tags.iter().any(|t| {
+                t == "General-American" || t == "Received-Pronunciation" || t == "US" || t == "UK"
+            }) {
+                return Some(trimmed);
+            }
+            if fallback.is_none() {
+                fallback = Some(trimmed);
+            }
+        }
+    }
+    fallback
+}
