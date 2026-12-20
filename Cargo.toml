@@ -2,6 +2,7 @@
 members = [
     "crates/ruthenian-core",
     "crates/ruthenian-orthography",
+    "crates/slovnik-ling",
 ]
 exclude = ["legacy"]
 resolver = "3"
