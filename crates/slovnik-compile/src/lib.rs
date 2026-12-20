@@ -669,4 +669,185 @@ mod tests {
 
         let _ = fs::remove_dir_all(&work);
     }
+
+    #[test]
+    fn section_2_1_gender_animacy_citation_marks_and_letterless_guard() {
+        let work = make_temp_dir("citation_marks");
+        let dumps = work.join("dumps");
+        let bibles = work.join("bibles");
+        let out_dir = work.join("out");
+        fs::create_dir_all(&dumps).unwrap();
+        fs::create_dir_all(&bibles).unwrap();
+
+        // Include masculine hushing (*mǫžь animate, *nožь inanimate),
+        // feminine i-stems (*noťь inanimate, *myšь animate, *kostь inanimate),
+        // animate velar (*drugъ), AND letterless suffix headword (`-ъ`).
+        fs::write(
+            dumps.join("ProtoSlavic.jsonl"),
+            concat!(
+                r#"{"word":"*mǫžь","pos":"noun","lang_code":"sla-pro","forms":[{"form":"mǫžь","tags":["canonical","masculine"]}],"senses":[{"glosses":["man, husband"]}],"descendants":[{"lang_code":"ru","word":"муж"}]}"#,
+                "\n",
+                r#"{"word":"*nožь","pos":"noun","lang_code":"sla-pro","forms":[{"form":"nožь","tags":["canonical","masculine"]}],"senses":[{"glosses":["knife"]}],"descendants":[{"lang_code":"ru","word":"нож"}]}"#,
+                "\n",
+                r#"{"word":"*noťь","pos":"noun","lang_code":"sla-pro","forms":[{"form":"noťь","tags":["canonical","feminine"]}],"senses":[{"glosses":["night"]}],"descendants":[{"lang_code":"ru","word":"ночь"}]}"#,
+                "\n",
+                r#"{"word":"*myšь","pos":"noun","lang_code":"sla-pro","forms":[{"form":"myšь","tags":["canonical","feminine"]}],"senses":[{"glosses":["mouse"]}],"descendants":[{"lang_code":"ru","word":"мышь"}]}"#,
+                "\n",
+                r#"{"word":"*kostь","pos":"noun","lang_code":"sla-pro","forms":[{"form":"kostь","tags":["canonical","feminine"]}],"senses":[{"glosses":["bone"]}],"descendants":[{"lang_code":"ru","word":"кость"}]}"#,
+                "\n",
+                r#"{"word":"*drugъ","pos":"noun","lang_code":"sla-pro","forms":[{"form":"drugъ","tags":["canonical","masculine"]}],"senses":[{"glosses":["friend"]}],"descendants":[{"lang_code":"ru","word":"друг"}]}"#,
+                "\n",
+                r#"{"word":"-ъ","pos":"suffix","lang_code":"sla-pro","senses":[{"glosses":["masculine o-stem ending"]}]}"#,
+                "\n"
+            ),
+        )
+        .unwrap();
+
+        fs::write(
+            dumps.join("Russian.jsonl"),
+            concat!(
+                r#"{"word":"муж","pos":"noun","lang_code":"ru","senses":[{"glosses":["husband"],"tags":["animate","masculine"]}]}"#,
+                "\n",
+                r#"{"word":"нож","pos":"noun","lang_code":"ru","senses":[{"glosses":["knife"],"tags":["inanimate","masculine"]}]}"#,
+                "\n",
+                r#"{"word":"ночь","pos":"noun","lang_code":"ru","senses":[{"glosses":["night"],"tags":["feminine","inanimate"]}]}"#,
+                "\n",
+                r#"{"word":"мышь","pos":"noun","lang_code":"ru","senses":[{"glosses":["mouse"],"tags":["animate","feminine"]}]}"#,
+                "\n",
+                r#"{"word":"кость","pos":"noun","lang_code":"ru","senses":[{"glosses":["bone"],"tags":["feminine","inanimate"]}]}"#,
+                "\n",
+                r#"{"word":"друг","pos":"noun","lang_code":"ru","senses":[{"glosses":["friend"],"tags":["animate","masculine"]}]}"#,
+                "\n"
+            ),
+        )
+        .unwrap();
+
+        let cfg = CompileConfig {
+            dumps_dir: dumps,
+            bibles_dir: bibles,
+            out_dir,
+            verify_manifest: false,
+            max_entries_per_lang: None,
+        };
+        let lex = run_full_build(&cfg).unwrap();
+
+        // 1. Masculine hushing nouns drop trailing -j, animate capitalized (`Muzz`, `nozz`)
+        let muzz = lex
+            .entries
+            .get(&("Muzz".to_owned(), "noun".to_owned()))
+            .expect("masculine animate hushing noun must normalize to `Muzz`");
+        assert!(
+            muzz.forms
+                .iter()
+                .any(|f| f.form == "muzza" && f.tags == vec!["accusative", "singular"]),
+            "animate Muzz must inflect acc sg as muzza"
+        );
+
+        let nozz = lex
+            .entries
+            .get(&("nozz".to_owned(), "noun".to_owned()))
+            .expect("masculine inanimate hushing noun must normalize to `nozz`");
+        assert!(
+            nozz.forms
+                .iter()
+                .any(|f| f.form == "nozzom" && f.tags == vec!["instrumental", "singular"]),
+            "hard masculine hushing nozz must inflect ins sg as nozzom"
+        );
+
+        // 2. Feminine i-stems take `'` citation mark (`*noťь` -> `notczj'` or `noczj'`, `*myšь` -> `Myszj'`, `*kostь` -> `kostj'`)
+        let nocz = lex
+            .entries
+            .values()
+            .find(|e| {
+                e.provenance
+                    .attested_sources
+                    .get("ru")
+                    .is_some_and(|v| v.iter().any(|w| w == "ночь"))
+            })
+            .expect("feminine i-stem *noťь/ночь must exist");
+        assert!(
+            nocz.word.ends_with("czj'"),
+            "feminine i-stem *noťь must end in `czj'`, got {:?}",
+            nocz.word
+        );
+        assert!(
+            nocz.forms
+                .iter()
+                .any(|f| f.form.ends_with("czi") && f.tags == vec!["genitive", "singular"]),
+            "Declension III {} must inflect gen sg as -czi",
+            nocz.word
+        );
+
+        let mysz = lex
+            .entries
+            .get(&("Myszj'".to_owned(), "noun".to_owned()))
+            .expect("animate feminine i-stem *myšь must normalize to `Myszj'`");
+        assert!(
+            mysz.forms
+                .iter()
+                .any(|f| f.form == "myszi" && f.tags == vec!["genitive", "singular"]),
+            "Declension III Myszj' must inflect gen sg as myszi"
+        );
+
+        let kost = lex
+            .entries
+            .get(&("kostj'".to_owned(), "noun".to_owned()))
+            .expect("feminine i-stem *kostь must normalize to `kostj'`");
+        assert!(
+            kost.forms
+                .iter()
+                .any(|f| f.form == "kosti" && f.tags == vec!["genitive", "singular"]),
+            "Declension III kostj' must inflect gen sg as kosti"
+        );
+
+        // 3. Direct unit checks on post-merge `derive_psl` hushing `-j` outputs
+        let masc_inan = crate::raw::GrammaticalHints {
+            masculine: 2,
+            inanimate: 2,
+            ..Default::default()
+        };
+        let masc_anim = crate::raw::GrammaticalHints {
+            masculine: 2,
+            animate: 2,
+            ..Default::default()
+        };
+        let fem_inan = crate::raw::GrammaticalHints {
+            feminine: 2,
+            inanimate: 2,
+            ..Default::default()
+        };
+        assert_eq!(crate::ortho::apply_section_2_1_citation_form("muzzj", "noun", &masc_anim), "Muzz");
+        assert_eq!(crate::ortho::apply_section_2_1_citation_form("nozzj", "noun", &masc_inan), "nozz");
+        assert_eq!(crate::ortho::apply_section_2_1_citation_form("meczj", "noun", &masc_inan), "mecz");
+        assert_eq!(crate::ortho::apply_section_2_1_citation_form("kljuczj", "noun", &masc_inan), "kljucz");
+        assert_eq!(crate::ortho::apply_section_2_1_citation_form("borszczj", "noun", &masc_inan), "borszcz");
+        assert_eq!(crate::ortho::apply_section_2_1_citation_form("noczj", "noun", &fem_inan), "noczj'");
+        assert_eq!(crate::ortho::apply_section_2_1_citation_form("myszj", "noun", &fem_inan), "myszj'");
+        assert_eq!(crate::ortho::apply_section_2_1_citation_form("kostj", "noun", &fem_inan), "kostj'");
+        assert_eq!(crate::ortho::apply_section_2_1_citation_form("drug", "noun", &masc_anim), "Drug");
+
+        // 4. Animate velar noun capitalized (`Drug`) -> acc sg = druga
+        let drug = lex
+            .entries
+            .get(&("Drug".to_owned(), "noun".to_owned()))
+            .expect("animate *drugъ must normalize to `Drug`");
+        assert!(
+            drug.forms
+                .iter()
+                .any(|f| f.form == "druga" && f.tags == vec!["accusative", "singular"]),
+            "animate Drug must inflect acc sg as druga"
+        );
+
+        // 4. Every emitted entry (including `-ъ` suffix!) has at least one valid ASCII letter
+        for entry in lex.entries.values() {
+            assert!(
+                entry.word.chars().any(|c| c.is_ascii_alphabetic())
+                    && slovnik_phonology::is_valid_ruthenian_ascii(&entry.word),
+                "invalid or letterless headword emitted: {:?}",
+                entry.word
+            );
+        }
+
+        let _ = fs::remove_dir_all(&work);
+    }
 }

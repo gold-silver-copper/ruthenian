@@ -20,7 +20,10 @@ use crate::model::{
     CompiledEntry, CompiledSense, Confidence, Layer, Provenance, SourceTier,
 };
 use crate::ortho::{normalize_lookup_key, sanitize_to_ruthenian_ascii};
-use crate::raw::{RawDescendant, RawEntry, canonical_pos, extract_sense_glosses};
+use crate::raw::{
+    GrammaticalHints, RawDescendant, RawEntry, canonical_pos, extract_grammatical_hints,
+    extract_sense_glosses,
+};
 
 /// A link from an attested Slavic descendant `(lang, normalized_word)` to a
 /// Layer 1 Ruthenian headword `(qru_word, pos)`.
@@ -115,6 +118,8 @@ pub struct Layer1Output {
     pub commuting_report: CommutingSquareReport,
     /// Multi-language Slavic cognate rows for dialectometry.
     pub cognate_rows: Vec<CognateRow>,
+    /// Gender/animacy hints extracted from Proto-Slavic entries keyed by `(qru_word, pos)`.
+    pub grammatical_hints: BTreeMap<(String, String), GrammaticalHints>,
 }
 
 const SLAVIC_DESC_LANGS: &[&str] = &["ru", "uk", "be", "pl", "cu", "orv", "cs", "sh", "bg"];
@@ -414,13 +419,16 @@ pub fn run_layer1(
 
         let trace = derive_psl(psl_raw);
         let qru_raw = trace.output.trim();
-        let qru = if !qru_raw.is_empty() && is_valid_ruthenian_ascii(qru_raw) {
+        let qru = if qru_raw.chars().any(|c| c.is_ascii_alphabetic())
+            && is_valid_ruthenian_ascii(qru_raw)
+        {
             out.commuting_report.valid_ruthenian_ascii_count += 1;
             qru_raw.to_owned()
         } else {
             sanitize_to_ruthenian_ascii(qru_raw)
         };
         out.commuting_report.total_entries += 1;
+        let psl_hints = extract_grammatical_hints(&raw, 1);
 
         // Collect all Slavic descendants recursively
         let mut langs_present = BTreeSet::new();
@@ -660,6 +668,10 @@ pub fn run_layer1(
 
         // Insert/merge Layer 1 entry
         let key = (qru.clone(), pos.clone());
+        out.grammatical_hints
+            .entry(key.clone())
+            .or_default()
+            .merge(&psl_hints);
         let entry = out.entries.entry(key).or_insert_with(|| CompiledEntry {
             word: qru.clone(),
             pos: pos.clone(),
@@ -707,6 +719,10 @@ pub fn run_layer1(
         if let Some(d) = doublet {
             out.commuting_report.ocs_doublets_generated += 1;
             let doublet_key = (d.learned.clone(), pos.clone());
+            out.grammatical_hints
+                .entry(doublet_key.clone())
+                .or_default()
+                .merge(&psl_hints);
             let mut d_steps: Vec<String> = d
                 .steps
                 .iter()

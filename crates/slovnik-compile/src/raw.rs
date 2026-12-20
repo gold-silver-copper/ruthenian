@@ -286,6 +286,120 @@ pub fn pos_to_ling(pos: &str) -> Pos {
     }
 }
 
+/// Grammatical gender and animacy evidence accumulated from Wiktionary
+/// `forms` (canonical tags), `senses[*].tags`, and `categories`.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct GrammaticalHints {
+    pub masculine: u32,
+    pub feminine: u32,
+    pub neuter: u32,
+    pub animate: u32,
+    pub inanimate: u32,
+}
+
+impl GrammaticalHints {
+    pub fn merge(&mut self, other: &Self) {
+        self.masculine = self.masculine.saturating_add(other.masculine);
+        self.feminine = self.feminine.saturating_add(other.feminine);
+        self.neuter = self.neuter.saturating_add(other.neuter);
+        self.animate = self.animate.saturating_add(other.animate);
+        self.inanimate = self.inanimate.saturating_add(other.inanimate);
+    }
+
+    pub fn is_masculine(&self) -> bool {
+        self.masculine > 0 && self.masculine > self.feminine && self.masculine >= self.neuter
+    }
+
+    pub fn is_feminine(&self) -> bool {
+        self.feminine > 0 && self.feminine > self.masculine && self.feminine >= self.neuter
+    }
+
+    pub fn is_animate(&self) -> bool {
+        self.animate > 0 && self.animate > self.inanimate
+    }
+}
+
+/// Extract gender and animacy votes from a Wiktextract entry, weighted by source tier.
+pub fn extract_grammatical_hints(entry: &RawEntry, weight: u32) -> GrammaticalHints {
+    let mut hints = GrammaticalHints::default();
+    if canonical_pos(&entry.pos) != "noun" {
+        return hints;
+    }
+
+    let mut saw_masc = false;
+    let mut saw_fem = false;
+    let mut saw_neut = false;
+    let mut saw_anim = false;
+    let mut saw_inan = false;
+
+    for f in &entry.forms {
+        if f.tags.iter().any(|t| t == "canonical") {
+            for t in &f.tags {
+                match t.as_str() {
+                    "masculine" => saw_masc = true,
+                    "feminine" => saw_fem = true,
+                    "neuter" => saw_neut = true,
+                    "animate" => saw_anim = true,
+                    "inanimate" => saw_inan = true,
+                    _ => {}
+                }
+            }
+        }
+    }
+
+    for s in &entry.senses {
+        for t in &s.tags {
+            match t.as_str() {
+                "masculine" => saw_masc = true,
+                "feminine" => saw_fem = true,
+                "neuter" => saw_neut = true,
+                "animate" => saw_anim = true,
+                "inanimate" => saw_inan = true,
+                _ => {}
+            }
+        }
+    }
+
+    for c in entry
+        .categories
+        .iter()
+        .chain(entry.senses.iter().flat_map(|s| s.categories.iter()))
+    {
+        let cl = c.to_ascii_lowercase();
+        if cl.contains("masculine nouns") || cl.contains("masculine o-stem") {
+            saw_masc = true;
+        }
+        if cl.contains("feminine nouns") || cl.contains("feminine i-stem") {
+            saw_fem = true;
+        }
+        if cl.contains("neuter nouns") {
+            saw_neut = true;
+        }
+        if cl.contains("inanimate nouns") {
+            saw_inan = true;
+        } else if cl.contains("animate nouns") {
+            saw_anim = true;
+        }
+    }
+
+    if saw_masc {
+        hints.masculine = weight;
+    }
+    if saw_fem {
+        hints.feminine = weight;
+    }
+    if saw_neut {
+        hints.neuter = weight;
+    }
+    if saw_anim {
+        hints.animate = weight;
+    }
+    if saw_inan {
+        hints.inanimate = weight;
+    }
+    hints
+}
+
 /// Extract clean gloss strings from a `RawSense`.
 pub fn extract_sense_glosses(sense: &RawSense) -> Vec<String> {
     let mut out = Vec::new();

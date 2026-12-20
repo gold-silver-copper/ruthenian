@@ -22,13 +22,14 @@ use crate::model::{
     SourceTier, SupersetAudit,
 };
 use crate::ortho::{
-    cognate_aligned_fallback, normalize_lookup_key, sanitize_to_ruthenian_ascii,
-    slavic_ortho_to_ruthenian,
+    apply_section_2_1_citation_form, cognate_aligned_fallback, normalize_lookup_key,
+    sanitize_to_ruthenian_ascii, slavic_ortho_to_ruthenian,
 };
 use crate::paradigm::{extract_wiktionary_noun_pcfp, generate_forms};
 use crate::raw::{
-    RawEntry, canonical_pos, extract_best_ipa, extract_sense_glosses,
-    is_inflectional_form_of_entry, is_sense_inflectional_form_of, pos_to_ling,
+    GrammaticalHints, RawEntry, canonical_pos, extract_best_ipa, extract_grammatical_hints,
+    extract_sense_glosses, is_inflectional_form_of_entry, is_sense_inflectional_form_of,
+    pos_to_ling,
 };
 
 /// Compiler invocation options.
@@ -66,6 +67,7 @@ struct PendingLayer5 {
     pos: String,
     senses: Vec<CompiledSense>,
     raw_sense_count: usize,
+    hints: GrammaticalHints,
 }
 
 const SLAVIC_DUMPS: &[(&str, &str)] = &[
@@ -434,6 +436,7 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
         mut known_roots,
         commuting_report,
         cognate_rows,
+        mut grammatical_hints,
     } = run_layer1(&config.dumps_dir, &mut layer0, config.max_entries_per_lang)?;
 
     let mut audit = SupersetAudit::default();
@@ -502,6 +505,12 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
             let norm_word = normalize_lookup_key(lang, &raw_word);
             let pos = canonical_pos(&raw.pos).to_owned();
             let (senses, sense_count) = extract_entry_senses(lang, &raw);
+            let tier_weight = if matches!(lang, "ru" | "uk" | "be") {
+                2
+            } else {
+                1
+            };
+            let entry_hints = extract_grammatical_hints(&raw, tier_weight);
 
             // Step A: Layer 1 cognate join (descendant tree OR upward `sla-pro` / Polish Etymology tree)
             let mut matched_layer1: Option<(String, String, Option<String>)> = None;
@@ -552,6 +561,10 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
                     Some(qru_w.clone()),
                 );
                 let pair = (qru_w, target_pos);
+                grammatical_hints
+                    .entry(pair.clone())
+                    .or_default()
+                    .merge(&entry_hints);
                 let idx_list = slavic_to_qru
                     .entry((lang.to_owned(), norm_word))
                     .or_default();
@@ -589,6 +602,10 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
                     None,
                 );
                 let pair = (qru_w, pos);
+                grammatical_hints
+                    .entry(pair.clone())
+                    .or_default()
+                    .merge(&entry_hints);
                 let idx_list = slavic_to_qru
                     .entry((lang.to_owned(), norm_word))
                     .or_default();
@@ -638,6 +655,10 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
                 }
                 known_roots.insert(qru_w.clone());
                 let pair = (qru_w, pos);
+                grammatical_hints
+                    .entry(pair.clone())
+                    .or_default()
+                    .merge(&entry_hints);
                 let idx_list = slavic_to_qru
                     .entry((lang.to_owned(), norm_word))
                     .or_default();
@@ -692,6 +713,10 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
                     }
                 }
                 let pair = (ortho_candidate, pos);
+                grammatical_hints
+                    .entry(pair.clone())
+                    .or_default()
+                    .merge(&entry_hints);
                 let idx_list = slavic_to_qru
                     .entry((lang.to_owned(), norm_word))
                     .or_default();
@@ -720,6 +745,7 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
                 pos,
                 senses,
                 raw_sense_count: sense_count,
+                hints: entry_hints,
             });
 
             seen_lemmas += 1;
@@ -988,6 +1014,10 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
             None,
             None,
         );
+        grammatical_hints
+            .entry((qru_w.clone(), item.pos.clone()))
+            .or_default()
+            .merge(&item.hints);
 
         // Attach any English translations that pointed to this pending Slavic entry
         if let Some(en_list) = pending_en_attachments.remove(&idx) {
@@ -1010,6 +1040,107 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
         }
 
         audit.record_mapped(&item.lang, item.raw_sense_count, effective_layer, None);
+    }
+
+    // 5b. Apply §2.1 & §3.2–§3.7 noun citation-form normalization using Wiktionary
+    //     gender & animacy hints (masculine hushing `-j` stripping, feminine i-stem
+    //     `'` mark, animate noun capitalization) BEFORE synonym ranking & paradigms!
+    let mut rename_map: BTreeMap<(String, String), String> = BTreeMap::new();
+    let mut normalized_entries: BTreeMap<(String, String), CompiledEntry> = BTreeMap::new();
+    for ((old_word, pos), mut entry) in entries {
+        let new_word = if let Some(hints) = grammatical_hints.get(&(old_word.clone(), pos.clone()))
+        {
+            apply_section_2_1_citation_form(&old_word, &pos, hints)
+        } else {
+            old_word.clone()
+        };
+        if new_word != old_word {
+            rename_map.insert((old_word.clone(), pos.clone()), new_word.clone());
+            entry
+                .provenance
+                .derivation_steps
+                .push(format!("citation_norm(§2.1): {old_word} -> {new_word}"));
+            entry.word = new_word.clone();
+        }
+        let new_key = (new_word, pos);
+        if let Some(existing) = normalized_entries.get_mut(&new_key) {
+            if entry.provenance.layer < existing.provenance.layer {
+                existing.provenance.layer = entry.provenance.layer;
+                existing.provenance.confidence = entry.provenance.confidence;
+            }
+            for (l, ws) in entry.provenance.attested_sources {
+                for w in ws {
+                    existing.provenance.add_source(&l, &w);
+                }
+            }
+            merge_senses(&mut existing.senses, entry.senses);
+            existing.derived_words.extend(entry.derived_words);
+        } else {
+            normalized_entries.insert(new_key, entry);
+        }
+    }
+    let mut entries = normalized_entries;
+
+    if !rename_map.is_empty() {
+        let map_noun_name = |w: &str| -> String {
+            rename_map
+                .get(&(w.to_owned(), "noun".to_owned()))
+                .cloned()
+                .unwrap_or_else(|| w.to_owned())
+        };
+        for entry in entries.values_mut() {
+            if let Some(ref d) = entry.provenance.doublet_of {
+                entry.provenance.doublet_of = Some(map_noun_name(d));
+            }
+            if let Some(ref d) = entry.provenance.ocs_doublet {
+                entry.provenance.ocs_doublet = Some(map_noun_name(d));
+            }
+            if let Some(ref r) = entry.word_family_root {
+                entry.word_family_root = Some(map_noun_name(r));
+            }
+            if !entry.derived_words.is_empty() {
+                entry.derived_words = entry
+                    .derived_words
+                    .iter()
+                    .map(|w| map_noun_name(w))
+                    .collect();
+            }
+        }
+        for set in concept_map.values_mut() {
+            let updated: BTreeSet<(String, String)> = set
+                .iter()
+                .map(|(w, p)| {
+                    let nw = rename_map
+                        .get(&(w.clone(), p.clone()))
+                        .cloned()
+                        .unwrap_or_else(|| w.clone());
+                    (nw, p.clone())
+                })
+                .collect();
+            *set = updated;
+        }
+        let mut updated_families: BTreeMap<String, BTreeSet<(String, String)>> = BTreeMap::new();
+        for (root, kids) in word_families {
+            let new_root = map_noun_name(&root);
+            let dest = updated_families.entry(new_root).or_default();
+            for (w, p) in kids {
+                let nw = rename_map
+                    .get(&(w.clone(), p.clone()))
+                    .cloned()
+                    .unwrap_or(w);
+                dest.insert((nw, p));
+            }
+        }
+        word_families = updated_families;
+        for pie_rec in layer0.pie_catalog.values_mut() {
+            if !pie_rec.ruthenian_descendants.is_empty() {
+                pie_rec.ruthenian_descendants = pie_rec
+                    .ruthenian_descendants
+                    .iter()
+                    .map(|w| map_noun_name(w))
+                    .collect();
+            }
+        }
     }
 
     // 6. HARD CHECKED INVARIANT: 100.00% Superset Totality Audit!

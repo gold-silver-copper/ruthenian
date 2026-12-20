@@ -6,6 +6,8 @@ use std::collections::BTreeMap;
 use ruthenian_orthography::to_latin_mixed;
 use slovnik_phonology::{be_to_ruthenian, is_valid_ruthenian_ascii, uk_to_ruthenian};
 
+use crate::raw::GrammaticalHints;
+
 /// Strip combining acute/grave/circumflex/macron stress marks (`U+0301`, etc.)
 /// and normalize Cyrillic `ё`→`е`, `ґ`→`г` for reliable cross-dump joins.
 pub fn normalize_lookup_key(lang: &str, word: &str) -> String {
@@ -208,8 +210,8 @@ pub fn sanitize_to_ruthenian_ascii(raw: &str) -> String {
         }
     }
 
-    let cleaned = out.trim().trim_matches('-').to_owned();
-    if !cleaned.is_empty() && is_valid_ruthenian_ascii(&cleaned) {
+    let cleaned = out.trim().trim_matches('-').trim_matches('\'').to_owned();
+    if cleaned.chars().any(|c| c.is_ascii_alphabetic()) && is_valid_ruthenian_ascii(&cleaned) {
         return cleaned;
     }
 
@@ -247,6 +249,81 @@ pub fn sanitize_to_ruthenian_ascii(raw: &str) -> String {
         }
     }
     sym
+}
+
+/// Apply `docs/RUTHENIAN.md` §2.1 & §3.2–§3.7 citation-form normalization to a noun
+/// using gender and animacy evidence from Wiktionary:
+/// 1. Masculine hushing nouns (`czj`, `szj`, `zzj`, `szczj`): strip word-final `-j`
+///    (`muzzj` → `muzz`, `nozzj` → `nozz`, `meczj` → `mecz`, `kljuczj` → `kljucz`, `borszczj` → `borszcz`).
+/// 2. Feminine Declension III consonant/soft i-stems: ensure trailing `'` citation mark
+///    (`noczj` → `noczj'`, `myszj` → `myszj'`, `kostj` → `kostj'`).
+/// 3. Animate nouns: capitalize the first ASCII letter (`drug` → `Drug`, `muzz` → `Muzz`).
+pub fn apply_section_2_1_citation_form(
+    word: &str,
+    pos: &str,
+    hints: &GrammaticalHints,
+) -> String {
+    if pos != "noun"
+        || word.is_empty()
+        || word.contains(' ')
+        || word.starts_with('-')
+        || word.ends_with('-')
+        || word.starts_with("znak-")
+        || !word.chars().any(|c| c.is_ascii_alphabetic())
+    {
+        return word.to_owned();
+    }
+
+    let mut form = word.to_owned();
+
+    // 1. Masculine hushing nouns drop word-final `-j` (`muzzj` -> `muzz`, `nozzj` -> `nozz`).
+    if hints.is_masculine() {
+        let bare = form.trim_end_matches('\'');
+        if (bare.ends_with("szczj")
+            || bare.ends_with("czj")
+            || bare.ends_with("szj")
+            || bare.ends_with("zzj"))
+            && let Some(stripped) = bare.strip_suffix('j')
+        {
+            form = stripped.to_owned();
+        }
+    }
+
+    // 2. Feminine Declension III (consonant/soft i-stem) nouns take the §2.1 `'` mark
+    //    (`noczj` -> `noczj'`, `myszj` -> `myszj'`, `kostj` -> `kostj'`).
+    if hints.is_feminine() && !form.ends_with('\'') {
+        let lower = form.to_ascii_lowercase();
+        let ends_vowel = lower.ends_with(['a', 'o', 'e', 'u', 'y', 'i']);
+        if !ends_vowel {
+            if lower.ends_with('j') {
+                form.push('\'');
+            } else if lower.ends_with("szcz")
+                || lower.ends_with("cz")
+                || lower.ends_with("sz")
+                || lower.ends_with("zz")
+            {
+                form.push_str("j'");
+            } else {
+                // Soft/hard consonant feminine i-stem (e.g. `ljubov` -> `ljubovj'`, `mat` -> `matj'`)
+                form.push_str("j'");
+            }
+        }
+    }
+
+    // 3. Animate nouns take an initial capital ASCII letter (§2.1 / §3.7: `Drug`, `Muzz`, `Myszj'`).
+    if hints.is_animate() {
+        let mut chars = form.chars();
+        if let Some(first) = chars.next()
+            && first.is_ascii_lowercase()
+        {
+            let mut cap = String::with_capacity(form.len());
+            cap.push(first.to_ascii_uppercase());
+            cap.push_str(chars.as_str());
+            form = cap;
+        }
+    }
+
+    form
 }
 
 /// Convert a Russian Cyrillic word to Ruthenian ASCII via `ruthenian-orthography`.

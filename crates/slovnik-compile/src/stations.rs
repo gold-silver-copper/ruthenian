@@ -1124,7 +1124,7 @@ fn emit_featured_entries(stations_dir: &Path, lexicon: &CompiledLexicon) -> Resu
         if selected.len() >= 40 {
             break;
         }
-        // Prefer noun > verb > adj > any pos
+        // Prefer exact match, then case-insensitive noun > verb > adj > any pos
         let found = lexicon
             .entries
             .get(&(target.to_owned(), "noun".to_owned()))
@@ -1134,7 +1134,13 @@ fn emit_featured_entries(stations_dir: &Path, lexicon: &CompiledLexicon) -> Resu
                 lexicon
                     .entries
                     .values()
-                    .find(|e| e.word == target)
+                    .find(|e| e.pos == "noun" && e.word.eq_ignore_ascii_case(target))
+            })
+            .or_else(|| {
+                lexicon
+                    .entries
+                    .values()
+                    .find(|e| e.word.eq_ignore_ascii_case(target))
             });
         if let Some(entry) = found
             && seen_words.insert(entry.word.as_str())
