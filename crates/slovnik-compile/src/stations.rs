@@ -26,8 +26,8 @@ use slovnik_ling::{
     CorpusStats, FstComplexityReport, MdsPoint, NjTree, ParadigmTable, PcfpReport, TypologyTable,
     analyze_corpus, analyze_morph_complexity, classical_mds, compute_pcfp, distance_matrix,
     generate_word_family, lang_name_to_ruthenian, layer_to_ruthenian, neighbor_joining,
-    pos_to_ruthenian, sanitize_ruthenian_ascii, transduce_to_prost, translate_en_to_qru,
-    typology_profile,
+    pos_to_ruthenian, project_gloss_any_pos, sanitize_ruthenian_ascii, transduce_to_prost,
+    translate_en_to_qru, typology_profile,
 };
 use slovnik_phonology::{PhonemeStats, phoneme_stats, uk_to_ruthenian};
 
@@ -157,7 +157,7 @@ fn emit_commuting_square(
             psl: sanitize_ruthenian_ascii(&ex.psl),
             pos: ex.pos.clone(),
             pos_qru: pos_to_ruthenian(&ex.pos),
-            gloss: translate_en_to_qru(&ex.gloss, en_lex),
+            gloss: project_gloss_any_pos(&ex.gloss, &ex.ruthenian, en_lex),
             ruthenian: ex.ruthenian.clone(),
             ocs_doublet: ex.ocs_doublet.clone(),
             ru_dist: ex.ru_dist,
@@ -284,7 +284,11 @@ fn parse_leading_verse_num(line: &str) -> Option<(usize, &str)> {
     Some((num, rest))
 }
 
-fn extract_ru_chapter(lines: &[&str], book_marker: &str, chapter: usize) -> BTreeMap<usize, String> {
+fn extract_ru_chapter(
+    lines: &[&str],
+    book_marker: &str,
+    chapter: usize,
+) -> BTreeMap<usize, String> {
     let mut out = BTreeMap::new();
     let chapter_header = format!("=== {chapter} ===");
     let mut in_book = false;
@@ -313,9 +317,7 @@ fn extract_ru_chapter(lines: &[&str], book_marker: &str, chapter: usize) -> BTre
             }
             continue;
         }
-        if in_chapter
-            && let Some((vnum, text)) = parse_leading_verse_num(s)
-        {
+        if in_chapter && let Some((vnum, text)) = parse_leading_verse_num(s) {
             out.insert(vnum, strip_footnotes_and_stress(text));
         }
     }
@@ -349,7 +351,8 @@ fn extract_uk_chapter(
             continue;
         }
         if !in_chapter {
-            if s == "ПРИПОВІСТЕЙ" || (s.starts_with("КНИГА") && s.contains("ПРИПОВІСТЕЙ")) {
+            if s == "ПРИПОВІСТЕЙ" || (s.starts_with("КНИГА") && s.contains("ПРИПОВІСТЕЙ"))
+            {
                 break;
             }
             if s == chapter_str {
@@ -933,8 +936,11 @@ fn emit_colexification(stations_dir: &Path, lexicon: &CompiledLexicon) -> Result
         })
         .collect();
     pairs.sort_by(|x, y| {
-        (Reverse(x.weight), &x.concept_a, &x.concept_b)
-            .cmp(&(Reverse(y.weight), &y.concept_a, &y.concept_b))
+        (Reverse(x.weight), &x.concept_a, &x.concept_b).cmp(&(
+            Reverse(y.weight),
+            &y.concept_a,
+            &y.concept_b,
+        ))
     });
     pairs.truncate(150);
 
@@ -1013,7 +1019,10 @@ fn ruthenianize_pcfp(mut rep: PcfpReport) -> PcfpReport {
     rep
 }
 
-fn emit_pcfp_comparison(stations_dir: &Path, lexicon: &CompiledLexicon) -> Result<(), CompileError> {
+fn emit_pcfp_comparison(
+    stations_dir: &Path,
+    lexicon: &CompiledLexicon,
+) -> Result<(), CompileError> {
     let mut qru_nouns: Vec<&str> = lexicon
         .entries
         .values()
@@ -1038,8 +1047,14 @@ fn emit_pcfp_comparison(stations_dir: &Path, lexicon: &CompiledLexicon) -> Resul
         ];
     }
 
-    let tables_12: Vec<ParadigmTable> = qru_nouns.iter().map(|w| ruthenian_noun_pcfp_12(w)).collect();
-    let tables_24: Vec<ParadigmTable> = qru_nouns.iter().map(|w| ruthenian_noun_pcfp_24(w)).collect();
+    let tables_12: Vec<ParadigmTable> = qru_nouns
+        .iter()
+        .map(|w| ruthenian_noun_pcfp_12(w))
+        .collect();
+    let tables_24: Vec<ParadigmTable> = qru_nouns
+        .iter()
+        .map(|w| ruthenian_noun_pcfp_24(w))
+        .collect();
 
     let run_lang = |code: &str| -> Option<PcfpReport> {
         lexicon
@@ -1111,7 +1126,9 @@ fn emit_word_families(stations_dir: &Path, lexicon: &CompiledLexicon) -> Result<
             .or_else(|| lexicon.entries.get(&(root.clone(), "verb".to_owned())))
             .or_else(|| lexicon.entries.get(&(root.clone(), "adj".to_owned())));
         let root_pos = root_entry.map_or("noun", |e| e.pos.as_str()).to_owned();
-        let root_gloss = root_entry.map(CompiledEntry::first_gloss).unwrap_or_default();
+        let root_gloss = root_entry
+            .map(CompiledEntry::first_gloss)
+            .unwrap_or_default();
         let psl_etymon = root_entry
             .and_then(|e| e.provenance.source_etymon.as_deref())
             .map(sanitize_etymon_ascii);
@@ -1137,9 +1154,9 @@ fn emit_word_families(stations_dir: &Path, lexicon: &CompiledLexicon) -> Result<
             .map(|d| {
                 let p_str = format!("{:?}", d.pos).to_ascii_lowercase();
                 PureDerivedWord {
+                    gloss: project_gloss_any_pos(&d.gloss, &d.word, en_lex),
                     word: d.word,
                     pos_qru: pos_to_ruthenian(&p_str),
-                    gloss: translate_en_to_qru(&d.gloss, en_lex),
                     rule: translate_en_to_qru(&d.rule, en_lex),
                     step: d.step,
                     source: d.source,
@@ -1199,12 +1216,10 @@ fn emit_pie_roots(stations_dir: &Path, lexicon: &CompiledLexicon) -> Result<(), 
         .map(|(_, r)| {
             let mut classical_branch_counts = BTreeMap::new();
             if !r.sanskrit_cognates.is_empty() {
-                classical_branch_counts
-                    .insert("Sanskrit".to_owned(), r.sanskrit_cognates.len());
+                classical_branch_counts.insert("Sanskrit".to_owned(), r.sanskrit_cognates.len());
             }
             if !r.latin_cognates.is_empty() {
-                classical_branch_counts
-                    .insert("Latinskij".to_owned(), r.latin_cognates.len());
+                classical_branch_counts.insert("Latinskij".to_owned(), r.latin_cognates.len());
             }
             if !r.greek_cognates.is_empty() {
                 classical_branch_counts
@@ -1212,7 +1227,7 @@ fn emit_pie_roots(stations_dir: &Path, lexicon: &CompiledLexicon) -> Result<(), 
             }
             PieRootShowcase {
                 pie_root: sanitize_ruthenian_ascii(&r.pie_root),
-                gloss: translate_en_to_qru(&r.gloss, en_lex),
+                gloss: project_gloss_any_pos(&r.gloss, "", en_lex),
                 pbs_forms: r
                     .pbs_forms
                     .iter()
@@ -1365,7 +1380,10 @@ struct FeaturedEntryOut<'a> {
     synonyms: Vec<PureSynonymOut>,
 }
 
-fn emit_featured_entries(stations_dir: &Path, lexicon: &CompiledLexicon) -> Result<(), CompileError> {
+fn emit_featured_entries(
+    stations_dir: &Path,
+    lexicon: &CompiledLexicon,
+) -> Result<(), CompileError> {
     let mut selected: Vec<&CompiledEntry> = Vec::new();
     let mut seen_words: BTreeSet<&str> = BTreeSet::new();
 

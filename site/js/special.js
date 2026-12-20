@@ -21,6 +21,22 @@ function fmtFeature(v) {
   return GRAM_TAG[s] || GRAM_TAG[cap] || s;
 }
 
+// Fixed Ruthenian wording for every diagnostic code of the VASM syntax checker.
+const SYNTAX_ISSUE = {
+  host: 'Klitika trjebujet udarnogo slova-opory.',
+  clitic: 'Njeizvjestnaja klitika.',
+  position: 'Klitiki dolzzny stojatj vmjestje.',
+  order: 'Porjadok klitik: li, by, datjeljnyj, vinitjeljnyj, sja.',
+  government: 'Prjedlog trjebujet drugogo padjezza (§9.2).',
+  verb: 'Glagol dolzzen soglasovatjsja s podljezzaszczim v licje i czislje.',
+  dual: 'Zdjesj trjebujetsja dvojstvjennoje czislo.',
+  pronoun: 'Mjestoimjenije nje soglasovano.',
+  numeral: 'Czislitjeljnoje trjebujet drugoj formy suszczestvitjeljnogo.',
+  negation: 'Naruszjeno pravilo otricanija.',
+  definiteness: 'Ukazatjeljnoje slovo trjebujet polnoj formy prilagatjeljnogo.',
+  agreement: 'Prilagatjeljnoje dolzzno soglasovatjsja v rodje, czislje i padjezzje.',
+};
+
 function segmentRuthenianGraphemes(text) {
   const out = [];
   const s = String(text || '');
@@ -75,7 +91,7 @@ async function renderSearchSpecial(container, ctx, initialQuery) {
   const { esc, fmtNum } = ctx;
   const featured = await ctx.data.loadStation('featured_entries').catch(() => []);
   container.innerHTML = `
-    <h1 class="article-title"><span>Spjecialjnoje:Poisk</span><span class="layer-tag">1 061 173</span></h1>
+    <h1 class="article-title"><span>Spjecialjnoje:Poisk</span></h1>
     <div class="article-sub">Mgnovjennyj poisk po vsjem rusinskim zaglavnym slovam</div>
     <div class="form-row">
       <input id="sp-q" type="text" value="${esc(initialQuery || '')}" placeholder="Vvjeditje rusinskoje slovo…" style="flex:1;min-width:200px" />
@@ -213,12 +229,20 @@ async function renderMorphologySpecial(container, ctx, param) {
   const anaOut = container.querySelector('#m-ana-out');
   async function runAnalyze() {
     try {
-      const list = await ctx.wasm.call('analyze_form', { surface: anaIn.value.trim() });
-      if (!list.length) {
+      const all = await ctx.wasm.call('analyze_form', { surface: anaIn.value.trim() });
+      if (!all.length) {
         anaOut.innerHTML = `<p class="dim">Razborov nje najdjeno.</p>`;
         return;
       }
-      anaOut.innerHTML = `<div class="scroll-x"><table class="wikitable">
+      // The engine proposes every formally possible lemma; keep those the
+      // dictionary attests with the same part of speech (all of them if none is).
+      const lemmas = [...new Set(all.map((r) => r.lemma))];
+      const known = new Map(await Promise.all(lemmas.map(async (l) =>
+        [l, await ctx.data.loadEntry(l).catch(() => [])])));
+      const posKey = (p) => (p === 'adjective' ? 'adj' : p);
+      const attested = all.filter((r) => (known.get(r.lemma) || []).some((e) => e.pos === posKey(r.pos)));
+      const list = attested.length ? attested : all;
+      anaOut.innerHTML = `${attested.length ? '' : '<p class="dim">V slovarje takoj osnovy njet; pokazany vsje formaljno vozmozznyje razbory.</p>'}<div class="scroll-x"><table class="wikitable">
         <thead><tr><th>Osnova</th><th>Czastj rjeczi</th><th>Priznaki</th></tr></thead>
         <tbody>${list.slice(0, 18).map((r) => `
           <tr>
@@ -391,24 +415,22 @@ async function renderSyntaxSpecial(container, ctx, param) {
     if (!clean) { sxOut.innerHTML = ''; return; }
     try {
       const res = await ctx.wasm.call('syntax_check', { sentence: clean });
-      const issues = res.issues || res.diagnostics || [];
-      const tokens = res.tokens || res.gloss || [];
-      const msgs = await Promise.all(issues.map(async (it) => {
-        const raw = typeof it === 'string' ? it : (it.message || it.reason || it.rule || '');
-        return ctx.wasm.translateEnToQru(raw);
+      const issues = res.issues || [];
+      const tokens = res.tokens || [];
+      const bad = new Set(issues.map((it) => it.index));
+      const msgs = issues.map((it) => ({
+        word: tokens[it.index] || '',
+        text: SYNTAX_ISSUE[it.code] || 'Naruszjenije sintaksisa.',
       }));
       sxOut.innerHTML = `
+        <p>${tokens.map((tk, i) => (bad.has(i)
+          ? `<b class="copper">${esc(tk)}</b>`
+          : `<a class="wikilink" href="#/slovo/${encodeURIComponent(tk)}">${esc(tk)}</a>`)).join(' ')}</p>
         <div class="${msgs.length ? 'err-box' : 'said-box'}">
-          ${msgs.length ? msgs.map((m) => `<div>✗ ${esc(m)}</div>`).join('') : '✓ Oszibok soglasovanija i upravljenija nje najdjeno.'}
-        </div>
-        ${tokens.length ? `<div class="scroll-x"><table class="wikitable">
-          <thead><tr>${tokens.map((tk) => `<th>${esc(tk.surface || tk.word || tk.token || '')}</th>`).join('')}</tr></thead>
-          <tbody><tr>${tokens.map((tk) => {
-            const top = (tk.analyses && tk.analyses[0]) || tk;
-            const tags = [top.pos, top.case, top.number, top.gender, top.definiteness].map(fmtFeature).filter(Boolean).join(' · ');
-            return `<td><code>${esc(top.lemma || tk.surface || '')}</code><div class="dim">${esc(tags || '—')}</div></td>`;
-          }).join('')}</tr></tbody>
-        </table></div>` : ''}`;
+          ${msgs.length
+            ? msgs.map((m) => `<div>✗ <b>${esc(m.word)}</b>: ${esc(m.text)}</div>`).join('')
+            : '✓ Oszibok soglasovanija i upravljenija nje najdjeno.'}
+        </div>`;
     } catch {
       sxOut.innerHTML = `<div class="err-box">Nje udalosj provjeritj prjedlozzjenije.</div>`;
     }

@@ -125,7 +125,15 @@ export async function renderArticle(container, ctx, rawWord, subTab = 'statja') 
     { label: 'Prostoje Slovo', hash: `#/slovo/${encodeURIComponent(word)}/prostoje`, active: subTab === 'prostoje' },
   ]);
 
-  const entries = rankEntries(await ctx.data.loadEntry(word));
+  // Parts of speech without a single dictionary equivalent are shown only when
+  // the headword has no defined part of speech at all.
+  const hasGloss = (e) => (e.senses || []).some((s) => (s.glosses || []).join('').trim());
+  const allEntries = rankEntries(await ctx.data.loadEntry(word));
+  // Prefer parts of speech with a sense attested outside the English pivot.
+  const hasSlavicGloss = (e) => (e.senses || []).some((s) => (s.glosses || []).join('').trim()
+    && (s.source_langs || []).some((l) => l !== 'Anglijskij'));
+  const entries = allEntries.some(hasSlavicGloss) ? allEntries.filter(hasSlavicGloss)
+    : allEntries.some(hasGloss) ? allEntries.filter(hasGloss) : allEntries;
 
   if (!entries.length) {
     // Offer close prefix search suggestions + live WASM inflection even for unseen Ruthenian words
@@ -162,8 +170,26 @@ export async function renderArticle(container, ctx, rawWord, subTab = 'statja') 
     const posQ = entry.pos_qru || ctx.posLabel(entry.pos);
     const layerShort = p.layer_short || ctx.layerShort(p.layer);
     const layerFull = p.layer_qru || ctx.layerLabel(p.layer);
-    const senses = Array.isArray(entry.senses) ? entry.senses : [];
-    const syns = Array.isArray(entry.synonyms) ? entry.synonyms : [];
+    const senses = (Array.isArray(entry.senses) ? entry.senses : []).filter((s) => (s.glosses || []).join('').trim());
+    const seenDerived = new Set([String(entry.word || '').toLowerCase()]);
+    const derived = (entry.derived_words || []).filter((dw) => {
+      const k = String(dw).toLowerCase();
+      if (!k || k.includes('-') || k.includes(' ') || seenDerived.has(k)) return false;
+      seenDerived.add(k);
+      return true;
+    }).slice(0, 24);
+    // Concept-map neighbours: same part of speech, inherited/derived/learned layers
+    // only (layers 4-5 are other languages' spellings of the same word), and not
+    // already listed in a definition.
+    const glossWords = new Set(senses.flatMap((s) => (s.glosses || []).join(', ').split(/[ ,]+/)));
+    const seenSyn = new Set();
+    const syns = (Array.isArray(entry.synonyms) ? entry.synonyms : []).filter((s) => {
+      const w = String(s.word || '').toLowerCase().replace(/'$/, '');
+      if (s.pos !== entry.pos || (LAYER_PRIORITY[s.layer] ?? 99) > 5) return false;
+      if (!w || w.includes(' ') || glossWords.has(w) || seenSyn.has(w)) return false;
+      seenSyn.add(w);
+      return true;
+    }).slice(0, 8);
     const steps = Array.isArray(p.derivation_steps) ? p.derivation_steps : [];
     const srcCounts = p.source_counts && typeof p.source_counts === 'object' ? Object.entries(p.source_counts) : [];
 
@@ -193,11 +219,14 @@ export async function renderArticle(container, ctx, rawWord, subTab = 'statja') 
         ${showAll ? `
           <h3 class="wiki-h3">Znaczenije</h3>
           ${senses.length ? `<ol class="def-list">${senses.map((s) => {
-            const tags = (s.tags || []).map((tg) => `<span class="tag-chip">${esc(tg)}</span>`).join('');
-            const langs = (s.source_langs || []).length ? ` <span class="dim">[${esc(s.source_langs.join(', '))}]</span>` : '';
+            const tags = (s.tags || []).map((tg) => `<span class="tag-chip">${esc(tg)}</span> `).join('');
+            const sl = s.source_langs || [];
+            const langs = sl.length
+              ? ` <span class="dim" title="${esc(sl.join(', '))}">[${esc(sl.slice(0, 3).join(', '))}${sl.length > 3 ? ` +${sl.length - 3}` : ''}]</span>`
+              : '';
             const text = (s.glosses || []).map((g) => wikilinkText(g, esc)).join('; ');
             return `<li>${tags}${text || '<span class="dim">—</span>'}${langs}</li>`;
-          }).join('')}</ol>` : `<p class="dim">Oprjedjeljenija otsutstvujut.</p>`}
+          }).join('')}</ol>` : `<p class="dim">Slovarnyh sootvjetstvij njet; sm. etimologiju i paradigmu nizze.</p>`}
         ` : ''}
 
         ${showZakon ? `
@@ -233,14 +262,14 @@ export async function renderArticle(container, ctx, rawWord, subTab = 'statja') 
 
         ${showAll && syns.length ? `
           <h3 class="wiki-h3">Sinonimy (§12.4)</h3>
-          <p>${syns.map((s) => `<a class="wikilink" href="#/slovo/${encodeURIComponent(s.word)}">${esc(s.word)}</a> <span class="dim">(${esc(s.pos_qru || ctx.posLabel(s.pos))}, #${s.rank_score})</span>`).join(' · ')}</p>
+          <p>${syns.map((s) => `<a class="wikilink" href="#/slovo/${encodeURIComponent(s.word)}">${esc(s.word)}</a>`).join(' · ')}</p>
         ` : ''}
 
-        ${showAll && (entry.word_family_root || entry.derived_words?.length) ? `
+        ${showAll && (entry.word_family_root || derived.length) ? `
           <h3 class="wiki-h3">Rodstvjennyje slova</h3>
           <p>
             ${entry.word_family_root ? `Korjenj: <a class="wikilink" href="#/slovo/${encodeURIComponent(entry.word_family_root)}">${esc(entry.word_family_root)}</a>. ` : ''}
-            ${entry.derived_words?.length ? entry.derived_words.slice(0, 32).map((dw) => `<a class="wikilink" href="#/slovo/${encodeURIComponent(dw)}">${esc(dw)}</a>`).join(' · ') : ''}
+            ${derived.length ? derived.map((dw) => `<a class="wikilink" href="#/slovo/${encodeURIComponent(dw)}">${esc(dw)}</a>`).join(' · ') : ''}
           </p>
         ` : ''}
 

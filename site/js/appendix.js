@@ -2,7 +2,7 @@
 // Preserves all analytical datasets (Grammar/Alphabet/Typology/FST, Bible/Corpus/KWIC,
 // PIE/Dialectometry/Colexification, PCFP/Flexion/Colophon) in dense Wiktionary tables.
 
-import { layerBadgeClass } from './article.js';
+import { layerBadgeClass, wikilinkText } from './article.js';
 
 const ALPHABET_32 = [
   ['a', 'glasn.'], ['b', 'sogl.'], ['v', 'sogl.'], ['g', 'sogl.'], ['d', 'sogl.'], ['je', 'mjagk.'],
@@ -45,9 +45,10 @@ function svgMdsScatter(points, width = 560, height = 220) {
     ${points.map((p) => {
       const cx = sx(p.x).toFixed(1);
       const cy = sy(p.y).toFixed(1);
-      const isQru = p.label === 'Rusinskij';
+      const label = p.name || p.label || '';
+      const isQru = label === 'Rusinskij';
       return `<circle cx="${cx}" cy="${cy}" r="${isQru ? 5 : 3.5}" fill="${isQru ? '#cfb53b' : '#e8e2d2'}"/>
-              <text x="${(Number(cx) + 7).toFixed(1)}" y="${(Number(cy) + 3).toFixed(1)}" fill="${isQru ? '#cfb53b' : '#b8b0a0'}" font-size="10.5">${p.label}</text>`;
+              <text x="${(Number(cx) + 7).toFixed(1)}" y="${(Number(cy) + 3).toFixed(1)}" fill="${isQru ? '#cfb53b' : '#b8b0a0'}" font-size="10.5">${label}</text>`;
     }).join('')}
   </svg></div>`;
 }
@@ -116,7 +117,6 @@ async function renderGrammarAppendix(container, ctx) {
         <tr><th>Russkije glagoly</th><td>${fmtNum(fst.russian_verbs?.states)}</td><td>${fmtNum(fst.russian_verbs?.transitions)}</td><td>${fmtNum(fst.russian_verbs?.classes)}</td></tr>
       </tbody>
     </table></div>
-    ${fst.scope ? `<p class="dim">${esc(fst.scope)}</p>` : ''}
   `;
 }
 
@@ -265,7 +265,7 @@ async function renderComparativeAppendix(container, ctx) {
       <div class="box-body">
         <div class="scroll-x"><table class="wikitable">
           <thead><tr><th>Ponjatije A</th><th>Ponjatije B</th><th>Vjes</th><th>Obszczije slova</th></tr></thead>
-          <tbody>${(colex.colexification_pairs || []).slice(0, 25).map((p) => `
+          <tbody>${(colex.colexification_pairs || []).filter((p) => p.concept_a.length > 2 && p.concept_b.length > 2 && p.concept_a !== p.concept_b).slice(0, 25).map((p) => `
             <tr>
               <td>${esc(p.concept_a)}</td><td>${esc(p.concept_b)}</td><td>${p.weight}</td>
               <td>${(p.shared_headwords || []).map((w) => `<a class="wikilink" href="#/slovo/${encodeURIComponent(w)}">${esc(w)}</a>`).join(', ')}</td>
@@ -290,7 +290,7 @@ async function renderComparativeAppendix(container, ctx) {
       <tbody>${rows.map((r) => `
         <tr>
           <td><code>${esc(r.pie_root)}</code></td>
-          <td>${esc(r.gloss || '—')}</td>
+          <td>${r.gloss ? wikilinkText(r.gloss, esc) : '—'}</td>
           <td class="dim">${esc((r.psl_forms || []).slice(0, 3).join(', ') || '—')}</td>
           <td>${(r.ruthenian_descendants || []).slice(0, 8).map((w) => `<a class="wikilink" href="#/slovo/${encodeURIComponent(w)}">${esc(w)}</a>`).join(', ') || '—'}</td>
         </tr>`).join('')}

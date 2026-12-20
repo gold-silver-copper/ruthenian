@@ -13,7 +13,7 @@ use std::path::Path;
 
 use serde::Serialize;
 use slovnik_ling::{
-    EnQruLexicon, lang_name_to_ruthenian, layer_to_ruthenian, pos_to_ruthenian,
+    EnQruLexicon, gloss_alternatives, lang_name_to_ruthenian, layer_to_ruthenian, pos_to_ruthenian,
     sanitize_ruthenian_ascii, translate_en_to_qru,
 };
 
@@ -26,27 +26,46 @@ use crate::raw::pos_to_ling;
 /// Build the full §12.4-ranked `en -> qru` bilingual lexicon from the compiled
 /// Ruthenian dictionary so every English gloss, concept, and UI prompt is
 /// translated using the best inherited/derived Ruthenian vocabulary.
+///
+/// The general table (used for prose) orders candidates by *support class*
+/// first and §12.4 rank second: a headword whose own sense is glossed by the
+/// English word in three or more source languages (class 0) beats two (1), one
+/// (2), and finally evidence that only comes from the English dump (3).
+///
+/// The per-part-of-speech table (used for strict gloss projection) is stricter:
+/// only the two leading *Slavic-attested* senses of a headword may claim an
+/// English word, ordered by `(support class, sense position, alternative
+/// position, §12.4 rank)`, and the few best headwords are kept so that the
+/// primary word for a concept can still be glossed by its runner-up.
 pub fn build_en_qru_lexicon(entries: &BTreeMap<(String, String), CompiledEntry>) -> EnQruLexicon {
-    let mut best: BTreeMap<String, (crate::model::EntryRankKey, String, slovnik_ling::Pos)> =
-        BTreeMap::new();
+    type Ranked = (u8, crate::model::EntryRankKey);
+    type Precise = (u8, usize, usize, crate::model::EntryRankKey);
+    const KEPT_PER_POS: usize = 8;
 
-    let mut consider = |en_raw: &str, entry: &CompiledEntry| {
+    fn lexicon_key(en_raw: &str, entry: &CompiledEntry) -> Option<String> {
         let key = en_raw.trim().to_ascii_lowercase();
-        if key.is_empty()
+        let unusable = key.is_empty()
             || key.contains(' ')
             || key.len() > 36
             || entry.word.contains(' ')
             || entry.word.starts_with('-')
-            || entry.word.ends_with('-')
-        {
+            || entry.word.ends_with('-');
+        (!unusable).then_some(key)
+    }
+
+    let mut best: BTreeMap<String, (Ranked, String, slovnik_ling::Pos)> = BTreeMap::new();
+    type Candidates = (slovnik_ling::Pos, Vec<(Precise, String)>);
+    let mut by_pos: BTreeMap<(u8, String), Candidates> = BTreeMap::new();
+
+    let mut consider = |en_raw: &str, entry: &CompiledEntry, class: u8| {
+        let Some(key) = lexicon_key(en_raw, entry) else {
             return;
-        }
-        let rank = entry.rank_key();
-        let pos = pos_to_ling(&entry.pos);
+        };
+        let ranked: Ranked = (class, entry.rank_key());
         match best.get(&key) {
-            Some((existing_rank, _, _)) if *existing_rank <= rank => {}
+            Some((existing, _, _)) if *existing <= ranked => {}
             _ => {
-                best.insert(key, (rank, entry.word.clone(), pos));
+                best.insert(key, (ranked, entry.word.clone(), pos_to_ling(&entry.pos)));
             }
         }
     };
@@ -54,13 +73,54 @@ pub fn build_en_qru_lexicon(entries: &BTreeMap<(String, String), CompiledEntry>)
     for entry in entries.values() {
         if let Some(en_words) = entry.provenance.attested_sources.get("en") {
             for w in en_words {
-                consider(w, entry);
+                consider(w, entry, 3);
             }
         }
+        let pos = pos_to_ling(&entry.pos);
+        let mut slavic_idx = 0usize;
         for sense in &entry.senses {
             for w in &sense.english_lemmas {
-                consider(w, entry);
+                consider(w, entry, 3);
             }
+            let support = sense
+                .source_langs
+                .iter()
+                .filter(|l| l.as_str() != "en")
+                .count();
+            if support == 0 {
+                continue;
+            }
+            let base: u8 = match support {
+                1 => 2,
+                2 => 1,
+                _ => 0,
+            };
+            // Only a headword's leading senses may claim an English word outright;
+            // later (rarer, figurative) senses rank below every primary candidate.
+            let class = base + if slavic_idx >= 2 { 4 } else { 0 };
+            let mut alt_idx = 0usize;
+            for gloss in &sense.glosses {
+                for alt in gloss_alternatives(gloss) {
+                    if alt.contains(' ') {
+                        continue;
+                    }
+                    consider(&alt, entry, class);
+                    if slavic_idx < 2
+                        && let Some(key) = lexicon_key(&alt, entry)
+                    {
+                        by_pos
+                            .entry((pos as u8, key))
+                            .or_insert_with(|| (pos, Vec::new()))
+                            .1
+                            .push((
+                                (base, slavic_idx, alt_idx, entry.rank_key()),
+                                entry.word.clone(),
+                            ));
+                    }
+                    alt_idx += 1;
+                }
+            }
+            slavic_idx += 1;
         }
     }
 
@@ -68,7 +128,37 @@ pub fn build_en_qru_lexicon(entries: &BTreeMap<(String, String), CompiledEntry>)
     for (en, (_, qru_word, pos)) in best {
         lex.insert(&en, &qru_word, pos);
     }
+    for ((_, en), (pos, mut candidates)) in by_pos {
+        candidates.sort();
+        for (_, qru_word) in candidates.into_iter().take(KEPT_PER_POS) {
+            lex.insert_for_pos(&en, &qru_word, pos);
+        }
+    }
     lex
+}
+
+/// Usage / register labels worth showing on a merged Ruthenian sense. Grammatical
+/// tags of the *source* words (gender, case, countability, form-of…) are dropped:
+/// the Ruthenian grammar is derived by the inflection engine, not inherited.
+fn usage_tag_to_ruthenian(tag: &str) -> Option<&'static str> {
+    Some(match tag.trim().to_ascii_lowercase().as_str() {
+        "archaic" => "ustarjevszjeje",
+        "obsolete" => "vyszjedszeje iz upotrjebljenija",
+        "dated" => "ustarjeloje",
+        "colloquial" => "razgovornoje",
+        "informal" => "njeformaljnoje",
+        "formal" => "knizznoje",
+        "literary" => "litjeraturnoje",
+        "poetic" => "poeticzeskoje",
+        "figurative" | "figuratively" => "pjerjenosnoje",
+        "historical" => "istoriczeskoje",
+        "dialectal" | "regional" => "dialjektnoje",
+        "rare" => "rjedkoje",
+        "slang" => "zzargonnoje",
+        "vulgar" => "gruboje",
+        "pejorative" | "derogatory" => "prjezritjeljnoje",
+        _ => return None,
+    })
 }
 
 /// Short normative Ruthenian layer badge code (pure ASCII, no English `L`/`OCS`).
@@ -497,11 +587,12 @@ pub fn pure_senses(senses: &[CompiledSense], en_lex: &EnQruLexicon) -> Vec<PureS
                 .collect();
             langs.sort();
             langs.dedup();
+            let _ = en_lex;
             let mut tags: Vec<String> = s
                 .tags
                 .iter()
-                .map(|t| translate_tag(t, en_lex))
-                .filter(|t| !t.is_empty())
+                .filter_map(|t| usage_tag_to_ruthenian(t))
+                .map(str::to_owned)
                 .collect();
             tags.sort();
             tags.dedup();
@@ -599,7 +690,10 @@ pub fn emit_ui_qru_catalog(
 
     let mut strings: BTreeMap<String, String> = BTreeMap::new();
     let ui_prompts: &[(&str, &str)] = &[
-        ("site_title", "Slovnik · Ruthenian computational linguistics instrument"),
+        (
+            "site_title",
+            "Slovnik · Ruthenian computational linguistics instrument",
+        ),
         ("brand_subtitle", "Ruthenian language instrument"),
         ("wasm_loading", "Loading runtime"),
         ("wasm_ready", "Runtime ready"),
@@ -611,7 +705,10 @@ pub fn emit_ui_qru_catalog(
         ("loading_station", "Loading station"),
         ("error_title", "Error"),
         ("search_placeholder", "Search Ruthenian headwords"),
-        ("search_hint", "Type a Ruthenian word or choose a featured entry"),
+        (
+            "search_hint",
+            "Type a Ruthenian word or choose a featured entry",
+        ),
         ("no_results", "No results found"),
         ("featured_entries", "Featured entries across five layers"),
         ("definitions", "Definitions"),
@@ -730,7 +827,10 @@ pub fn emit_ui_qru_catalog(
         ("pie_table", "Indo-European root index"),
         ("manifest_proof", "Verified input hashes"),
         ("superset_proof", "Total vocabulary coverage audit"),
-        ("layer_distribution", "Distribution across compilation layers"),
+        (
+            "layer_distribution",
+            "Distribution across compilation layers",
+        ),
         ("fallback_samples", "Orthographic fallback examples"),
         ("loan_samples", "Modern adaptation examples"),
         ("deterministic_proof", "Deterministic build guarantee"),
@@ -872,8 +972,23 @@ pub fn emit_ui_qru_catalog(
 
     let mut pos: BTreeMap<String, String> = BTreeMap::new();
     for p in [
-        "noun", "verb", "adj", "adjective", "adv", "adverb", "pron", "prep", "conj", "num",
-        "particle", "intj", "det", "name", "affix", "phrase", "other",
+        "noun",
+        "verb",
+        "adj",
+        "adjective",
+        "adv",
+        "adverb",
+        "pron",
+        "prep",
+        "conj",
+        "num",
+        "particle",
+        "intj",
+        "det",
+        "name",
+        "affix",
+        "phrase",
+        "other",
     ] {
         pos.insert(p.to_owned(), pos_to_ruthenian(p).to_owned());
     }
@@ -891,9 +1006,15 @@ pub fn emit_ui_qru_catalog(
         Layer::Layer5FallbackAligned,
         Layer::Layer5FallbackOrtho,
     ] {
-        layers.insert(l.as_str().to_owned(), layer_to_ruthenian(l.as_str()).to_owned());
+        layers.insert(
+            l.as_str().to_owned(),
+            layer_to_ruthenian(l.as_str()).to_owned(),
+        );
         layer_short.insert(l.as_str().to_owned(), short_layer_qru(l).to_owned());
-        layer_short.insert(short_layer_qru(l).to_owned(), layer_to_ruthenian(l.as_str()).to_owned());
+        layer_short.insert(
+            short_layer_qru(l).to_owned(),
+            layer_to_ruthenian(l.as_str()).to_owned(),
+        );
     }
 
     let cases: BTreeMap<String, String> = [
@@ -929,8 +1050,24 @@ pub fn emit_ui_qru_catalog(
     .collect();
 
     let languages: BTreeMap<String, String> = [
-        "qru", "ru", "uk", "be", "pl", "en", "cu", "orv", "cs", "sh", "bg", "la", "grc", "sa",
-        "sla-pro", "ine-bsl-pro", "ine-pro", "prost_slovo",
+        "qru",
+        "ru",
+        "uk",
+        "be",
+        "pl",
+        "en",
+        "cu",
+        "orv",
+        "cs",
+        "sh",
+        "bg",
+        "la",
+        "grc",
+        "sa",
+        "sla-pro",
+        "ine-bsl-pro",
+        "ine-pro",
+        "prost_slovo",
     ]
     .into_iter()
     .map(|code| (code.to_owned(), lang_name_to_ruthenian(code).to_owned()))
