@@ -252,7 +252,7 @@ export async function render(container, ctx) {
     const nonExactRate = sub.ru_with_words ? nonExactSub / sub.ru_with_words : 0;
 
     const cats = rep.failure_categories || {};
-    const hushingKey = Object.keys(cats).find((k) => k.toLowerCase().includes('hush') || k.toLowerCase().includes('gender') || k.toLowerCase().includes('j'));
+    const hushingKey = Object.keys(cats).find((k) => k === 'final_soft_sign_diff' || k.toLowerCase().includes('hush') || k.toLowerCase().includes('soft_sign'));
     const hushingCount = hushingKey ? cats[hushingKey] : null;
     const topCat = Object.entries(cats).sort((a, b) => b[1] - a[1])[0];
 

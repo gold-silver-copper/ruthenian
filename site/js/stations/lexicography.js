@@ -578,7 +578,19 @@ export async function render(container, ctx) {
         entryPane.querySelector('#lex-try-morph')?.addEventListener('click', () => ctx.navigate('morphology', lemma));
         return;
       }
-      await renderSingleEntry(entries[0], entries, 0);
+      const posRank = (p) => ({ noun: 0, verb: 1, adj: 2, pron: 3, num: 4, adv: 5, prep: 6, conj: 7, name: 8 }[p] ?? 9);
+      const tierRank = (t) => (t === 'Primary' ? 0 : t === 'Secondary' ? 1 : 2);
+      const sortedEntries = [...entries].sort((a, b) => {
+        const ta = tierRank(a.provenance?.tier), tb = tierRank(b.provenance?.tier);
+        if (ta !== tb) return ta - tb;
+        const sa = Object.keys(a.provenance?.attested_sources || {}).length;
+        const sb = Object.keys(b.provenance?.attested_sources || {}).length;
+        if (sa !== sb) return sb - sa;
+        const pa = posRank(a.pos), pb = posRank(b.pos);
+        if (pa !== pb) return pa - pb;
+        return String(a.pos).localeCompare(String(b.pos));
+      });
+      await renderSingleEntry(sortedEntries[0], sortedEntries, 0);
     } catch (err) {
       if (mySeq !== entryLoadSeq) return;
       entryPane.innerHTML = `<div class="error-box">Failed to load entry <span class="mono">${esc(lemma)}</span>: ${esc(err.message)}</div>`;
