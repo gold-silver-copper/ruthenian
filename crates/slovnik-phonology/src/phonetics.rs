@@ -310,7 +310,7 @@ fn consonant_to_ipa(base: &str, soft: bool) -> String {
         "c" => "t͡s".to_owned(),
         "dz" => "d͡z".to_owned(),
         "cz" => "t͡ɕ".to_owned(),
-        "dzz" => "d͡ʑ".to_owned(),
+        "dzz" => "d͡ʒ".to_owned(),
         "sz" => "ʂ".to_owned(),
         "zz" => "ʐ".to_owned(),
         "szcz" => "ɕː".to_owned(),
@@ -696,7 +696,10 @@ pub fn validate_phonotactics(qru: &str) -> PhonotacticReport {
     // 4. Syllabify and verify §2.5 `CCCVCC` template.
     let syllables = syllabify(&lower);
     let has_any_vowel = lower.chars().any(is_vowel_char);
-    if !has_any_vowel && lower.len() > 2 {
+    // Only the three single-letter nonsyllabic Slavic clitic prepositions (`v`, `s`, `k`)
+    // are permitted without a vocalic nucleus.
+    let is_nonsyllabic_clitic = matches!(lower.as_str(), "v" | "s" | "k");
+    if !has_any_vowel && !is_nonsyllabic_clitic {
         issues.push("word has no vocalic nucleus".to_owned());
     }
 

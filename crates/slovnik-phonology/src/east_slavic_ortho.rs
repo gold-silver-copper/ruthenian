@@ -352,7 +352,14 @@ fn find_be(c: char) -> Option<&'static CyrLetter> {
 }
 
 fn be_reads_back_pair(prev: &CyrLetter, cur: &CyrLetter, before: Option<CharClass>) -> bool {
-    let mut probe = String::with_capacity(12);
+    let mut probe = String::with_capacity(14);
+    if prev.lower == 'ў' {
+        match before {
+            Some(CharClass::Vowel) => {}
+            Some(CharClass::ShortI | CharClass::SoftSign) => probe.push_str("''"),
+            _ => probe.push('\''),
+        }
+    }
     probe.push_str(prev.latin);
     probe.push_str(cur.latin);
     let decoded = decode_be_chars(&probe, before);
@@ -364,8 +371,11 @@ fn be_reads_back_pair(prev: &CyrLetter, cur: &CyrLetter, before: Option<CharClas
 /// Convert Belarusian Cyrillic text to Ruthenian ASCII.
 ///
 /// Post-vocalic `ў` maps to `u` (and an explicit post-vocalic `у` inserts a `'`
-/// separator so `ruthenian_to_be` distinguishes `ў` from `у` cleanly). `ш` + `ч`
-/// emits `sz'cz` so it never collides with `szcz`.
+/// separator so `ruthenian_to_be` distinguishes `ў` from `у` cleanly).
+/// Word-initial, standalone, or post-consonantal `ў` emits `'u` (and `''u`
+/// immediately after `й`/`ь` where single `'u` disambiguates `йу`/`ьу` from
+/// `ю`), so `ў` round-trips 100% unambiguously in all positions using pure
+/// Ruthenian ASCII. `ш` + `ч` emits `sz'cz` so it never collides with `szcz`.
 pub fn be_to_ruthenian(be: &str) -> String {
     let mut out = String::with_capacity(be.len() * 2);
     let chars: Vec<char> = be.chars().collect();
@@ -395,16 +405,26 @@ pub fn be_to_ruthenian(be: &str) -> String {
 
         for (i, &ch) in run.iter().enumerate() {
             if let Some(letter) = find_be(ch) {
-                if i > 0
-                    && let Some(prev) = run.get(i - 1).and_then(|&p| find_be(p))
-                {
-                    let before = if i >= 2 {
-                        run.get(i - 2).and_then(|&b| find_be(b)).map(|l| l.class)
-                    } else {
-                        None
-                    };
-                    if !be_reads_back_pair(prev, letter, before) {
+                if i == 0 {
+                    if letter.lower == 'ў' {
                         out.push('\'');
+                    }
+                } else if let Some(prev) = run.get(i - 1).and_then(|&p| find_be(p)) {
+                    if letter.lower == 'ў' {
+                        match prev.class {
+                            CharClass::Vowel => {}
+                            CharClass::ShortI | CharClass::SoftSign => out.push_str("''"),
+                            _ => out.push('\''),
+                        }
+                    } else {
+                        let before = if i >= 2 {
+                            run.get(i - 2).and_then(|&b| find_be(b)).map(|l| l.class)
+                        } else {
+                            None
+                        };
+                        if !be_reads_back_pair(prev, letter, before) {
+                            out.push('\'');
+                        }
                     }
                 }
                 let upper = ch == letter.upper;
@@ -418,7 +438,7 @@ pub fn be_to_ruthenian(be: &str) -> String {
 fn decode_be_chars(s: &str, initial_prev: Option<CharClass>) -> Vec<char> {
     let mut out = Vec::new();
     let mut prev_class = initial_prev;
-    let mut after_sep_u = false;
+    let mut sep_count: u8 = 0;
     let mut i = 0;
 
     while i < s.len() {
@@ -437,10 +457,10 @@ fn decode_be_chars(s: &str, initial_prev: Option<CharClass>) -> Vec<char> {
             if next_is_iotated && matches!(prev_class, Some(CharClass::Consonant)) {
                 out.push('\'');
                 prev_class = Some(CharClass::Apostrophe);
-                after_sep_u = false;
+                sep_count = 0;
             } else {
-                // Pure separator: also prevents post-vocalic `u` from becoming `ў`.
-                after_sep_u = true;
+                // Pure separator: disambiguates digraphs and marks `у`/`ў` inversions.
+                sep_count = sep_count.saturating_add(1);
             }
             i += c.len_utf8();
             continue;
@@ -449,7 +469,7 @@ fn decode_be_chars(s: &str, initial_prev: Option<CharClass>) -> Vec<char> {
         if !c.is_ascii_alphabetic() {
             out.push(c);
             prev_class = None;
-            after_sep_u = false;
+            sep_count = 0;
             i += c.len_utf8();
             continue;
         }
@@ -480,7 +500,7 @@ fn decode_be_chars(s: &str, initial_prev: Option<CharClass>) -> Vec<char> {
                 }
             }
             prev_class = Some(cls);
-            after_sep_u = false;
+            sep_count = 0;
             i += len;
             continue;
         }
@@ -495,20 +515,25 @@ fn decode_be_chars(s: &str, initial_prev: Option<CharClass>) -> Vec<char> {
             };
             out.push(cyr);
             prev_class = Some(cls);
-            after_sep_u = false;
+            sep_count = 0;
             i += c.len_utf8();
             continue;
         }
 
         if lc == 'u' {
-            let (cyr, cls) = if matches!(prev_class, Some(CharClass::Vowel)) && !after_sep_u {
+            let is_short_u = match prev_class {
+                Some(CharClass::Vowel) => sep_count == 0,
+                Some(CharClass::ShortI | CharClass::SoftSign) => sep_count >= 2,
+                _ => sep_count >= 1,
+            };
+            let (cyr, cls) = if is_short_u {
                 (if upper { 'Ў' } else { 'ў' }, CharClass::Consonant)
             } else {
                 (if upper { 'У' } else { 'у' }, CharClass::Vowel)
             };
             out.push(cyr);
             prev_class = Some(cls);
-            after_sep_u = false;
+            sep_count = 0;
             i += c.len_utf8();
             continue;
         }
@@ -525,7 +550,7 @@ fn decode_be_chars(s: &str, initial_prev: Option<CharClass>) -> Vec<char> {
             out.push(c);
             prev_class = Some(CharClass::Neutral);
         }
-        after_sep_u = false;
+        sep_count = 0;
         i += c.len_utf8();
     }
 
