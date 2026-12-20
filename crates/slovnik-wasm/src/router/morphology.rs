@@ -1,4 +1,4 @@
-use super::{Pos, Response, Value, json, ling};
+use super::{Response, Value, json};
 use ruthenian_core::*;
 use ruthenian_orthography::Ruthenian;
 use std::fmt::Debug;
@@ -50,12 +50,19 @@ pub(super) fn noun_table(lemma: &str) -> Response {
         .map(|(case, number, form)| json!({"case":label(case),"number":label(number),"form":form}))
         .collect();
     Ok(
-        json!({"lemma":lemma,"gender":label(gender),"animacy":label(animacy),"declension":declension,"stem":stem,"prost":ling::to_prost_word(lemma,Pos::Noun),"paradigm":paradigm}),
+        json!({"lemma":lemma,"gender":label(gender),"animacy":label(animacy),"declension":declension,"stem":stem,"paradigm":paradigm}),
     )
 }
 
 pub(super) fn adj_table(lemma: &str) -> Response {
-    let stem = ling::to_prost_word(lemma, Pos::Adjective);
+    // Long-form citation (`dobryj`, `sinij`) -> bare stem.
+    let lower = lemma.to_lowercase();
+    let cited = lower.trim_end_matches('\'');
+    let stem = cited
+        .strip_suffix("yj")
+        .or_else(|| cited.strip_suffix("ij"))
+        .unwrap_or(cited)
+        .to_owned();
     let adj = Adjective::new(&stem);
     if fallback::is_unreadable(&adj.long(
         Case::Nominative,
@@ -73,7 +80,7 @@ pub(super) fn adj_table(lemma: &str) -> Response {
         short.extend(adj.short_paradigm(a).into_iter().map(cell));
     }
     Ok(
-        json!({"lemma":lemma,"stem":stem,"long":long,"short":short,"comparative":comparative(&stem),"superlative":superlative(&stem),"prost":stem}),
+        json!({"lemma":lemma,"stem":stem,"long":long,"short":short,"comparative":comparative(&stem),"superlative":superlative(&stem)}),
     )
 }
 
@@ -105,8 +112,7 @@ pub(super) fn verb_table(lemma: &str) -> Response {
             "present_passive":present_passive_participle(lemma),"past_passive":past_passive_participle(lemma),
             "present_gerund":present_gerund(lemma),"past_gerund":past_gerund(lemma)},
         "examples":{"perfect":format!("{copula} {l}"),"pluperfect":format!("{copula} byl {l}"),
-            "future":format!("{future} {inf}"),"conditional":format!("{l} by")},
-        "prost":ling::to_prost_word(lemma,Pos::Verb)}),
+            "future":format!("{future} {inf}"),"conditional":format!("{l} by")}}),
     )
 }
 

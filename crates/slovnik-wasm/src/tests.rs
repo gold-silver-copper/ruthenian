@@ -32,8 +32,6 @@ fn all_advertised_operations_are_deterministic() {
         "syntax_check":{"sentence":"Ja czitaju."},
         "clitic_place":{"clause":["Ja","czitaju"],"clitics":["li"]},
         "generate_sentence":{"seed":7,"spec":{"number":"du"}},
-        "prost_word":{"lemma":"czitatj","pos":"verb"},
-        "prost_transduce":{"text":"Ja czitaju."},
         "pcfp_compute":{"paradigms":[{"lemma":"dom","cells":{"nom":"dom","gen":"domogo"}}]},
         "corpus_analyze":{"text":"dom i dom"},
         "kwic_search":{"text":"dom i dom","query":"dom"},
@@ -43,7 +41,7 @@ fn all_advertised_operations_are_deterministic() {
     });
     let ping = call("ping", json!({}));
     let ops = ping["ops"].as_array().unwrap();
-    assert_eq!(ops.len(), 29);
+    assert_eq!(ops.len(), 27);
     for (op, req) in requests.as_object().unwrap() {
         assert!(ops.contains(&json!(op)), "{op}");
         assert_eq!(call(op, req.clone()), call(op, req.clone()), "{op}");

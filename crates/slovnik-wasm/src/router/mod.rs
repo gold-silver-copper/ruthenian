@@ -129,8 +129,6 @@ routes! {
     "generate_sentence" { seed: u64, spec: Option<ling::SentenceSpec> } => {
         Ok(json!(ling::generate_sentence(seed, spec.unwrap_or_default())))
     },
-    "prost_word" { lemma: String, pos: Pos } => Ok(json!(ling::to_prost_word(&lemma, pos))),
-    "prost_transduce" { text: String } => Ok(json!(ling::transduce_to_prost(&text))),
     "pcfp_compute" { paradigms: Vec<ling::ParadigmTable> } => {
         if paradigms.first().is_some_and(|p| p.cells.len() > 512) {
             return Err("at most 512 PCFP columns".into());

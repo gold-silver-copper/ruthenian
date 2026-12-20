@@ -178,13 +178,12 @@ async function renderBibleAppendix(container, ctx) {
     container.querySelector('#bib-body').innerHTML = `
       <p class="dim">${esc(p.reference)}</p>
       <div class="scroll-x"><table class="wikitable">
-        <thead><tr><th>Stih</th><th>Synodaljnyj rusinskij</th><th>Ogijenkov rusinskij</th><th>Prostoje Slovo</th></tr></thead>
+        <thead><tr><th>Stih</th><th>Synodaljnyj rusinskij</th><th>Ogijenkov rusinskij</th></tr></thead>
         <tbody>${(p.verses || []).map((v) => `
           <tr>
             <th>${v.verse}</th>
             <td>${esc(v.ruthenian_from_ru || '—')}</td>
             <td>${esc(v.ruthenian_from_uk || '—')}</td>
-            <td class="dim">${esc(v.prost_slovo || '—')}</td>
           </tr>`).join('')}
         </tbody>
       </table></div>`;

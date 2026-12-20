@@ -26,7 +26,7 @@ use slovnik_ling::{
     CorpusStats, FstComplexityReport, MdsPoint, NjTree, ParadigmTable, PcfpReport, TypologyTable,
     analyze_corpus, analyze_morph_complexity, classical_mds, compute_pcfp, distance_matrix,
     generate_word_family, lang_name_to_ruthenian, layer_to_ruthenian, neighbor_joining,
-    pos_to_ruthenian, project_gloss_any_pos, sanitize_ruthenian_ascii, transduce_to_prost,
+    pos_to_ruthenian, project_gloss_any_pos, sanitize_ruthenian_ascii,
     translate_en_to_qru, typology_profile,
 };
 use slovnik_phonology::{PhonemeStats, phoneme_stats, uk_to_ruthenian};
@@ -195,7 +195,6 @@ struct ParallelVerse {
     verse: usize,
     ruthenian_from_ru: String,
     ruthenian_from_uk: String,
-    prost_slovo: String,
 }
 
 #[derive(Debug, Serialize)]
@@ -434,13 +433,10 @@ fn build_passage(
         } else {
             transduce_uk_sentence(&uk)
         };
-        let prost_src = if !qru_ru.is_empty() { &qru_ru } else { &qru_uk };
-        let prost = sanitize_ruthenian_ascii(&transduce_to_prost(prost_src).output);
         verses.push(ParallelVerse {
             verse: v,
             ruthenian_from_ru: qru_ru,
             ruthenian_from_uk: qru_uk,
-            prost_slovo: prost,
         });
     }
     ParallelPassage {
@@ -1374,7 +1370,6 @@ struct FeaturedEntryOut<'a> {
     ipa_broad: &'a str,
     ipa_narrow: &'a str,
     syllables: &'a [String],
-    prost_slovo: &'a str,
     gloss: String,
     provenance: PureProvenanceOut,
     synonyms: Vec<PureSynonymOut>,
@@ -1451,7 +1446,6 @@ fn emit_featured_entries(
             ipa_broad: &e.ipa_broad,
             ipa_narrow: &e.ipa_narrow,
             syllables: &e.syllables,
-            prost_slovo: &e.prost_slovo,
             gloss: e.first_gloss(),
             provenance: pure_provenance(&e.provenance, en_lex),
             synonyms: pure_synonyms(&e.synonyms, en_lex),

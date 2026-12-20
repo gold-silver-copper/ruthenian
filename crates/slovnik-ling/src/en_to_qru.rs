@@ -2436,7 +2436,6 @@ pub fn lang_name_to_ruthenian(lang: &str) -> &'static str {
         "sla-pro" | "proto-slavic" => "Praslavjanskij",
         "ine-bsl-pro" | "proto-balto-slavic" => "Prabaltoslavjanskij",
         "ine-pro" | "proto-indo-european" => "Praindojevropjejskij",
-        "prost slovo" | "prost_slovo" => "Prostoje Slovo",
         _ => "Inoj jazyk",
     }
 }

@@ -237,7 +237,6 @@ pub struct CompiledEntry {
     pub ipa_broad: String,
     pub ipa_narrow: String,
     pub syllables: Vec<String>,
-    pub prost_slovo: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub forms: Vec<WiktextractForm>,
     #[serde(skip_serializing_if = "Option::is_none")]

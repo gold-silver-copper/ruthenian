@@ -74,7 +74,6 @@ const LEGACY_MAP = {
   derivation: (p) => ({ kind: 'special', tool: 'Sklonjenije', param: p }),
   syntax: (p) => ({ kind: 'special', tool: 'Sintaksis', param: p }),
   mt: (p) => ({ kind: 'special', tool: 'Sintaksis', param: p }),
-  prost_slovo: (p) => ({ kind: 'special', tool: 'Sintaksis', param: p }),
   corpus: () => ({ kind: 'appendix', name: 'Biblija' }),
   dialectometry: () => ({ kind: 'appendix', name: 'Sravnjenije' }),
   semantics: () => ({ kind: 'appendix', name: 'Sravnjenije' }),
@@ -181,7 +180,7 @@ async function renderMainPage(container, ctx) {
       <div class="portal-box">
         <h3>╬ Svodka korpusa</h3>
         <p><b>${fmtNum(audit.total_qru_entries)}</b> slovarnyh statjej · <b>${fmtNum(audit.total_qru_unique_headwords)}</b> unikaljnyh slov.</p>
-        <p class="dim">Polnota ohvata: <b class="gold">${audit.totality_verified ? '✓ Provjerjena (100%)' : '—'}</b> · 8 padjezzej × 3 czisla · 29 opjeracij VASM.</p>
+        <p class="dim">Polnota ohvata: <b class="gold">${audit.totality_verified ? '✓ Provjerjena (100%)' : '—'}</b> · 8 padjezzej × 3 czisla · 27 opjeracij VASM.</p>
         <p>
           <a href="#/Spjecialjnoje:Sklonjenije">Sklonjenije</a> ·
           <a href="#/Spjecialjnoje:Fonologija">Fonologija</a> ·
@@ -211,7 +210,7 @@ async function renderMainPage(container, ctx) {
         <h3>╬ Instrumjenty (Spjecialjnoje)</h3>
         <p><a href="#/Spjecialjnoje:Sklonjenije"><b>Sklonjenije i razbor</b></a> — sklonjenije suszczestvitjeljnyh, prilagatjeljnyh, glagolov, mjestoimjenij i czislitjeljnyh v VASM.</p>
         <p><a href="#/Spjecialjnoje:Fonologija"><b>Fonologija i pismo</b></a> — praslavjanskije zvukovyje zakony, normativnaja orfografija §2 ASKII i razdjeljenije na grafjemy.</p>
-        <p><a href="#/Spjecialjnoje:Sintaksis"><b>Sintaksis i Prostoje Slovo</b></a> — provjerka soglasovanija §9.2 i pjerjevod v analiticzeskij rjegistr.</p>
+        <p><a href="#/Spjecialjnoje:Sintaksis"><b>Sintaksis</b></a> — provjerka soglasovanija i upravljenija padjezzami §9.2.</p>
       </div>
       <div class="portal-box">
         <h3>╬ Prilozzjenija</h3>
@@ -411,7 +410,7 @@ async function hydrateChrome() {
     const el = document.getElementById('wasm-pill');
     if (el) {
       el.className = 'wasm-line ready';
-      el.textContent = `VASM: gotov (${meta.ops.length || 29} op.)`;
+      el.textContent = `VASM: gotov (${meta.ops.length || 27} op.)`;
     }
   }).catch(() => {
     const el = document.getElementById('wasm-pill');

@@ -574,7 +574,6 @@ mod tests {
                 ipa_broad: String::new(),
                 ipa_narrow: String::new(),
                 syllables: Vec::new(),
-                prost_slovo: String::new(),
                 forms: Vec::new(),
                 word_family_root: None,
                 derived_words: BTreeSet::new(),
