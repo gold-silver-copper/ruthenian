@@ -17,6 +17,8 @@ pub mod lexicon;
 pub mod meter;
 /// Poisk primjerov.
 pub mod optics;
+/// Czitaljnja cilyh tjekstov.
+pub mod reader;
 /// Soglasovanije i zapisj.
 pub mod realize;
 /// Obrazcy rjeczi.
@@ -27,6 +29,7 @@ pub mod syntax;
 pub use lexicon::*;
 pub use meter::*;
 pub use optics::*;
+pub use reader::*;
 pub use realize::*;
 pub use ruthenian_core::{Animacy, Case, Gender, Number, Person};
 pub use showcase::*;

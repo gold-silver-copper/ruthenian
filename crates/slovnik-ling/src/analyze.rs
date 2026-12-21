@@ -494,7 +494,7 @@ static CLOSED: LazyLock<Index> = LazyLock::new(|| {
     for (pos, words) in [
         (
             Pos::Conjunction,
-            "i a no ili ni jesli czto cztoby kogda poka jako da",
+            "i a no ili ni jesli czto cztoby kogda poka jako da ibo hotja",
         ),
         (Pos::Particle, "li by nje ni -to zze vot pustj nehaj da"),
         (

@@ -236,10 +236,6 @@ fn every_phrase_passes_syntax_checker() {
             "substantivized_adj_after_prep: po szipjaszczih",
         ),
         (
-            "syntax.issue.verb",
-            "substantivized_adj_after_prep: s podljezzajuszczim",
-        ),
-        (
             "topbar.search_aria",
             "oblique_plural_adj_after_prep: syntax.rs::Word::modifier checks only direct-case endings on non-kernel adjectives",
         ),
@@ -930,6 +926,8 @@ fn site_files_contain_no_unconverted_interface_literals() {
         "realize_ast",
         "optimize_meter",
         "ast_showcase",
+        "ast_reader",
+        "optimize_stanza",
         "Plain",
         "Liturgical",
         "Latin",
@@ -939,6 +937,13 @@ fn site_files_contain_no_unconverted_interface_literals() {
         "Dactyl",
         "Amphibrach",
         "Anapest",
+        "None",
+        "Couplet",
+        "Alternate",
+        "Enclosed",
+        "AABB",
+        "ABAB",
+        "ABBA",
     ]
     .into_iter()
     .collect();

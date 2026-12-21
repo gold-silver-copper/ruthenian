@@ -53,9 +53,14 @@ fn all_advertised_operations_are_deterministic() {
         json!({ "clause": sample_clause, "foot": "Iamb", "feet": 4 }),
     );
     requests.insert("ast_showcase".into(), json!({}));
+    requests.insert("ast_reader".into(), json!({}));
+    requests.insert(
+        "optimize_stanza".into(),
+        json!({ "clauses": [sample_clause], "foot": "Iamb", "feet": 4, "rhyme": "Couplet" }),
+    );
     let ping = call("ping", json!({}));
     let ops = ping["ops"].as_array().unwrap();
-    assert_eq!(ops.len(), 32);
+    assert_eq!(ops.len(), 34);
     for (op, req) in &requests {
         assert!(ops.contains(&json!(op)), "{op}");
         assert_eq!(call(op, req.clone()), call(op, req.clone()), "{op}");
@@ -91,7 +96,12 @@ fn ast_showcase_realize_and_meter_work_over_json() {
             }),
         );
         assert_eq!(realized["check"]["issues"], json!([]));
-        assert!(!realized["realized"]["cyrillic"].as_str().unwrap().is_empty());
+        assert!(
+            !realized["realized"]["cyrillic"]
+                .as_str()
+                .unwrap()
+                .is_empty()
+        );
         assert!(!realized["scansion"].as_str().unwrap().is_empty());
 
         let metered = call(
@@ -105,6 +115,33 @@ fn ast_showcase_realize_and_meter_work_over_json() {
         assert!(metered["permutations_evaluated"].as_u64().unwrap() >= 1);
         assert!(!metered["best"]["scansion"].as_str().unwrap().is_empty());
     }
+
+    let works = call(
+        "ast_reader",
+        json!({ "register": "Liturgical", "script": "Cyrillic" }),
+    );
+    let works_arr = works.as_array().unwrap();
+    assert_eq!(works_arr.len(), 4);
+    let quine = works_arr
+        .iter()
+        .find(|w| w["id"] == "hramatyka_quine")
+        .unwrap();
+    assert!(!quine["rules"].as_array().unwrap().is_empty());
+    let john = works_arr
+        .iter()
+        .find(|w| w["id"] == "biblija_in_1")
+        .unwrap();
+    let clauses: Vec<Value> = john["verses"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|v| v["clause"].clone())
+        .collect();
+    let stanza = call(
+        "optimize_stanza",
+        json!({ "clauses": clauses, "foot": "Iamb", "feet": 4, "rhyme": "Alternate" }),
+    );
+    assert_eq!(stanza["lines"].as_array().unwrap().len(), 4);
 }
 
 #[test]

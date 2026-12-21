@@ -221,4 +221,47 @@ routes! {
         Ok(json!(ast::optimize_meter(&clause, &ast::DirectLexicon, &cfg, &spec)))
     },
     "ast_showcase" {} => Ok(json!(ast::build_showcase())),
+    "ast_reader" {
+        register: Option<ast::Register>,
+        script: Option<ast::Script>
+    } => {
+        let cfg = ast::RealizeConfig {
+            register: register.unwrap_or(ast::Register::Plain),
+            script: script.unwrap_or(ast::Script::Latin),
+            capitalize: true,
+        };
+        Ok(json!(ast::build_reader_works(&cfg)))
+    },
+    "optimize_stanza" {
+        clauses: Vec<ast::Clause<ast::Lexeme>>,
+        foot: ast::Foot,
+        feet: usize,
+        rhyme: Option<ast::RhymeScheme>,
+        rhyme_len: Option<usize>,
+        register: Option<ast::Register>,
+        script: Option<ast::Script>
+    } => {
+        if !(1..=16).contains(&clauses.len()) {
+            return Err("expected 1 <= clauses.len() <= 16".into());
+        }
+        if !(1..=16).contains(&feet) {
+            return Err("expected 1 <= feet <= 16".into());
+        }
+        let rhyme_len = rhyme_len.unwrap_or(2);
+        if rhyme_len > 8 {
+            return Err("expected rhyme_len <= 8".into());
+        }
+        let cfg = ast::RealizeConfig {
+            register: register.unwrap_or(ast::Register::Plain),
+            script: script.unwrap_or(ast::Script::Latin),
+            capitalize: true,
+        };
+        let spec = ast::StanzaSpec {
+            foot,
+            feet,
+            rhyme: rhyme.unwrap_or(ast::RhymeScheme::None),
+            rhyme_len,
+        };
+        Ok(json!(ast::optimize_stanza(&clauses, &ast::DirectLexicon, &cfg, &spec)))
+    },
 }

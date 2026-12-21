@@ -75,9 +75,71 @@ fn capitalize(s: &mut str) {
         c.make_ascii_uppercase();
     }
 }
+/// Slovo s zapjatoj na granici pridatocznogo prjedlozzenijego.
+#[derive(Clone)]
+struct Emitted {
+    /// Slovo s priznakami.
+    token: RealizedToken,
+    /// Zapjataja pjerjed slovom.
+    comma_before: bool,
+    /// Zapjataja po slovi.
+    comma_after: bool,
+}
+impl From<RealizedToken> for Emitted {
+    fn from(token: RealizedToken) -> Self {
+        Self {
+            token,
+            comma_before: false,
+            comma_after: false,
+        }
+    }
+}
+/// Jest li bukva soglasnaja v rusinskoj zapisi `ASCII`.
+fn is_consonant_byte(b: u8) -> bool {
+    b.is_ascii_alphabetic() && !matches!(b, b'a' | b'e' | b'i' | b'o' | b'u' | b'y')
+}
+/// Blagozvucznaja forma prjedlogogo pjerjed sljedujuszczim slovom (`vo`, `so`, `ko`, `izo`, `oto`, `podo`, `nado`)
+/// i knizznyje formy `czrjez`, `prjed`.
+pub fn euphonic_preposition(
+    prep: &'static str,
+    next_word: &str,
+    register: Register,
+) -> &'static str {
+    let low = next_word.to_ascii_lowercase();
+    let bytes = low.as_bytes();
+    let c0 = bytes.first().copied();
+    let c1 = bytes.get(1).copied();
+    let c2 = bytes.get(2).copied();
+    let starts_cluster = |a: u8, b: u8| {
+        matches!(c0, Some(x) if x == a || x == b) && c1.is_some_and(is_consonant_byte)
+    };
+    let heavy_prefix = |list: &[&str]| list.iter().any(|p| low.starts_with(p));
+    match prep {
+        "v" if starts_cluster(b'v', b'f')
+            || heavy_prefix(&["tm", "mn", "sn", "dn", "zl", "lb", "rt"]) =>
+        {
+            "vo"
+        }
+        "s" if starts_cluster(b's', b'z')
+            || ((low.starts_with("sz") || low.starts_with("zz"))
+                && c2.is_some_and(is_consonant_byte))
+            || heavy_prefix(&["mn", "vs", "dn", "lv", "ld", "czt"]) =>
+        {
+            "so"
+        }
+        "k" if starts_cluster(b'k', b'g') || heavy_prefix(&["mn", "vs", "sn", "dn", "zl"]) => "ko",
+        "iz" if heavy_prefix(&["vs", "mn", "sn", "dn", "zl", "ld", "rt"]) => "izo",
+        "ot" if heavy_prefix(&["vs", "mn", "sn", "dn", "zl"]) => "oto",
+        "pod" if heavy_prefix(&["mn", "vs", "sn", "dn", "ld"]) => "podo",
+        "nad" if heavy_prefix(&["mn", "vs", "sn", "dn", "ld"]) => "nado",
+        "czerjez" if register == Register::Liturgical => "czrjez",
+        "pjerjed" if register == Register::Liturgical => "prjed",
+        _ => prep,
+    }
+}
 impl RealizedText {
     /// Sojedinjajet gruppy s otdjeljitjeljem.
-    fn append(&mut self, mut other: Self, sep: &str, prefix: &str) {
+    pub(crate) fn append(&mut self, mut other: Self, sep: &str, prefix: &str) {
         if !self.latin.is_empty() {
             self.latin.push_str(sep);
             self.cyrillic.push_str(sep);
@@ -91,30 +153,36 @@ impl RealizedText {
         }
         self.tokens.append(&mut other.tokens);
     }
-    /// Piszet slova v obojih pisjmjenah.
-    fn project(mut tokens: Vec<RealizedToken>, cfg: &RealizeConfig) -> Self {
-        if let Some(t) = tokens.first_mut().filter(|_| cfg.capitalize) {
-            capitalize(&mut t.surface)
+    /// Piszet slova v obojih pisjmjenah s zapjatymi na granicah pridatocznyh.
+    fn project_emitted(mut items: Vec<Emitted>, cfg: &RealizeConfig) -> Self {
+        if let Some(first) = items.first_mut().filter(|_| cfg.capitalize) {
+            capitalize(&mut first.token.surface)
         }
-        let latin = tokens
-            .iter()
-            .map(|t| t.surface.as_str())
-            .collect::<Vec<_>>()
-            .join(" ");
-        let cyrillic = tokens
-            .iter()
-            .map(|t| {
-                Ruthenian::parse(&t.surface).map_or_else(
-                    |_| t.surface.clone(),
-                    |w| to_cyrillic(&w).as_str().to_owned(),
-                )
-            })
-            .collect::<Vec<_>>()
-            .join(" ");
+        let mut latin = String::new();
+        let mut cyrillic = String::new();
+        let mut prev_comma_after = false;
+        for (i, item) in items.iter().enumerate() {
+            if i > 0 {
+                let sep = if prev_comma_after || item.comma_before {
+                    ", "
+                } else {
+                    " "
+                };
+                latin.push_str(sep);
+                cyrillic.push_str(sep);
+            }
+            latin.push_str(&item.token.surface);
+            match Ruthenian::parse(&item.token.surface) {
+                Ok(w) => cyrillic.push_str(to_cyrillic(&w).as_str()),
+                Err(_) => cyrillic.push_str(&item.token.surface),
+            }
+            prev_comma_after = item.comma_after;
+        }
         let surface = match cfg.script {
             Script::Latin => latin.clone(),
             Script::Cyrillic => cyrillic.clone(),
         };
+        let tokens = items.into_iter().map(|e| e.token).collect();
         Self {
             tokens,
             latin,
@@ -277,26 +345,96 @@ impl<R> Render<'_, R> {
         }
         w
     }
-    /// Postavljajet padjezz po prjedlogu.
-    fn pp<L>(&self, pp: &Pp<L>, path: &str, role: Option<Role>, out: &mut Vec<RealizedToken>)
+    /// Postavljajet padjezz po prjedlogu i vybirajet blagozvucznuju formu prjedlogogo.
+    fn pp<L>(&self, pp: &Pp<L>, path: &str, role: Option<Role>, out: &mut Vec<Emitted>)
     where
         R: ResolveLexeme<L>,
     {
-        let s = pp.prep.word();
-        out.push(RealizedToken::new(
-            s,
-            s,
-            Pos::Preposition,
-            &format!("{path}.prep"),
-            role,
-        ));
+        let mut obj = vec![];
         self.np(
             &pp.object,
             pp.prep.case(),
             &format!("{path}.object"),
             role,
-            out,
+            &mut obj,
         );
+        let base = pp.prep.word();
+        let surf = obj.first().map_or(base, |t| {
+            euphonic_preposition(base, &t.token.surface, self.register)
+        });
+        out.push(
+            RealizedToken::new(surf, base, Pos::Preposition, &format!("{path}.prep"), role).into(),
+        );
+        out.extend(obj);
+    }
+    /// Strojit otnositjeljnoje pridatocznoje prjedlozzenije s soglasovanijem po rodu i czislu.
+    fn rel_clause<L>(
+        &self,
+        rc: &RelClause<L>,
+        antecedent: Agreement,
+        path: &str,
+        out: &mut Vec<Emitted>,
+    ) where
+        R: ResolveLexeme<L>,
+    {
+        let frame = match &rc.clause.predicate {
+            Predicate::Verbal { verb, .. } => self.word(verb).valency,
+            Predicate::Copular { .. } => ValencyFrame::default(),
+        };
+        let mut rel_case = rc.prep.map_or_else(|| frame.case_for(rc.role), Prep::case);
+        if rc.prep.is_none()
+            && rc.role == Role::DirectObject
+            && rel_case == Case::Accusative
+            && rc.clause.polarity == Polarity::Negative
+        {
+            rel_case = Case::Genitive;
+        }
+        let (pron_surf, pron_lemma) = match rc.pron {
+            RelPron::Izze => (r::relative(rel_case, antecedent.n, antecedent.g), "izze"),
+            RelPron::Kotoryj => (
+                r::which(rel_case, antecedent.n, antecedent.g, antecedent.a),
+                "kotoryj",
+            ),
+        };
+        let mut lead = vec![];
+        if let Some(prep) = rc.prep {
+            let base = prep.word();
+            let surf = euphonic_preposition(base, &pron_surf, self.register);
+            lead.push(Emitted::from(RealizedToken::new(
+                surf,
+                base,
+                Pos::Preposition,
+                "prep",
+                Some(rc.role),
+            )));
+        }
+        lead.push(Emitted::from(
+            RealizedToken::new(pron_surf, pron_lemma, Pos::Pronoun, "pron", Some(rc.role))
+                .nominal(antecedent, rel_case),
+        ));
+        let subj_override =
+            (rc.role == Role::Subject && rc.clause.subject.is_none()).then_some(Agreement {
+                p: Person::Third,
+                ..antecedent
+            });
+        let cfg = RealizeConfig {
+            register: self.register,
+            script: Script::Latin,
+            capitalize: false,
+        };
+        let plan = Plan::build(&rc.clause, self.lex, &cfg, subj_override, lead);
+        let mut embedded = plan.realize_emitted(&rc.clause.slots());
+        let prefix = format!("{path}.rel_clause.");
+        for e in &mut embedded {
+            e.token.ast_path.insert_str(0, &prefix);
+        }
+        if let Some(first) = embedded.first_mut() {
+            first.comma_before = true;
+        }
+        if let Some(last) = embedded.last_mut() {
+            last.comma_after = true;
+        }
+        out.extend(embedded);
     }
     /// Poluczajet padjezz svjerhu, vozvraszczajet priznaki snizu.
     fn np<L>(
@@ -305,7 +443,7 @@ impl<R> Render<'_, R> {
         case: Case,
         path: &str,
         role: Option<Role>,
-        out: &mut Vec<RealizedToken>,
+        out: &mut Vec<Emitted>,
     ) -> Agreement
     where
         R: ResolveLexeme<L>,
@@ -372,7 +510,8 @@ impl<R> Render<'_, R> {
                     &format!("{path}.det"),
                     role,
                 )
-                .nominal(f, c),
+                .nominal(f, c)
+                .into(),
             );
         }
         if let Some(spec) = np.numeral {
@@ -389,7 +528,8 @@ impl<R> Render<'_, R> {
                         &format!("{path}.numeral"),
                         role,
                     )
-                    .nominal(f, case),
+                    .nominal(f, case)
+                    .into(),
                 );
             }
         }
@@ -408,7 +548,37 @@ impl<R> Render<'_, R> {
                     &format!("{path}.adjs[{i}]"),
                     role,
                 )
-                .nominal(f, c),
+                .nominal(f, c)
+                .into(),
+            );
+        }
+        for (i, pm) in np.participles.iter().enumerate() {
+            let w = self.word(&pm.verb);
+            let vl = match w.hidden_stem.and_then(|ch| r::Sti::try_from(ch).ok()) {
+                Some(stem) => r::VerbLemma::Sti(&w.lemma, stem),
+                None => r::VerbLemma::Citation(&w.lemma),
+            };
+            let stem = match pm.kind {
+                ParticipleKind::PresentActive => r::present_active_participle(vl),
+                ParticipleKind::PastActive => r::past_active_participle(vl),
+                ParticipleKind::PresentPassive => r::present_passive_participle(vl),
+                ParticipleKind::PastPassive => r::past_passive_participle(vl),
+            };
+            let style = if pm.style == AdjStyle::Auto {
+                AdjStyle::Long
+            } else {
+                pm.style
+            };
+            out.push(
+                RealizedToken::new(
+                    f.adj(&stem, style, c),
+                    &w.lemma,
+                    Pos::Verb,
+                    &format!("{path}.participles[{i}]"),
+                    role,
+                )
+                .nominal(f, c)
+                .into(),
             );
         }
         let hp = format!("{path}.head");
@@ -430,7 +600,7 @@ impl<R> Render<'_, R> {
                 role,
             ),
         };
-        out.push(t.nominal(f, c));
+        out.push(t.nominal(f, c).into());
         if let Some(g) = &np.genitive_mod {
             self.np(
                 g,
@@ -443,16 +613,13 @@ impl<R> Render<'_, R> {
         for (i, pp) in np.pp_mods.iter().enumerate() {
             self.pp(pp, &format!("{path}.pp_mods[{i}]"), role, out);
         }
+        if let Some(rc) = &np.rel_clause {
+            self.rel_clause(rc, f, path, out);
+        }
         for (i, (conj, other)) in np.coord.iter().enumerate() {
             let p = format!("{path}.coord[{i}]");
             let s = conj.word();
-            out.push(RealizedToken::new(
-                s,
-                s,
-                Pos::Conjunction,
-                &format!("{p}.0"),
-                role,
-            ));
+            out.push(RealizedToken::new(s, s, Pos::Conjunction, &format!("{p}.0"), role).into());
             f = f.combine(self.np(other, case, &format!("{p}.1"), role, out));
         }
         f
@@ -509,13 +676,7 @@ impl<R> Render<'_, R> {
         }
         let out = &mut plan.predicate;
         if clause.polarity == Polarity::Negative {
-            out.push(RealizedToken::new(
-                "nje",
-                "nje",
-                Pos::Particle,
-                "polarity",
-                None,
-            ));
+            out.push(RealizedToken::new("nje", "nje", Pos::Particle, "polarity", None).into());
         }
         let main = match w.hidden_stem.and_then(|c| r::Sti::try_from(c).ok()) {
             Some(stem) => r::VerbLemma::Sti(&w.lemma, stem),
@@ -538,7 +699,8 @@ impl<R> Render<'_, R> {
                     "predicate.tense",
                     None,
                 )
-                .personal(f),
+                .personal(f)
+                .into(),
             );
         }
         if tense == TenseMood::Pluperfect {
@@ -551,7 +713,7 @@ impl<R> Render<'_, R> {
             )
             .personal(f);
             aux.gender = Some(g);
-            out.push(aux);
+            out.push(aux.into());
         }
         if !analytic || !copula {
             let form = match tense {
@@ -574,7 +736,7 @@ impl<R> Render<'_, R> {
             ) {
                 token.gender = Some(g);
             }
-            out.push(token);
+            out.push(token.into());
         }
         if passive {
             let stem = r::past_passive_participle(main);
@@ -586,7 +748,8 @@ impl<R> Render<'_, R> {
                     "predicate.verb",
                     None,
                 )
-                .nominal(f, Case::Nominative),
+                .nominal(f, Case::Nominative)
+                .into(),
             );
         }
         if let Predicate::Copular { complement, .. } = &clause.predicate {
@@ -602,7 +765,8 @@ impl<R> Render<'_, R> {
                             path,
                             None,
                         )
-                        .nominal(f, Case::Nominative),
+                        .nominal(f, Case::Nominative)
+                        .into(),
                     );
                 }
                 CopulaComp::Np(np) => {
@@ -617,25 +781,46 @@ impl<R> Render<'_, R> {
 /// Soglasovannyje czasti do vybora porjadka.
 #[derive(Default)]
 pub(crate) struct Plan {
+    /// Naczaljnyje slova (podczinitjeljnyj sojuz ili otnositjeljnoje mistoimjenije).
+    lead: Vec<Emitted>,
     /// Podljezzaszczeje.
-    subject: Vec<RealizedToken>,
+    subject: Vec<Emitted>,
     /// Skazujemoje.
-    predicate: Vec<RealizedToken>,
+    predicate: Vec<Emitted>,
     /// Dopolnjenija.
-    args: Vec<Vec<RealizedToken>>,
+    args: Vec<Vec<Emitted>>,
     /// Klitiki bjez obpory.
     cluster: Vec<RealizedToken>,
     /// Obraszczenije.
-    vocative: Vec<RealizedToken>,
+    vocative: Vec<Emitted>,
+    /// Pridatocznyje prjedlozzenija.
+    subordinate: Vec<RealizedText>,
 }
 impl Plan {
     /// Sklonjajet slova odin raz dlja vsih porjadkov.
     pub(crate) fn new<L, R: ResolveLexeme<L>>(c: &Clause<L>, lex: &R, cfg: &RealizeConfig) -> Self {
+        Self::build(c, lex, cfg, None, vec![])
+    }
+    /// Sklonjajet slova s vozmozznoj zaminoj podljezzaszczego i naczaljnyh slovov.
+    fn build<L, R: ResolveLexeme<L>>(
+        c: &Clause<L>,
+        lex: &R,
+        cfg: &RealizeConfig,
+        subj_override: Option<Agreement>,
+        mut lead: Vec<Emitted>,
+    ) -> Self {
         let render = Render {
             lex,
             register: cfg.register,
         };
-        let mut plan = Self::default();
+        if let Some(sub) = c.subordinator {
+            let s = sub.word();
+            lead.push(RealizedToken::new(s, s, Pos::Conjunction, "subordinator", None).into());
+        }
+        let mut plan = Self {
+            lead,
+            ..Self::default()
+        };
         if let Some(np) = &c.vocative {
             render.np(
                 np,
@@ -657,6 +842,7 @@ impl Plan {
                     &mut plan.subject,
                 )
             })
+            .or(subj_override)
             .unwrap_or_default();
         let frame = render.predicate(c, f, &mut plan);
         for (i, (role, arg)) in c.args.iter().enumerate() {
@@ -677,7 +863,7 @@ impl Plan {
                 Arg::Pp(pp) => render.pp(pp, &path, role, &mut out),
                 Arg::Adverb(id) => {
                     let s = render.word(id).lemma;
-                    out.push(RealizedToken::new(&s, &s, Pos::Adverb, &path, role));
+                    out.push(RealizedToken::new(&s, &s, Pos::Adverb, &path, role).into());
                 }
                 Arg::CliticPron {
                     person,
@@ -702,11 +888,18 @@ impl Plan {
             }
             plan.args.push(out);
         }
+        let sub_cfg = RealizeConfig {
+            capitalize: false,
+            ..*cfg
+        };
+        for sub in &c.subordinate {
+            plan.subordinate.push(realize_clause(sub, lex, &sub_cfg));
+        }
         plan
     }
-    /// Stavit gruppu klitikov po obpori s sohranjenijem putjej slovov.
-    pub(crate) fn realize(&self, order: &[Slot], cfg: &RealizeConfig) -> RealizedText {
-        let mut tokens = vec![];
+    /// Sobirajet slova s klitikami na vtorom misti.
+    fn realize_emitted(&self, order: &[Slot]) -> Vec<Emitted> {
+        let mut tokens = self.lead.clone();
         for slot in order {
             let group = match slot {
                 Slot::Subject => &self.subject,
@@ -719,7 +912,7 @@ impl Plan {
             tokens.extend_from_slice(group);
         }
         if !self.cluster.is_empty() {
-            let words: Vec<_> = tokens.iter().map(|t| t.surface.as_str()).collect();
+            let words: Vec<_> = tokens.iter().map(|t| t.token.surface.as_str()).collect();
             let clitics: Vec<_> = self.cluster.iter().map(|t| t.surface.as_str()).collect();
             let placement = slovnik_ling::place_clitics(&words, &clitics);
             let mut cluster = self.cluster.clone();
@@ -729,14 +922,20 @@ impl Plan {
                     .iter()
                     .position(|s| s.eq_ignore_ascii_case(&t.surface))
             });
-            tokens.splice(placement.position..placement.position, cluster);
+            let pos = placement.position.min(tokens.len());
+            tokens.splice(pos..pos, cluster.into_iter().map(Emitted::from));
         }
-        if self.vocative.is_empty() {
-            RealizedText::project(tokens, cfg)
+        tokens
+    }
+    /// Stavit gruppu klitikov po obpori s sohranjenijem putjej slovov.
+    pub(crate) fn realize(&self, order: &[Slot], cfg: &RealizeConfig) -> RealizedText {
+        let tokens = self.realize_emitted(order);
+        let mut text = if self.vocative.is_empty() {
+            RealizedText::project_emitted(tokens, cfg)
         } else {
-            let mut text = RealizedText::project(self.vocative.clone(), cfg);
-            text.append(
-                RealizedText::project(
+            let mut t = RealizedText::project_emitted(self.vocative.clone(), cfg);
+            t.append(
+                RealizedText::project_emitted(
                     tokens,
                     &RealizeConfig {
                         capitalize: false,
@@ -746,8 +945,12 @@ impl Plan {
                 ", ",
                 "",
             );
-            text
+            t
+        };
+        for (i, sub) in self.subordinate.iter().enumerate() {
+            text.append(sub.clone(), ", ", &format!("subordinate[{i}]."));
         }
+        text
     }
 }
 /// Strojit imjennuju gruppu v dannom padjezzi.
@@ -763,7 +966,7 @@ pub fn realize_np<L, R: ResolveLexeme<L>>(
         register: cfg.register,
     }
     .np(np, case, "np", None, &mut out);
-    RealizedText::project(out, cfg)
+    RealizedText::project_emitted(out, cfg)
 }
 /// Strojit prostoje prjedlozzenije bjez konjecznogo znakogo.
 pub fn realize_clause<L, R: ResolveLexeme<L>>(
