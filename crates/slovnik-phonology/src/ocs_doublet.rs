@@ -13,8 +13,10 @@
 //!   tipa `*TelT`, kak `moloko` → `mljeko`), `jerje` → `rje` (`golova` → `glava`,
 //!   `gorod` → `grad`, `bjerjeg` → `brjeg`, `djerjevo` → `drjevo`,
 //!   `vjerjemja` → `vrjemja`).
-//! - Additivnyje refljeksy `*tj`/`*dj` → starocjerkovnoslavjanskije `szcz`/`zzd`
-//!   (`svjetcza` → `svjeszcza`, `mjedzza` → `mjezzda`).
+//! - Additivnyje refljeksy `*tj`/`*dj` → knizznyje vostocznoslavjanskije
+//!   cjerkovnoslavjanskije `szcz`/`zzd` (sootvitstvujuszczije juzzno-slavjanskim
+//!   `szt`/`zzd` v tablicy §2.6: `svjetcza` → `svjeszcza`, `mjedzza` → `mjezzda`;
+//!   `svjetcza` jest ustanovlenaja forma iz [`crate::psl::psl_overrides`]).
 //! - Naczaljnoje vostocznoslavjanskoje `o-` (iz `*je-`) →
 //!   starocjerkovnoslavjanskoje `je-` (`odin` → `jedinyj`, `oljenj` → `jeljenj`,
 //!   `ozjero` → `jezjero`, `osjenj` → `jesjenj`).
@@ -98,8 +100,9 @@ pub struct DoubletResult {
 ///    `grad`, `bjerjeg` → `brjeg`). Po szipjaszczom soglasnom polnoglasije jest
 ///    zapisano kak `ere`, bjez `j` (§3.8, pravilo 2), i ono tozze dajet `rje`.
 /// 3. **Refljeksy `*tj`, `*dj`** (`tcz_to_szcz`, `dzz_to_zzd`): additivnyje
-///    rusinskije `tcz`, `dzz` → starocjerkovnoslavjanskije `szcz`, `zzd`
-///    (`svjetcza` → `svjeszcza`, `mjedzza` → `mjezzda`). Pravilo
+///    rusinskije `tcz`, `dzz` → knizznyje cjerkovnoslavjanskije `szcz`, `zzd`
+///    (vostocznoslavjanskaja adaptacija juzzno-slavjanskogo `szt`, `zzd`:
+///    `svjetcza` → `svjeszcza`, `mjedzza` → `mjezzda`). Pravilo
 ///    `zzanin_to_zzdanin` dobavljajet proizvodnyje slova na `-zzanin` po korjenji
 ///    `gra-`: `gorozzanin` → `grazzdanin`. V takom slovi stojajet `zz`, a nje `dzz`,
 ///    poetomu obszczeje pravilo jego nje vidit.

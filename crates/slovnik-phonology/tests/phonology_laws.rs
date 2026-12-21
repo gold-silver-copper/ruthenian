@@ -9,10 +9,11 @@ use slovnik_phonology::{
     LoanDeclension, LoanGender, adapt_greek, adapt_latin, adapt_modern_ipa, adapt_sanskrit,
     be_to_ruthenian, derive_psl, derive_psl_mechanical, generate_nonce_words, generate_ocs_doublet,
     is_eligible_for_ocs_doublet, is_valid_ruthenian_ascii, levenshtein_chars, normalize_psl,
-    ocs_doublet::OCS_DOUBLET_LAWS, phoneme_stats, project_to_polish_approx, project_to_russian,
-    project_to_ukrainian, project_trace_to_russian, project_trace_to_ukrainian, psl::PSL_LAWS,
-    run_custom_rules, ruthenian_to_be, ruthenian_to_uk, syllabify, uk_to_ruthenian,
-    validate_phonotactics, verify_be_round_trip, verify_uk_round_trip,
+    ocs_doublet::{OCS_DOUBLET_LAWS, ocs_doublet_program},
+    phoneme_stats, project_to_polish_approx, project_to_russian, project_to_ukrainian,
+    project_trace_to_russian, project_trace_to_ukrainian, psl::PSL_LAWS, psl_overrides,
+    psl_program, run_custom_rules, ruthenian_to_be, ruthenian_to_uk, sound_law_label, syllabify,
+    uk_to_ruthenian, validate_phonotactics, verify_be_round_trip, verify_uk_round_trip,
 };
 
 #[test]
@@ -244,7 +245,7 @@ fn section_12_3_loans_latin_greek_sanskrit_modern() {
     let skt_cases = [
         ("dharma", "dharm", LoanGender::Masculine, LoanDeclension::II),
         ("karman", "karman", LoanGender::Masculine, LoanDeclension::II),
-        ("śūnyatā", "szunjostj", LoanGender::Feminine, LoanDeclension::III),
+        ("śūnyatā", "szunjostj'", LoanGender::Feminine, LoanDeclension::III),
         ("mahātva", "mahastvo", LoanGender::Neuter, LoanDeclension::II),
         ("phalam", "palo", LoanGender::Neuter, LoanDeclension::II),
         ("vidyā", "vidja", LoanGender::Feminine, LoanDeclension::I),
@@ -257,7 +258,7 @@ fn section_12_3_loans_latin_greek_sanskrit_modern() {
     }
     assert_eq!(adapt_sanskrit("yoga", "noun").ruthenian, "jog");
     assert_eq!(adapt_sanskrit("mahātva", "noun").ruthenian, "mahastvo");
-    assert_eq!(adapt_sanskrit("śūnyatā", "noun").ruthenian, "szunjostj");
+    assert_eq!(adapt_sanskrit("śūnyatā", "noun").ruthenian, "szunjostj'");
     assert_eq!(adapt_sanskrit("vidyā", "noun").ruthenian, "vidja");
 
     // Modern / English IPA & orthographic fallback (§12.3)
@@ -266,7 +267,7 @@ fn section_12_3_loans_latin_greek_sanskrit_modern() {
         ("/ˈpiːtsə/", "pizza", "pica", LoanGender::Feminine, LoanDeclension::I),
         ("/ˈmɛtroʊ/", "metro", "mjetro", LoanGender::Neuter, LoanDeclension::II),
         ("/ˈmɑːrkɪtɪŋ/", "marketing", "markjeting", LoanGender::Masculine, LoanDeclension::II),
-        ("/ˈstɛɪʃən/", "station", "stancija", LoanGender::Feminine, LoanDeclension::I),
+        ("/ˈstɛɪʃən/", "station", "stacija", LoanGender::Feminine, LoanDeclension::I),
         ("", "computer", "kompjutjer", LoanGender::Masculine, LoanDeclension::II),
         ("", "pizza", "pica", LoanGender::Feminine, LoanDeclension::I),
         ("", "metro", "mjetro", LoanGender::Neuter, LoanDeclension::II),
@@ -452,7 +453,7 @@ fn law_1_nfd_nfc_equivalence_for_psl_and_loans() {
 
     let samata_nfd = adapt_sanskrit("samata\u{0304}", "noun");
     let samata_nfc = adapt_sanskrit("samatā", "noun");
-    assert_eq!(samata_nfd.ruthenian, "samostj");
+    assert_eq!(samata_nfd.ruthenian, "samostj'");
     assert_eq!(samata_nfd.gender, Some(LoanGender::Feminine));
     assert_eq!(samata_nfd.declension, Some(LoanDeclension::III));
     assert_eq!(samata_nfd.ruthenian, samata_nfc.ruthenian);
@@ -460,7 +461,7 @@ fn law_1_nfd_nfc_equivalence_for_psl_and_loans() {
     assert_eq!(samata_nfd.declension, samata_nfc.declension);
 
     let sunyata_nfd = adapt_sanskrit("s\u{0301}u\u{0304}nyata\u{0304}", "noun");
-    assert_eq!(sunyata_nfd.ruthenian, "szunjostj");
+    assert_eq!(sunyata_nfd.ruthenian, "szunjostj'");
     assert_eq!(sunyata_nfd.gender, Some(LoanGender::Feminine));
     assert_eq!(sunyata_nfd.declension, Some(LoanDeclension::III));
 
@@ -668,5 +669,150 @@ fn law_8_empty_and_unsupported_non_ascii_inputs_never_claim_valid_noun() {
             mod_ipa.declension, None,
             "adapt_modern_ipa({bad:?}) must not claim a declension"
         );
+    }
+}
+
+
+// ---------------------------------------------------------------------------
+// Regression tests for loan citation forms, regular -tion, sound_law_label,
+// and Ruthenian override reasons
+// ---------------------------------------------------------------------------
+
+#[test]
+fn all_four_loan_adapters_emit_self_describing_citation_forms() {
+    // 1. Sanskrit `-tā` -> `-ostj'` carries the §3.2 feminine III citation mark `'`.
+    for (skt, expected) in [("śūnyatā", "szunjostj'"), ("samatā", "samostj'")] {
+        let res = adapt_sanskrit(skt, "noun");
+        assert_eq!(res.ruthenian, expected, "adapt_sanskrit({skt})");
+        assert_eq!(res.gender, Some(LoanGender::Feminine));
+        assert_eq!(res.declension, Some(LoanDeclension::III));
+        assert!(res.ruthenian.ends_with("j'"));
+    }
+
+    // 2. Animate capital & sex-marked citation marks work uniformly across ALL FOUR adapters.
+    let anim_and_sex_cases = [
+        // Latin
+        (adapt_latin("doctor", Some("doctoris"), "noun anim"), "Doktor", LoanGender::Masculine, LoanDeclension::II),
+        (adapt_latin("doctor", Some("doctoris"), "noun masc"), "Doktor", LoanGender::Masculine, LoanDeclension::II),
+        (adapt_latin("nauta", None, "noun masc"), "Nauta'", LoanGender::Masculine, LoanDeclension::I),
+        (adapt_latin("nauta", None, "noun masc inan"), "nauta'", LoanGender::Masculine, LoanDeclension::I),
+        (adapt_latin("Seneca", None, "noun masc"), "Seneka'", LoanGender::Masculine, LoanDeclension::I),
+        (adapt_latin("Ceres", None, "noun fem"), "Ceresj'", LoanGender::Feminine, LoanDeclension::III),
+        // Greek
+        (adapt_greek("poiētēs", "noun anim"), "Pojet", LoanGender::Masculine, LoanDeclension::II),
+        (adapt_greek("Artemis", "noun fem"), "Artemisj'", LoanGender::Feminine, LoanDeclension::III),
+        // Sanskrit
+        (adapt_sanskrit("deva", "noun anim"), "Dev", LoanGender::Masculine, LoanDeclension::II),
+        (adapt_sanskrit("rājā", "noun masc"), "Radzza'", LoanGender::Masculine, LoanDeclension::I),
+        // Modern
+        (adapt_modern_ipa("", "hacker", "noun anim"), "Hakjer", LoanGender::Masculine, LoanDeclension::II),
+        (adapt_modern_ipa("", "pasha", "noun masc"), "Pasza'", LoanGender::Masculine, LoanDeclension::I),
+        (adapt_modern_ipa("", "madam", "noun fem"), "Madamj'", LoanGender::Feminine, LoanDeclension::III),
+        (adapt_modern_ipa("", "madam", "noun fem inan"), "madamj'", LoanGender::Feminine, LoanDeclension::III),
+    ];
+
+    for (res, expected, gender, decl) in anim_and_sex_cases {
+        assert_eq!(res.ruthenian, expected, "source={}", res.source);
+        assert_eq!(res.gender, Some(gender), "gender for {}", res.ruthenian);
+        assert_eq!(res.declension, Some(decl), "declension for {}", res.ruthenian);
+        assert!(is_valid_ruthenian_ascii(&res.ruthenian));
+
+        // Contract: citation form shape itself agrees with (gender, declension).
+        let w = &res.ruthenian;
+        if w.ends_with("a'") {
+            assert_eq!((res.gender, res.declension), (Some(LoanGender::Masculine), Some(LoanDeclension::I)));
+        } else if w.ends_with("j'") {
+            assert_eq!((res.gender, res.declension), (Some(LoanGender::Feminine), Some(LoanDeclension::III)));
+        } else if w.to_ascii_lowercase().ends_with('a') {
+            assert_eq!((res.gender, res.declension), (Some(LoanGender::Feminine), Some(LoanDeclension::I)));
+        } else {
+            assert_eq!((res.gender, res.declension), (Some(LoanGender::Masculine), Some(LoanDeclension::II)));
+        }
+    }
+
+    // 3. `inanimate` must not trigger `animate`, and non-nouns must not take noun marks.
+    let inan = adapt_latin("doctor", Some("doctoris"), "noun inanimate");
+    assert_eq!(inan.ruthenian, "doktor");
+    let adj = adapt_sanskrit("śūnyatā", "adj");
+    assert_eq!(adj.gender, None);
+    assert_eq!(adj.declension, None);
+    assert!(!adj.ruthenian.ends_with('\''));
+}
+
+#[test]
+fn modern_tion_rule_is_regular_without_station_special_case() {
+    for (spelling, expected) in [
+        ("station", "stacija"),
+        ("nation", "nacija"),
+        ("action", "akcija"),
+        ("function", "funkcija"),
+    ] {
+        let res = adapt_modern_ipa("", spelling, "noun");
+        assert_eq!(res.ruthenian, expected, "adapt_modern_ipa({spelling})");
+        assert_eq!(res.gender, Some(LoanGender::Feminine));
+        assert_eq!(res.declension, Some(LoanDeclension::I));
+    }
+}
+
+#[test]
+fn every_psl_and_ocs_rule_gets_a_specific_sound_law_label_and_dead_arms_are_gone() {
+    for rule in psl_program().rules() {
+        let name = rule.name.as_ref();
+        let label = sound_law_label(name);
+        assert_ne!(
+            label, "Zvukovoj zakon",
+            "PSL_LAWS rule `{name}` fell through to generic label"
+        );
+    }
+    for rule in ocs_doublet_program().rules() {
+        let name = rule.name.as_ref();
+        let label = sound_law_label(name);
+        assert_ne!(
+            label, "Zvukovoj zakon",
+            "OCS_DOUBLET_LAWS rule `{name}` fell through to generic label"
+        );
+    }
+
+    assert_eq!(
+        sound_law_label("s_voicing_zdorov"),
+        "Ozvonczenije *s pjerjed zvonkim"
+    );
+    // Dead arms removed: unknown rule names fall through to the generic label.
+    assert_eq!(sound_law_label("first_palatalization"), "Zvukovoj zakon");
+    assert_eq!(sound_law_label("second_palatalization"), "Zvukovoj zakon");
+    assert_eq!(sound_law_label("unknown_rule_xyz"), "Zvukovoj zakon");
+}
+
+#[test]
+fn psl_override_reasons_are_ruthenian_and_cite_sections() {
+    let english = ["the", "and", "with", "prescribe", "keeping", "rather", "class", "mechanical"];
+    for ov in psl_overrides() {
+        assert!(!ov.reason.is_empty());
+        assert!(
+            ov.reason.contains('§'),
+            "override {} reason must cite a section: {:?}",
+            ov.normalized_proto,
+            ov.reason
+        );
+        for word in ov
+            .reason
+            .split(|c: char| !(c.is_alphabetic() || c == '\''))
+            .filter(|w| !w.is_empty())
+        {
+            let lower = word.to_ascii_lowercase();
+            assert!(
+                !english.contains(&lower.as_str()),
+                "override {} reason contains English word `{word}`: {:?}",
+                ov.normalized_proto,
+                ov.reason
+            );
+            assert!(
+                word.chars()
+                    .all(|c| c == '\'' || (c.is_ascii_alphabetic() && !matches!(c.to_ascii_lowercase(), 'q' | 'w' | 'x'))),
+                "override {} reason contains non-Ruthenian word `{word}`: {:?}",
+                ov.normalized_proto,
+                ov.reason
+            );
+        }
     }
 }
