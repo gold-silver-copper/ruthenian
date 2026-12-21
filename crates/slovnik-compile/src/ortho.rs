@@ -4,10 +4,9 @@
 use std::collections::BTreeMap;
 
 use ruthenian_orthography::to_latin_mixed;
-use slovnik_phonology::{
-    be_to_ruthenian, is_valid_ruthenian_ascii, levenshtein_chars, uk_to_ruthenian,
-};
+use slovnik_phonology::{be_to_ruthenian, is_valid_ruthenian_ascii, uk_to_ruthenian};
 
+use crate::model::Provenance;
 use crate::raw::GrammaticalHints;
 
 /// Strip combining acute/grave/circumflex/macron stress marks (`U+0301`, etc.)
@@ -80,6 +79,25 @@ pub fn strip_classical_macrons(s: &str) -> String {
             other => other,
         };
         out.push(mapped);
+    }
+    out
+}
+
+/// §2.1: `cz`, `sz`, `zz` and `szcz` never take `j` before a vowel
+/// (`objeczjestvo` → `objeczestvo`, `andzzjelski` → `andzzelski`).
+fn drop_j_after_hushing(word: &str) -> String {
+    let chars: Vec<char> = word.chars().collect();
+    let mut out = String::with_capacity(word.len());
+    for (i, &c) in chars.iter().enumerate() {
+        let before_vowel = chars
+            .get(i + 1)
+            .is_some_and(|n| "aeiouy".contains(n.to_ascii_lowercase()));
+        let lower = out.to_ascii_lowercase();
+        let after_hushing = ["cz", "sz", "zz"].iter().any(|h| lower.ends_with(h));
+        if c.eq_ignore_ascii_case(&'j') && before_vowel && after_hushing {
+            continue;
+        }
+        out.push(c);
     }
     out
 }
@@ -212,7 +230,7 @@ pub fn sanitize_to_ruthenian_ascii(raw: &str) -> String {
         }
     }
 
-    let cleaned = out.trim().trim_matches('-').trim_matches('\'').to_owned();
+    let cleaned = drop_j_after_hushing(out.trim().trim_matches('-').trim_matches('\''));
     if cleaned.chars().any(|c| c.is_ascii_alphabetic()) && is_valid_ruthenian_ascii(&cleaned) {
         return cleaned;
     }
@@ -322,6 +340,34 @@ pub fn apply_section_2_1_citation_form(word: &str, pos: &str, hints: &Grammatica
     }
 
     form
+}
+
+/// West and South Slavic cite an adjective in `-y` or `-i` (Czech
+/// `nitrosvalový`, Polish `nowy`, Serbo-Croatian `novi`); the Ruthenian long
+/// form ends in `-yj`, `-ij` (§5). A word East Slavic attests is already cited
+/// that way, and an inherited adjective is cited in its short form.
+pub fn long_adjective_citation(word: &str, pos: &str, provenance: &Provenance) -> String {
+    let attested = |langs: &[&str]| {
+        langs
+            .iter()
+            .any(|l| provenance.attested_sources.contains_key(*l))
+    };
+    let chars: Vec<char> = word.chars().collect();
+    let ending = chars.len() >= 4
+        && matches!(chars.last(), Some('y' | 'i'))
+        && chars
+            .get(chars.len() - 2)
+            .is_some_and(|c| c.is_ascii_alphabetic() && !"aeiouyj".contains(*c));
+    if pos == "adj"
+        && ending
+        && !word.contains(' ')
+        && attested(&["pl", "cs", "sh"])
+        && !attested(&["ru", "uk", "be", "orv"])
+    {
+        format!("{word}j")
+    } else {
+        word.to_owned()
+    }
 }
 
 /// Convert a Russian Cyrillic word to Ruthenian ASCII via `ruthenian-orthography`.
@@ -622,32 +668,30 @@ fn consonant_skeleton(word: &str) -> String {
         .collect()
 }
 
-/// Is the attested Slavic word `word` a *direct reflex* of the Ruthenian
-/// headword `qru` — the same word in another language — rather than a
-/// derivative, compound or other member of its word family?
+/// Do two Ruthenian spellings have the same consonants, in order? Vowels, `j`
+/// and the citation mark are ignored, and `g`/`h` and Belarusian `dz` folded,
+/// as the regular differences between the Slavic languages are vocalic.
 ///
-/// Etymology trees list whole families under one reconstruction (Czech
-/// `hlavička`, `hlavolam` under `*golva`); only true reflexes may lend their
-/// senses and attestation to the root's entry. The test is deliberately strict
-/// on consonants (a reflex never gains or loses one) and lenient on vowels
-/// (pleophony, yat, nasals): equal consonant count and a spelling distance of at
-/// most `max(2, len / 3)` after the language's regular orthographic adaptation.
-pub fn is_direct_reflex(lang: &str, word: &str, qru: &str) -> bool {
-    if word.trim().contains(' ') != qru.trim().contains(' ') {
-        return false;
-    }
-    let adapted = slavic_ortho_to_ruthenian(lang, word).to_ascii_lowercase();
-    let target = qru.to_ascii_lowercase();
-    if adapted.is_empty() || target.is_empty() {
-        return false;
-    }
-    if consonant_skeleton(&adapted).chars().count() != consonant_skeleton(&target).chars().count() {
-        return false;
-    }
-    // `g` ~ `h` is one phoneme across the family (Czech `hlava`, Ukrainian `holova`).
-    let (adapted, target) = (adapted.replace('h', "g"), target.replace('h', "g"));
-    let longest = adapted.chars().count().max(target.chars().count());
-    levenshtein_chars(&adapted, &target) <= (longest / 3).max(2)
+/// This is how a word is told from the others of its family: etymology trees
+/// list Czech `hlavička` and `hlavolam` under `*golva`, but only `hlava` is its
+/// reflex, and a reflex never gains or loses a consonant.
+pub fn same_consonants(a: &str, b: &str) -> bool {
+    // A vowel prefix adds no consonant (`opisatj` is not `pisatj`), so the two
+    // must also agree on beginning with a vowel.
+    let vowel_initial = |w: &str| {
+        w.trim_start_matches(['j', 'J'])
+            .chars()
+            .next()
+            .is_some_and(|c| "aeiouy".contains(c.to_ascii_lowercase()))
+    };
+    consonants(a) == consonants(b) && vowel_initial(a) == vowel_initial(b)
+}
+
+/// The consonants of a Ruthenian spelling, one symbol each, as `same_consonants` compares them.
+pub fn consonants(word: &str) -> String {
+    consonant_skeleton(word)
+        .replace("dz", "d")
+        .replace('h', "g")
 }
 
 /// Layer 5 cognate-aligned fallback: when a Russian lemma aligns via English
@@ -740,7 +784,21 @@ fn recover_yat_from_ru_uk(ru_qru: &str, uk_qru: &str) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{is_direct_reflex, slavic_ortho_to_ruthenian};
+    use super::{same_consonants, slavic_ortho_to_ruthenian};
+
+    #[test]
+    fn no_j_between_a_hushing_consonant_and_a_vowel() {
+        for (raw, clean) in [
+            ("objeczjestvo", "objeczestvo"),
+            ("andzzjelski", "andzzelski"),
+            ("szczjuka", "szczuka"),
+            ("noczj", "noczj"),
+            ("muzzj", "muzzj"),
+            ("czitatj", "czitatj"),
+        ] {
+            assert_eq!(super::sanitize_to_ruthenian_ascii(raw), clean);
+        }
+    }
 
     #[test]
     fn only_direct_reflexes_join_a_root_entry() {
@@ -752,23 +810,31 @@ mod tests {
             ("cs", "hlava"),
             ("bg", "глава"),
         ] {
+            let adapted = slavic_ortho_to_ruthenian(lang, word);
             assert!(
-                is_direct_reflex(lang, word, "golova"),
-                "{lang} {word} -> {}",
-                slavic_ortho_to_ruthenian(lang, word)
+                same_consonants(&adapted, "golova"),
+                "{lang} {word} -> {adapted}"
             );
         }
-        assert!(is_direct_reflex("ru", "хлеб", "hlib"));
+        assert!(same_consonants(
+            &slavic_ortho_to_ruthenian("ru", "хлеб"),
+            "hlib"
+        ));
         // Members of the word family are not reflexes of the root.
         for (lang, word) in [
             ("cs", "hlavička"),
             ("cs", "hlavolam"),
             ("cs", "dvouhlavý"),
+            ("pl", "ogłowa"),
             ("pl", "głowić"),
             ("ru", "головка"),
             ("bg", "главоболие"),
         ] {
-            assert!(!is_direct_reflex(lang, word, "golova"), "{lang} {word}");
+            let adapted = slavic_ortho_to_ruthenian(lang, word);
+            assert!(
+                !same_consonants(&adapted, "golova"),
+                "{lang} {word} -> {adapted}"
+            );
         }
     }
 }

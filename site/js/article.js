@@ -88,7 +88,8 @@ export async function buildLiveParadigmHtml(ctx, pos, lemma, opts = {}) {
         `<h4 class="wiki-h3">Proszjedszeje vrjemja (l-priczastije)</h4>` +
         renderParadigmGrid(ctx, d.l_participle, GENDERS, 'gender', NUMBERS, 'number', flash) +
         `<h4 class="wiki-h3">Povjelitjeljnoje naklonjenije</h4>` +
-        renderParadigmGrid(ctx, d.imperative, PERSONS, 'person', NUMBERS, 'number', flash) +
+        // There is no imperative of the 1st person singular or of the 3rd person.
+        renderParadigmGrid(ctx, d.imperative.filter((c) => c.person === 'Second' || (c.person === 'First' && c.number !== 'Singular')), PERSONS.slice(0, 2), 'person', NUMBERS, 'number', flash) +
         `<div class="meta-strip"><span>Sov.: <code>${esc(ex.perfect || '—')}</code></span><span>Davn.: <code>${esc(ex.pluperfect || '—')}</code></span><span>Bud.: <code>${esc(ex.future || '—')}</code></span><span>Usl.: <code>${esc(ex.conditional || '—')}</code></span><span>Pricz.: <code>${esc(pt.present_active || '—')}</code> / <code>${esc(pt.past_passive || '—')}</code></span></div>`;
     }
     if (p === 'numeral') {
@@ -124,24 +125,27 @@ export async function renderArticle(container, ctx, rawWord, subTab = 'statja') 
     { label: 'Zakon', hash: `#/slovo/${encodeURIComponent(word)}/zakon`, active: subTab === 'zakon' },
   ]);
 
-  // Parts of speech without a single dictionary equivalent are shown only when
-  // the headword has no defined part of speech at all.
+  // A part of speech that is only an English word respelled (layer 4) and has
+  // no definition is left out when the headword has a better one.
   const hasGloss = (e) => (e.senses || []).some((s) => (s.glosses || []).join('').trim());
+  const isRespelling = (e) => !hasGloss(e) && String(e.provenance?.layer || '').startsWith('Layer4');
   const allEntries = rankEntries(await ctx.data.loadEntry(word));
-  // Prefer parts of speech with a sense attested outside the English pivot.
-  const hasSlavicGloss = (e) => (e.senses || []).some((s) => (s.glosses || []).join('').trim()
-    && (s.source_langs || []).some((l) => l !== 'Anglijskij'));
-  const entries = allEntries.some(hasSlavicGloss) ? allEntries.filter(hasSlavicGloss)
-    : allEntries.some(hasGloss) ? allEntries.filter(hasGloss) : allEntries;
+  const entries = allEntries.some((e) => !isRespelling(e)) ? allEntries.filter((e) => !isRespelling(e)) : allEntries;
 
   if (!entries.length) {
+    // An inherited adjective is entered in its short form (`dobr`, not `dobryj`).
+    const short = /[^aeiouy](yj|ij)$/.test(word) ? word.replace(/(yj|ij)$/, '') : '';
+    if (short && (await ctx.data.loadEntry(short)).some((e) => e.pos === 'adj')) {
+      window.location.replace(`#/slovo/${encodeURIComponent(short)}`);
+      return;
+    }
     // Offer close prefix search suggestions + live WASM inflection even for unseen Ruthenian words
     const near = await ctx.data.search(word, 12);
     const liveHtml = await buildLiveParadigmHtml(ctx, /tj'?$/.test(word) ? 'verb' : /[yi]j$/.test(word) ? 'adj' : 'noun', word);
     container.innerHTML = `
-      <h1 class="article-title"><span>${esc(word)}</span><span class="layer-tag l-l5">Nje v slovarikje</span></h1>
+      <h1 class="article-title"><span>${esc(word)}</span><span class="layer-tag l-l5">Nje v slovarje</span></h1>
       <div class="article-sub">Iz Slovnika, svobodnogo rusinskogo slovarja</div>
-      <p>Statja <strong>${esc(word)}</strong> nje najdjena v slovarnom korpusje. ${liveHtml ? 'Nizze pokazano zzivoje slovoizmjenjenije po pravilam jadra VASM:' : ''}</p>
+      <p>Statji <strong>${esc(word)}</strong> v slovarje njet. ${liveHtml ? 'Nizze pokazano zzivoje slovoizmjenjenije po pravilam jadra VASM:' : ''}</p>
       ${liveHtml ? `<details class="wiki-box" open><summary>Zzivaja paradigma VASM</summary><div class="box-body">${liveHtml}</div></details>` : ''}
       ${near.length ? `
         <h2 class="wiki-h2">Blizkije statji</h2>

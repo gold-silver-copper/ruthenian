@@ -89,17 +89,9 @@ export function createWasmClient(wasmUrl = './wasm/slovnik_wasm.wasm') {
     return invokeRaw(op, payload);
   }
 
-  async function translateEnToQru(text) {
-    const res = await call('translate_en_to_qru', { text: String(text || '') });
-    if (res && typeof res.output === 'string') return res.output;
-    if (res && typeof res.ruthenian === 'string') return res.ruthenian;
-    return '';
-  }
-
   return {
     init,
     call,
-    translateEnToQru,
     get status() {
       return meta;
     },

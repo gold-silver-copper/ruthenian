@@ -64,6 +64,15 @@ pub struct TranslationEvidence {
     rows: Vec<(u32, u16, String)>,
 }
 
+/// What the translation evidence says once every headword is known.
+#[derive(Debug, Default)]
+pub struct Definitions {
+    /// The senses of each entry, in the order of the entries.
+    pub senses: Vec<Vec<CompiledSense>>,
+    /// `(English word, part of speech)` to the headword of its leading sense.
+    pub english: BTreeMap<(String, String), String>,
+}
+
 impl TranslationEvidence {
     /// Record that `word` of `lang` translates the sense `label` of the English
     /// `english`. An unlabelled translation says nothing about which sense it
@@ -107,12 +116,9 @@ impl TranslationEvidence {
         self.rows.push((id, bit, norm));
     }
 
-    /// The senses of every entry, in the order of `entries`: one per concept,
-    /// its gloss the comma-separated equivalents.
-    pub fn define_all(
-        &self,
-        entries: &BTreeMap<(String, String), CompiledEntry>,
-    ) -> Vec<Vec<CompiledSense>> {
+    /// The senses of every entry (one per concept, its gloss the comma-separated
+    /// equivalents) and the headword that best renders each English word.
+    pub fn define_all(&self, entries: &BTreeMap<(String, String), CompiledEntry>) -> Definitions {
         let list: Vec<&CompiledEntry> = entries.values().collect();
         let ranks: Vec<EntryRankKey> = list.iter().map(|e| e.rank_key()).collect();
         // Rule 6, read from the source dictionaries' own words for such forms.
@@ -173,9 +179,42 @@ impl TranslationEvidence {
             }
         }
 
-        (0..list.len())
-            .map(|head| self.define(head, &list, &ranks, &marked_form, &members, &concepts_of))
-            .collect()
+        // The headword for an English word: the East Slavic word best attested
+        // in the sense most languages translate, which is its ordinary one.
+        let mut leading: BTreeMap<(String, String), (u32, usize)> = BTreeMap::new();
+        for (id, (concept, group)) in self.concepts.iter().zip(&members).enumerate() {
+            let breadth = group.values().fold(0u16, |all, m| all | m).count_ones();
+            let key = (concept.english.to_lowercase(), concept.pos.clone());
+            let slot = leading.entry(key).or_insert((breadth, id));
+            if breadth > slot.0 {
+                *slot = (breadth, id);
+            }
+        }
+        let english = leading
+            .into_iter()
+            .filter_map(|(key, (_, id))| {
+                let best = members
+                    .get(id)?
+                    .iter()
+                    .filter(|(_, mask)| strength(**mask).0 > 0)
+                    .min_by_key(|(entry, mask)| {
+                        let (east, all) = strength(**mask);
+                        (
+                            std::cmp::Reverse(east),
+                            std::cmp::Reverse(all),
+                            ranks.get(**entry),
+                        )
+                    })?;
+                Some((key, list.get(*best.0)?.word.clone()))
+            })
+            .collect();
+
+        Definitions {
+            senses: (0..list.len())
+                .map(|head| self.define(head, &list, &ranks, &marked_form, &members, &concepts_of))
+                .collect(),
+            english,
+        }
     }
 
     fn define(
@@ -416,7 +455,7 @@ mod tests {
             .keys()
             .position(|(w, _)| w == word)
             .unwrap_or_else(|| panic!("{word} missing"));
-        evidence.define_all(entries)[at]
+        evidence.define_all(entries).senses[at]
             .iter()
             .flat_map(|s| s.glosses.clone())
             .collect()
@@ -488,6 +527,13 @@ mod tests {
         for (lang, word) in [("ru", "окно"), ("uk", "вікно"), ("ru", "окошко")] {
             ev.record("window", "noun", "opening for light and air", lang, word);
         }
+
+        // English words are rendered by the East Slavic word of their leading sense.
+        let english = ev.define_all(&entries).english;
+        let word = |en: &str| english.get(&(en.to_owned(), "noun".to_owned())).cloned();
+        assert_eq!(word("nail").as_deref(), Some("gvozdj"));
+        assert_eq!(word("forest").as_deref(), Some("lis"));
+        assert_eq!(word("head").as_deref(), Some("golova"));
 
         // Rule 6: a form the source dictionary calls a diminutive defines no base word.
         assert!(glosses(&ev, &entries, "okno").is_empty());

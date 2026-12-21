@@ -20,8 +20,8 @@ use crate::model::{
     SourceTier, SupersetAudit,
 };
 use crate::ortho::{
-    apply_section_2_1_citation_form, cognate_aligned_fallback, is_direct_reflex,
-    normalize_lookup_key, sanitize_to_ruthenian_ascii, slavic_ortho_to_ruthenian,
+    apply_section_2_1_citation_form, cognate_aligned_fallback, consonants, long_adjective_citation,
+    normalize_lookup_key, same_consonants, sanitize_to_ruthenian_ascii, slavic_ortho_to_ruthenian,
 };
 use crate::paradigm::{extract_wiktionary_noun_pcfp, generate_forms};
 use crate::raw::{
@@ -57,6 +57,9 @@ pub struct CompiledLexicon {
     /// Full §12.4-ranked `en -> qru` lexicon built from the compiled dictionary for
     /// procedural Ruthenian translation of all definitions, concepts, and UI strings.
     pub en_qru_lexicon: EnQruLexicon,
+    /// `(English word, part of speech)` to the headword of its leading sense,
+    /// from the translation evidence (see `equivalents`).
+    pub english_headwords: BTreeMap<(String, String), String>,
 }
 
 /// Deferred Slavic entry awaiting English translation alignment before Layer 5 fallback.
@@ -138,6 +141,7 @@ fn map_slavic_suffix_to_qru(lang: &str, raw: &str) -> String {
 fn try_replay_derivation(
     lang: &str,
     pos: &str,
+    attested: &str,
     affix: &AffixEtymon,
     slavic_to_qru: &BTreeMap<(String, String), Vec<(String, String)>>,
     known_roots: &BTreeSet<String>,
@@ -145,8 +149,13 @@ fn try_replay_derivation(
     let mut prefixes = Vec::new();
     let mut suffixes = Vec::new();
     let mut stems: Vec<(String, String)> = Vec::new(); // (qru_root, raw_part)
+    let mut first_stem_is_verb: Option<bool> = None;
 
     for part in &affix.parts {
+        // `-о-`, `-е-`: the linking vowel of a compound, which `compound` supplies itself.
+        if part.starts_with('-') && part.ends_with('-') {
+            continue;
+        }
         if part.ends_with('-') && !part.starts_with('-') {
             prefixes.push(map_slavic_prefix_to_qru(lang, part));
         } else if part.starts_with('-') && !part.ends_with('-') {
@@ -154,14 +163,16 @@ fn try_replay_derivation(
         } else {
             let norm = normalize_lookup_key(lang, part);
             if let Some(targets) = slavic_to_qru.get(&(lang.to_owned(), norm))
-                && let Some((qru_root, _)) = targets.first()
+                && let Some((qru_root, root_pos)) = targets.first()
             {
+                first_stem_is_verb.get_or_insert(root_pos == "verb");
                 stems.push((qru_root.clone(), part.clone()));
                 continue;
             }
             let ortho_stem = slavic_ortho_to_ruthenian(lang, part);
             let bare = ortho_stem.trim_end_matches('\'');
             if known_roots.contains(bare) {
+                first_stem_is_verb.get_or_insert(bare.ends_with("tj"));
                 stems.push((bare.to_owned(), part.clone()));
             }
         }
@@ -191,11 +202,17 @@ fn try_replay_derivation(
 
     // Strip inflectional ending from base before attaching a suffix
     if !suffixes.is_empty() {
-        let base_stem = formed
-            .strip_suffix("atj")
-            .or_else(|| formed.strip_suffix("itj"))
-            .or_else(|| formed.strip_suffix("jetj"))
-            .or_else(|| formed.strip_suffix("tj"))
+        // Only a verb ends in an infinitive: `matj` + `-ka` is not `m` + `ka`.
+        let verb_stem = if first_stem_is_verb == Some(true) {
+            formed
+                .strip_suffix("atj")
+                .or_else(|| formed.strip_suffix("itj"))
+                .or_else(|| formed.strip_suffix("jetj"))
+                .or_else(|| formed.strip_suffix("tj"))
+        } else {
+            None
+        };
+        let base_stem = verb_stem
             .or_else(|| formed.strip_suffix("yj"))
             .or_else(|| formed.strip_suffix("ij"))
             .or_else(|| formed.strip_suffix("ja"))
@@ -245,6 +262,19 @@ fn try_replay_derivation(
             .trim_end_matches('\'')
             .eq_ignore_ascii_case(primary_root.trim_end_matches('\''))
     {
+        return None;
+    }
+    // The replay must have the consonants of the attested word, read with the
+    // Ruthenian root in place of the source one (`carica` is `cisarica`): a
+    // stacked suffix or a lost stem is a word nobody ever said.
+    let mut expected = consonants(&slavic_ortho_to_ruthenian(lang, attested));
+    for (qru_root, raw_part) in &stems {
+        let source_root = consonants(&slavic_ortho_to_ruthenian(lang, raw_part));
+        if !source_root.is_empty() {
+            expected = expected.replacen(&source_root, &consonants(qru_root), 1);
+        }
+    }
+    if consonants(&final_qru) != expected || (final_qru.contains('-') && !attested.contains('-')) {
         return None;
     }
     Some((final_qru, primary_root, steps))
@@ -539,13 +569,12 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
                 && let Some(psl_norm) = extract_psl_etymon(&raw)
             {
                 if let Some((qru_w, qru_p)) = psl_etymon_index.get(&psl_norm) {
-                    let target_pos = if qru_p == &pos {
-                        qru_p.clone()
-                    } else {
-                        pos.clone()
-                    };
-                    matched_layer1 =
-                        Some((qru_w.clone(), target_pos, Some(format!("*{psl_norm}"))));
+                    // A word of another part of speech is derived from the etymon,
+                    // not its reflex: Polish `pisarz` is no form of `pisatj`.
+                    if qru_p == &pos {
+                        matched_layer1 =
+                            Some((qru_w.clone(), pos.clone(), Some(format!("*{psl_norm}"))));
+                    }
                 } else {
                     // Derive directly via §2.6 sound law if this PSl etymon wasn't in ProtoSlavic.jsonl
                     let trace = slovnik_phonology::derive_psl(&psl_norm);
@@ -563,7 +592,9 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
             // Proper names (Czech surname `Voda`) never join a common word's entry.
             let is_name = raw_word.chars().next().is_some_and(char::is_uppercase);
             let matched_layer1 = matched_layer1.filter(|(qru_w, _, upward)| {
-                !is_name && (upward.is_none() || is_direct_reflex(lang, &raw_word, qru_w))
+                !is_name
+                    && (upward.is_none()
+                        || same_consonants(&slavic_ortho_to_ruthenian(lang, &raw_word), qru_w))
             });
 
             if let Some((qru_w, target_pos, extra_psl)) = matched_layer1 {
@@ -648,9 +679,19 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
             }
 
             // Step C1: Layer 2 Derivation Replay from `af`/`prefix`/`suffix`/`compound`
+            // A replay is kept only when it has the consonants of the attested
+            // word: stacked suffixes (`bjezobraznik` + `-nica`), dropped stems and
+            // half-resolved compounds otherwise yield words nobody ever said. A
+            // rejected word keeps its attested shape through the steps below.
             if let Some(affix) = extract_affix_etymon(&raw)
-                && let Some((qru_w, root, steps)) =
-                    try_replay_derivation(lang, &pos, &affix, &slavic_to_qru, &known_roots)
+                && let Some((qru_w, root, steps)) = try_replay_derivation(
+                    lang,
+                    &pos,
+                    &raw_word,
+                    &affix,
+                    &slavic_to_qru,
+                    &known_roots,
+                )
             {
                 let effective_layer = upsert_entry(
                     &mut entries,
@@ -705,6 +746,9 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
                 && ortho_candidate.len() >= 4
                 && let Some(seg) = segment_slavic_word(&ortho_candidate, &known_roots)
                 && (!seg.prefix.is_empty() || !seg.suffix.is_empty())
+                // `brat` is not `br` + `at`: a root has at least three letters.
+                && seg.root.len() >= 3
+                && !seg.root.starts_with('-')
             {
                 let steps = vec![format!(
                     "morph_segment({lang}): {raw_word} -> {}+{}+{}",
@@ -1102,6 +1146,7 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
         } else {
             old_word.clone()
         };
+        let new_word = long_adjective_citation(&new_word, &pos, &entry.provenance);
         if new_word != old_word {
             rename_map.insert((old_word.clone(), pos.clone()), new_word.clone());
             entry
@@ -1266,7 +1311,7 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
     let mut enriched_vec: Vec<((String, String), CompiledEntry)> = entries.into_iter().collect();
     enriched_vec
         .par_iter_mut()
-        .zip(definitions)
+        .zip(definitions.senses)
         .for_each(|((_, entry), senses)| {
             entry.syllables = syllabify(&entry.word);
             let full_paradigm = entry.gets_full_paradigm();
@@ -1286,5 +1331,6 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
         concept_map,
         word_families,
         en_qru_lexicon,
+        english_headwords: definitions.english,
     })
 }

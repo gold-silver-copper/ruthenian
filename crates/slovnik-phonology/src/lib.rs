@@ -36,7 +36,7 @@ pub use phonetics::{
 pub use playground::{PlaygroundOutput, PlaygroundWordResult, run_custom_rules};
 pub use psl::{
     DerivationStep, DerivationTrace, PslOverride, derive_psl, derive_psl_mechanical, normalize_psl,
-    psl_overrides, psl_program,
+    psl_overrides, psl_program, sound_law_label,
 };
 
 /// Compose Unicode NFD base + combining mark sequences relevant to

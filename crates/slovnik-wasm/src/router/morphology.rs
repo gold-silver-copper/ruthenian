@@ -95,7 +95,13 @@ pub(super) fn verb_table(lemma: &str) -> Response {
     for n in Number::ALL {
         for p in Person::ALL {
             let cell = |form: String| json!({"person":label(p),"number":label(n),"form":form});
-            present.push(cell(verb(lemma, p, n)));
+            // The copula has its own present; no rule derives it from `bytj`.
+            let form = if inf == "bytj" {
+                bytj(p, n)
+            } else {
+                verb(lemma, p, n)
+            };
+            present.push(cell(form));
             commands.push(cell(imperative(lemma, p, n)));
         }
         for g in Gender::ALL {

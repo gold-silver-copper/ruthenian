@@ -20,6 +20,70 @@ pub struct DerivationStep {
     pub after: String,
 }
 
+/// The Ruthenian name of a sound law, by the family its rule belongs to. One
+/// table serves the compiled articles and the live derivation tool.
+pub fn sound_law_label(rule: &str) -> &'static str {
+    let rule = rule.trim();
+    let starts = |prefixes: &[&str]| prefixes.iter().any(|p| rule.starts_with(p));
+    if rule == "havlik" {
+        "Zakon Gavlika"
+    } else if starts(&["strong_hard_jer"]) {
+        "Siljnyj tvjerdyj jer"
+    } else if starts(&["strong_soft_jer"]) {
+        "Siljnyj mjagkij jer"
+    } else if starts(&["weak_hard_jer"]) {
+        "Slabyj tvjerdyj jer"
+    } else if starts(&["weak_soft_jer"]) {
+        "Slabyj mjagkij jer"
+    } else if starts(&["tense_jer"]) {
+        "Naprjazzennyj jer"
+    } else if starts(&["liquid_jer", "syllabic_", "tautosyllabic_"]) {
+        "Jer pri plavnom"
+    } else if starts(&["yat_"]) {
+        "Jatj v i"
+    } else if starts(&["pleophony", "telt_"]) {
+        "Polnoglasije"
+    } else if starts(&["init_or_", "init_ol_", "liquid_metathesis"]) {
+        "Mjetatjeza plavnyh"
+    } else if starts(&["nasal_e"]) {
+        "Nosovoj *e v ja"
+    } else if starts(&["nasal_o"]) {
+        "Nosovoj *o v u"
+    } else if starts(&["additive_", "final_kt_tj", "kt_front"]) {
+        "Refljeks *tj / *dj"
+    } else if starts(&["cluster_", "tcz_to_szcz", "dzz_to_zzd"]) {
+        "Soczetanija *stj / *zdj"
+    } else if starts(&["velar_infinitive", "infinitive_", "render_inf"]) {
+        "Infinitiv na -tj"
+    } else if starts(&["init_ji"]) {
+        "Naczaljnoje *ji v i"
+    } else if starts(&["init_"]) {
+        "Naczaljnoje *je v o"
+    } else if starts(&["dl_tl"]) {
+        "Uproszczenije *dl, *tl"
+    } else if starts(&["gv_front", "kv_front", "second_palatalization"]) {
+        "Vtoraja palatalizacija"
+    } else if starts(&["first_palatalization"]) {
+        "Pjervaja palatalizacija"
+    } else if starts(&["labial_j", "sonorant_j", "fricative_j", "soft_son"]) {
+        "Smjagczenije pjerjed j"
+    } else if starts(&["dz_to_z"]) {
+        "*dz v z"
+    } else if rule == "render_je" {
+        "Zapisj mjagkogo je"
+    } else if rule == "render_ja" {
+        "Zapisj mjagkogo ja"
+    } else if starts(&["render_hush", "ch_to_x"]) {
+        "Zapisj szipjaszczih i h"
+    } else if starts(&["clean_"]) {
+        "Orfograficzeskaja norma (§2)"
+    } else if rule == "override" {
+        "Normativnoje pravilo (§2.6)"
+    } else {
+        "Zvukovoj zakon"
+    }
+}
+
 /// Complete trace of deriving a Ruthenian form from a Proto-Slavic etymon.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DerivationTrace {
@@ -59,6 +123,12 @@ const PSL_OVERRIDES: &[PslOverride] = &[
         russian_yat_form: "svjetcza",
         reason: "Wiktionary spelling of *světja; RUTHENIAN.md §2.6 and §2.6a explicitly prescribe `svjetcza`.",
     },
+    PslOverride {
+        normalized_proto: "pьsati",
+        ruthenian: "pisatj'",
+        russian_yat_form: "pisatj",
+        reason: "RUTHENIAN.md §6 cites the verb as `pisatj'` (class 6, `pisz-`), with the East Slavic root vowel of the present stem, not the mechanical `psatj`.",
+    },
 ];
 
 /// Return the checked-in table of justified Proto-Slavic overrides.
@@ -97,47 +167,56 @@ pub fn normalize_psl(proto: &str) -> String {
         }
 
         // Map Cyrillic visual confusables & precomposed accented Proto-Slavic vowels.
-        let mapped = match ch {
-            // Cyrillic homoglyphs attested in ProtoSlavic.jsonl (`ěsninа`, `роlъ vъtora`)
-            'а' | 'А' => 'a',
-            'е' | 'Е' => 'e',
-            'о' | 'О' => 'o',
-            'р' | 'Р' => 'p',
-            'с' | 'С' => 's',
-            'х' | 'Х' => 'x',
-            'і' | 'І' => 'i',
-            // Precomposed Proto-Slavic accented / long vowels
-            'á' | 'à' | 'â' | 'ã' | 'ā' | 'ă' | 'ȁ' | 'ȃ' | 'Á' | 'À' | 'Â' | 'Ã' | 'Ā' => 'a',
-            'é' | 'è' | 'ê' | 'ẽ' | 'ē' | 'ĕ' | 'ȅ' | 'ȇ' | 'É' | 'È' | 'Ê' | 'Ẽ' | 'Ē' => 'e',
-            'í' | 'ì' | 'î' | 'ĩ' | 'ī' | 'ĭ' | 'ȉ' | 'ȋ' | 'Í' | 'Ì' | 'Î' | 'Ĩ' | 'Ī' => 'i',
-            'ó' | 'ò' | 'ô' | 'õ' | 'ō' | 'ŏ' | 'ő' | 'ȍ' | 'ȏ' | 'Ó' | 'Ò' | 'Ô' | 'Õ' | 'Ō' => 'o',
-            'ú' | 'ù' | 'û' | 'ũ' | 'ū' | 'ŭ' | 'ű' | 'ȕ' | 'ȗ' | 'Ú' | 'Ù' | 'Û' | 'Ũ' | 'Ū' => 'u',
-            'ý' | 'ỳ' | 'ŷ' | 'ỹ' | 'ȳ' | 'Ý' | 'Ỳ' | 'Ŷ' | 'Ỹ' | 'Ȳ' => 'y',
-            'ǭ' | 'Ǭ' | 'Ǫ' => 'ǫ',
-            'Ę' => 'ę',
-            'Ě' => 'ě',
-            'Č' => 'č',
-            'Š' => 'š',
-            'Ž' => 'ž',
-            'Ť' => 'ť',
-            'Ď' => 'ď',
-            'Ľ' => 'ľ',
-            'Ň' => 'ň',
-            'Ř' => 'ř',
-            'Ś' => 'ś',
-            'ŕ' | 'Ŕ' => 'r',
-            'ĺ' | 'Ĺ' => 'l',
-            'ǹ' | 'Ǹ' => 'n',
-            'Ъ' => 'ъ',
-            'Ь' => 'ь',
-            other => {
-                if other.is_ascii_uppercase() {
-                    other.to_ascii_lowercase()
-                } else {
-                    other
+        let mapped =
+            match ch {
+                // Cyrillic homoglyphs attested in ProtoSlavic.jsonl (`ěsninа`, `роlъ vъtora`)
+                'а' | 'А' => 'a',
+                'е' | 'Е' => 'e',
+                'о' | 'О' => 'o',
+                'р' | 'Р' => 'p',
+                'с' | 'С' => 's',
+                'х' | 'Х' => 'x',
+                'і' | 'І' => 'i',
+                // Precomposed Proto-Slavic accented / long vowels
+                'á' | 'à' | 'â' | 'ã' | 'ā' | 'ă' | 'ȁ' | 'ȃ' | 'Á' | 'À' | 'Â' | 'Ã' | 'Ā' => {
+                    'a'
                 }
-            }
-        };
+                'é' | 'è' | 'ê' | 'ẽ' | 'ē' | 'ĕ' | 'ȅ' | 'ȇ' | 'É' | 'È' | 'Ê' | 'Ẽ' | 'Ē' => {
+                    'e'
+                }
+                'í' | 'ì' | 'î' | 'ĩ' | 'ī' | 'ĭ' | 'ȉ' | 'ȋ' | 'Í' | 'Ì' | 'Î' | 'Ĩ' | 'Ī' => {
+                    'i'
+                }
+                'ó' | 'ò' | 'ô' | 'õ' | 'ō' | 'ŏ' | 'ő' | 'ȍ' | 'ȏ' | 'Ó' | 'Ò' | 'Ô' | 'Õ'
+                | 'Ō' => 'o',
+                'ú' | 'ù' | 'û' | 'ũ' | 'ū' | 'ŭ' | 'ű' | 'ȕ' | 'ȗ' | 'Ú' | 'Ù' | 'Û' | 'Ũ'
+                | 'Ū' => 'u',
+                'ý' | 'ỳ' | 'ŷ' | 'ỹ' | 'ȳ' | 'Ý' | 'Ỳ' | 'Ŷ' | 'Ỹ' | 'Ȳ' => 'y',
+                'ǭ' | 'Ǭ' | 'Ǫ' => 'ǫ',
+                'Ę' => 'ę',
+                'Ě' => 'ě',
+                'Č' => 'č',
+                'Š' => 'š',
+                'Ž' => 'ž',
+                'Ť' => 'ť',
+                'Ď' => 'ď',
+                'Ľ' => 'ľ',
+                'Ň' => 'ň',
+                'Ř' => 'ř',
+                'Ś' => 'ś',
+                'ŕ' | 'Ŕ' => 'r',
+                'ĺ' | 'Ĺ' => 'l',
+                'ǹ' | 'Ǹ' => 'n',
+                'Ъ' => 'ъ',
+                'Ь' => 'ь',
+                other => {
+                    if other.is_ascii_uppercase() {
+                        other.to_ascii_lowercase()
+                    } else {
+                        other
+                    }
+                }
+            };
         out.push(mapped);
     }
 
