@@ -258,7 +258,11 @@ mod tests {
             let (hash, _) = sha256_file(&dumps_dir.join(&name)).unwrap();
             manifest_lines.push(format!("{hash}  {name}"));
         }
-        fs::write(dumps_dir.join("MANIFEST.sha256"), manifest_lines.join("\n") + "\n").unwrap();
+        fs::write(
+            dumps_dir.join("MANIFEST.sha256"),
+            manifest_lines.join("\n") + "\n",
+        )
+        .unwrap();
 
         // Minimal parallel Bible fixtures
         fs::write(
@@ -275,10 +279,7 @@ mod tests {
 
     fn collect_all_files_bytes(root: &Path) -> BTreeMap<String, Vec<u8>> {
         fn walk(base: &Path, dir: &Path, out: &mut BTreeMap<String, Vec<u8>>) {
-            let mut entries: Vec<_> = fs::read_dir(dir)
-                .unwrap()
-                .filter_map(|e| e.ok())
-                .collect();
+            let mut entries: Vec<_> = fs::read_dir(dir).unwrap().filter_map(|e| e.ok()).collect();
             entries.sort_by_key(|e| e.file_name());
             for entry in entries {
                 let p = entry.path();
@@ -378,7 +379,10 @@ mod tests {
             "golova should list glava as a ranked synonym"
         );
         assert!(
-            glava.synonyms.iter().any(|s| s.word == "golova" && s.rank_score == 1),
+            glava
+                .synonyms
+                .iter()
+                .any(|s| s.word == "golova" && s.rank_score == 1),
             "glava should rank golova as rank-1 Layer 1 synonym"
         );
 
@@ -579,14 +583,30 @@ mod tests {
         // §12.4 strict ordering:
         // L1 (>=2 Slavic) < L1 (1 Slavic, Primary) < L1 (1 Slavic, Secondary)
         // < OCS < L2 < L3 < L4 < L5_aligned < L5_ortho
-        let e_l1_multi = mk_entry("golova", Layer::Layer1ProtoSlavic, &[("ru", "голова"), ("uk", "голова")]);
+        let e_l1_multi = mk_entry(
+            "golova",
+            Layer::Layer1ProtoSlavic,
+            &[("ru", "голова"), ("uk", "голова")],
+        );
         let e_l1_single_pri = mk_entry("slovo", Layer::Layer1ProtoSlavic, &[("ru", "слово")]);
         let e_l1_single_sec = mk_entry("grod", Layer::Layer1ProtoSlavic, &[("pl", "gród")]);
         let e_ocs = mk_entry("glava", Layer::Layer1OcsDoublet, &[("cu", "глава")]);
-        let e_l2 = mk_entry("dobrostj", Layer::Layer2DerivationReplay, &[("ru", "добрость")]);
+        let e_l2 = mk_entry(
+            "dobrostj",
+            Layer::Layer2DerivationReplay,
+            &[("ru", "добрость")],
+        );
         let e_l3 = mk_entry("nacija", Layer::Layer3LearnedLoan, &[("ru", "нация")]);
-        let e_l4 = mk_entry("kompjutjer", Layer::Layer4ModernIpaLoan, &[("en", "computer")]);
-        let e_l5a = mk_entry("hlib", Layer::Layer5FallbackAligned, &[("ru", "хлеб"), ("uk", "хліб")]);
+        let e_l4 = mk_entry(
+            "kompjutjer",
+            Layer::Layer4ModernIpaLoan,
+            &[("en", "computer")],
+        );
+        let e_l5a = mk_entry(
+            "hlib",
+            Layer::Layer5FallbackAligned,
+            &[("ru", "хлеб"), ("uk", "хліб")],
+        );
         let e_l5o = mk_entry("stol", Layer::Layer5FallbackOrtho, &[("ru", "стол")]);
 
         let ordered = [
@@ -814,15 +834,42 @@ mod tests {
             inanimate: 2,
             ..Default::default()
         };
-        assert_eq!(crate::ortho::apply_section_2_1_citation_form("muzzj", "noun", &masc_anim), "Muzz");
-        assert_eq!(crate::ortho::apply_section_2_1_citation_form("nozzj", "noun", &masc_inan), "nozz");
-        assert_eq!(crate::ortho::apply_section_2_1_citation_form("meczj", "noun", &masc_inan), "mecz");
-        assert_eq!(crate::ortho::apply_section_2_1_citation_form("kljuczj", "noun", &masc_inan), "kljucz");
-        assert_eq!(crate::ortho::apply_section_2_1_citation_form("borszczj", "noun", &masc_inan), "borszcz");
-        assert_eq!(crate::ortho::apply_section_2_1_citation_form("noczj", "noun", &fem_inan), "noczj'");
-        assert_eq!(crate::ortho::apply_section_2_1_citation_form("myszj", "noun", &fem_inan), "myszj'");
-        assert_eq!(crate::ortho::apply_section_2_1_citation_form("kostj", "noun", &fem_inan), "kostj'");
-        assert_eq!(crate::ortho::apply_section_2_1_citation_form("drug", "noun", &masc_anim), "Drug");
+        assert_eq!(
+            crate::ortho::apply_section_2_1_citation_form("muzzj", "noun", &masc_anim),
+            "Muzz"
+        );
+        assert_eq!(
+            crate::ortho::apply_section_2_1_citation_form("nozzj", "noun", &masc_inan),
+            "nozz"
+        );
+        assert_eq!(
+            crate::ortho::apply_section_2_1_citation_form("meczj", "noun", &masc_inan),
+            "mecz"
+        );
+        assert_eq!(
+            crate::ortho::apply_section_2_1_citation_form("kljuczj", "noun", &masc_inan),
+            "kljucz"
+        );
+        assert_eq!(
+            crate::ortho::apply_section_2_1_citation_form("borszczj", "noun", &masc_inan),
+            "borszcz"
+        );
+        assert_eq!(
+            crate::ortho::apply_section_2_1_citation_form("noczj", "noun", &fem_inan),
+            "noczj'"
+        );
+        assert_eq!(
+            crate::ortho::apply_section_2_1_citation_form("myszj", "noun", &fem_inan),
+            "myszj'"
+        );
+        assert_eq!(
+            crate::ortho::apply_section_2_1_citation_form("kostj", "noun", &fem_inan),
+            "kostj'"
+        );
+        assert_eq!(
+            crate::ortho::apply_section_2_1_citation_form("drug", "noun", &masc_anim),
+            "Drug"
+        );
 
         // 4. Animate velar noun capitalized (`Drug`) -> acc sg = druga
         let drug = lex
@@ -867,7 +914,10 @@ mod tests {
         run_full_build(&cfg).unwrap();
 
         let site_data = out_dir.join("site-data");
-        assert!(site_data.join("ui_qru.json").exists(), "ui_qru.json missing");
+        assert!(
+            site_data.join("ui_qru.json").exists(),
+            "ui_qru.json missing"
+        );
         assert!(site_data.join("search/qru").exists(), "search/qru missing");
         for forbidden in ["ru", "uk", "pl", "en"] {
             assert!(
@@ -890,7 +940,12 @@ mod tests {
             violations.is_empty(),
             "Found {} non-Ruthenian leaks in site-data:\n{}",
             violations.len(),
-            violations.iter().take(25).cloned().collect::<Vec<_>>().join("\n")
+            violations
+                .iter()
+                .take(25)
+                .cloned()
+                .collect::<Vec<_>>()
+                .join("\n")
         );
 
         let _ = fs::remove_dir_all(&work);

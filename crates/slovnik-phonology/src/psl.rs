@@ -11,31 +11,54 @@
 //! | | praslavjanskij | rusinskij | starocjerkovnoslavjanskij | primir |
 //! |---|---|---|---|---|
 //! | polnoglasije `*TorT`, `*TolT`, `*TerT` | `*golvà`, `*gordъ`, `*melkò` | `-oro-`, `-olo-`, `-jerje-` | `-ra-`, `-la-`, `-rje-` | `golova`, `gorod`, `moloko`, `bjerjeg` |
-//! | `*tj`, `*dj` | `*světja`, `*medja` | `tcz`, `dzz` | `szt`, `zzd` | `svjetcza`, `mjedzza` |
+//! | `*tj`, `*dj` (vnutri slovogo) | `*medja`, `*světja` | `tcz`, `dzz` | `szt` (`szcz` v §2.6a), `zzd` | `mjedzza`, `svjetcza` (iskljuczenije; mjehaniczeski `svitcza`) |
+//! | soczetanija `*stj`/`*skj`, `*zdj`/`*zgj` | `*pustja`, `*dъzdjь` | `szcz`, `zzdzz` | `szt`, `zzd` | `puszcza`, `dozzdzzj` |
+//! | konjecznyje `*-ktь`/`*-tjь` i infinitivy `*-kti`/`*-gti` | `*noťь`, `*pekti` | `-czj` | `szt` | `noczj`, `pjeczj`, `moczj` |
 //! | nosovyje glasnyje `*ǫ`, `*ę` | `*rǫka`, `*pętь` | `u`, `ja` | `ǫ`, `ę` | `ruka`, `pjatj` |
 //! | `*dl`, `*tl` | `*mydlo` | uproszczeno v `l` | uproszczeno | `mylo` |
 //! | naczaljnoje `*je-`, `*o-` | `*edinъ`, `*elenь` | `o-` | `je-` | `odin`, `oljenj` |
-//! | **jatj `*ě`** | `*lěsъ`, `*domě` | **`-i`** (ukrainskij refljeks) | `ě` | `lis`, `domi` |
+//! | **jatj `*ě`** | `*lěsъ`, `*domě`, `*světъ` | **`-i`** (ukrainskij refljeks) | `ě` | `lis`, `domi`, `svit` |
 //!
-//! Stroka `*tj`/`*dj` jest **additivna**. Sje jest to zze dijstvije, kotoroje
-//! §7.11 priminjajet k osnovi nastojaszczogo vrjemjy. `t` i `d` jestje smycznyje
-//! soglasnyje, poetomu oba sja sohranjajetje pjerjed refljeksom. Sje jest
-//! trjetoje otstupljenije ot pravila "slidovatj russkomu jazyku". Ono jest
-//! prinjato radi prozracznosti, a nje radi katjegorijy: `svjetcza` hranit korjenj
-//! `svjet-` vidimym tam, gdi russkoje slovo `свеча` jego skryvajet, i `mjedzza`
-//! hranit `mjed-`. Russkij ishod jest rjezuljtat assimilacijy, v kotoroj
-//! smycznyj soglasnyj jest isczeznul. Niczto v grammatici ot sjega nje zavisit.
+//! **Granicy additivnogo refljeksogo `*tj`/`*dj`.** Vnutri slovogo pjerjed glasnym
+//! `*tj` dajet `tcz` i `*dj` dajet `dzz`: smycznyje `t` i `d` sja sohranjajetje
+//! pjerjed szipjaszczim, cztoby korjenj ostaval sja vidimym (`*medja` → `mjedzza`,
+//! `*světja` → mjehaniczeski `svitcza`, a v slovarji ustanovljena forma `svjetcza`
+//! czerjez tablicu [`psl_overrides`]). Sje jest trjetoje otstupljenije ot pravila
+//! "slidovatj russkomu jazyku", prinjatoje radi prozracznosti korjenjego, a nje
+//! radi katjegorijy; niczto v grammatici ot sjega nje zavisit. V dvuh pozicijah
+//! istoriczeskije zakony §2.6 dajut drugoj ishod:
+//! - **Soczetanija `*stj`, `*skj`, `*sť`, `*šč` → `szcz` i `*zdj`, `*zgj`, `*zď`,
+//!   `*ždž` → `zzdzz`** stojajut pjerjed `*tj`/`*dj`, ibo tje gruppy jesut slili
+//!   sja jeszcze v obszczeslavjanskom i vostocznoslavjanskom jazyci i dajut
+//!   ustanovlenyje zaglavnyje slova slovarjego. Sinhronnaja jotacija osnovy
+//!   glagologo (§7.11) jest otdiljnoje pravilo slovoizmjenjenijego: tam mutacija
+//!   dijstvujet na poslidnyj soglasnyj osnovy (`st` → `stcz`, `sk` → `skcz`).
+//! - **Konjecznyje `*-ktь`, `*-tjь`, `*-ťь` i zadnjejazycznyje infinitivy
+//!   `*-kti`, `*-gti`, `*-ťi`** dajut prostoje `-czj` (`*noťь` → `noczj`, `*peťь`
+//!   → `pjeczj`, `*moťь` → `moczj`, `*pekti` → `pjeczj`, `*mogti` → `moczj`). Oni
+//!   proishodjat iz zadnjejazycznych soczetanijev `*kt`/`*gt`, nje imjat korjenjego
+//!   na `t` i hranjat ustanovlenuju vostocznoslavjanskuju formu na `-czj`.
 //!
-//! Poslidnaja stroka tablicy jest pjervoje iskljuczenije iz pravila "slidovatj
-//! russkomu jazyku". Russkij jazyk jest slil jatj s `e`. Togda mistnyj padjezz
-//! jedinstvjennogo czislogo `dome` byl by ravn zvatjeljnomu padjezzu `domje`, i
-//! propalo by razliczije padjezzov, kotoroje jest nuzzno grammatici. Vtoroje
-//! iskljuczenije jest vtoraja palatalizacija (§2.4), kotoruju russkij jazyk jest
-//! sovsjem utratil (0 %).
+//! **Jatj `*ě` → `i` i iskljuczenije `svjetcza`.** Poslidnaja stroka tablicy jest
+//! pjervoje iskljuczenije iz pravila "slidovatj russkomu jazyku". Russkij jazyk
+//! jest slil jatj s `e`; togda mistnyj padjezz jedinstvjennogo czislogo `dome` byl
+//! by ravn zvatjeljnomu padjezzu `domje`, i propalo by razliczije padjezzov,
+//! kotoroje jest nuzzno grammatici. Po zakonu `yat_to_i` kazzdyj njeinfinitivnyj
+//! jatj dajet `i` (`*lěsъ` → `lis`, `*světъ` → `svit`, `*světja` mjehaniczeski →
+//! `svitcza`). Forma `svjetcza` nje sljedujet iz zakonogo jatjego: ona jest
+//! otdiljnoje ljeksiczeskoje iskljuczenije v tablici [`psl_overrides`], kotoraja
+//! hranit ustanovljenoje zaglavnoje slovo i jego knizznyj dubljet §2.6a
+//! (`svjetcza` / `svjeszcza`). Vtoroje iskljuczenije jest vtoraja palatalizacija
+//! (§2.4), kotoruju russkij jazyk jest sovsjem utratil (0 %).
+//!
+//! **Stolbjec starocjerkovnoslavjanskogo jazykogo.** Juzznyj
+//! starocjerkovnoslavjanskij jazyk imit `szt`, `zzd`; vostocznoslavjanskij
+//! cjerkovnoslavjanskij knizznyj registr, kotoryj stroit modulj `ocs_doublet`
+//! (§2.6a), pjerjedajet `szt` kak `szcz` (`svjeszcza`, `mjezzda`).
 //!
 //! Sji sootvitstvija jesut vzjaty iz sravnitjeljnoj litjeratury, a nje
 //! izmirjeny: istoriczeskije zvukovyje zakony njeljzja sosczitatj po
-//! sovrjemjennomu korpusu. Izmirjenoje jest opisano v `COMPARATIVE_GRAMMAR.md`.
+//! sovrjemjennomu korpusu. Izmirjenoje jest opisano v `ruthenian_core::design`.
 //!
 //! # Vnutrjennaja zapisj
 //!
@@ -49,9 +72,8 @@
 //!
 //! # Jeszcze nje v kodi
 //!
-//! - Stolbjec "starocjerkovnoslavjanskij" tablicy sjej modulj nje vyvodit.
-//!   Knizznuju formu stroit modulj `ocs_doublet` (§2.6a), i dlja `*tj` on dajet
-//!   `szcz`, a nje `szt`.
+//! - Sjej modulj vyvodit rodnuju rusinskuju formu; knizznuju formu stroit modulj
+//!   `ocs_doublet` (§2.6a).
 //! - Sootvitstvija nje jesut izmirjeny; tjesty sravnivajut vyvod toljko s
 //!   primirami i s potomokami v drugih jazykah.
 
@@ -76,10 +98,10 @@ pub struct DerivationStep {
 /// pravilo `rule`. Odina tablica sluzzit i skompilirovanym slovarnym statjam,
 /// i zzivomu instrumjentu vyvodogo.
 ///
-/// Funkcija uznajet gruppu po naczalu nazvanijego pravilogo. Njeznakomoje
-/// pravilo poluczajet obszczeje nazvanije `Zvukovoj zakon`. Nazvanija dlja
-/// `first_palatalization` i `second_palatalization` jesut v tablici, hotja v
-/// nabori [`PSL_LAWS`] pravilov s takimi nazvanijami nje jest.
+/// Funkcija uznajet gruppu po naczalu nazvanijego pravilogo. Kazzdoje pravilo
+/// iz [`PSL_LAWS`] i iz [`crate::ocs_doublet::OCS_DOUBLET_LAWS`] poluczajet
+/// svoje nazvanije; njeznakomoje pravilo poluczajet obszczeje nazvanije
+/// `Zvukovoj zakon`.
 pub fn sound_law_label(rule: &str) -> &'static str {
     let rule = rule.trim();
     let starts = |prefixes: &[&str]| prefixes.iter().any(|p| rule.starts_with(p));
@@ -101,15 +123,22 @@ pub fn sound_law_label(rule: &str) -> &'static str {
         "Jatj v i"
     } else if starts(&["pleophony", "telt_"]) {
         "Polnoglasije"
-    } else if starts(&["init_or_", "init_ol_", "liquid_metathesis"]) {
+    } else if starts(&["init_or_", "init_ol_"]) {
         "Mjetatjeza plavnyh"
     } else if starts(&["nasal_e"]) {
         "Nosovoj *e v ja"
     } else if starts(&["nasal_o"]) {
         "Nosovoj *o v u"
-    } else if starts(&["additive_", "final_kt_tj", "kt_front"]) {
+    } else if starts(&[
+        "additive_",
+        "final_kt_tj",
+        "kt_front",
+        "tcz_to_szcz",
+        "dzz_to_zzd",
+        "zzanin_to_zzdanin",
+    ]) {
         "Refljeks *tj / *dj"
-    } else if starts(&["cluster_", "tcz_to_szcz", "dzz_to_zzd"]) {
+    } else if starts(&["cluster_"]) {
         "Soczetanija *stj / *zdj"
     } else if starts(&["velar_infinitive", "infinitive_", "render_inf"]) {
         "Infinitiv na -tj"
@@ -119,10 +148,10 @@ pub fn sound_law_label(rule: &str) -> &'static str {
         "Naczaljnoje *je v o"
     } else if starts(&["dl_tl"]) {
         "Uproszczenije *dl, *tl"
-    } else if starts(&["gv_front", "kv_front", "second_palatalization"]) {
+    } else if starts(&["gv_front", "kv_front"]) {
         "Vtoraja palatalizacija"
-    } else if starts(&["first_palatalization"]) {
-        "Pjervaja palatalizacija"
+    } else if starts(&["s_voicing"]) {
+        "Ozvonczenije *s pjerjed zvonkim"
     } else if starts(&["labial_j", "sonorant_j", "fricative_j", "soft_son"]) {
         "Smjagczenije pjerjed j"
     } else if starts(&["dz_to_z"]) {
@@ -186,31 +215,32 @@ pub struct PslOverride {
 /// priczinu.
 ///
 /// - `*světja` (i zapisj `*svěťa` iz slovarja `Wiktionary`) → `svjetcza`.
-///   Norma §2.6 i §2.6a prjamo nazyvajet formu `svjetcza`, cztoby korjenj
-///   `svjet-` byl vidim. Mjehaniczeskij vyvod s ukrainskim refljeksom jatjego
-///   dal by `svitcza`.
-/// - `*pьsati` → `pisatj'`. Sjej glagol prinadlezzit klassu 6 (`pisz-`, §7.3)
-///   i nosit vostocznoslavjanskij glasnyj korjenjego iz osnovy nastojaszczogo
-///   vrjemjy.
-///   Mjehaniczeskij vyvod dal by `psatj`.
+///   Mjehaniczeskij vyvod po zakonu `yat_to_i` (§2.6) dajet `svitcza` (kak
+///   `*světъ` → `svit`); ljeksiczeskoje iskljuczenije hranit ustanovlenuju
+///   formu slovarjego `svjetcza` s glasnym `je` i jeje knizznyj dubljet
+///   `svjeszcza` (§2.6, §2.6a).
+/// - `*pьsati` → `pisatj'`. Sjej glagol prinadlezzit szestomu klassu (`pisz-`,
+///   §7.3, znak citaty `'` po §2.1) i nosit vostocznoslavjanskij glasnyj
+///   korjenjego `i` iz osnovy nastojaszczogo vrjemjy. Mjehaniczeskij vyvod dal
+///   by `psatj`.
 const PSL_OVERRIDES: &[PslOverride] = &[
     PslOverride {
         normalized_proto: "světja",
         ruthenian: "svjetcza",
         russian_yat_form: "svjetcza",
-        reason: "§2.6 and §2.6a prescribe `svjetcza` (keeping root `svjet-` visible rather than Ukrainian yat-reflex `svitcza`).",
+        reason: "Ustanovlenaja forma slovarjego (§2.6, §2.6a): svjetcza s glasnym je vmisto mjehaniczeskogo svitcza.",
     },
     PslOverride {
         normalized_proto: "svěťa",
         ruthenian: "svjetcza",
         russian_yat_form: "svjetcza",
-        reason: "Wiktionary spelling of *světja; §2.6 and §2.6a prescribe `svjetcza`.",
+        reason: "Zapisj etimonogo v slovarji; ustanovlenaja forma jest svjetcza (§2.6, §2.6a).",
     },
     PslOverride {
         normalized_proto: "pьsati",
         ruthenian: "pisatj'",
         russian_yat_form: "pisatj",
-        reason: "§7.3 cites the verb as `pisatj'` (class 6, `pisz-`), with the East Slavic root vowel of the present stem, not the mechanical `psatj`.",
+        reason: "Glagol szestogo klassogo (§7.3, osnova pisz-, znak citaty ' po §2.1) s vostocznoslavjanskim glasnym korjenjego i vmisto mjehaniczeskogo psatj.",
     },
 ];
 
@@ -359,22 +389,29 @@ pub fn normalize_psl(proto: &str) -> String {
 ///    ukrainskij hranit (99 %), starocjerkovnoslavjanskij hranit (66 %).
 /// 3. **Jotacija soczetanijev, infinitivy na zadnjejazycznyj i refljeksy
 ///    `*tj`, `*dj`.**
-///    - `cluster_stj`, `cluster_zdj`: `*stj`, `*skj` → `szcz`; `*zdj`, `*zgj` →
-///      `zzdzz`. Sji pravila stojajut pjerjed `*tj`/`*dj`, cztoby soczetanije
-///      nje bylo razbito.
-///    - `velar_infinitive`: `*-kti`, `*-gti` v konjeci slovogo → `-czj`
+///    - `cluster_stj`, `cluster_zdj`: `*stj`, `*skj`, `*sť`, `*šč` → `szcz`;
+///      `*zdj`, `*zgj`, `*zď`, `*ždž` → `zzdzz`. Sji istoriczeskije pravila §2.6
+///      stojajut pjerjed `*tj`/`*dj`, ibo tje soczetanija jesut slili sja v
+///      obszczeslavjanskom i vostocznoslavjanskom jazyci i dajut ustanovlenyje
+///      slova slovarjego; oni sja otliczajut ot sinhronnoj jotacijy glagoljnoj
+///      osnovy (§7.11), kotoraja dijstvujet na poslidnyj soglasnyj osnovy.
+///    - `velar_infinitive`: `*-kti`, `*-gti`, `*-ťi` v konjeci slovogo → `-czj`
 ///      (`*pekti` → `pjeczj`, `*mogti` → `moczj`).
-///    - `final_kt_tj_jer`: `*-ktь`, `*-tjь` v konjeci slovogo → `-czj` (`*noťь` →
-///      `noczj`, `*peťь` → `pjeczj`, `*moťь` → `moczj`, §3.6). Tu refljeks nje
-///      jest additivn.
-///    - `additive_tj`, `additive_dj`, `kt_front`: **additivnyj refljeks**
-///      `*tj` → `tcz`, `*dj` → `dzz` (`*světja` → `svjetcza`, `*medja` →
-///      `mjedzza`). Starocjerkovnoslavjanskij jazyk dajet `szt`, `zzd`; russkij
-///      dajet `cz`, `zz`. `t` i `d` jestje smycznyje soglasnyje, poetomu oba sja
-///      sohranjajetje pjerjed refljeksom, kak v osnovi nastojaszczogo vrjemjy
-///      (§7.11). Sje jest trjetoje otstupljenije ot russka jazyka. Ono jest
-///      prinjato radi prozracznosti: `svjetcza` hranit `svjet-`, `mjedzza`
-///      hranit `mjed-`, a russkije slova `свеча`, `межа` korjenj skryvajut.
+///    - `final_kt_tj_jer`: `*-ktь`, `*-tjь`, `*-ťь` v konjeci slovogo → `-czj`
+///      (`*noťь` → `noczj`, `*peťь` → `pjeczj`, `*moťь` → `moczj`, §3.6). Sji
+///      slova proishodjat iz zadnjejazycznych soczetanijev `*kt`/`*gt`, nje
+///      imjat korjenjego na `t` i hranjat ustanovlenuju vostocznoslavjanskuju
+///      formu na `-czj`; potomu tu refljeks nje jest additivn.
+///    - `additive_tj`, `additive_dj`, `kt_front`: **additivnyj refljeks** vnutri
+///      slovogo `*tj`/`*ť`/`*kt` (pjerjed pjerjednym glasnym) → `tcz`,
+///      `*dj`/`*ď` → `dzz` (`*medja` → `mjedzza`, `*světja` mjehaniczeski →
+///      `svitcza`, a ustanovlena forma `svjetcza` prihodit iz [`psl_overrides`]).
+///      Juzznyj starocjerkovnoslavjanskij jazyk dajet `szt`, `zzd` (v
+///      vostocznoslavjanskom knizznom registri §2.6a `szcz`, `zzd`); russkij
+///      dajet `cz`, `zz`. Smycznyje `t` i `d` sja sohranjajetje pjerjed
+///      szipjaszczim radi prozracznosti korjenjego (`mjedzza` hranit `mjed-`,
+///      `svitcza`/`svjetcza` hranit `t`, a russkije slova `свеча`, `межа`
+///      smycznyj skryvajut).
 ///    - `labial_j`: gubnyj soglasnyj + `j` → gubnyj + mjagkoje `l` (`*zemja` →
 ///      `zjemlja`).
 ///    - `sonorant_j`, `fricative_j`: `nj`, `lj`, `rj` → mjagkije `ň`, `ľ`, `ř`;

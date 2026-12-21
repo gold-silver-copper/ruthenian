@@ -138,8 +138,7 @@ pub fn project_trace_to_ukrainian(trace: &DerivationTrace, is_verb: bool) -> Str
                 .get(..cut)
                 .and_then(|prefix| prefix.chars().last())
                 .is_some_and(|p| {
-                    p.is_ascii_alphabetic()
-                        && !matches!(p, 'a' | 'e' | 'i' | 'o' | 'u' | 'y' | 'j')
+                    p.is_ascii_alphabetic() && !matches!(p, 'a' | 'e' | 'i' | 'o' | 'u' | 'y' | 'j')
                 });
             if after_cons {
                 qru.truncate(cut);
@@ -222,7 +221,11 @@ fn project_to_ukrainian_inner(qru: &str, already_mapped_i: bool) -> String {
     let mut idx = 0;
     while let Some(&c) = chars.get(idx) {
         if c == 'j' && chars.get(idx + 1) == Some(&'e') {
-            let prev = if idx > 0 { chars.get(idx - 1).copied() } else { None };
+            let prev = if idx > 0 {
+                chars.get(idx - 1).copied()
+            } else {
+                None
+            };
             let after_consonant = prev.is_some_and(|p| {
                 p.is_ascii_alphabetic() && !matches!(p, 'a' | 'e' | 'i' | 'o' | 'u' | 'y' | 'j')
             });
@@ -305,9 +308,17 @@ pub fn levenshtein_chars(a: &str, b: &str) -> usize {
         }
         for (j, &bc) in bv.iter().enumerate() {
             let cost = usize::from(ac != bc);
-            let del = prev.get(j + 1).copied().unwrap_or(usize::MAX).saturating_add(1);
+            let del = prev
+                .get(j + 1)
+                .copied()
+                .unwrap_or(usize::MAX)
+                .saturating_add(1);
             let ins = curr.get(j).copied().unwrap_or(usize::MAX).saturating_add(1);
-            let sub = prev.get(j).copied().unwrap_or(usize::MAX).saturating_add(cost);
+            let sub = prev
+                .get(j)
+                .copied()
+                .unwrap_or(usize::MAX)
+                .saturating_add(cost);
             if let Some(slot) = curr.get_mut(j + 1) {
                 *slot = del.min(ins).min(sub);
             }

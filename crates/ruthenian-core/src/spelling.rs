@@ -110,20 +110,19 @@ crate::dsl::letters! {
     /// Czeredovanije sja primjenjajet **po klassu**, nikogda po vidu osnovy: glagol
     /// klassogo 1 s osnovoj na gubnyj sovsjem nje prinimajet czeredovanijego. To
     /// jest provjerjeno na 1 977 russkih glagolah bjez iskljuczenijego
-    /// (`COMPARATIVE_GRAMMAR.md`, `Method`). Pravilo s kljuczem *konczajet sja na
+    /// (`ruthenian_core::design`). Pravilo s kljuczem *konczajet sja na
     /// gubnyj* by isportilo kazzdyj iz 1 977, i potomu [`mutate_present_stem`] sja
     /// vyzyvajet toljko dlja klassov, kotoryje czeredujut.
     ///
     /// `ov` → `u` jest obrazovanije osnovy klassogo 2, a nje jotacija (§7.3), i
-    /// ono zaminjajet. Ono stojit pjervym, potomu czto `njegodov` sja konczajet na
-    /// `v` i inacze by prinjalo pravilo gubnyh i dalo `njegodovlj`.
+    /// poetomu jego tu nje jest. V `lovitj` soglasnyj `v` poluczajet obszczeje
+    /// pravilo gubnyh: `lov` → `lovlj`, a nje `lu`.
     ///
     /// Pravilo `st` → `szcz` i pravilo `sk` → `szcz` iz §7.11 jestje
     /// **ustranjeni**: obszczeje pravilo sja primjenjajet k poslidnomu soglasnomu
     /// gruppy, a oba jestje smycznaja, potomu `krjest` → `krjestcz` i `isk` →
     /// `iskcz` nje trjebujetje svojih pravilov.
     pub const MUTATIONS = [
-        ov => u,
         // stops — additive
         t => tcz, d => dzz, k => kcz, g => gzz,
         p => plj, b => blj, v => vlj, m => mlj,
@@ -237,8 +236,8 @@ pub fn palatalize(stem: &str, which: Palatal) -> String {
 /// assert_ne!(mutate_present_stem("vod"), mutate_present_stem("voz"));
 /// assert_eq!(mutate_present_stem("lecz"), "lecz");   // leczitj -> leczu
 ///
-/// // Class 2's stem formation replaces rather than adds.
-/// assert_eq!(mutate_present_stem("njegodov"), "njegodu");
+/// // Only class 2 contracts -ova. A root in -ov still ends in a labial.
+/// assert_eq!(mutate_present_stem("lov"), "lovlj");
 ///
 /// // An already-mutated stem is not mutated twice.
 /// assert_eq!(mutate_present_stem("vidzz"), "vidzz");
@@ -279,15 +278,28 @@ fn ends_with_letter(stem: &str, letter: &str) -> bool {
     }
 }
 
+/// Konczajet li sja osnova na szipjaszczij soglasnyj (`zz`, `sz`, `cz`, `szcz`)
+/// (§2.2, §3.8 pravilo 2).
+///
+/// Odin istocznik istiny dlja [`SEAM`] i dlja cztjenijego mjagkih osnovov
+/// srjednogo rodogo na `-e` v `lemma.rs` (`czudoviszcze`, `lozze`).
+pub(crate) fn ends_with_hushing(stem: &str) -> bool {
+    ["zz", "sz", "cz", "szcz"]
+        .iter()
+        .any(|h| ends_with_letter(stem, h))
+}
+
 /// Primjenjajet [`SEAM`] — pravila szovogo iz §3.8, v porjadoci spisokogo. Ta
 /// funkcija jest interprjetator i nje sodjerzzajet lingvistiki; pravila jesut
 /// v objavljeniji.
 ///
 /// Pravilo 2 pokryvajet zvatjeljnyj padjezz (`otjecze`, `druzze`),
-/// nastojaszczije okonczanija glagologo (`piszesz`, §7.3) i rjad
-/// `-jem`/`-jego`, kotoryj po tjeh osnovah jest prosto `-om` i `-ogo` — tam
-/// nikogda nje jest bylo `j`, kotoryj by bylo nudzzno opuskatj, potomu czto
-/// pravilo 2 jego tam boljsze nje stavit.
+/// nastojaszczije okonczanija glagologo (`piszesz`, §7.3), sravnitjeljnuju
+/// stjepjenj (`dorozzejsz`, §4.3), mjagkije osnovy srjednogo rodogo na
+/// szipjaszczij (`czudoviszcze`, `czudoviszczego`, `czudoviszczem`, §3.4) i
+/// mnozzestvjennoje czislo trjetogo sklonjenijego (`noczev`, `noczam`, §3.6).
+/// Tvjerdyje osnovy na szipjaszczij i na `c` prinimajut tvjerdyje okonczanija
+/// `-om` i `-ogo` (`nozzom`, `otjecogo`) bjez izminjenijego.
 ///
 /// **Mjezzdu pravilom 1 i pravilom 3 jest ranjsze stojalo jeszcze odno pravilo,
 /// i jego ustranjenije jest sdilalo pravilo 2 prostym.** Ono jest glasilo: *po
@@ -405,7 +417,7 @@ const VOWELS: [char; 6] = ['a', 'e', 'i', 'o', 'u', 'y'];
 /// assert_eq!(join("nozz", "jy"), "nozzi");
 /// assert_eq!(join("sj", "im"), "sjim");       // the stem is invariant (§2.5)
 /// assert_eq!(join("kon", "ji"), "konji");
-/// assert_eq!(join("czitaj", "jesz"), "czitajesz"); // rule 3b: jj is one ja
+/// assert_eq!(join("czitaj", "jesz"), "czitajesz"); // rule 3b: jj is one j
 /// ```
 pub fn join(stem: &str, ending: &str) -> String {
     format!("{stem}{}", spell_ending(stem, ending))

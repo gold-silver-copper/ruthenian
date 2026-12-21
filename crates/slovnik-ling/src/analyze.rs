@@ -16,8 +16,6 @@
 //!   `iskrjennje` (`sincerely`). Sravnitjeljnaja stjepjenj slidujet
 //!   prilagatjeljnomu: `dobrjejje`. Kod sjego pravilogo nje imit; on hranit
 //!   toljko zakrytyj spisok narjeczijev.
-//! - **Sojuzy (§9.3).** Kod nje hranit sojuzov `ili` i `ni…ni`.
-//! - **Czasticy (§9.4).** Kod nje hranit czasticov `ni`, `-to` i `li…li`.
 use ruthenian_core::*;
 use serde::{Deserialize, Serialize, Serializer};
 use std::{
@@ -51,25 +49,29 @@ pub enum Pos {
     Other,
 }
 
-// Attested non-past cells outside the core's regular -tj classes.
-/// Zasvidjetjeljstvovany formy nastojaszczej osnovy, jihzze praviljnyje klassy
-/// jadrogo na `-tj` nje dajut. Trojka jest citatnaja forma, lico i forma
-/// jedinstvjennogo czislogo.
-///
-/// - `zzitj` → `zzivu` i `plytj` → `plyvu` imjat skrytyj soglasnyj v korjenji
-///   (§7.3).
-/// - `idti` → `idu`, `idjet`; `njesti` → `njesu`; `vjesti` → `vjedu` jesut
-///   glagoly dvizzenijego (§7.2a).
-/// - `hotjetj` → `hoczu`, `hoczesz`.
+/// Glagoly pjervogo klassa na soglasnyj, kotoryh citatnuju formu njeljzja
+/// vosstanovitj iz liczna okonczanija, i kotoryje `ruthenian_core` nje hranit v
+/// tablici skrytyh osnovov: `njesti` (`njes-`), `vjezti` (`vjez-`) i pristavocznyj
+/// `pomoczj` (`pomog-`).
+const CONSONANT_VERBS: &[&str] = &["njesti", "vjezti", "pomoczj"];
+
+/// Zamknutyj spisok glagolov, kotoryh formy analizator iszczet po tablici:
+/// glagoly so skrytoj osnovoj iz dvizzka (`hidden_stem_verbs`: `zzitj`, `itj`,
+/// `vjesti`, `moczj`…) i `CONSONANT_VERBS`. Analizator hranit toljko citatnyje
+/// formy; kazzduju formu strojit dvizzok (§7.3), potomu v `l`-priczastiji `l`
+/// sja sohranjajet po kazzdom soglasnom (`mogl`, `njesl`, `pjekl`), kromje `d` i
+/// `t` (`vjel`).
+fn hidden_verbs() -> impl Iterator<Item = &'static str> {
+    ruthenian_core::verb::hidden_stem_verbs()
+        .into_iter()
+        .chain(CONSONANT_VERBS.iter().copied())
+}
+
+/// Otdjeljnyje njepraviljnyje formy nastojaszczego vrjemjy vnje `hidden_verbs`:
+/// `hotjetj` → `hoczu`, `hoczesz`.
 const IRREGULAR: &[(&str, Person, &str)] = &[
-    ("zzitj", Person::First, "zzivu"),
-    ("plytj", Person::First, "plyvu"),
-    ("idti", Person::First, "idu"),
-    ("idti", Person::Third, "idjet"),
     ("hotjetj", Person::First, "hoczu"),
     ("hotjetj", Person::Second, "hoczesz"),
-    ("njesti", Person::First, "njesu"),
-    ("vjesti", Person::First, "vjedu"),
 ];
 
 // Only these derivations return a stem which can take long adjective agreement.
@@ -158,11 +160,8 @@ impl MorphAnalysis {
     ///
     /// Osobyje sluczajy:
     ///
-    /// - `irregular_present` czitajet `IRREGULAR`;
-    /// - infinitiv `njesti` dajet `njestj`, a `idti` i `vjesti` ostavajetje bjez
-    ///   izminjenijego;
-    /// - `l`-priczastije glagologo `pomogtj` v muzzskom rodi jedinstvjennogo
-    ///   czislogo jest `pomog`;
+    /// - `irregular_present` strojit dvizzok dlja glagolov iz `hidden_verbs`
+    ///   (vsje djevjatj jaczejkov pjervogo sprjazzenijego) i czitajet `IRREGULAR`;
     /// - mistoimjennyje osnovy `drug`, `kak`, `tak`, `nikak`, `njekak`, `vsjak`
     ///   sohranjajut `y` po zadnjenjebnom soglasnom v citatnoj formi (§5.5–§5.6):
     ///   `drugyj`;
@@ -183,25 +182,24 @@ impl MorphAnalysis {
             "short" => short_adjective(w, c?, n?, g?, a?),
             "invariant" => w.clone(),
             "present" => verb(w, p?, n?),
-            "irregular_present" if n? == Number::Singular => {
-                let person = p?;
-                IRREGULAR
-                    .iter()
-                    .find(|&&(lemma, p, _)| w == lemma && p == person)?
-                    .2
-                    .into()
+            "irregular_present" => {
+                let (person, number) = (p?, n?);
+                if hidden_verbs().any(|v| v == w) {
+                    verb(w, person, number)
+                } else if number == Number::Singular {
+                    IRREGULAR
+                        .iter()
+                        .find(|&&(lemma, p, _)| w == lemma && p == person)?
+                        .2
+                        .into()
+                } else {
+                    return None;
+                }
             }
             "imperative" => imperative(w, p?, n?),
             "copula" => bytj(p?, n?),
             "future" => future_auxiliary(p?, n?),
-            "infinitive" if w == "njesti" => "njestj".into(),
-            "infinitive" if matches!(w.as_str(), "idti" | "vjesti") => w.clone(),
             "infinitive" => infinitive(w),
-            "l_participle"
-                if w == "pomogtj" && g? == Gender::Masculine && n? == Number::Singular =>
-            {
-                w.strip_suffix("tj")?.into()
-            }
             "l_participle" => l_participle(w, g?, n?),
             "present_gerund" => present_gerund(w),
             "past_gerund" => past_gerund(w),
@@ -243,7 +241,8 @@ impl MorphAnalysis {
                 }
             }
         };
-        (!fallback::is_unreadable(&word)).then_some(word)
+        // A cell the language does not have is no word to analyse.
+        (!fallback::is_unreadable(&word) && word != fallback::ABSENT).then_some(word)
     }
 }
 
@@ -421,24 +420,23 @@ type Index = BTreeMap<String, Vec<MorphAnalysis>>;
 /// # Sojuzy (§9.3)
 ///
 /// Soczinitjeljnyje: `i` (`and`), `a` (`and/but`, protivopostavljenije), `no`
-/// (`but`), `ili` (`or`), `ni…ni` (`neither…nor`). Podczinitjeljnyje: `czto`
-/// (`that`), `jesli` (`if`), `kogda` (`when`), `poka` (`while`), `jako`
-/// (`as, since`), `da` (`so that`). Kod hranit `i`, `a`, `no`, `jesli`, `czto`,
-/// `cztoby`, `kogda`, `poka`, `jako`, `da`.
+/// (`but`), `ili` (`or`), `ni…ni` (`neither…nor`, slovo `ni`).
+/// Podczinitjeljnyje: `czto` (`that`), `cztoby`, `jesli` (`if`), `kogda`
+/// (`when`), `poka` (`while`), `jako` (`as, since`), `da` (`so that`).
 ///
 /// # Czasticy (§9.4)
 ///
-/// `zze` (usiljenije), `li` (vopros), `by` (uslovnoje naklonjenije), `nje`
-/// (otricanije), `ni` (usiljennoje otricanije), `-to` (oprjedjeljennostj), `vot`
-/// (ukazanije), `li…li` (vybor). Kazzdaja jest klitika vtorogo mistogo, kromje
-/// `nje`: `nje` jest proklitika pri glagoli. Kod hranit `li`, `by`, `nje`,
-/// `zze`, `vot` i czasticy trjetogo licogo povjelitjeljnogo naklonjenijego:
-/// `pustj`, `nehaj`, `da` (§7.10).
+/// `li` (vopros i para `li…li`, vybor), `by` (uslovnoje naklonjenije), `zze`
+/// (usiljenije), `nje` (otricanije, proklitika pri glagoli), `ni` (usiljennoje
+/// otricanije), `-to` (oprjedjeljennostj), `vot` (ukazanije) i czasticy
+/// trjetogo licogo povjelitjeljnogo naklonjenijego: `pustj`, `nehaj`, `da`
+/// (§7.10).
 ///
 /// # Glagoly
 ///
-/// Tablica takzze imit formy iz `IRREGULAR`, infinitivy `njesti`, `idti`,
-/// `vjesti`, `l`-priczastije `pomog` i polnuju paradigmu svjazki `bytj` (§7.9).
+/// Tablica takzze imit formy glagolov iz `hidden_verbs` (infinitiv, vsje
+/// djevjatj jaczejkov nastojaszczego vrjemjy i `l`-priczastije dlja osnovov na
+/// soglasnyj), formy iz `IRREGULAR` i polnuju paradigmu svjazki `bytj` (§7.9).
 ///
 /// Prjedlogov (§9.2) tablica nje hranit: jih dajet `governed_cases`.
 static CLOSED: LazyLock<Index> = LazyLock::new(|| {
@@ -496,14 +494,33 @@ static CLOSED: LazyLock<Index> = LazyLock::new(|| {
     for (pos, words) in [
         (
             Pos::Conjunction,
-            "i a no jesli czto cztoby kogda poka jako da",
+            "i a no ili ni jesli czto cztoby kogda poka jako da",
         ),
-        (Pos::Particle, "li by nje zze vot pustj nehaj da"),
+        (Pos::Particle, "li by nje ni -to zze vot pustj nehaj da"),
         (Pos::Adverb, "tu tam zdjesj sjemo tamo dobro"),
         (Pos::Pronoun, "dvoje naju vaju"),
     ] {
         for w in words.split_whitespace() {
             add(MorphAnalysis::new(w, pos, "invariant"));
+        }
+    }
+    for lemma in hidden_verbs() {
+        add(MorphAnalysis::new(lemma, Pos::Verb, "infinitive"));
+        for n in Number::ALL {
+            for p in Person::ALL {
+                add(MorphAnalysis {
+                    person: Some(p),
+                    number: Some(n),
+                    ..MorphAnalysis::new(lemma, Pos::Verb, "irregular_present")
+                });
+            }
+            for g in Gender::ALL {
+                add(MorphAnalysis {
+                    gender: Some(g),
+                    number: Some(n),
+                    ..MorphAnalysis::new(lemma, Pos::Verb, "l_participle")
+                });
+            }
         }
     }
     for &(lemma, person, _) in IRREGULAR {
@@ -513,14 +530,6 @@ static CLOSED: LazyLock<Index> = LazyLock::new(|| {
             ..MorphAnalysis::new(lemma, Pos::Verb, "irregular_present")
         });
     }
-    for lemma in ["njesti", "idti", "vjesti"] {
-        add(MorphAnalysis::new(lemma, Pos::Verb, "infinitive"));
-    }
-    add(MorphAnalysis {
-        gender: Some(Gender::Masculine),
-        number: Some(Number::Singular),
-        ..MorphAnalysis::new("pomogtj", Pos::Verb, "l_participle")
-    });
     paradigm("bytj", Pos::Verb).into_iter().for_each(&mut add);
     for value in (0..20)
         .chain((20..100).step_by(10))
@@ -679,7 +688,7 @@ fn matches_rules(s: &str, mut visit: impl FnMut(&str, &MorphAnalysis)) {
 /// prjevraszczajet snova v tu zze formu.
 ///
 /// 1. Kod pjerjevodit formu v malyje bukvy. Stroka s inymi znakami, kromje
-///    `a`–`z`, `'` i probilogo, dajet pustyj spisok.
+///    `a`–`z`, `'`, `-` i probilogo, dajet pustyj spisok.
 /// 2. Kod iskajet formu v `CLOSED`.
 /// 3. Forma s probilom jest sostavnoje czislitjeljnoje (granica jest 27
 ///    slovov): `compound_values`.
@@ -704,7 +713,7 @@ pub fn analyze_form(
     if s.is_empty()
         || !s
             .bytes()
-            .all(|b| b.is_ascii_lowercase() || matches!(b, b'\'' | b' '))
+            .all(|b| b.is_ascii_lowercase() || matches!(b, b'\'' | b' ' | b'-'))
     {
         return Vec::new();
     }
@@ -776,10 +785,11 @@ mod tests {
     fn check(cells: impl IntoIterator<Item = MorphAnalysis>) {
         let mut groups = BTreeMap::new();
         for a in cells {
-            groups
-                .entry(a.inflect().unwrap())
-                .or_insert_with(Vec::new)
-                .push(a);
+            // A cell the language does not have (the copula's participles) has no form.
+            let Some(word) = a.inflect() else {
+                continue;
+            };
+            groups.entry(word).or_insert_with(Vec::new).push(a);
         }
         for (word, cells) in groups {
             let found = analyze_form(&word, None);
@@ -882,8 +892,11 @@ mod tests {
                 "iz ot s do pjerjed u bjez dlja k po v na o pri",
                 Pos::Preposition,
             ),
-            ("i a no jesli czto cztoby kogda jako da", Pos::Conjunction),
-            ("li by nje zze vot pustj nehaj", Pos::Particle),
+            (
+                "i a no ili ni jesli czto cztoby kogda poka jako da",
+                Pos::Conjunction,
+            ),
+            ("li by nje ni -to zze vot pustj nehaj da", Pos::Particle),
             ("tu tam zdjesj sjemo tamo dobro", Pos::Adverb),
         ] {
             for w in words.split_whitespace() {
@@ -893,22 +906,57 @@ mod tests {
     }
     #[test]
     fn irregular_verbs() {
-        for (word, lemma, person) in [
-            ("zzivu", "zzitj", Person::First),
-            ("plyvu", "plytj", Person::First),
-            ("idu", "idti", Person::First),
-            ("idjet", "idti", Person::Third),
-            ("hoczu", "hotjetj", Person::First),
-            ("hoczesz", "hotjetj", Person::Second),
-            ("njesu", "njesti", Person::First),
-            ("vjedu", "vjesti", Person::First),
+        for (word, lemma, person, number) in [
+            ("zzivu", "zzitj", Person::First, Number::Singular),
+            ("plyvu", "plytj", Person::First, Number::Singular),
+            ("idu", "itj", Person::First, Number::Singular),
+            ("idjet", "itj", Person::Third, Number::Singular),
+            ("idjeta", "itj", Person::Second, Number::Dual),
+            ("idjetje", "itj", Person::Third, Number::Dual),
+            ("hoczu", "hotjetj", Person::First, Number::Singular),
+            ("hoczesz", "hotjetj", Person::Second, Number::Singular),
+            ("njesu", "njesti", Person::First, Number::Singular),
+            ("vjedu", "vjesti", Person::First, Number::Singular),
+            ("vjezu", "vjezti", Person::First, Number::Singular),
+            ("mogu", "moczj", Person::First, Number::Singular),
+            ("mozzet", "moczj", Person::Third, Number::Singular),
+            ("pjeczet", "pjeczj", Person::Third, Number::Singular),
         ] {
             let a = require(word, lemma, Pos::Verb, "irregular_present");
-            assert_eq!((a.person, a.number), (Some(person), Some(Number::Singular)));
+            assert_eq!((a.person, a.number), (Some(person), Some(number)));
         }
         require("hotisz", "hotjetj", Pos::Verb, "present");
-        require("njestj", "njesti", Pos::Verb, "infinitive");
-        require("pomog", "pomogtj", Pos::Verb, "l_participle");
+        for inf in [
+            "itj", "njesti", "vjesti", "vjezti", "moczj", "pomoczj", "pjeczj", "tjeczj",
+        ] {
+            require(inf, inf, Pos::Verb, "infinitive");
+        }
+        assert!(
+            !analyze_form("njestj", None)
+                .iter()
+                .any(|a| a.lemma == "njesti")
+        );
+        assert!(!analyze_form("idu", None).iter().any(|a| a.lemma == "idti"));
+        for (word, lemma) in [
+            ("mogl", "moczj"),
+            ("pomogl", "pomoczj"),
+            ("njesl", "njesti"),
+            ("pjekl", "pjeczj"),
+            ("vjel", "vjesti"),
+            ("vjezl", "vjezti"),
+            ("tjekl", "tjeczj"),
+        ] {
+            let a = require(word, lemma, Pos::Verb, "l_participle");
+            assert_eq!(
+                (a.gender, a.number),
+                (Some(Gender::Masculine), Some(Number::Singular))
+            );
+        }
+        assert!(
+            !analyze_form("pomog", None)
+                .iter()
+                .any(|a| a.form == "l_participle")
+        );
     }
     #[test]
     fn ranking() {

@@ -54,7 +54,7 @@ fn person_tag(p: Person) -> &'static str {
 }
 
 fn push_if_valid(out: &mut Vec<WiktextractForm>, form: String, tags: Vec<String>) {
-    if !form.is_empty() && !fallback::is_unreadable(&form) {
+    if !form.is_empty() && !fallback::is_unreadable(&form) && form != fallback::ABSENT {
         out.push(WiktextractForm { form, tags });
     }
 }
@@ -165,22 +165,38 @@ pub fn generate_forms(lemma: &str, pos: &str, full: bool) -> Vec<WiktextractForm
                 push_if_valid(
                     &mut out,
                     present_active_participle(lemma),
-                    vec!["participle".to_owned(), "present".to_owned(), "active".to_owned()],
+                    vec![
+                        "participle".to_owned(),
+                        "present".to_owned(),
+                        "active".to_owned(),
+                    ],
                 );
                 push_if_valid(
                     &mut out,
                     past_active_participle(lemma),
-                    vec!["participle".to_owned(), "past".to_owned(), "active".to_owned()],
+                    vec![
+                        "participle".to_owned(),
+                        "past".to_owned(),
+                        "active".to_owned(),
+                    ],
                 );
                 push_if_valid(
                     &mut out,
                     present_passive_participle(lemma),
-                    vec!["participle".to_owned(), "present".to_owned(), "passive".to_owned()],
+                    vec![
+                        "participle".to_owned(),
+                        "present".to_owned(),
+                        "passive".to_owned(),
+                    ],
                 );
                 push_if_valid(
                     &mut out,
                     past_passive_participle(lemma),
-                    vec!["participle".to_owned(), "past".to_owned(), "passive".to_owned()],
+                    vec![
+                        "participle".to_owned(),
+                        "past".to_owned(),
+                        "passive".to_owned(),
+                    ],
                 );
                 push_if_valid(
                     &mut out,
@@ -211,7 +227,11 @@ pub fn generate_forms(lemma: &str, pos: &str, full: bool) -> Vec<WiktextractForm
                 push_if_valid(
                     &mut out,
                     l_participle(lemma, Gender::Masculine, Number::Singular),
-                    vec!["l-participle".to_owned(), "masculine".to_owned(), "singular".to_owned()],
+                    vec![
+                        "l-participle".to_owned(),
+                        "masculine".to_owned(),
+                        "singular".to_owned(),
+                    ],
                 );
             }
         }
@@ -236,7 +256,13 @@ pub fn generate_forms(lemma: &str, pos: &str, full: bool) -> Vec<WiktextractForm
                     }
                     push_if_valid(
                         &mut out,
-                        short_adjective(s, Case::Nominative, Number::Singular, g, Animacy::Inanimate),
+                        short_adjective(
+                            s,
+                            Case::Nominative,
+                            Number::Singular,
+                            g,
+                            Animacy::Inanimate,
+                        ),
                         vec![
                             "short".to_owned(),
                             "nominative".to_owned(),
@@ -245,11 +271,21 @@ pub fn generate_forms(lemma: &str, pos: &str, full: bool) -> Vec<WiktextractForm
                         ],
                     );
                 }
-                for c in [Case::Nominative, Case::Genitive, Case::Dative, Case::Instrumental, Case::Locative] {
+                for c in [
+                    Case::Nominative,
+                    Case::Genitive,
+                    Case::Dative,
+                    Case::Instrumental,
+                    Case::Locative,
+                ] {
                     push_if_valid(
                         &mut out,
                         adjective(s, c, Number::Plural, Gender::Masculine, Animacy::Inanimate),
-                        vec!["long".to_owned(), case_tag(c).to_owned(), "plural".to_owned()],
+                        vec![
+                            "long".to_owned(),
+                            case_tag(c).to_owned(),
+                            "plural".to_owned(),
+                        ],
                     );
                 }
             } else {
@@ -353,7 +389,11 @@ pub fn extract_wiktionary_noun_pcfp(lang: &str, entry: &RawEntry) -> Option<Para
             "acc"
         } else if f.tags.iter().any(|t| t == "instrumental") {
             "ins"
-        } else if f.tags.iter().any(|t| t == "locative" || t == "prepositional") {
+        } else if f
+            .tags
+            .iter()
+            .any(|t| t == "locative" || t == "prepositional")
+        {
             "loc"
         } else {
             continue;

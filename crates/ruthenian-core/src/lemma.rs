@@ -194,10 +194,21 @@ pub(crate) struct Nominal {
     pub gender: Gender,
     /// Sklonjenije, to jest nabor okonczanijev (§3.2).
     pub declension: Declension,
-    /// Mjagkij variant: citatnaja forma sja konczajet na `j`, `ja` ili `je`
-    /// (§3.2). Sklonjenije III togo razliczijego nje imit, i tam polje jest
-    /// `false`.
+    /// Mjagkij variant: citatnaja forma sja konczajet na `j`, `ja`, `je`, na
+    /// `-e` poslje szipjaszczogo (`czudoviszcze`, gdje pravilo 2 iz §3.8
+    /// zaprjeszczajet pisatj `j`), ili na glasnyj zaimstvovanijego `-i`, `-u`,
+    /// `-e` (§12.3: `taksi`, `kenguru`, `kafe`). Sklonjenije III togo
+    /// razliczijego nje imit, i tam polje jest `false`.
     pub soft: bool,
+    /// Golaja osnova v imjenitjeljnom, zvatjeljnom i vinitjeljnom padjezzi
+    /// jedinstvjennogo czislogo.
+    ///
+    /// To polje jest `true` toljko dlja zaimstvovanijev srjednogo rodogo na
+    /// `-i`, `-u` i inoje `-e` (§12.3: `taksi`, `kenguru`, `kafe`), kotoryje
+    /// hranjat svoj konjecznyj glasnyj v citatnoj formi, a v ostaljnyh jaczejkah
+    /// prinimajut mjagkije okonczanija vtorogo sklonjenijego (`taksijego`,
+    /// `taksija`, `taksiju`).
+    pub bare_nom: bool,
     /// Slovo jest oduszevljeno togda i toljko togda, kogda pjervaja bukva citatnoj
     /// formy jest boljszaja (§3.7).
     pub animacy: Animacy,
@@ -223,32 +234,53 @@ impl Nominal {
     /// | `-a` | zzenskij | I | tvjerdoje |
     /// | `-ja` | zzenskij | I | mjagkoje |
     /// | `-o` | srjednij | II | tvjerdoje |
-    /// | `-je` | srjednij | II | mjagkoje |
+    /// | `-je`, ili `-e` poslje `cz sz zz szcz` | srjednij | II | mjagkoje |
+    /// | `-i`, `-u`, ili inoje `-e` (§12.3) | srjednij | II | mjagkoje (golaja osnova v im./zv./vin. jed. cz.) |
     /// | `-j` | **muzzskoj** | II | mjagkoje |
     /// | `-j` **+ `'`** | **zzenskij** | III | — |
     /// | `-a` **+ `'`** | **muzzskoj** | I | tvjerdoje |
+    /// | `-ja` **+ `'`** | **muzzskoj** | I | mjagkoje |
     /// | ljuboj drugoj soglasnyj | muzzskoj | II | tvjerdoje |
     ///
     /// `konj` i `noczj'` jestje para, kotoraja dilajet znak citaty nudzznym: oba
     /// slova sja konczajetje na `j`, i niczto drugoje nje razliczajet mjagkogo
     /// slovogo muzzskogo rodogo iz sklonjenija II ot slova zzenskogo rodogo iz
-    /// sklonjenija III. V drugih mistah riszajet okonczanije, i **tvjerdostj jest
-    /// prosto to, konczajet li sja forma na `j`, `ja` ili `je`.**
+    /// sklonjenija III. V drugih mistah riszajet okonczanije: mjagkoje sklonjenije
+    /// imjat formy na `j`, `ja`, `je`, formy srjednogo rodogo na `-e` poslje
+    /// szipjaszczogo (`czudoviszcze`, `lozze`, `pljetcze`, gdje pravilo 2 iz §3.8
+    /// zaprjeszczajet pisatj `j`) i zaimstvovanija na `-i`, `-u`, `-e`.
     ///
     /// Odin znak jest dostatoczen, potomu czto kazzdaja dvusmysljennostj jest
     /// **dvoiczna** (§2.1). Slovo na `-j` jest muzzskogo ili zzenskogo rodogo,
     /// potomu czto ni odno slovo srjednogo rodogo sja nje konczajet na `j`. Slovo
     /// na `-a` jest zzenskogo ili muzzskogo rodogo po toj zze priczini. Kdje
-    /// okonczanije prjedskazyvajet rod bjez iskljuczenijev — `-o` i `-je` jest
-    /// vsjegda srjednij rod, soglasnyj kromje `j` jest vsjegda muzzskoj — znak
-    /// citaty nje imit zakonnogo upotrjebljenijego.
+    /// okonczanije prjedskazyvajet rod bjez iskljuczenijev — `-o`, `-je`, `-e`,
+    /// `-i`, `-u` jest vsjegda srjednij rod, soglasnyj kromje `j` jest vsjegda
+    /// muzzskoj — znak citaty nje imit zakonnogo upotrjebljenijego.
     ///
-    /// Kod znajet jeszcze dvje stroki, kotoryh tablica nje imit. `-ja` + `'` jest
-    /// muzzskoj rod, sklonjenije I, mjagkoje. I citatnaja forma na glasnyj,
-    /// kotoryj nje jest ni `a`, ni `o`, ni `je` — zaimstvovanije kak `taksi` — sja
-    /// sklonjajet kak tvjerdaja osnova muzzskogo rodogo na soglasnyj: to jest
-    /// pravilo §12.3, czto njesklonjajemyje slova nje suszczestvujut, primjenjeno
-    /// bukvaljno.
+    /// **Zaimstvovanija na glasnyj (§12.3).** Slovo na `-o` (`mjetro`, `kino`)
+    /// sja sklonjajet kak `okno` (`mjetrogo`, `mjetru`). Slovo na `-i`, `-u` ili
+    /// na `-e` nje poslje `j` i nje poslje szipjaszczogo (`taksi`, `kenguru`,
+    /// `kafe`) jest **srjednogo rodogo, vtorogo sklonjenijego**, i sja sklonjajet
+    /// kak mjagkaja osnova na glasnyj (sravni `nacija` v §3.5): citatnaja forma
+    /// jest cila osnova i ostavajet sja golaja v imjenitjeljnom, zvatjeljnom i
+    /// vinitjeljnom padjezzi jedinstvjennogo czislogo (`taksi`, `kenguru`,
+    /// `kafe`), a v ostaljnyh jaczejkah prinimajet mjagkije okonczanija s `j`
+    /// (`taksijego`, `taksija`, `taksiju`, `taksijem`, `taksiji`, `taksijev`;
+    /// `kengurujego`, `kenguruju`, `kengurujev`). Tak `j` razdjeljajet dva
+    /// glasnaja i nje davajet formov tipa `*kenguruu` ili `*taksii`.
+    ///
+    /// **Staryje raznosklonjajemyje slova na `-mja` (§3.9).** §3.9 ustranjajet
+    /// raznosklonjajemyje slova (`vrjemja`/`vrjemjeni`, `imja`/`imjeni`, `ditja`,
+    /// `matj'`, `doczj'`, `putj`) bjez zakrytogo spisokogo iskljuczenijev:
+    /// rusinskij jazyk nje hranit osnov na `-en-` i `-er-`, a okonczanije `-mja`
+    /// samo po sjebje nje razliczajet staryh srjednih slovov ot zzenskih slovov
+    /// tipa `epidemja`, `armja`. Potomu kazzdoje iz tjeh slovov slidujet svojemu
+    /// okonczaniju po §3.2: `vrjemja`, `imja`, `simja`, `znamja`, `pljemja`,
+    /// `Ditja` konczajut sja na `-ja` i sklonjajut sja kak pravilnoje mjagkoje
+    /// pjervoje sklonjenije (`vrjemjy`, `vrjemji`, `vrjemjej`; `imjy`, `imji`,
+    /// `imjej`), `matj'` i `doczj'` kak trjetoje sklonjenije, a `putj` kak
+    /// mjagkij muzzskoj rod vtorogo sklonjenijego.
     pub(crate) fn read(word: &str) -> Option<Self> {
         let parsed = ruthenian_orthography::Ruthenian::parse(word).ok()?;
         let marked = parsed.is_marked();
@@ -268,34 +300,50 @@ impl Nominal {
         // §3.2's table, in its own order. Each arm names the ending it matches,
         // and the `marked` arms come first because the mark is what overrides
         // the prediction the ending would otherwise make.
-        let (cut, gender, declension, soft) = if marked && lower.ends_with("ja") {
-            // A marked `-ja`: masculine of declension I, soft. §3.2 tabulates
-            // `-a` + mark; `junosza'` shows the soft variant is possible.
-            (2, Gender::Masculine, Declension::I, true)
+        let (cut, gender, declension, soft, bare_nom) = if marked && lower.ends_with("ja") {
+            // A marked `-ja`: masculine of declension I, soft (e.g. `djadja'`, `sudja'`).
+            (2, Gender::Masculine, Declension::I, true, false)
         } else if marked && lower.ends_with('a') {
-            // `sluga'` — masculine in agreement, declension I in form (§3.5).
-            (1, Gender::Masculine, Declension::I, false)
+            // `sluga'`, `junosza'` — masculine in agreement, declension I in form (§3.5).
+            (1, Gender::Masculine, Declension::I, false, false)
         } else if marked && lower.ends_with('j') {
             // `noczj'` — feminine, declension III. The pair with `konj` is what
             // makes the mark necessary: both end in `j` and nothing else tells
             // a soft masculine II from a feminine III.
-            (1, Gender::Feminine, Declension::III, false)
+            (1, Gender::Feminine, Declension::III, false, false)
         } else if lower.ends_with("ja") {
-            (2, Gender::Feminine, Declension::I, true)
+            // Regular soft declension I, including the old n-stem heteroclitics
+            // (`vrjemja`, `imja`, `simja`, `znamja`, `pljemja`, `Ditja`) leveled
+            // by §3.9.
+            (2, Gender::Feminine, Declension::I, true, false)
         } else if lower.ends_with('a') {
-            (1, Gender::Feminine, Declension::I, false)
+            (1, Gender::Feminine, Declension::I, false, false)
         } else if lower.ends_with("je") {
-            (2, Gender::Neuter, Declension::II, true)
+            (2, Gender::Neuter, Declension::II, true, false)
+        } else if lower
+            .strip_suffix('e')
+            .is_some_and(crate::spelling::ends_with_hushing)
+        {
+            // Soft neuter of declension II on a hushing stem (`czudoviszcze`,
+            // `pljetcze`, `lozze`): §3.8 rule 2 forbids writing `j` after
+            // `zz sz cz szcz` before a vowel, so the citation form ends in `-e`.
+            (1, Gender::Neuter, Declension::II, true, false)
         } else if lower.ends_with('o') {
-            (1, Gender::Neuter, Declension::II, false)
+            (1, Gender::Neuter, Declension::II, false, false)
+        } else if lower.ends_with('i') || lower.ends_with('u') || lower.ends_with('e') {
+            // §12.3: vowel-final loans in `-i`, `-u`, or bare `-e` (`taksi`,
+            // `kenguru`, `kafe`) are neuter of declension II and declined with
+            // soft endings (the `j` separates the stem vowel from the ending
+            // vowel), keeping the bare stem in nom/voc/acc singular.
+            if lower.len() <= 1 {
+                return None;
+            }
+            (0, Gender::Neuter, Declension::II, true, true)
         } else if lower.ends_with('j') {
-            (1, Gender::Masculine, Declension::II, true)
+            (1, Gender::Masculine, Declension::II, true, false)
         } else {
-            // Any other consonant: masculine, II, hard. A lemma ending in a
-            // bare vowel other than `a`/`o` reaches here too — a loan like
-            // `taksi` — and declines as a consonant stem, which is §12.3's
-            // "no indeclinables" applied literally.
-            (0, Gender::Masculine, Declension::II, false)
+            // Any other consonant: masculine, II, hard.
+            (0, Gender::Masculine, Declension::II, false, false)
         };
 
         let stem = lower[..lower.len() - cut].to_string();
@@ -307,6 +355,7 @@ impl Nominal {
             gender,
             declension,
             soft,
+            bare_nom,
             animacy,
         })
     }
@@ -393,8 +442,90 @@ mod tests {
     }
 
     #[test]
+    fn hushing_neuters_in_e_are_soft_declension_ii() {
+        for (lemma, expected_stem, animacy) in [
+            ("czudoviszcze", "czudoviszcz", Animacy::Inanimate),
+            ("Czudoviszcze", "czudoviszcz", Animacy::Animate),
+            ("pljetcze", "pljetcz", Animacy::Inanimate),
+            ("lozze", "lozz", Animacy::Inanimate),
+            ("klisze", "klisz", Animacy::Inanimate),
+        ] {
+            let n = read(lemma);
+            assert_eq!(n.stem, expected_stem, "{lemma}");
+            assert_eq!(n.gender, Gender::Neuter, "{lemma}");
+            assert_eq!(n.declension, Declension::II, "{lemma}");
+            assert!(n.soft, "{lemma} is soft neuter");
+            assert!(!n.bare_nom, "{lemma} takes -je (spelled -e)");
+            assert_eq!(n.animacy, animacy, "{lemma}");
+        }
+    }
+
+    #[test]
+    fn vowel_final_loans_are_neuter_declension_ii() {
+        for (lemma, animacy) in [
+            ("taksi", Animacy::Inanimate),
+            ("kenguru", Animacy::Inanimate),
+            ("Kjenguru", Animacy::Animate),
+            ("kafe", Animacy::Inanimate),
+            ("kofe", Animacy::Inanimate),
+            ("mjenju", Animacy::Inanimate),
+        ] {
+            let n = read(lemma);
+            assert_eq!(n.stem, lemma.to_lowercase(), "{lemma}");
+            assert_eq!(n.gender, Gender::Neuter, "{lemma}");
+            assert_eq!(n.declension, Declension::II, "{lemma}");
+            assert!(n.soft, "{lemma} takes soft endings to separate vowels");
+            assert!(n.bare_nom, "{lemma} preserves its citation vowel in nom sg");
+            assert_eq!(n.animacy, animacy, "{lemma}");
+        }
+
+        // `-je` vowel-stem neuters (`zdanije`) are distinct from `-i` loans (`taksi`).
+        let zdanije = read("zdanije");
+        assert_eq!(zdanije.stem, "zdani");
+        assert_eq!(zdanije.gender, Gender::Neuter);
+        assert!(zdanije.soft);
+        assert!(!zdanije.bare_nom);
+
+        // `-o` loans decline like `okno`.
+        let mjetro = read("mjetro");
+        assert_eq!(mjetro.stem, "mjetr");
+        assert_eq!(mjetro.gender, Gender::Neuter);
+        assert!(!mjetro.soft);
+        assert!(!mjetro.bare_nom);
+    }
+
+    #[test]
+    fn leveled_n_stems_follow_soft_declension_i() {
+        for (lemma, stem) in [("vrjemja", "vrjem"), ("imja", "im"), ("Ditja", "dit")] {
+            let n = read(lemma);
+            assert_eq!(n.stem, stem);
+            assert_eq!(n.gender, Gender::Feminine);
+            assert_eq!(n.declension, Declension::I);
+            assert!(n.soft);
+            assert!(!n.bare_nom);
+        }
+    }
+
+    #[test]
+    fn marked_a_and_ja_masculines() {
+        let djadja = read("djadja'");
+        assert_eq!(djadja.stem, "djad");
+        assert_eq!(djadja.gender, Gender::Masculine);
+        assert_eq!(djadja.declension, Declension::I);
+        assert!(djadja.soft);
+
+        let junosza = read("junosza'");
+        assert_eq!(junosza.stem, "junosz");
+        assert_eq!(junosza.gender, Gender::Masculine);
+        assert_eq!(junosza.declension, Declension::I);
+        assert!(!junosza.soft);
+    }
+
+    #[test]
     fn a_non_lemma_is_refused_rather_than_guessed() {
-        for bad in ["", "'", "''", "дом", "quiz", "a", "ja", "o"] {
+        for bad in [
+            "", "'", "''", "дом", "quiz", "a", "ja", "o", "je", "e", "i", "u",
+        ] {
             assert!(
                 Nominal::read(bad).is_none(),
                 "{bad:?} is not a well-formed citation form"

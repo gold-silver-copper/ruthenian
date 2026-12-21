@@ -2,7 +2,7 @@
 
 Measurement and fixture generation over the **source languages**. Both read a
 complete record set, never a sample — see
-[`docs/COMPARATIVE_GRAMMAR.md`](../docs/COMPARATIVE_GRAMMAR.md) "Method".
+[`ruthenian_core::design`](../crates/ruthenian-core/src/design.rs).
 
 > **These measure Russian, not Ruthenian.** Ruthenian is specified rather than
 > attested (I7), so nothing here produces a figure about it. The fixtures
@@ -25,7 +25,7 @@ lines, of which 441 629 parse as Russian records; the difference is nested
 occurrences, which is why the records are JSON-parsed rather than pattern-matched.
 
 `endings.py` produces the comparative ending tables in
-`docs/COMPARATIVE_GRAMMAR.md` — noun and verb endings, case syncretism, dual and
+`ruthenian_core::design` — noun and verb endings, case syncretism, dual and
 vocative inventories — for Russian, Ukrainian, Belarusian, Old Church Slavonic,
 Sanskrit and Proto-Indo-European. It needs the per-language record sets named in
 its docstring, each from a full scan.

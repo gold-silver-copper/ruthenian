@@ -15,8 +15,8 @@
 
 use crate::Pos;
 use ruthenian_core::{
-    Animacy, Case, Gender, Number, Person, adjective, comparative, fallback::is_unreadable,
-    l_participle, noun, short_adjective, superlative, verb,
+    Animacy, Case, Gender, Number, Person, adjective, bytj, comparative, fallback::is_unreadable,
+    l_participle, noun, numeral, ordinal, pronoun, short_adjective, superlative, that, this, verb,
 };
 use ruthenian_orthography::to_latin_mixed;
 use serde::{Deserialize, Serialize};
@@ -98,6 +98,24 @@ enum ClosedKind {
     Prep(&'static str, Case),
     /// Njeizmjenjajemoje slovo ili gotovaja forma.
     Fixed(&'static str),
+    /// Licznoje mistoimjenije i jego padjezz bjez prjedlogogo.
+    Personal(Person, Number, Gender, Case),
+    /// Pritjazzatjeljnaja forma trjetogo licogo nje sja sklonjajet (§5.3).
+    Possessive(Number, Gender),
+    /// Voprositjeljnoje mistoimjenije `kto` ili `czto` (§5.5).
+    Interrogative(Animacy, Case),
+    /// Ukazatjeljnoje mistoimjenije: blizkoje ili daljnoje.
+    Demonstrative(bool, Number),
+    /// Koliczestvjennoje czislitjeljnoje.
+    Cardinal(u64),
+    /// Stradatjeljnoje priczastije proszedszego vjerjemjy po infinitivu (§7.12).
+    Passive(&'static str),
+    /// Porjadkovoje czislitjeljnoje.
+    Ordinal(u64),
+    /// Svjazka i jeje lico i czislo bjez podljezzaszczego.
+    Copula(Person, Number),
+    /// Pjerfjekt: infinitiv i czislo bjez podljezzaszczego.
+    Past(&'static str, Number),
     /// Citatnaja forma suszczestvitjeljnogo.
     Noun(&'static str),
     /// Citatnaja forma prilagatjeljnogo.
@@ -109,9 +127,27 @@ enum ClosedKind {
 /// Otobranoje jadro zakrytyh klassov, slovarnyje tjerminy i slova
 /// vyczislitjeljnoj lingvistiki i sajtogo, s normativnymi rusinskimi
 /// sootvjetstvijami.
-fn lookup_closed(word: &str) -> Option<ClosedKind> {
-    use ClosedKind::*;
-    let entry = match word {
+macro_rules! kernel {
+    ($($($key:literal)|+ => $entry:expr,)*) => {
+        /// Vozvraszczajet zapisj iz jadra po anglijskomu slovu.
+        fn lookup_closed(word: &str) -> Option<ClosedKind> {
+            use ClosedKind::*;
+            use Gender::*;
+            use Number::*;
+            use Person::*;
+            Some(match word {
+                $($($key)|+ => $entry,)*
+                _ => return None,
+            })
+        }
+
+        /// Vsje kljuczi dlja provjerki pravopisanijego.
+        #[cfg(test)]
+        const KERNEL_KEYS: &[&str] = &[$($($key,)+)*];
+    };
+}
+
+kernel! {
         // Articles -> §4/§10.3 definiteness without articles
         "a" | "an" => DropArticle(Definiteness::Indefinite),
         "the" => DropArticle(Definiteness::Definite),
@@ -124,32 +160,35 @@ fn lookup_closed(word: &str) -> Option<ClosedKind> {
         "to" | "toward" | "towards" => Prep("k", Case::Dative),
         "with" => Prep("s", Case::Instrumental),
         "in" | "inside" | "within" => Prep("v", Case::Locative),
-        "on" | "upon" | "at" => Prep("na", Case::Locative),
-        "about" | "concerning" | "regarding" => Prep("o", Case::Locative),
+        "on" | "upon" => Prep("na", Case::Locative),
+        "about" | "concerning" => Prep("o", Case::Locative),
         "into" => Prep("v", Case::Accusative),
         "onto" => Prep("na", Case::Accusative),
-        "through" | "via" | "across" => Prep("czjerjez", Case::Accusative),
+        "through" | "across" => Prep("czerjez", Case::Accusative),
+        "via" => Prep("skvozj", Case::Accusative),
+        "regarding" => Prep("pro", Case::Accusative),
         "under" | "beneath" | "below" => Prep("pod", Case::Instrumental),
         "over" | "above" => Prep("nad", Case::Instrumental),
         "before" => Prep("pjerjed", Case::Instrumental),
-        "after" => Prep("poslje", Case::Genitive),
-        "between" | "among" | "amongst" => Prep("mjedzzu", Case::Instrumental),
+        "after" => Prep("po", Case::Locative),
+        "between" | "among" | "amongst" => Prep("mjezzdu", Case::Instrumental),
         "against" | "versus" | "vs" => Prep("protiv", Case::Genitive),
-        "near" | "beside" | "around" => Prep("bliz", Case::Genitive),
-        "during" => Prep("vo vremja", Case::Genitive),
+        "near" | "beside" => Prep("u", Case::Genitive),
+        "around" => Prep("okolo", Case::Genitive),
+        "at" | "during" => Prep("pri", Case::Locative),
         "by" => Prep("ot", Case::Ablative),
-        "until" | "till" => Prep("do", Case::Genitive),
+        "until" | "till" => Prep("do", Case::Ablative),
         "since" => Prep("ot", Case::Ablative),
         "except" | "besides" => Prep("kromje", Case::Genitive),
         "behind" => Prep("za", Case::Instrumental),
         "beyond" => Prep("za", Case::Instrumental),
         "throughout" => Prep("po", Case::Dative),
         "per" => Prep("na", Case::Accusative),
-        "along" => Prep("vdolj", Case::Genitive),
-        "off" => Prep("ot", Case::Ablative),
+        "along" => Prep("po", Case::Dative),
+        "off" => Prep("s", Case::Ablative),
         "out" => Prep("iz", Case::Ablative),
-        "like" => Prep("kak", Case::Nominative),
-        "than" => Prep("czjem", Case::Nominative),
+        "like" => Fixed("kak"),
+        "than" => Fixed("czem"),
 
         // Conjunctions, pronouns, determiners, copulas, auxiliaries
         "and" => Fixed("i"),
@@ -166,17 +205,17 @@ fn lookup_closed(word: &str) -> Option<ClosedKind> {
         "as" => Fixed("kak"),
         "that" => Fixed("czto"),
         "which" => Fixed("kotoryj"),
-        "who" => Fixed("kto"),
-        "whom" => Fixed("kogo"),
-        "whose" => Fixed("czjej"),
-        "what" => Fixed("czto"),
+        "who" => Interrogative(Animacy::Animate, Case::Nominative),
+        "whom" => Interrogative(Animacy::Animate, Case::Accusative),
+        "whose" => Fixed("czij"),
+        "what" => Interrogative(Animacy::Inanimate, Case::Nominative),
         "where" => Fixed("gdje"),
         "when" => Fixed("kogda"),
-        "why" => Fixed("poczjemu"),
+        "why" => Fixed("poczemu"),
         "how" => Fixed("kak"),
         "whether" => Fixed("li"),
         "not" => Fixed("nje"),
-        "no" => Fixed("njet"),
+        "no" => Fixed("nje"),
         "yes" => Fixed("da"),
         "none" => Fixed("niczto"),
         "nothing" => Fixed("niczto"),
@@ -201,10 +240,10 @@ fn lookup_closed(word: &str) -> Option<ClosedKind> {
         "here" => Fixed("zdjesj"),
         "there" => Fixed("tam"),
         "very" => Fixed("vjesjma"),
-        "more" => Fixed("boljje"),
-        "most" => Fixed("naiboljje"),
-        "less" => Fixed("mjenjje"),
-        "least" => Fixed("naimjenjje"),
+        "more" => Fixed("bolje"),
+        "most" => Fixed("naibolje"),
+        "less" => Fixed("mjenje"),
+        "least" => Fixed("naimjenje"),
         "much" | "many" | "multiple" | "several" => Fixed("mnogo"),
         "few" => Fixed("malo"),
         "all" => Fixed("vsje"),
@@ -213,32 +252,32 @@ fn lookup_closed(word: &str) -> Option<ClosedKind> {
         "some" => Fixed("njekotoryj"),
         "both" => Fixed("oba"),
         "either" => Fixed("ljuboj iz dvuh"),
-        "neither" => Fixed("ni jedin"),
+        "neither" => Fixed("ni odin"),
         "such" => Fixed("takoj"),
         "same" => Fixed("tot zze"),
         "other" | "another" => Fixed("drugoj"),
         "own" => Fixed("svoj"),
-        "this" => Fixed("sj"),
-        "these" => Fixed("si"),
-        "those" => Fixed("ti"),
-        "i" => Fixed("ja"),
-        "me" => Fixed("mjenja"),
+        "this" => Demonstrative(true, Singular),
+        "these" => Demonstrative(true, Plural),
+        "those" => Demonstrative(false, Plural),
+        "i" => Personal(First, Singular, Masculine, Case::Nominative),
+        "me" => Personal(First, Singular, Masculine, Case::Accusative),
         "my" => Fixed("moj"),
-        "we" => Fixed("my"),
-        "us" => Fixed("nas"),
+        "we" => Personal(First, Plural, Masculine, Case::Nominative),
+        "us" => Personal(First, Plural, Masculine, Case::Accusative),
         "our" => Fixed("nasz"),
-        "you" => Fixed("ty"),
+        "you" => Personal(Second, Singular, Masculine, Case::Nominative),
         "your" => Fixed("tvoj"),
-        "he" => Fixed("on"),
-        "him" => Fixed("jego"),
-        "his" => Fixed("jego"),
-        "she" => Fixed("ona"),
-        "her" => Fixed("jeji"),
-        "it" => Fixed("ono"),
-        "its" => Fixed("jego"),
-        "they" => Fixed("oni"),
-        "them" => Fixed("ih"),
-        "their" => Fixed("ih"),
+        "he" => Personal(Third, Singular, Masculine, Case::Nominative),
+        "him" => Personal(Third, Singular, Masculine, Case::Accusative),
+        "his" => Possessive(Singular, Masculine),
+        "she" => Personal(Third, Singular, Feminine, Case::Nominative),
+        "her" => Personal(Third, Singular, Feminine, Case::Genitive),
+        "it" => Personal(Third, Singular, Neuter, Case::Nominative),
+        "its" => Possessive(Singular, Neuter),
+        "they" => Personal(Third, Plural, Masculine, Case::Nominative),
+        "them" => Personal(Third, Plural, Masculine, Case::Accusative),
+        "their" => Possessive(Plural, Masculine),
         "self" | "oneself" | "itself" | "himself" | "herself" | "themselves" => Fixed("sja"),
         "someone" | "somebody" => Fixed("kto-to"),
         "something" => Fixed("czto-to"),
@@ -246,24 +285,26 @@ fn lookup_closed(word: &str) -> Option<ClosedKind> {
         "anything" => Fixed("czto-libo"),
         "everyone" | "everybody" => Fixed("kazzdyj"),
         "everything" => Fixed("vsjo"),
-        "is" | "are" | "am" => Fixed("jest"),
-        "was" | "were" => Fixed("byl"),
+        "is" => Copula(Third, Singular),
+        "are" => Copula(Third, Plural),
+        "am" => Copula(First, Singular),
+        "was" | "been" => Past("bytj", Singular),
+        "were" => Past("bytj", Plural),
         "be" => Fixed("bytj"),
         "being" => Fixed("suszczij"),
-        "been" => Fixed("byl"),
         "have" | "has" => Fixed("imjejet"),
-        "had" => Fixed("imjel"),
+        "had" => Past("imjetj", Singular),
         "having" => Fixed("imjejuszczij"),
         "do" | "does" => Fixed("djelajet"),
-        "did" => Fixed("djelal"),
-        "done" => Fixed("sdjelannyj"),
+        "did" => Past("djelatj", Singular),
+        "done" => Passive("sdjelatj"),
         "can" | "may" | "might" => Fixed("mozzet"),
         "could" => Fixed("mog"),
         "will" | "shall" => Fixed("budjet"),
         "would" => Fixed("by"),
         "must" | "should" => Fixed("dolzzen"),
         "cannot" | "cant" => Fixed("nje mozzet"),
-        "etc" => Fixed("i tak daljje"),
+        "etc" => Fixed("i tak dalje"),
         "eg" => Fixed("naprimjer"),
         "ie" => Fixed("to jest"),
         "up" => Fixed("vvjerh"),
@@ -273,12 +314,12 @@ fn lookup_closed(word: &str) -> Option<ClosedKind> {
         "together" => Fixed("vmjestje"),
         "apart" => Fixed("otdjeljno"),
         "again" => Fixed("snova"),
-        "further" => Fixed("daljje"),
-        "once" => Fixed("jedin raz"),
+        "further" => Fixed("dalje"),
+        "once" => Fixed("odin raz"),
         "twice" => Fixed("dva raza"),
         "well" => Fixed("horoszo"),
-        "instead" => Fixed("vmjesto"),
-        "rather" => Fixed("skorjje"),
+        "instead" => Prep("vmjesto", Case::Genitive),
+        "rather" => Fixed("skorje"),
         "almost" | "nearly" => Fixed("poczti"),
         "fully" | "completely" | "entirely" | "wholly" => Fixed("polnostju"),
         "directly" => Fixed("prjamo"),
@@ -287,7 +328,7 @@ fn lookup_closed(word: &str) -> Option<ClosedKind> {
         "locally" => Fixed("mistno"),
         "offline" => Fixed("avtonomno"),
         "live" => Fixed("zzivo"),
-        "deterministically" => Fixed("djetjerminirovanno"),
+        "deterministically" => Fixed("djetjerminirovano"),
         "procedurally" => Fixed("procjedurno"),
         "automatically" => Fixed("avtomaticzeski"),
         "alphabetically" => Fixed("po alfavitu"),
@@ -295,7 +336,7 @@ fn lookup_closed(word: &str) -> Option<ClosedKind> {
         "properly" => Fixed("praviljno"),
         "roughly" | "approximately" => Fixed("priblizitjeljno"),
         "closely" => Fixed("blizko"),
-        "formerly" | "previously" => Fixed("ranjje"),
+        "formerly" | "previously" => Fixed("ranje"),
         "originally" => Fixed("iznaczaljno"),
         "currently" => Fixed("nynje"),
         "actually" | "truly" => Fixed("istino"),
@@ -304,20 +345,20 @@ fn lookup_closed(word: &str) -> Option<ClosedKind> {
         "slowly" => Fixed("mjedljenno"),
 
         // Numbers
-        "zero" => Fixed("nolj"),
-        "one" => Fixed("jedin"),
-        "two" => Fixed("dva"),
-        "three" => Fixed("tri"),
-        "four" => Fixed("czetyrje"),
-        "five" => Fixed("pjatj"),
-        "six" => Fixed("szestj"),
-        "seven" => Fixed("sjemj"),
-        "eight" => Fixed("vosjemj"),
-        "nine" => Fixed("djevjatj"),
-        "ten" => Fixed("djesjatj"),
-        "hundred" => Fixed("sto"),
-        "thousand" => Fixed("tysjacza"),
-        "million" => Fixed("million"),
+        "zero" => Cardinal(0),
+        "one" => Cardinal(1),
+        "two" => Cardinal(2),
+        "three" => Cardinal(3),
+        "four" => Cardinal(4),
+        "five" => Cardinal(5),
+        "six" => Cardinal(6),
+        "seven" => Cardinal(7),
+        "eight" => Cardinal(8),
+        "nine" => Cardinal(9),
+        "ten" => Cardinal(10),
+        "hundred" => Cardinal(100),
+        "thousand" => Cardinal(1_000),
+        "million" => Cardinal(1_000_000),
 
         // Core Ruthenian nouns (with normative §2.1 citation marks for ruthenian-core!)
         "person" | "human" | "man" => Noun("Czelovjek"),
@@ -356,7 +397,7 @@ fn lookup_closed(word: &str) -> Option<ClosedKind> {
         "night" => Noun("noczj'"),
         "day" => Noun("djenj"),
         "year" => Noun("god"),
-        "time" => Noun("vremja"),
+        "time" => Noun("vjerjemja"),
         "house" | "home" => Noun("dom"),
         "city" | "town" => Noun("gorod"),
         "village" => Noun("sjelo"),
@@ -424,8 +465,8 @@ fn lookup_closed(word: &str) -> Option<ClosedKind> {
         "curve" => Noun("krivaja"),
         "line" | "row" => Noun("stroka"),
         "column" => Noun("stolbjec"),
-        "cell" => Noun("jaczjejka"),
-        "value" => Noun("znaczjenije"),
+        "cell" => Noun("jaczejka"),
+        "value" => Noun("znaczenije"),
         "count" | "amount" | "quantity" => Noun("koliczestvo"),
         "number" => Noun("czislo"),
         "rate" | "ratio" | "proportion" => Noun("dolja"),
@@ -475,13 +516,13 @@ fn lookup_closed(word: &str) -> Option<ClosedKind> {
         "example" | "sample" | "instance" | "witness" => Noun("primjer"),
         "note" | "comment" => Noun("primjeczanje"),
         "summary" | "overview" => Noun("obzor"),
-        "report" => Noun("otczjet"),
-        "data" | "dataset" => Noun("dannyje"),
+        "report" => Noun("otczet"),
+        "data" | "dataset" => Noun("danyje"),
         "file" => Noun("fajl"),
-        "record" | "entry" => Noun("statjja"),
+        "record" | "entry" => Noun("statja"),
         "dictionary" | "lexicon" | "vocabulary" => Noun("slovnik"),
         "reference" => Noun("spravka"),
-        "definition" | "gloss" | "meaning" | "sense" => Noun("znaczjenije"),
+        "definition" | "gloss" | "meaning" | "sense" => Noun("znaczenije"),
         "concept" | "idea" | "notion" => Noun("ponjatije"),
         "thought" | "mind" => Noun("myslj'"),
         "knowledge" => Noun("znanije"),
@@ -544,7 +585,7 @@ fn lookup_closed(word: &str) -> Option<ClosedKind> {
         "doublet" => Noun("dubljet"),
         "loan" | "loanword" | "borrowing" => Noun("zaimstvovanije"),
         "fallback" => Noun("zapasnyj sloj"),
-        "family" => Noun("sjemjja"),
+        "family" => Noun("sjemja"),
         "descendant" => Noun("potomok"),
         "ancestor" => Noun("prjedok"),
         "reflex" => Noun("rjefljeks"),
@@ -575,10 +616,10 @@ fn lookup_closed(word: &str) -> Option<ClosedKind> {
         "masculine" => Adj("muzzskoj"),
         "feminine" => Adj("zzenskij"),
         "neuter" => Adj("srjednij"),
-        "animate" => Adj("oduszjevlennyj"),
-        "inanimate" => Adj("njeoduszjevlennyj"),
-        "animacy" => Noun("oduszjevlennostj'"),
-        "tense" => Noun("vremja"),
+        "animate" => Adj("oduszevljenyj"),
+        "inanimate" => Adj("njeoduszevljenyj"),
+        "animacy" => Noun("oduszevljennostj'"),
+        "tense" => Noun("vjerjemja"),
         "mood" => Noun("naklonjenije"),
         "aspect" => Noun("vid"),
         "voice" => Noun("zalog"),
@@ -598,7 +639,7 @@ fn lookup_closed(word: &str) -> Option<ClosedKind> {
         "infinitive" => Noun("infinitiv"),
         "imperative" => Noun("povjelitjeljnoje"),
         "present" => Noun("nastojaszczeje"),
-        "past" => Noun("proszjedszeje"),
+        "past" => Noun("proszedszeje"),
         "future" => Noun("buduszczeje"),
         "conditional" => Noun("uslovnoje"),
         "comparative" => Noun("sravnitjeljnaja"),
@@ -640,7 +681,7 @@ fn lookup_closed(word: &str) -> Option<ClosedKind> {
         "sight" | "vision" => Noun("zrenije"),
         "organ" => Noun("organ"),
         "sensitivity" => Noun("czuvstvitjeljnostj'"),
-        "article" => Noun("statjja"),
+        "article" => Noun("statja"),
         "page" => Noun("stranica"),
         "site" | "website" => Noun("sajt"),
         "browser" => Noun("brauzjer"),
@@ -671,7 +712,7 @@ fn lookup_closed(word: &str) -> Option<ClosedKind> {
         "belarusian" => Adj("bjelorusskij"),
         "polish" | "pl" => Adj("poljskij"),
         "english" | "en" => Adj("anglijskij"),
-        "czech" | "cs" => Adj("czjeszkij"),
+        "czech" | "cs" => Adj("czeszkij"),
         "bulgarian" | "bg" => Adj("bolgarskij"),
         "serbo-croatian" | "serbian" | "croatian" | "sh" => Adj("sjerbohorvatskij"),
         "slavic" | "slavonic" => Adj("slavjanskij"),
@@ -725,11 +766,11 @@ fn lookup_closed(word: &str) -> Option<ClosedKind> {
         "hot" | "warm" => Adj("tjeploj"),
         "cold" => Adj("holodnyj"),
         "white" => Adj("bilyj"),
-        "black" => Adj("czjernyj"),
+        "black" => Adj("czernyj"),
         "red" => Adj("krasnyj"),
         "green" => Adj("zjeljenyj"),
         "blue" => Adj("sinij"),
-        "yellow" => Adj("zzjeltyj"),
+        "yellow" => Adj("zzeltyj"),
         "bright" | "clear" | "clean" => Adj("czistyj"),
         "dark" => Adj("tjemnyj"),
         "true" | "real" | "actual" => Adj("istinnyj"),
@@ -759,9 +800,9 @@ fn lookup_closed(word: &str) -> Option<ClosedKind> {
         "equal" | "identical" => Adj("ravnyj"),
         "single" | "sole" => Adj("jedinyj"),
         "double" | "twofold" => Adj("dvojnoj"),
-        "first" | "primary" | "initial" => Adj("pjervyj"),
-        "second" | "secondary" => Adj("vtoroj"),
-        "third" => Adj("trjetij"),
+        "first" | "primary" | "initial" => Ordinal(1),
+        "second" | "secondary" => Ordinal(2),
+        "third" => Ordinal(3),
         "last" | "final" => Adj("posljednij"),
         "next" => Adj("sljedujuszczij"),
         "previous" | "prior" | "earlier" => Adj("prjedyduszczij"),
@@ -789,7 +830,7 @@ fn lookup_closed(word: &str) -> Option<ClosedKind> {
         "literary" => Adj("litjeraturnyj"),
         "analytic" => Adj("analiticzeskij"),
         "synthetic" => Adj("sintjeticzeskij"),
-        "deterministic" => Adj("djetjerminirovannyj"),
+        "deterministic" => Passive("djetjerminirovatj"),
         "procedural" => Adj("procjedurnyj"),
         "interactive" => Adj("intjeraktivnyj"),
         "direct" => Adj("prjamoj"),
@@ -797,21 +838,21 @@ fn lookup_closed(word: &str) -> Option<ClosedKind> {
         "parallel" => Adj("paralljeljnyj"),
         "minimal" => Adj("minimaljnyj"),
         "maximal" => Adj("maksimaljnyj"),
-        "definite" => Adj("oprjedjeljennyj"),
-        "indefinite" => Adj("njeoprjedjeljennyj"),
+        "definite" => Adj("oprjedjeljenyj"),
+        "indefinite" => Adj("njeoprjedjeljenyj"),
         "possible" => Adj("vozmozznyj"),
         "impossible" => Adj("njevozmozznyj"),
         "necessary" | "required" => Adj("njeobhodimyj"),
         "ready" => Adj("gotovyj"),
         "able" | "capable" => Adj("sposobnyj"),
-        "approved" => Adj("odobrjennyj"),
-        "verified" => Adj("provjerjennyj"),
-        "unreconstructed" => Adj("njevosstanovljennyj"),
-        "attested" => Adj("zasvidjetjeljstvovannyj"),
+        "approved" => Adj("odobrjenyj"),
+        "verified" => Adj("provjerjenyj"),
+        "unreconstructed" => Adj("njevosstanovljenyj"),
+        "attested" => Passive("zasvidjetjeljstvovatj"),
         "derived" => Adj("proizvodnyj"),
-        "borrowed" => Adj("zaimstvovannyj"),
-        "marked" => Adj("otmjeczennyj"),
-        "unmarked" | "bare" => Adj("njeotmjeczennyj"),
+        "borrowed" => Passive("zaimstvovatj"),
+        "marked" => Adj("otmjeczenyj"),
+        "unmarked" | "bare" => Adj("njeotmjeczenyj"),
         "surface" => Adj("povjerhnostnyj"),
         "held-out" => Adj("kontroljnyj"),
         "honest" => Adj("czestnyj"),
@@ -832,32 +873,32 @@ fn lookup_closed(word: &str) -> Option<ClosedKind> {
         "alive" | "living" => Adj("zzivoj"),
         "dead" => Adj("mjertvyj"),
         "used" => Adj("ispoljzujemyj"),
-        "made" => Adj("sdjelannyj"),
+        "made" => Passive("sdjelatj"),
         "relating" => Adj("otnosjaszczijsja"),
         "pertaining" => Adj("prinadljezzaszczij"),
         "working" => Adj("rabotajuszczij"),
         "loading" => Adj("zagruzzajuszczij"),
         "running" => Adj("rabotajuszczij"),
         "listing" => Adj("pjerjeczisljajuszczij"),
-        "ordered" => Adj("uporjadoczennyj"),
-        "sorted" => Adj("uporjadoczennyj"),
-        "ranked" => Adj("ranzzirovannyj"),
-        "generated" => Adj("porozzdennyj"),
-        "compiled" => Adj("skompilirjvannyj"),
-        "computed" => Adj("vyczisljennyj"),
-        "translated" => Adj("prjevjedjennyj"),
-        "converted" => Adj("prjeobrazovannyj"),
-        "linked" => Adj("svjazannyj"),
+        "ordered" => Adj("uporjadoczenyj"),
+        "sorted" => Adj("uporjadoczenyj"),
+        "ranked" => Passive("ranzzirovatj"),
+        "generated" => Adj("porozzdenyj"),
+        "compiled" => Passive("skompilirovatj"),
+        "computed" => Adj("vyczisljenyj"),
+        "translated" => Adj("prjevjedjenyj"),
+        "converted" => Passive("prjeobrazovatj"),
+        "linked" => Passive("svjazatj"),
         "stored" => Adj("hranimyj"),
-        "printed" => Adj("pjerjeczatannyj"),
-        "written" => Adj("napisannyj"),
+        "printed" => Passive("pjerjeczatatj"),
+        "written" => Passive("napisatj"),
         "spoken" => Adj("ustnyj"),
-        "given" => Adj("dannyj"),
-        "found" => Adj("najdjennyj"),
-        "shown" | "displayed" => Adj("pokazannyj"),
-        "selected" => Adj("vybrannyj"),
-        "combined" => Adj("sojedinjennyj"),
-        "separated" => Adj("razdjeljennyj"),
+        "given" => Adj("danyj"),
+        "found" => Adj("najdjenyj"),
+        "shown" | "displayed" => Passive("pokazatj"),
+        "selected" => Passive("vybratj"),
+        "combined" => Adj("sojedinjenyj"),
+        "separated" => Adj("razdjeljenyj"),
         "dependent" => Adj("zavisimyj"),
         "independent" => Adj("njezavisimyj"),
 
@@ -871,7 +912,7 @@ fn lookup_closed(word: &str) -> Option<ClosedKind> {
         "give" | "provide" | "supply" => Verb("davatj"),
         "take" => Verb("bratj"),
         "get" | "receive" | "obtain" => Verb("poluczatj"),
-        "go" | "walk" | "move" => Verb("idti"),
+        "go" | "walk" | "move" => Verb("itj"),
         "come" => Verb("prihoditj"),
         "put" => Verb("stavitj"),
         "keep" | "hold" | "preserve" | "retain" => Verb("djerzzatj"),
@@ -883,7 +924,7 @@ fn lookup_closed(word: &str) -> Option<ClosedKind> {
         "think" => Verb("dumatj"),
         "feel" => Verb("czuvstvovatj"),
         "become" => Verb("stanovitjsja"),
-        "begin" | "commence" => Verb("naczynatj"),
+        "begin" | "commence" => Verb("naczinatj"),
         "stop" | "finish" => Verb("konczatj"),
         "alter" | "modify" => Verb("mjenjatj"),
         "turn" => Verb("povoraczivatj"),
@@ -932,7 +973,7 @@ fn lookup_closed(word: &str) -> Option<ClosedKind> {
         "predict" => Verb("prjedskazyvatj"),
         "learn" | "train" => Verb("izuczatj"),
         "grow" => Verb("rasti"),
-        "eat" => Verb("jestj"),
+        "eat" => Verb("isti"),
         "drink" => Verb("pitj"),
         "sleep" => Verb("spatj"),
         "hear" | "listen" => Verb("slyszatj"),
@@ -948,7 +989,7 @@ fn lookup_closed(word: &str) -> Option<ClosedKind> {
         "break" => Verb("lomatj"),
         "burn" => Verb("goritj"),
         "shine" => Verb("svititj"),
-        "flow" => Verb("tjeczj'"),
+        "flow" => Verb("tjeczj"),
         "fly" => Verb("ljetatj"),
         "swim" => Verb("plavatj"),
         "draw" => Verb("risovatj"),
@@ -974,10 +1015,10 @@ fn lookup_closed(word: &str) -> Option<ClosedKind> {
         "indo-european" => Adj("praindojevropjejskij"),
         "proto-balto-slavic" => Adj("prabaltoslavjanskij"),
         "finite-state" => Adj("konjecznoavtomatnyj"),
-        "cross-linguistic" => Adj("mjezzjazykovoj"),
+        "cross-linguistic" => Adj("mjezz'jazykovoj"),
         "information-theoretic" => Adj("informacionnyj"),
         "five-layer" => Adj("pjatislojnyj"),
-        "sharded" => Adj("razdjeljennyj"),
+        "sharded" => Adj("razdjeljenyj"),
         "neighbor-joining" => Fixed("sojedinjenija sosjedjej"),
         "zero-inflection" => Adj("bjezfljeksijnyj"),
         "32-letter" => Adj("32-bukvjennyj"),
@@ -985,12 +1026,12 @@ fn lookup_closed(word: &str) -> Option<ClosedKind> {
         "cryptographic" => Adj("kriptograficzeskij"),
         "quantitative" => Adj("koliczestvjennyj"),
         "ancestral" => Adj("prjedkovyj"),
-        "traced" => Adj("prosljezzennyj"),
+        "traced" => Adj("prosljezzenyj"),
         "syllabification" => Noun("slogodjeljenije"),
         "census" => Noun("pjerjepisj"),
         "measurement" => Noun("izmjerjenije"),
         "filling" => Noun("zapolnjenije"),
-        "reduction" => Noun("uproszzjenije"),
+        "reduction" => Noun("uproszczenije"),
         "runtime" => Noun("srjeda"),
         "validator" => Noun("provjerka"),
         "diagnostic" => Noun("diagnostika"),
@@ -1000,16 +1041,13 @@ fn lookup_closed(word: &str) -> Option<ClosedKind> {
         "dialect" => Noun("dialjekt"),
         "phylogenetic" => Adj("filogjenjeticzeskij"),
         "layered" => Adj("mnogoslojnyj"),
-        "featured" => Adj("izbrannyj"),
+        "featured" => Passive("izbratj"),
         "top" => Noun("vjerh"),
-        "non-past" => Adj("njeproszjedszij"),
+        "non-past" => Adj("njeproszedszij"),
         "compilation" => Noun("kompiljacija"),
         "adaptation" => Noun("adaptacija"),
         "guarantee" => Noun("garantija"),
         "matrices" => Fixed("matricy"),
-        _ => return None,
-    };
-    Some(entry)
 }
 
 /// Snimajet znaki citaty po §2.1 (konjecznyj `'` i vjelikuju pjervuju bukvu
@@ -1352,6 +1390,9 @@ fn enforce_ruthenian_ortho(word: &str) -> String {
         ("zzji", "zzi"),
         ("zzjo", "zzo"),
         ("zzju", "zzu"),
+        ("czjy", "czy"),
+        ("szjy", "szy"),
+        ("zzjy", "zzy"),
         ("jj", "j"),
     ] {
         while s.contains(pat) {
@@ -1447,7 +1488,7 @@ fn inflect_adj_safe(
 /// Glagol v trjetom lici jedinstvjennogo czislogo; pri njeudaczi vozvraszczajet
 /// citatnuju formu.
 fn inflect_verb_3sg_safe(citation: &str) -> String {
-    if !is_unreadable(citation) && (citation.ends_with("tj") || citation.ends_with("tj'")) {
+    if !is_unreadable(citation) {
         let f = verb(citation, Person::Third, Number::Singular);
         if !f.is_empty() && !is_unreadable(&f) {
             return f;
@@ -1456,16 +1497,16 @@ fn inflect_verb_3sg_safe(citation: &str) -> String {
     strip_citation_marks(citation)
 }
 
-/// Priczastije na `-l` muzzskogo rodogo jedinstvjennogo czislogo; pri njeudaczi
-/// vozvraszczajet citatnuju formu. Svjazki funkcija nje dobavljajet.
-fn inflect_verb_past_safe(citation: &str) -> String {
-    if !is_unreadable(citation) && (citation.ends_with("tj") || citation.ends_with("tj'")) {
-        let f = l_participle(citation, Gender::Masculine, Number::Singular);
-        if !f.is_empty() && !is_unreadable(&f) {
-            return f;
-        }
+/// Lico, czislo i rod podljezzaszczego dlja svjazki i priczastijego.
+type Subject = (Person, Number, Gender);
+
+/// Pjerfjekt (§7.7): svjazka i priczastije na `-l` v soglasovaniji s podljezzaszczim.
+fn inflect_verb_past_safe(citation: &str, (person, number, gender): Subject) -> String {
+    let form = l_participle(citation, gender, number);
+    if form.is_empty() || is_unreadable(&form) {
+        return strip_citation_marks(citation);
     }
-    strip_citation_marks(citation)
+    format!("{} {form}", bytj(person, number))
 }
 
 /// Anglijskoje slovo po razbori: czto pjerjevodczik piszet po-rusinski.
@@ -1505,7 +1546,7 @@ enum VerbForm {
     Infinitive,
     /// Trjetoje lico jedinstvjennogo czislogo.
     ThirdSg,
-    /// Priczastije na `-l`.
+    /// Svjazka i priczastije na `-l`.
     Past,
 }
 
@@ -1518,12 +1559,62 @@ enum VerbForm {
 ///
 /// Morfologija s odinjem jadrom idjet pjerjed polnym slovarjem, da otobranyje
 /// slova sklonjajet `ruthenian-core`. Slovo s djefisom funkcija djelit na czasti.
-fn resolve_english_word(lower: &str, lexicon: &EnQruLexicon) -> ResolvedWord {
+fn resolve_english_word(
+    lower: &str,
+    lexicon: &EnQruLexicon,
+    subject: Option<Subject>,
+    case: Option<Case>,
+) -> ResolvedWord {
     if let Some(closed) = lookup_closed(lower) {
         return match closed {
             ClosedKind::DropArticle(_) => ResolvedWord::Fixed(String::new()),
             ClosedKind::Prep(p, _) => ResolvedWord::Fixed(p.to_owned()),
             ClosedKind::Fixed(s) => ResolvedWord::Fixed(s.to_owned()),
+            ClosedKind::Personal(p, n, g, default) => {
+                ResolvedWord::Fixed(pronoun(p, n, g, case.unwrap_or(default)))
+            }
+            ClosedKind::Possessive(n, g) => {
+                ResolvedWord::Fixed(pronoun(Person::Third, n, g, Case::Genitive))
+            }
+            ClosedKind::Interrogative(animacy, default) => {
+                let form = if animacy == Animacy::Animate {
+                    ruthenian_core::who
+                } else {
+                    ruthenian_core::what
+                };
+                ResolvedWord::Fixed(form(case.unwrap_or(default)))
+            }
+            ClosedKind::Demonstrative(near, n) => {
+                let demonstrative = if near { this } else { that };
+                ResolvedWord::Fixed(demonstrative(
+                    case.unwrap_or(Case::Nominative),
+                    n,
+                    Gender::Masculine,
+                    Animacy::Inanimate,
+                ))
+            }
+            ClosedKind::Cardinal(value) => ResolvedWord::Fixed(numeral(
+                value,
+                case.unwrap_or(Case::Nominative),
+                Gender::Masculine,
+                Animacy::Inanimate,
+            )),
+            ClosedKind::Passive(inf) => ResolvedWord::Adj {
+                citation: ruthenian_core::past_passive_participle(inf),
+                degree: None,
+            },
+            ClosedKind::Ordinal(value) => ResolvedWord::Adj {
+                citation: ordinal(value),
+                degree: None,
+            },
+            ClosedKind::Copula(p, n) => {
+                let (p, n, _) = subject.unwrap_or((p, n, Gender::Masculine));
+                ResolvedWord::Fixed(bytj(p, n))
+            }
+            ClosedKind::Past(inf, n) => ResolvedWord::Fixed(inflect_verb_past_safe(
+                inf,
+                subject.unwrap_or((Person::Third, n, Gender::Masculine)),
+            )),
             ClosedKind::Noun(n) => ResolvedWord::Noun {
                 citation: n.to_owned(),
                 plural: false,
@@ -1575,7 +1666,7 @@ fn resolve_english_word(lower: &str, lexicon: &EnQruLexicon) -> ResolvedWord {
         let parts: Vec<String> = lower
             .split('-')
             .filter(|p| !p.is_empty())
-            .map(|p| match resolve_english_word(p, lexicon) {
+            .map(|p| match resolve_english_word(p, lexicon, None, None) {
                 ResolvedWord::Noun { citation, plural } => {
                     if plural {
                         inflect_noun_safe(&citation, Case::Nominative, Number::Plural)
@@ -1601,7 +1692,7 @@ fn resolve_english_word(lower: &str, lexicon: &EnQruLexicon) -> ResolvedWord {
 
 /// Snimajet anglijskoje okonczanije i nahodit osnovu v slovarji. Okonczanija
 /// `-ies`, `-ves`, `-es`, `-s` dajut mnozzestvjennoje czislo ili trjetoje lico;
-/// `-ing` dajet infinitiv; `-ed` dajet priczastije na `-l`; `-est` i `-er` dajut
+/// `-ing` dajet infinitiv; `-ed` dajet pjerfjekt; `-est` i `-er` dajut
 /// stjepjeni sravnjenijego; `-ly` dajet narjeczije na `-o` (§9.1).
 fn resolve_morphological(lower: &str, lexicon: &EnQruLexicon) -> Option<ResolvedWord> {
     // 1. Plurals / 3sg `-ies` -> `-y`
@@ -1822,32 +1913,32 @@ fn apply_definition_template(trimmed: &str) -> Option<(&'static str, &str, Optio
     let templates: &[(&str, &str, Option<Case>)] = &[
         (
             "third-person singular simple present indicative of ",
-            "trjetje lico jedinstvjennoje czislo ot ",
+            "trjetoje lico jedinstvjennoje czislo ot ",
             Some(Case::Ablative),
         ),
         (
             "simple past and past participle of ",
-            "proszjedszeje vremja ot ",
+            "proszedszeje vjerjemja ot ",
             Some(Case::Ablative),
         ),
         (
             "present participle and gerund of ",
-            "priczastije nastojaszczego vremjeni ot ",
+            "priczastije nastojaszczego vjerjemjy ot ",
             Some(Case::Ablative),
         ),
         (
             "present participle of ",
-            "priczastije nastojaszczego vremjeni ot ",
+            "priczastije nastojaszczego vjerjemjy ot ",
             Some(Case::Ablative),
         ),
         (
             "past participle of ",
-            "priczastije proszjedszego vremjeni ot ",
+            "priczastije proszedszego vjerjemjy ot ",
             Some(Case::Ablative),
         ),
         (
             "past tense of ",
-            "proszjedszeje vremja ot ",
+            "proszedszeje vjerjemja ot ",
             Some(Case::Ablative),
         ),
         (
@@ -1944,6 +2035,7 @@ fn apply_definition_template(trimmed: &str) -> Option<(&'static str, &str, Optio
             "harakternyj dlja ",
             Some(Case::Genitive),
         ),
+        ("for the sake of ", "radi ", Some(Case::Genitive)),
         ("out of ", "iz ", Some(Case::Ablative)),
     ];
     for &(prefix, qru_prefix, gov_case) in templates {
@@ -1961,7 +2053,9 @@ fn apply_definition_template(trimmed: &str) -> Option<(&'static str, &str, Optio
 /// Prilagatjeljnoje pjerjevodczik piszet po tom, kak jest izvjestno
 /// suszczestvitjeljnoje, i soglasujet s jim rod, czislo i padjezz. Prjedlog
 /// zadavajet padjezz (§9.2). Po glagoli sljedujet vinitjeljnyj padjezz. Znak
-/// prjepinanijego sbrasyvajet padjezz i oprjedjeljennostj.
+/// prjepinanijego sbrasyvajet padjezz i oprjedjeljennostj. Po imjenitjeljnom
+/// padjezzi svjazka soglasujet sja s podljezzaszczim v lici i czisli, a
+/// priczastije na `-l` v rodi i czisli (§7.7).
 pub fn translate_en_to_qru(text: &str, lexicon: &EnQruLexicon) -> String {
     let trimmed = text.trim();
     if trimmed.is_empty() {
@@ -1988,6 +2082,7 @@ pub fn translate_en_to_qru(text: &str, lexicon: &EnQruLexicon) -> String {
         out_words.push(prefix_qru.trim_end().to_owned());
     }
 
+    let mut subject = None;
     let mut pending_case: Option<Case> = initial_case;
     let mut pending_def = Definiteness::None;
     let mut pending_adjs: Vec<(String, String, Option<AdjDegree>, Definiteness)> = Vec::new();
@@ -2042,6 +2137,7 @@ pub fn translate_en_to_qru(text: &str, lexicon: &EnQruLexicon) -> String {
                 out_words.push(clean);
             }
             if p.lead.contains('.') || p.lead.contains(';') || p.lead.contains(',') {
+                subject = None;
                 pending_case = None;
                 pending_def = Definiteness::None;
             }
@@ -2083,10 +2179,10 @@ pub fn translate_en_to_qru(text: &str, lexicon: &EnQruLexicon) -> String {
             if let Some(next_p) = pieces.get(idx + 1) {
                 let next_l = next_p.core.to_ascii_lowercase();
                 if matches!(
-                    resolve_english_word(&next_l, lexicon),
+                    resolve_english_word(&next_l, lexicon, None, None),
                     ResolvedWord::Verb { .. }
                 ) {
-                    // Drop English infinitive `to`; Ruthenian infinitive ends in `-tj`!
+                    // Drop the English infinitive marker.
                     pending_case = None;
                     pending_def = Definiteness::None;
                     idx += 1;
@@ -2095,29 +2191,23 @@ pub fn translate_en_to_qru(text: &str, lexicon: &EnQruLexicon) -> String {
             }
         }
 
-        // Handle multi-word `"out of"` mid-sentence
-        if lower == "out"
-            && p.trail.is_empty()
-            && let Some(next_p) = pieces.get(idx + 1)
-            && next_p.core.eq_ignore_ascii_case("of")
+        // Use the same government path for simple and compound prepositions.
+        let mut closed = lookup_closed(&lower);
+        if p.trail.is_empty()
+            && let Some((tail, prep, case)) = match lower.as_str() {
+                "out" => Some(("of", "iz", Case::Ablative)),
+                "instead" => Some(("of", "vmjesto", Case::Genitive)),
+                "thanks" => Some(("to", "blagodarja", Case::Dative)),
+                _ => None,
+            }
+            && pieces
+                .get(idx + 1)
+                .is_some_and(|next| next.core.eq_ignore_ascii_case(tail))
         {
-            flush_pending_adjs(
-                &mut pending_adjs,
-                &mut out_words,
-                Gender::Masculine,
-                pending_case.unwrap_or(Case::Nominative),
-                Number::Singular,
-                Animacy::Inanimate,
-            );
-            out_words.push(format!("{clean_lead}iz"));
-            pending_case = Some(Case::Ablative);
-            pending_def = Definiteness::None;
-            idx += 2;
-            continue;
+            closed = Some(ClosedKind::Prep(prep, case));
+            idx += 1;
         }
-
-        // Check closed-class articles and prepositions first
-        if let Some(closed) = lookup_closed(&lower) {
+        if let Some(closed) = closed {
             match closed {
                 ClosedKind::DropArticle(def) => {
                     pending_def = def;
@@ -2150,7 +2240,7 @@ pub fn translate_en_to_qru(text: &str, lexicon: &EnQruLexicon) -> String {
             }
         }
 
-        let resolved = resolve_english_word(&lower, lexicon);
+        let resolved = resolve_english_word(&lower, lexicon, subject, pending_case);
         match resolved {
             ResolvedWord::Adj { citation, degree } => {
                 // Buffer adjective until following noun so it agrees in gender/number/case!
@@ -2209,6 +2299,9 @@ pub fn translate_en_to_qru(text: &str, lexicon: &EnQruLexicon) -> String {
                     Number::Singular
                 };
                 let (gender, animacy) = noun_gender_and_animacy(&citation);
+                if case == Case::Nominative {
+                    subject = Some((Person::Third, number, gender));
+                }
                 flush_pending_adjs(
                     &mut pending_adjs,
                     &mut out_words,
@@ -2234,7 +2327,10 @@ pub fn translate_en_to_qru(text: &str, lexicon: &EnQruLexicon) -> String {
                 let surface = match form {
                     VerbForm::Infinitive => strip_citation_marks(&citation),
                     VerbForm::ThirdSg => inflect_verb_3sg_safe(&citation),
-                    VerbForm::Past => inflect_verb_past_safe(&citation),
+                    VerbForm::Past => inflect_verb_past_safe(
+                        &citation,
+                        subject.unwrap_or((Person::Third, Number::Singular, Gender::Masculine)),
+                    ),
                 };
                 out_words.push(format!("{clean_lead}{surface}{clean_trail}"));
                 // Direct object following a verb defaults to Accusative unless another prep intervenes
@@ -2269,6 +2365,18 @@ pub fn translate_en_to_qru(text: &str, lexicon: &EnQruLexicon) -> String {
                     Number::Singular,
                     Animacy::Inanimate,
                 );
+                match closed {
+                    Some(ClosedKind::Personal(p, n, g, default)) => {
+                        if pending_case.unwrap_or(default) == Case::Nominative {
+                            subject = Some((p, n, g));
+                        }
+                        pending_case = None;
+                    }
+                    Some(ClosedKind::Demonstrative(_, n)) if pending_case.is_none() => {
+                        subject = Some((Person::Third, n, Gender::Masculine));
+                    }
+                    _ => {}
+                }
                 if !word_qru.is_empty() {
                     out_words.push(format!("{clean_lead}{word_qru}{clean_trail}"));
                 }
@@ -2282,6 +2390,9 @@ pub fn translate_en_to_qru(text: &str, lexicon: &EnQruLexicon) -> String {
                     pending_def = Definiteness::None;
                 }
             }
+        }
+        if breaks_phrase {
+            subject = None;
         }
         idx += 1;
     }
@@ -2416,7 +2527,7 @@ pub fn lang_name_to_ruthenian(lang: &str) -> &'static str {
         "en" | "english" => "Anglijskij",
         "cu" | "ocs" | "old church slavonic" => "Starocjerkovnoslavjanskij",
         "orv" | "old east slavic" => "Drjevnjerusskij",
-        "cs" | "czech" => "Czjeszkij",
+        "cs" | "czech" => "Czeszkij",
         "sh" | "serbo-croatian" => "Sjerbohorvatskij",
         "bg" | "bulgarian" => "Bolgarskij",
         "la" | "latin" => "Latinskij",
@@ -2432,6 +2543,69 @@ pub fn lang_name_to_ruthenian(lang: &str) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_kernel_entry_is_orthographic_before_sanitization() {
+        let lex = EnQruLexicon::new();
+        assert_eq!(
+            lang_name_to_ruthenian("cs").to_ascii_lowercase(),
+            translate_en_to_qru("czech", &lex)
+        );
+        for &key in KERNEL_KEYS {
+            if let Some(ClosedKind::Prep(prep, case)) = lookup_closed(key)
+                && !prep.is_empty()
+            {
+                assert!(crate::governed_cases(prep).contains(&case), "{key}: {prep}");
+            }
+            let raw = match resolve_english_word(key, &lex, None, None) {
+                ResolvedWord::Fixed(s) | ResolvedWord::Adv(s) => s,
+                ResolvedWord::Noun { citation, .. }
+                | ResolvedWord::Adj { citation, .. }
+                | ResolvedWord::Verb { citation, .. } => citation,
+            };
+            let rendered = translate_en_to_qru(key, &lex);
+            for word in raw.split_whitespace().chain(rendered.split_whitespace()) {
+                assert!(!is_unreadable(word), "{key}: {word}");
+                assert!(
+                    ruthenian_orthography::Ruthenian::parse(word).is_ok(),
+                    "{key}: {word}"
+                );
+                let surface = strip_citation_marks(word).to_ascii_lowercase();
+                assert_eq!(enforce_ruthenian_ortho(&surface), surface, "{key}");
+            }
+        }
+    }
+
+    #[test]
+    fn kernel_forms_follow_the_paradigms() {
+        let lex = EnQruLexicon::new();
+        for (input, expected) in [
+            ("until the house", "do doma"),
+            ("between them", "mjezzdu jimi"),
+            ("with whom", "s kjem"),
+            ("for the sake of the house", "radi domogo"),
+            ("go eat flow", "itj isti tjeczj"),
+            ("after the house", "po domi"),
+            ("thanks to the house", "blagodarja domu"),
+            ("one seven eight million", "odin sjedmj osmj miljon"),
+            ("their her this those whose", "jih jeje sjej tje czij"),
+            ("third", "trjetyj"),
+            ("time", "vjerjemja"),
+            ("written", "napisanyj"),
+            ("the written book", "napisanaja kniga"),
+            ("i am", "ja jesm"),
+            ("you are", "ty jesi"),
+            ("we are", "my jesmy"),
+            ("books are", "knigi jesut"),
+            ("she was", "ona jest byla"),
+            ("they were", "oni jesut byli"),
+            ("i played", "ja jesm igral"),
+            ("she played", "ona jest igrala"),
+            ("we played", "my jesmy igrali"),
+        ] {
+            assert_eq!(translate_en_to_qru(input, &lex), expected, "{input}");
+        }
+    }
 
     #[test]
     fn enforces_section_4_definiteness_and_section_9_2_case_government() {

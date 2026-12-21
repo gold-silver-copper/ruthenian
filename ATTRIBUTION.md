@@ -35,7 +35,7 @@ attested Russian word forms, class codes and grammatical metadata extracted from
 
 The raw dump (`raw-wiktextract-data.jsonl`, 22 GB) is **not** redistributed here.
 It is read locally, in full, by `tools/measure.py` and `tools/build_fixture.py` —
-see [`docs/COMPARATIVE_GRAMMAR.md`](docs/COMPARATIVE_GRAMMAR.md) "Method",
+see [`ruthenian_core::design`](crates/ruthenian-core/src/design.rs),
 which forbids sampling it.
 
 ## Russian Synodal Bible — the orthography corpus

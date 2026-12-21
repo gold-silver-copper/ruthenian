@@ -35,16 +35,13 @@
 //! - **Porjadok slov (§10.1).** [`generate_sentence`] strojit toljko njejtraljnyj
 //!   porjadok; tjemy i fokusogo kod nje razliczajet. Porjadokogo v imjennoj gruppi
 //!   kod nje provirjajet.
-//! - **Klitiki (§10.1a, §9.4).** Kod nje znajet czasticy `-to` i pary `li…li`.
-//!   Slovo `ni` jest v kodi toljko datjeljnaja klitika, a nje czastica
-//!   usiljennogo otricanijego. Kod nje provirjajet, stojajet li klitika pod
+//! - **Klitiki (§10.1a, §9.4).** Kod nje provirjajet, stojajet li klitika pod
 //!   udarjenijem ili odina jako otvit.
 //! - **Soglasovanije (§10.2).** Kod nje provirjajet rodogo i czislogo
 //!   `l`-priczastijego v proszedszom. On nje provirjajet priczastijev, porjadkovyh
 //!   czislitjeljnyh i slovogo `odin`. Pritjazzatjeljnyh mistoimjenijev on takzze
 //!   nje provirjajet. Svjazka nikogda nje jest opuszczena (§7.9), no kod jeje
 //!   otsutstvijego nje vidit.
-//! - **Oprjedjeljennostj (§10.3).** Czastica `-to` (`dom-to`) nje jest v kodi.
 //! - **Voprosy (§10.4).** Kod strojit toljko vopros s `li`. Voprosogo toljko
 //!   intonacijej i voprosogo s voprositjeljnym slovom v naczali on nje strojit.
 //! - **Podczinjenije (§10.5).** Kod toljko razdjeljajet tjekst po zapjatoj;
@@ -180,33 +177,33 @@ pub struct CliticPlacement {
     pub issues: Vec<SyntaxIssue>,
 }
 
-/// Misto klitiki v gruppi (§10.1a); `None`, jesli slovo nje jest klitika.
+/// Misto klitiki v gruppi (§5.1a, §10.1a); `None`, jesli slovo nje jest klitika
+/// gruppy vtorogo mistogo.
 ///
-/// Gruppa imit tvjerdyj porjadok: **`li` · datjeljnyj · vinitjeljnyj ·
-/// vozvratnyj**. Kod stavit czasticy `by`, `zze`, `vot` mjezzdu `li` i
-/// datjeljnym padjezzom.
+/// Gruppa imit tvjerdyj porjadok: **`li` · `by` · datjeljnyj · vinitjeljnyj ·
+/// vozvratnyj**. Sostav klitikov mistoimjenijev jest toczno tablica §5.1a i §5.2;
+/// polnyje formy (`jej`, `nam`, `vam`) i inyje formy (`im`, `ih`, `je`) tu nje
+/// vhodjat. Czasticy `zze` (usiljenije) i `vot` (ukazanije) nje imjat ranga v
+/// toj gruppi.
 ///
 /// | Rang | Klitiki |
 /// |---|---|
-/// | 0 | `li` |
-/// | 1 | `by`, `zze`, `vot` |
-/// | 2 | datjeljnyj: `mi`, `ti`, `si`, `mu`, `ji`, `ni`, `vi`, `jim`; takzze `jej`, `nam`, `vam`, `im` |
-/// | 3 | vinitjeljnyj: `mja`, `tja`, `go`, `ju`, `ny`, `vy`, `jih`; takzze `je`, `ih` |
-/// | 4 | `sja` |
+/// | 0 | `li` (vopros, §10.4) |
+/// | 1 | `by` (uslovnoje naklonjenije, §7.10) |
+/// | 2 | datjeljnyj (§5.1a, §5.2): `mi`, `ti`, `si`, `mu`, `ji`, `ni`, `vi`, `jim` |
+/// | 3 | vinitjeljnyj (§5.1a): `mja`, `tja`, `go`, `ju`, `ny`, `vy`, `jih` |
+/// | 4 | vozvratnyj (§5.2): `sja` |
 ///
-/// Czasticy (§9.4): `zze` (usiljenije), `li` (vopros), `by` (uslovnoje
-/// naklonjenije), `nje` (otricanije), `ni` (usiljennoje otricanije), `-to`
-/// (oprjedjeljennostj), `vot` (ukazanije), `li…li` (vybor). Kazzdaja jest
-/// klitika vtorogo mistogo, kromje `nje`: `nje` jest proklitika pri glagoli.
-///
-/// Formy `jej`, `nam`, `vam`, `im`, `je`, `ih` nje jesut v tablici klitikov
-/// §5.1a, no kod jih prinimajet.
+/// Czasticy (§9.4): `li` (vopros), `li…li` (vybor), `by` (uslovnoje
+/// naklonjenije), `zze` (usiljenije), `nje` (otricanije, proklitika pri glagoli),
+/// `ni` (usiljennoje otricanije), `-to` (oprjedjeljennostj, `dom-to`), `vot`
+/// (ukazanije).
 fn rank(word: &str) -> Option<u8> {
     Some(match word {
         "li" => 0,
-        "by" | "zze" | "vot" => 1,
-        "mi" | "ti" | "si" | "mu" | "ji" | "ni" | "vi" | "jim" | "jej" | "nam" | "vam" | "im" => 2,
-        "mja" | "tja" | "go" | "ju" | "ny" | "vy" | "jih" | "je" | "ih" => 3,
+        "by" => 1,
+        "mi" | "ti" | "si" | "mu" | "ji" | "ni" | "vi" | "jim" => 2,
+        "mja" | "tja" | "go" | "ju" | "ny" | "vy" | "jih" => 3,
         "sja" => 4,
         _ => return None,
     })
@@ -217,12 +214,11 @@ fn rank(word: &str) -> Option<u8> {
 fn dual(w: &str) -> bool {
     matches!(
         w,
-        "dva" | "dvje" | "dvu" | "dvoma" | "dvuma" | "oba" | "obje" | "obu" | "oboma"
+        "dva" | "dvje" | "dvu" | "dvoma" | "oba" | "obje" | "obu" | "oboma"
     )
 }
 /// Vozvraszczajet `true` dlja formy ukazatjeljnogo mistoimjenijego `tot` ili
-/// `sjej` (§5.4). Spisok takzze imit `sjeg`, formu, izze nje jest v tablici
-/// §5.4.
+/// `sjej` (§5.4).
 fn demonstrative(w: &str) -> bool {
     matches!(
         w,
@@ -241,7 +237,6 @@ fn demonstrative(w: &str) -> bool {
             | "tjem"
             | "tjemi"
             | "tom"
-            | "sjeg"
             | "sjej"
             | "sje"
             | "sju"
@@ -270,7 +265,7 @@ fn demonstrative(w: &str) -> bool {
 ///
 /// Spisok: `dom`, `drug`, `kniga`, `zzena`, `stol`, `okno`, `polje`, `konj`,
 /// `gorod`, `brat`, `czelovjek`, `ivan`, `syn`, `zjemlja`, `noczj'`, `sad`,
-/// `les`, `voda`, `slovo`.
+/// `lis`, `voda`, `slovo`.
 fn known_noun(m: &MorphAnalysis) -> bool {
     m.pos == Pos::Noun
         && matches!(
@@ -291,7 +286,7 @@ fn known_noun(m: &MorphAnalysis) -> bool {
                 | "zjemlja"
                 | "noczj'"
                 | "sad"
-                | "les"
+                | "lis"
                 | "voda"
                 | "slovo"
         )
@@ -317,9 +312,14 @@ struct Word<'a> {
 }
 impl<'a> Word<'a> {
     /// Razbirajet slovo funkcijej [`analyze_form`] i ostavljajet izvistnyje
-    /// ljeksjemy, jesli oni jesut.
+    /// ljeksjemy, jesli oni jesut. Ot slova s czasticoj `-to` (`dom-to`, §9.4,
+    /// §10.3) kod snaczala otdjeljajet `-to`.
     fn new(text: &'a str) -> Self {
-        let mut forms = analyze_form(text, None);
+        let base = text
+            .strip_suffix("-to")
+            .filter(|b| !b.is_empty())
+            .unwrap_or(text);
+        let mut forms = analyze_form(base, None);
         if forms.iter().any(known_noun) {
             forms.retain(known_noun)
         } else if forms.iter().any(known_adj) {
@@ -401,7 +401,7 @@ fn host(words: &[Word<'_>]) -> usize {
 /// On sja myjet.                He washes himself.
 /// ```
 ///
-/// Gruppa imit tvjerdyj porjadok — **`li` · datjeljnyj · vinitjeljnyj ·
+/// Gruppa imit tvjerdyj porjadok — **`li` · `by` · datjeljnyj · vinitjeljnyj ·
 /// vozvratnyj** — i jest odina jedinica. Mjezzdu jeje klitikami niczto nje
 /// mogit stojatj. Opora pjerjed jeju mogit imjetj ljubuju dlinu (`Ta moja
 /// dobraja kniga mi sja nravit`).
@@ -469,20 +469,20 @@ pub fn place_clitics(clause_tokens: &[&str], clitics: &[&str]) -> CliticPlacemen
 /// oprjedjelitjeljev: `ta dobraja kniga`, a nje `*ta dobra kniga`.
 ///
 /// **Soglasovanije v dvojstvjennom czisli jest objazatjeljno.** Dva prjedmjeta
-/// trjebujetje dvojstvjennyh oprjedjelitjeljev i dvojstvjennogo glagologo:
-/// `ta dobraja knizi jesta` (`those two good books are`). Sjej primjer imit `jesta`;
-/// tablica svjazki (§7.9) dajet dlja trjetogo licogo `jestje`. Kod prinimajet
-/// obje formi.
+/// trjebujetje dvojstvjennyh oprjedjelitjeljev i dvojstvjennogo glagologo trjetogo
+/// licogo (§7.4, §7.9): `ta dobraja knizi jestje` (`those two good books are`),
+/// `dva Druga idjetje`. Formy na `-ta` (`jesta`, `idjeta`) jesut vtoroje lico
+/// dvojstvjennogo czislogo (`va jesta`).
 ///
 /// Ta funkcija provirjajet pjervuju stroku tablicy; glagol i svjazku
 /// provirjajet `check_clause`. `long` vybirajet polnuju ili kratkuju formu
 /// dlja ciloj gruppy.
 ///
 /// - `dva`, `oba`: glavnoje slovo jest v dvojstvjennom czisli. `dvu` i `obu`
-///   stojajetje pri roditjeljnom i mistnom padjezzi; `dvoma`, `dvuma`, `oboma`
-///   pri datjeljnom, tvoritjeljnom i otlozznom; `dva`, `dvje`, `oba`, `obje` pri
-///   imjenitjeljnom, vinitjeljnom i zvatjeljnom. `dvje` i `obje` stojajetje
-///   toljko pri zzenskom rodi.
+///   stojajetje pri roditjeljnom i mistnom padjezzi; `dvoma` i `oboma` pri
+///   datjeljnom, tvoritjeljnom i otlozznom; `dva`, `dvje`, `oba`, `obje` pri
+///   imjenitjeljnom, vinitjeljnom (takzze oduszevljennom po §3.1, §3.7) i
+///   zvatjeljnom. `dvje` i `obje` stojajetje toljko pri zzenskom rodi.
 /// - Ukazatjeljnoje mistoimjenije: forma jest ravna `that` ili `this` iz
 ///   `ruthenian_core`, i gruppa jest polna. Ukazatjeljnoje mistoimjenije
 ///   trjebujet polnyh prilagatjeljnyh.
@@ -500,7 +500,7 @@ fn agrees(w: &Word<'_>, head: &MorphAnalysis, long: bool) -> bool {
         return n == Dual
             && match w.text {
                 "dvu" | "obu" => matches!(c, Genitive | Locative),
-                "dvoma" | "dvuma" | "oboma" => matches!(c, Dative | Instrumental | Ablative),
+                "dvoma" | "oboma" => matches!(c, Dative | Instrumental | Ablative),
                 _ => {
                     matches!(c, Nominative | Accusative | Vocative)
                         && (g == Gender::Feminine) == matches!(w.text, "dvje" | "obje")
@@ -508,10 +508,7 @@ fn agrees(w: &Word<'_>, head: &MorphAnalysis, long: bool) -> bool {
             };
     }
     if demonstrative(w.text) {
-        return long
-            && (r::that(c, n, g, a) == w.text
-                || r::this(c, n, g, a) == w.text
-                || w.text == "sjeg" && c == Nominative && g == Gender::Masculine && n == Singular);
+        return long && (r::that(c, n, g, a) == w.text || r::this(c, n, g, a) == w.text);
     }
     if matches!(
         w.text,
@@ -646,17 +643,19 @@ fn check_complements(words: &[Word<'_>], base: usize, issues: &mut Vec<SyntaxIss
 /// slovogo v cilom potoci.
 ///
 /// - **Dopolnjenija.** Snaczala kod vyzyvajet `check_complements`.
-/// - **Klitiki (§10.1a).** Gruppa jest po pjervoj udarnoj gruppi (`host`),
+/// - **Klitiki (§10.1a, §9.4).** Gruppa jest po pjervoj udarnoj gruppi (`host`),
 ///   nje v naczali i nje po prjedlozi (`position`). Klitiki stojajut rjadom
 ///   (`position`) i v porjadoci `li`, `by`, datjeljnyj, vinitjeljnyj, `sja`
 ///   (`order`). Polnoje mistoimjenije mogit sovpadatj so slaboj formoj (§5.1a):
-///   `vy`, `ju`, `jih`, `jim`, `jej`, `nam`, `vam` v naczali ili po prjedlozi
-///   jesut polnyje formy.
+///   `vy`, `ju`, `jih`, `jim` v naczali ili po prjedlozi jesut polnyje formy.
+///   Slovo `ni` v naczali, pjerjed prjedlogom, v pari `ni…ni` (§9.3) ili pri
+///   otricaniji vnje mista klitikov jest czastica ili sojuz (§9.4). Vtoroje `li`
+///   po inoj udarnoj gruppi jest para `li…li` (§9.4).
 /// - **Glagol i podljezzaszczeje (§10.2).** Licznyj glagol sja soglasujet s
 ///   podljezzaszczim v lici i czisli (`verb`). Podljezzaszczeje jest pjervaja
 ///   imjennaja gruppa bjez prjedlogogo v imjenitjeljnom padjezzi: licznoje
-///   mistoimjenije ili izvistnoje suszczestvitjeljnoje. Pri dvojstvjennom
-///   podljezzaszczom kod prinimajet i `jesta` (primjer §10.2), i `jestje` (§7.9).
+///   mistoimjenije ili izvistnoje suszczestvitjeljnoje. Trjetoje lico
+///   dvojstvjennogo czislogo jest `-jetje`/`-itje`/`jestje` (§7.4, §7.9).
 /// - **Sravnjenije (§4.3).** Sravnitjeljnaja stjepjenj trjebujet otlozznogo
 ///   padjezzogo: `dobrjejszij brata`. Takoje prilagatjeljnoje nje jest
 ///   oprjedjelitjelj slidujuszczogo slovogo.
@@ -684,20 +683,31 @@ fn check_clause(words: &[Word<'_>], base: usize, issues: &mut Vec<SyntaxIssue>) 
             start = i + 1;
             continue;
         }
-        // Full pronouns can coincide with weak ones (§5.1a).
-        let strong = matches!(w.text, "vy" | "ju" | "jih" | "jim" | "jej" | "nam" | "vam")
-            && (i == 0 || !cases.is_empty());
+        // Full pronouns can coincide with weak ones (§5.1a); `ni` is also the
+        // negative particle/conjunction (§9.3, §9.4).
+        let strong = (matches!(w.text, "vy" | "ju" | "jih" | "jim")
+            && (i == 0 || !cases.is_empty()))
+            || (w.text == "ni"
+                && (i == 0
+                    || words.iter().filter(|x| x.text == "ni").count() >= 2
+                    || words
+                        .get(i + 1)
+                        .is_some_and(|n| !governed_cases(n.text).is_empty())
+                    || (words.iter().any(|x| x.text == "nje") && i != host(words))));
         if let Some(r) = rank(w.text).filter(|_| !strong) {
+            // Alternative `li…li` (§9.4): a second `li` after a new stressed constituent.
+            let alt_li =
+                w.text == "li" && cases.is_empty() && matches!(previous, Some((j, 0)) if i > j + 1);
             match previous {
                 None if i == 0 || i != host(words) || !cases.is_empty() => issues.push(issue(
                     index,
                     "position",
                     "Place the clitic cluster after the first stressed constituent",
                 )),
-                Some((j, _)) if i != j + 1 => {
+                Some((j, _)) if i != j + 1 && !alt_li => {
                     issues.push(issue(index, "position", "Keep clitics together"))
                 }
-                Some((_, p)) if p > r => {
+                Some((_, p)) if p > r && !alt_li => {
                     issues.push(issue(index, "order", "Use li, by, dative, accusative, sja"))
                 }
                 _ => {}
@@ -706,10 +716,7 @@ fn check_clause(words: &[Word<'_>], base: usize, issues: &mut Vec<SyntaxIssue>) 
             continue;
         }
         if !subjects.is_empty() && w.finite().next().is_some() {
-            // §10.2 illustrates jesta for dual nouns; §7 also gives jestje.
-            if !w.finite().any(|features| subjects.contains(&features))
-                && !(w.text == "jesta" && subjects.contains(&(Third, Dual)))
-            {
+            if !w.finite().any(|features| subjects.contains(&features)) {
                 issues.push(issue(
                     index,
                     "verb",
@@ -1264,7 +1271,10 @@ mod tests {
     fn constraints_distinguish_minimal_pairs() {
         for (good, bad) in [
             ("dva doma jestje", "dva doma jesut"),
-            ("ta dobraja knizi jesta", "ta dobraja knizi jesut"),
+            ("dva doma jestje", "dva doma jesta"),
+            ("dva Druga idjetje", "dva Druga idjeta"),
+            ("va jesta", "va jestje"),
+            ("ta dobraja knizi jestje", "ta dobraja knizi jesta"),
             ("ta dobraja knizi jestje", "ta dobraja knizi jest"),
             ("ja czitaju", "ja czitajet"),
             ("oni czitajut", "oni czitajet"),
@@ -1284,6 +1294,68 @@ mod tests {
             let issues = check_sentence(good).issues;
             assert!(issues.is_empty(), "{good}: {issues:?}");
             assert!(!check_sentence(bad).issues.is_empty(), "{bad}");
+        }
+    }
+    #[test]
+    fn clitic_inventory_and_closed_particles() {
+        for bad_clitic in ["im", "ih", "jej", "nam", "vam", "je", "zze", "vot"] {
+            let p = place_clitics(&["Ivan", "dal"], &[bad_clitic]);
+            assert!(
+                p.issues.iter().any(|i| i.code == "clitic"),
+                "expected unknown clitic for {bad_clitic}"
+            );
+        }
+        for good_clitic in [
+            "li", "by", "mi", "ti", "si", "mu", "ji", "ni", "vi", "jim", "mja", "tja", "go", "ju",
+            "ny", "vy", "jih", "sja",
+        ] {
+            let p = place_clitics(&["Ivan", "dal"], &[good_clitic]);
+            assert!(p.issues.is_empty(), "{good_clitic}: {:?}", p.issues);
+        }
+        for good in [
+            "vot dom",
+            "dom-to jest dobr",
+            "v domi-to",
+            "dom li sad li",
+            "ni Ivan ni Pjetr nje czitajut",
+            "ni u kogo",
+            "s dvoma domoma",
+            "v lisi",
+        ] {
+            let issues = check_sentence(good).issues;
+            assert!(issues.is_empty(), "{good}: {issues:?}");
+        }
+        assert!(!dual("dvuma"));
+        assert!(dual("dvoma"));
+        assert!(!demonstrative("sjeg"));
+        assert!(demonstrative("sjej"));
+        assert!(known_noun(&MorphAnalysis {
+            lemma: "lis".into(),
+            pos: Pos::Noun,
+            form: "noun".into(),
+            case: Some(Nominative),
+            number: Some(Singular),
+            gender: Some(Gender::Masculine),
+            animacy: Some(Animacy::Inanimate),
+            person: None,
+            value: None,
+        }));
+        assert!(!known_noun(&MorphAnalysis {
+            lemma: "les".into(),
+            pos: Pos::Noun,
+            form: "noun".into(),
+            case: Some(Nominative),
+            number: Some(Singular),
+            gender: Some(Gender::Masculine),
+            animacy: Some(Animacy::Inanimate),
+            person: None,
+            value: None,
+        }));
+        for bad in ["iz lisogo", "dva domy", "dvoma domy"] {
+            assert!(
+                !check_sentence(bad).issues.is_empty(),
+                "expected issue for {bad}"
+            );
         }
     }
     #[test]

@@ -1,6 +1,6 @@
 """Measured ending inventories per language, from FULL scans.
 
-Produces the ending tables in docs/COMPARATIVE_GRAMMAR.md. Inputs are complete
+Produces the ending tables in ruthenian_core::design. Inputs are complete
 per-language record sets, each from one pass over the whole dump:
 
     LC_ALL=C grep -F '"lang_code": "ru"'      raw-wiktextract-data.jsonl > ru_all.jsonl

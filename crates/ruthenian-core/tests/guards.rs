@@ -9,7 +9,7 @@
 //! `conformance.rs` holds the first guard — the engine against the corpus — and
 //! is separate only because it is the one that runs the whole engine.
 
-use ruthenian_core::fallback::{UNREADABLE, is_unreadable};
+use ruthenian_core::fallback::{ABSENT, UNREADABLE, is_unreadable};
 use ruthenian_core::{
     Adjective, Animacy, Case, Gender, Noun, Number, Person, adjective, bytj, clitic_pronoun,
     clitic_reflexive, comparative, future_auxiliary, imperative, infinitive, l_participle, noun,
@@ -54,15 +54,15 @@ fn corpus_row_count() {
     // rather than a number that moves on its own.
     //
     // Counted by part of speech, so a paradigm cannot be added or lost without
-    // a deliberate edit here. §3: 11 nouns × 24. §4: 48 long + 42 short (the
+    // a deliberate edit here. §3/§12.3: 13 nouns × 24. §4: 48 long + 42 short (the
     // long has no vocative, so six fewer). §5: 88 personal, 14 clitics, 6 + 2
-    // reflexive, 23 pronominal, 7 `tot`, 7 + 7 interrogative, 4 relative.
-    // §6: 59 cardinals, 12 ordinals. §7: 12 non-past, 9 for the copula, 9 future, 6 imperative, 9 `l`-participle, 1 infinitive, and 8
+    // reflexive, 23 pronominal, 7 `tot`, 7 + 7 interrogative, 12 relative.
+    // §6: 63 cardinals, 15 ordinals. §7: 12 non-past, 9 for the copula, 9 future, 6 imperative, 9 `l`-participle, 1 infinitive, and 8
     // derivations from §7.12.
-    let want = 11 * 24 // §3
+    let want = 13 * 24 // §3 & §12.3
         + 48 + 42 // §4
-        + 88 + 14 + 6 + 2 + 23 + 7 + 7 + 7 + 4 // §5
-        + 59 + 12 // §6
+        + 88 + 14 + 6 + 2 + 23 + 7 + 7 + 7 + 12 // §5
+        + 63 + 15 // §6
         + 12 + 9 + 9 + 6 + 9 + 1 + 8; // §7
     assert_eq!(recorded, want, "the corpus lost or gained a paradigm");
     let nouns = corpus().iter().filter(|r| r.pos == "noun").count();
@@ -83,12 +83,6 @@ fn corpus_row_count() {
 fn no_option_no_result() {
     let mut offenders = Vec::new();
     for (name, text) in sources() {
-        // render.rs is tooling, not grammar: it regenerates the spec's tables,
-        // and a broken marker must be an error the caller sees, not a form.
-        // Law 4 binds the functions that answer grammatical queries.
-        if name == "render.rs" {
-            continue;
-        }
         for (n, line) in text.lines().enumerate() {
             let line = line.trim();
             if !line.starts_with("pub fn") {
@@ -117,7 +111,20 @@ fn no_option_no_result() {
 /// crate quietly.
 #[test]
 fn every_fallback_exercised() {
-    // UNREADABLE — the only fallback the crate has at this milestone.
+    // §7.9: no regular present stem for the copula, and no passive.
+    for derive in [
+        present_active_participle,
+        present_passive_participle,
+        present_gerund,
+        past_passive_participle,
+    ] {
+        assert_eq!(derive("Bytj"), ABSENT);
+        assert_eq!(derive(""), UNREADABLE);
+    }
+    assert!(!is_unreadable(ABSENT));
+    assert_eq!(past_active_participle("bytj"), "byvsz");
+
+    // Unreadable citation forms.
     for bad in ["", "'", "''", "дом", "quiz", "a", "!"] {
         let got = noun(bad, Case::Nominative, Number::Singular);
         assert!(
@@ -187,9 +194,8 @@ fn every_fallback_exercised() {
         .count()
         .saturating_sub(1);
     assert_eq!(
-        declared, 6,
-        "src/fallback.rs declares {declared} fallbacks; this guard exercises the \
-         ones that are implemented; the imperative's arrives with M6. Update both together."
+        declared, 7,
+        "src/fallback.rs declares {declared} fallbacks; update this guard and the table together."
     );
 }
 
@@ -201,7 +207,16 @@ fn every_fallback_exercised() {
 #[test]
 fn paradigm_is_form() {
     for lemma in [
-        "dom", "Konj", "Drug", "okno", "polje", "zzena", "nacija", "noczj'",
+        "dom",
+        "Konj",
+        "Drug",
+        "okno",
+        "polje",
+        "czudoviszcze",
+        "taksi",
+        "zzena",
+        "nacija",
+        "noczj'",
     ] {
         let n = Noun::new(lemma);
         let table = n.paradigm();
@@ -274,10 +289,30 @@ fn paradigm_totality() {
     // hardnesses and both animacies, and fails if any resolves onto a missing
     // cell — the only way `noun` can emit UNREADABLE on a readable lemma.
     let lemmas = [
-        "dom", "Drug", "otjec", "Konj", "nozz", "nozzj", // II masculine
-        "okno", "polje", // II neuter
-        "zzena", "kniga", "zjemlja", "nacija", "Sluga'", // I
-        "noczj'", "kostj'", "Myszj'", // III — the last animate, on a hushing stem
+        "dom",
+        "Drug",
+        "otjec",
+        "Konj",
+        "nozz",
+        "nozzj", // II masculine
+        "okno",
+        "polje",
+        "czudoviszcze",
+        "Czudoviszcze",
+        "taksi",
+        "kenguru",
+        "Kjenguru",
+        "kafe", // II neuter
+        "zzena",
+        "kniga",
+        "zjemlja",
+        "nacija",
+        "vrjemja",
+        "imja",
+        "Sluga'", // I
+        "noczj'",
+        "kostj'",
+        "Myszj'", // III — the last animate, on a hushing stem
     ];
     for lemma in lemmas {
         for case in Case::ALL {

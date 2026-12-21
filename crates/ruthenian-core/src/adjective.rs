@@ -134,7 +134,7 @@ fn stem(word: &str) -> Option<String> {
 /// §4.1 jesut okonczanija suszczestvitjeljnogo, a vinitjeljnyj padjezz
 /// oduszevljennyh jest sovpadjenije *imjennogo sklonjenijego*, a nje svojstvo
 /// suszczestvitjeljnyh kak czasti rjeczi. Potomu vsje, czto imit imjennoje
-/// sklonjenije, jego nasljedujet. `COMPARATIVE_GRAMMAR.md` §2 zapisyvajet, czto
+/// sklonjenije, jego nasljedujet. `ruthenian_core::design` §2 zapisyvajet, czto
 /// starocjerkovnoslavjanskoje kratkoje prilagatjeljnoje imit sklonjenije
 /// suszczestvitjeljnogo, i to jest to zze utvjerzzdjenije.
 ///
@@ -259,19 +259,29 @@ crate::dsl::table! {
     /// po oszibci, poka korpus toj oszibki nje jest pokazal.
     ///
     /// **«Okonczanija mistoimjenijego `toj`» znaczit *tip* sklonjenijego, a nje
-    /// tje zze okonczanija.** 13 iz 17 okonczanijev jesut inyje, jako polnoje
-    /// prilagatjeljnoje jest stjanutaja forma «kratkaja forma + `jь`»: `dobryj`
-    /// protiv `toj`, `dobryje` protiv `tje`, `dobrym` protiv `tjem`. Sovpadajet
-    /// kazzdoje okonczanije, kotoroje imit v naczali `o`: roditjeljnoje `-ogo`,
-    /// datjeljnoje `-omu`, mistnoje `-om`, kosvjennoje zzenskoje `-oj` i
-    /// dvojstvjennoje `-oju`.
+    /// tje zze okonczanija.** 12 iz 17 razlicznyh okonczanijev jesut inyje, jako
+    /// polnoje prilagatjeljnoje jest stjanutaja forma «kratkaja forma + `jь`»:
+    /// `dobryj` protiv `toj`, `dobryje` protiv `tje`, `dobrym` protiv `tjem`.
+    /// Sovpadajut pjatj okonczanijev: roditjeljnoje `-ogo`, datjeljnoje `-omu`,
+    /// mistnoje `-om`, kosvjennoje zzenskoje `-oj` i dvojstvjennoje `-oju`.
     ///
-    /// Polnoje i kratkoje sklonjenije nje sovpadajetje v imjenitjeljnom,
-    /// vinitjeljnom, datjeljnom, tvoritjeljnom i mistnom padjezzi, a v
-    /// roditjeljnom i otlozznom (muzzskoj i srjednij rod) ona sovpadajetje. To
-    /// sovpadjenije jest nasljedovano: stjazzenije polnyh formov (`dobrajego` →
-    /// `dobrogo`) jest sdilalo jih odinakovymi toczno v tjeh jaczejkah v vsjeh
-    /// slavjanskih jazykah.
+    /// **Gdje polnoje i kratkoje sklonjenije sovpadajetje.** V dvojstvjennom i v
+    /// mnozzestvjennom czisli ona nikogda nje sovpadajetje. V jedinstvjennom
+    /// czisli ona sovpadajetje v czetyrjeh mistah:
+    ///
+    /// - roditjeljnyj padjezz muzzskogo i srjednogo rodogo (`dobrogo` — po §3.1
+    ///   imjennoje sklonjenije jest vzjalo `-ogo` iz mistoimjennogo);
+    /// - otlozznyj padjezz muzzskogo i srjednogo rodogo (`dobra` — oba rjady
+    ///   imjat `-a`);
+    /// - vinitjeljnyj padjezz oduszevljennyh muzzskogo rodogo (`dobra` — po §3.7
+    ///   oba padjezza stojajetje v otlozznom);
+    /// - tvoritjeljnyj padjezz zzenskogo rodogo (`dobroj` — okonczanije `-oj`
+    ///   pjervogo sklonjenijego sovpadajet s kosvjennym `-oj` polnoj formy).
+    ///
+    /// V vsjeh ostaljnyh jaczejkah — v imjenitjeljnom, zvatjeljnom, datjeljnom,
+    /// mistnom, v tvoritjeljnom muzzskogo i srjednogo rodogo, v roditjeljnom i
+    /// otlozznom zzenskogo rodogo i v cilom dvojstvjennom i mnozzestvjennom czisli
+    /// — dvje formi jesut razliczny.
     pub const LONG_ADJECTIVE: [Case; 5] = [
         //                     m sg    n sg    f sg    dual    plural
         Case::Nominative   =>  "yj",   "oje",  "aja",  "aja",  "yje";
@@ -290,9 +300,11 @@ crate::dsl::table! {
 /// imjenitjeljnyj). Otlozznyj padjezz imit svoju formu toljko v jedinstvjennom
 /// czisli. Vinitjeljnyj padjezz jest po §3.7: svoja forma toljko v zzenskom
 /// rodi jedinstvjennogo czislogo (`-uju`), inacze imjenitjeljnyj, otlozznyj ili
-/// roditjeljnyj po czislu i oduszevljennosti. Zamitka §4.2: vinitjeljnyj padjezz
-/// oduszevljennyh muzzskogo rodogo na `-a` jest jedinstvjennaja jaczejka, gdje
-/// polnaja i kratkaja forma sovpadajetje: obje davajetje `dobra`.
+/// roditjeljnyj po czislu i oduszevljennosti. Zamitka §4.2: v vinitjeljnom
+/// padjezzi oduszevljennyh muzzskogo rodogo jedinstvjennogo czislogo polnaja i
+/// kratkaja forma sovpadajetje (`dobra`), rjadom s roditjeljnym (`dobrogo`),
+/// otlozznym (`dobra`) i tvoritjeljnym zzenskogo rodogo (`dobroj`)
+/// jedinstvjennogo czislogo.
 ///
 /// # Obje formi oznaczajetje oduszevljennostj, i obje sja soglasujetje s suszczestvitjeljnym
 ///
@@ -314,8 +326,9 @@ crate::dsl::table! {
 /// oduszevljennyh**: obje davajetje `dobra`, jako ona uzze sovpadajetje v
 /// otlozznom. Potomu `vizzu dobra druga` jest pravilno i s oprjedjeljennym, i s
 /// njeoprjedjeljennym prilagatjeljnym. Razliczije po oprjedjeljennosti jest
-/// snjato toczno v toj jaczejci. Tak dilajet vsjakaja sistjema padjezzov, i to
-/// nje jest oszibka.
+/// snjato v tjeh jaczejkah jedinstvjennogo czislogo, gdje dvje paradigmi
+/// sovpadajetje (`dobrogo`, `dobra`, `dobroj`). Tak dilajet vsjakaja sistjema
+/// padjezzov, i to nje jest oszibka.
 fn pronominal(
     case: Case,
     number: Number,
@@ -367,15 +380,20 @@ fn pronominal(
 /// formu. Polnaja forma jest `dobrjejszij`, a nje `*dobrjejszyj`, jako pjervoje
 /// pravilo §3.8 piszet `y` kak `i` poslje `sz`.
 ///
-/// **Poslje osnovy na `k`, `g`, `h` suffiks tirjajet svoj `j`.** `dorog`
-/// prinimajet palatalizaciju i davajet `dorozz`; `zz` jest tvjerdyj soglasnyj
-/// (§2.2), potomu pravilo 2 iz §3.8 ubirajet `j` suffiksogo `-jejsz-`:
-/// `dorozzejsz`, a nje `*dorozzjejsz`.
+/// **Poslje osnovy na `k`, `g`, `h`, `c` i na szipjaszczij suffiks tirjajet
+/// svoj `j`.** Osnovy na `k`, `g`, `h`, `c` prinimajut pjervuju palatalizaciju
+/// (`cz`, `zz`, `sz`, `cz`), a poslje kazzdogo iz czetyrjeh szipjaszczih
+/// soglasnyh (`zz`, `sz`, `cz`, `szcz`) pravilo 2 iz §3.8 ubirajet `j`
+/// suffiksogo `-jejsz-`: `dorog` → `dorozz` → `dorozzejsz` (a nje
+/// `*dorozzjejsz`), `vjelik` → `vjeliczejsz`, `tih` → `tiszejsz`, `horosz` →
+/// `horoszejsz`.
 ///
 /// ```text
 /// dobr   → dobrjejsz     dobrjejszij      (rule 1: y is written i after sz)
 /// dorog  → dorozzejsz    dorozzejszij     (first palatalization, then rule 2)
 /// tih    → tiszejsz      tiszejszij
+/// vjelik → vjeliczejsz   vjeliczejszij
+/// horosz → horoszejsz    horoszejszij     (rule 2 directly)
 /// ```
 ///
 /// ```
@@ -533,5 +551,78 @@ impl Adjective {
             }
         }
         out
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn long_and_short_coincide_in_exact_documented_singular_cells() {
+        use Animacy::*;
+        use Case::*;
+        use Gender::*;
+        use Number::*;
+
+        for s in ["dobr", "dorog", "tih", "vjelik", "horosz"] {
+            for number in Number::ALL {
+                for gender in Gender::ALL {
+                    for animacy in Animacy::ALL {
+                        for case in Case::ALL {
+                            let long = adjective(s, case, number, gender, animacy);
+                            let short = short_adjective(s, case, number, gender, animacy);
+                            let should_coincide = number == Singular
+                                && matches!(
+                                    (case, gender, animacy),
+                                    (Genitive | Ablative, Masculine | Neuter, _)
+                                        | (Accusative, Masculine, Animate)
+                                        | (Instrumental, Feminine, _)
+                                );
+                            assert_eq!(
+                                long == short,
+                                should_coincide,
+                                "{s} {case:?}.{number:?}.{gender:?}.{animacy:?}: long={long:?} short={short:?}"
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn comparative_of_velar_c_and_hushing_stems() {
+        assert_eq!(comparative("dobr"), "dobrjejsz");
+        assert_eq!(comparative("dorog"), "dorozzejsz");
+        assert_eq!(comparative("tih"), "tiszejsz");
+        assert_eq!(comparative("vjelik"), "vjeliczejsz");
+        assert_eq!(comparative("kuc"), "kuczejsz");
+        assert_eq!(comparative("horosz"), "horoszejsz");
+        assert_eq!(comparative("svjezz"), "svjezzejsz");
+        assert_eq!(comparative("gorjacz"), "gorjaczejsz");
+        assert_eq!(comparative("obszcz"), "obszczejsz");
+
+        assert_eq!(superlative("dorog"), "najdorozzejsz");
+        assert_eq!(
+            adjective(
+                &comparative("dorog"),
+                Case::Nominative,
+                Number::Singular,
+                Gender::Masculine,
+                Animacy::Inanimate
+            ),
+            "dorozzejszij"
+        );
+        assert_eq!(
+            short_adjective(
+                &comparative("dorog"),
+                Case::Vocative,
+                Number::Singular,
+                Gender::Masculine,
+                Animacy::Inanimate
+            ),
+            "dorozzejsze"
+        );
     }
 }

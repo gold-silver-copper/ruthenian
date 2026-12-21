@@ -1,13 +1,15 @@
-//! Commuting-square evaluator over the full Wiktionary Proto-Slavic dump
-//! (`~/.cache/slovnik-dumps/ProtoSlavic.jsonl`).
+//! Ocenka kommutativnogo kvadratogo po polnoj vygruzci praslavjanskih zapisjev
+//! slovarjego `Wiktionary` (`~/.cache/slovnik-dumps/ProtoSlavic.jsonl`).
 //!
-//! Runs `slovnik_phonology::derive_psl` on every entry, projects the derived
-//! Ruthenian form to Russian and Ukrainian, measures exact and edit-distance ≤ 1
-//! agreement against attested descendants (both across all entries and on the
-//! RU+UK+PL commuting-square subset), categorizes failure modes, and emits a
-//! structured JSON + summary report.
+//! Programma vyzyvajet `slovnik_phonology::derive_psl` dlja kazzdoj zapisi,
+//! projicirujet vyvjedjenuju rusinskuju formu v russkij, ukrainskij i poljskij
+//! jazyk, izmjerjajet tocznoje sovpadjenije i sovpadjenije s rasstojanijem
+//! redaktirovanijego `<= 1` protiv zasvidjetjeljstvovanyh potomokov (po vsjem
+//! zapisjam i po podmnogozestvu trojki `RU+UK+PL`), razbirajet vidy rashozzdenijev
+//! i vydajet svodku i strukturirovanyj otczet `JSON`.
 
 #![forbid(unsafe_code)]
+#![deny(missing_docs, clippy::missing_docs_in_private_items)]
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::env;
@@ -22,25 +24,36 @@ use slovnik_phonology::{
     project_trace_to_ukrainian,
 };
 
+/// Odina praslavjanskaja zapisj iz vygruzki `ProtoSlavic.jsonl`.
 #[derive(Deserialize)]
 struct Entry {
+    /// Praslavjanskij etimon v zapisi vygruzki.
     word: String,
+    /// Czastj rjeczi zapisi (`noun`, `adj`, `verb` i t. d.).
     #[serde(default)]
     pos: String,
+    /// Djerjevo zasvidjetjeljstvovanyh potomokov v drugih jazykah.
     #[serde(default)]
     descendants: Vec<DescNode>,
 }
 
+/// Uzjel djerjevogo potomokov v zapisi `Wiktionary`.
 #[derive(Deserialize)]
 struct DescNode {
+    /// Kod jazykogo potomokogo (`ru`, `uk`, `pl` i t. d.).
     #[serde(default)]
     lang_code: String,
+    /// Zasvidjetjeljstvovana forma potomokogo, jesli ona jest ukazana.
     #[serde(default)]
     word: Option<String>,
+    /// Vlozzenyje potomoki sjego uzlogo.
     #[serde(default)]
     descendants: Vec<DescNode>,
 }
 
+/// Obhodit djerjevo potomokov `nodes`, sobirajet prisutstvujuszczije kody jazykov
+/// v `langs_present` i normalizovanyje kirilliczeskije ili latinskije formy po
+/// jazykam v `words_by_lang`.
 fn collect_descendants(
     nodes: &[DescNode],
     langs_present: &mut BTreeSet<String>,
@@ -63,10 +76,11 @@ fn collect_descendants(
     }
 }
 
-/// Candidate Russian forms for POS-aware adjective citation comparison.
-/// Proto-Slavic dictionaries cite the short indefinite form (`*soldъkъ`, `*zъlъ`),
-/// while Russian dictionaries cite the definite long form (`*soldъkъjь` -> `солодкий`,
-/// `*zъlъjь` -> `злой`), where Havlík's law drops the medial jer!
+/// Stroit spisok russkih formov-kandidatov s uczetom czasti rjeczi `pos`.
+/// Praslavjanskije slovarjy privodjat kratkuju njeoprjedjeljenu formu prilagatjeljnogo
+/// (`*soldъkъ`, `*zъlъ`), a russkije slovarjy privodjat polnuju oprjedjeljenu formu
+/// (`*soldъkъjь` → `солодкий`, `*zъlъjь` → `злой`), gdi zakon Gavlikogo ubirajet
+/// vnutrjennyj jer.
 fn russian_candidates(proto_word: &str, base_ru: &str, pos: &str) -> Vec<String> {
     let mut cands = vec![base_ru.to_owned()];
     if pos == "adj" {
@@ -98,6 +112,8 @@ fn russian_candidates(proto_word: &str, base_ru: &str, pos: &str) -> Vec<String>
     cands
 }
 
+/// Stroit spisok ukrainskih formov-kandidatov s uczetom czasti rjeczi `pos`,
+/// dobavljaja polnyje formy prilagatjeljnyh iz kratkoj praslavjanskoj osnovy.
 fn ukrainian_candidates(proto_word: &str, base_uk: &str, pos: &str) -> Vec<String> {
     let mut cands = vec![base_uk.to_owned()];
     if pos == "adj" {
@@ -119,6 +135,9 @@ fn ukrainian_candidates(proto_word: &str, base_uk: &str, pos: &str) -> Vec<Strin
     cands
 }
 
+/// Nahodit naimenjszeje rasstojanije Ljevensztejna po simvolam mjezzdu kandidatami
+/// `candidates` i zasvidjetjeljstvovanymi formami `attested`; vozvraszczajet
+/// rasstojanije, luczszego kandidata i luczszuju zasvidjetjeljstvovanuju formu.
 fn best_distance(candidates: &[String], attested: &[String]) -> (usize, String, String) {
     let mut best = usize::MAX;
     let mut best_pred = candidates.first().cloned().unwrap_or_default();
@@ -140,6 +159,9 @@ fn best_distance(candidates: &[String], attested: &[String]) -> (usize, String, 
     (best, best_pred, best_att)
 }
 
+/// Opredjeljajet priczinu rashozzdenijego mjezzdu prjedskazanoj russkoj formoj
+/// `pred` i zasvidjetjeljstvovanoj formoj `att` po praslavjanskomu etimonu `psl`,
+/// czasti rjeczi `pos` i rasstojaniju `dist`.
 fn classify_failure(psl: &str, pos: &str, pred: &str, att: &str, dist: usize) -> &'static str {
     if psl.starts_with('-') || psl.ends_with('-') || psl.contains(' ') || psl.contains('(') {
         return "affix_or_multiword";
@@ -158,8 +180,7 @@ fn classify_failure(psl: &str, pos: &str, pred: &str, att: &str, dist: usize) ->
     {
         return "init_or_ol_acute_ra_la";
     }
-    if (pred.ends_with('ь') && !att.ends_with('ь'))
-        || (!pred.ends_with('ь') && att.ends_with('ь'))
+    if (pred.ends_with('ь') && !att.ends_with('ь')) || (!pred.ends_with('ь') && att.ends_with('ь'))
     {
         return "final_soft_sign_diff";
     }
@@ -181,55 +202,96 @@ fn classify_failure(psl: &str, pos: &str, pred: &str, att: &str, dist: usize) ->
     "other_phonological_drift"
 }
 
+/// Svodnyje sczetcziki sovpadjenijego dlja odinogo srezogo korpusogo (vjesj korpus
+/// ili podmnogozestvo `RU+UK+PL`).
 #[derive(Default, Serialize)]
 struct SplitMetrics {
+    /// Obszczeje czislo zapisjev v srezi.
     entries: usize,
+    /// Czislo zapisjev s njepustym russkim potomokom.
     ru_with_words: usize,
+    /// Czislo strogih tocznych sovpadjenijev s russkim potomokom (bjez razszyrjenijego po `pos`).
     ru_exact_strict: usize,
+    /// Czislo tocznych sovpadjenijev s russkim potomokom s uczetom czasti rjeczi `pos`.
     ru_exact_pos_aware: usize,
+    /// Czislo russkih sovpadjenijev s rasstojanijem redaktirovanijego `<= 1`.
     ru_ed1_pos_aware: usize,
+    /// Czislo tocznych russkih sovpadjenijev po prostoj projekcijy bjez vjetvi jatjego.
     ru_plain_exact_pos_aware: usize,
+    /// Czislo zapisjev s njepustym ukrainskim potomokom.
     uk_with_words: usize,
+    /// Czislo tocznych sovpadjenijev s ukrainskim potomokom s uczetom czasti rjeczi `pos`.
     uk_exact_pos_aware: usize,
+    /// Czislo ukrainskih sovpadjenijev s rasstojanijem redaktirovanijego `<= 1`.
     uk_ed1_pos_aware: usize,
+    /// Czislo zapisjev s njepustym poljskim potomokom.
     pl_with_words: usize,
+    /// Czislo priblizzenyh poljskih sovpadjenijev s rasstojanijem `<= 2`.
     pl_ed2_approx: usize,
 }
 
+/// Primir rashozzdenijego mjezzdu vyvodom i zasvidjetjeljstvovanoj russkoj formoj.
 #[derive(Serialize)]
 struct FailureExample {
+    /// Praslavjanskij etimon.
     psl: String,
+    /// Czastj rjeczi zapisi.
     pos: String,
+    /// Vyvjedjenaja rusinskaja forma.
     ruthenian: String,
+    /// Prjedskazanaja russkaja forma.
     pred_ru: String,
+    /// Blizajzsza zasvidjetjeljstvovana russkaja forma.
     attested_ru: String,
+    /// Rasstojanije Ljevensztejna mjezzdu `pred_ru` i `attested_ru`.
     dist: usize,
+    /// Nazvanije kategorijy rashozzdenijego.
     category: String,
 }
 
+/// Itogovyj otczet ocenki kommutativnogo kvadratogo, vyvodimyj v formati `JSON`.
 #[derive(Serialize)]
 struct Report {
+    /// Putj k proczitanomu fajlu `ProtoSlavic.jsonl`.
     dump_path: String,
+    /// Obszczeje czislo proczitanyh praslavjanskih zapisjev.
     total_entries: usize,
+    /// Czislo zapisjev, kotoryh rusinskij vyvod jest praviljnaja zapisj `ASCII`.
     valid_ruthenian_ascii_count: usize,
+    /// Pjervyje primiry zapisjev s njepraviljnoj rusinskoj zapisjju `ASCII`.
     invalid_ruthenian_ascii_samples: Vec<(String, String)>,
+    /// Czislo zapisjev, imijuszczih uzly potomokov `ru`, `uk` i `pl`.
     ru_uk_pl_nodes_count: usize,
+    /// Czislo zapisjev s njepustymi slovami potomokov v kazzdom jazyci trojki `ru`, `uk`, `pl`.
     ru_uk_pl_nonempty_count: usize,
+    /// Svodnyje sczetcziki po vsjem zapisjam vygruzki.
     all_entries: SplitMetrics,
+    /// Svodnyje sczetcziki po podmnogozestvu trojki `RU+UK+PL`.
     ru_uk_pl_subset: SplitMetrics,
+    /// Czislo russkih rashozzdenijev po kazzdoj kategorijy.
     top_ru_failure_categories: BTreeMap<String, usize>,
+    /// Primiry russkih rashozzdenijev po kategorijam (do pjati na kategoriju).
     failure_samples_by_category: BTreeMap<String, Vec<FailureExample>>,
 }
 
+/// Projekcijy odinoj praslavjanskoj zapisi v russkij, ukrainskij i poljskij jazyk.
 struct ProjectedEntry<'a> {
+    /// Ishodnyj praslavjanskij etimon.
     proto_word: &'a str,
+    /// Czastj rjeczi zapisi.
     pos: &'a str,
+    /// Prostaja russkaja projekcija rusinskoj formy (bjez vjetvi jatjego).
     ru_plain: &'a str,
+    /// Russkaja projekcija s uczetom vjetvi jatjego iz slida vyvodogo.
     ru_yat: &'a str,
+    /// Ukrainskaja projekcija s uczetom vjetvi jatjego i infinitivogo.
     uk_yat: &'a str,
+    /// Priblizzenaja poljskaja projekcija.
     pl_approx: &'a str,
 }
 
+/// Obnovljajet sczetcziki `m` po projekcijam odinoj zapisi `proj` i potomokam
+/// `words_by_lang`.
 fn update_metrics(
     m: &mut SplitMetrics,
     proj: &ProjectedEntry<'_>,
@@ -285,6 +347,9 @@ fn update_metrics(
     }
 }
 
+/// Toczka vhodogo: otkryvajet `ProtoSlavic.jsonl` (po pjervomu argumjentu ili po
+/// puti `~/.cache/slovnik-dumps/ProtoSlavic.jsonl`), vyczisljajet mjetriki
+/// kommutativnogo kvadratogo i peczatajet svodku i otczet `JSON`.
 fn main() {
     let default_path = env::var("HOME")
         .map(|h| PathBuf::from(h).join(".cache/slovnik-dumps/ProtoSlavic.jsonl"))
@@ -371,7 +436,8 @@ fn main() {
             let cands = russian_candidates(&entry.word, &ru_yat, &entry.pos);
             let (dist, best_pred, best_att) = best_distance(&cands, ru_words);
             if dist > 0 {
-                let cat = classify_failure(&trace.normalized, &entry.pos, &best_pred, &best_att, dist);
+                let cat =
+                    classify_failure(&trace.normalized, &entry.pos, &best_pred, &best_att, dist);
                 *failure_cats.entry(cat.to_owned()).or_insert(0) += 1;
                 let samples = failure_samples.entry(cat.to_owned()).or_default();
                 if samples.len() < 8 {
@@ -426,45 +492,81 @@ fn main() {
         "ALL entries -> RU (n={}):     strict exact={} ({:.1}%), POS-aware exact={} ({:.1}%), ED<=1={} ({:.1}%), plain-no-yat exact={} ({:.1}%)",
         report.all_entries.ru_with_words,
         report.all_entries.ru_exact_strict,
-        pct(report.all_entries.ru_exact_strict, report.all_entries.ru_with_words),
+        pct(
+            report.all_entries.ru_exact_strict,
+            report.all_entries.ru_with_words
+        ),
         report.all_entries.ru_exact_pos_aware,
-        pct(report.all_entries.ru_exact_pos_aware, report.all_entries.ru_with_words),
+        pct(
+            report.all_entries.ru_exact_pos_aware,
+            report.all_entries.ru_with_words
+        ),
         report.all_entries.ru_ed1_pos_aware,
-        pct(report.all_entries.ru_ed1_pos_aware, report.all_entries.ru_with_words),
+        pct(
+            report.all_entries.ru_ed1_pos_aware,
+            report.all_entries.ru_with_words
+        ),
         report.all_entries.ru_plain_exact_pos_aware,
-        pct(report.all_entries.ru_plain_exact_pos_aware, report.all_entries.ru_with_words),
+        pct(
+            report.all_entries.ru_plain_exact_pos_aware,
+            report.all_entries.ru_with_words
+        ),
     );
     println!(
         "ALL entries -> UK (n={}):     POS-aware exact={} ({:.1}%), ED<=1={} ({:.1}%)",
         report.all_entries.uk_with_words,
         report.all_entries.uk_exact_pos_aware,
-        pct(report.all_entries.uk_exact_pos_aware, report.all_entries.uk_with_words),
+        pct(
+            report.all_entries.uk_exact_pos_aware,
+            report.all_entries.uk_with_words
+        ),
         report.all_entries.uk_ed1_pos_aware,
-        pct(report.all_entries.uk_ed1_pos_aware, report.all_entries.uk_with_words),
+        pct(
+            report.all_entries.uk_ed1_pos_aware,
+            report.all_entries.uk_with_words
+        ),
     );
     println!(
         "RU+UK+PL subset -> RU (n={}): strict exact={} ({:.1}%), POS-aware exact={} ({:.1}%), ED<=1={} ({:.1}%)",
         report.ru_uk_pl_subset.ru_with_words,
         report.ru_uk_pl_subset.ru_exact_strict,
-        pct(report.ru_uk_pl_subset.ru_exact_strict, report.ru_uk_pl_subset.ru_with_words),
+        pct(
+            report.ru_uk_pl_subset.ru_exact_strict,
+            report.ru_uk_pl_subset.ru_with_words
+        ),
         report.ru_uk_pl_subset.ru_exact_pos_aware,
-        pct(report.ru_uk_pl_subset.ru_exact_pos_aware, report.ru_uk_pl_subset.ru_with_words),
+        pct(
+            report.ru_uk_pl_subset.ru_exact_pos_aware,
+            report.ru_uk_pl_subset.ru_with_words
+        ),
         report.ru_uk_pl_subset.ru_ed1_pos_aware,
-        pct(report.ru_uk_pl_subset.ru_ed1_pos_aware, report.ru_uk_pl_subset.ru_with_words),
+        pct(
+            report.ru_uk_pl_subset.ru_ed1_pos_aware,
+            report.ru_uk_pl_subset.ru_with_words
+        ),
     );
     println!(
         "RU+UK+PL subset -> UK (n={}): POS-aware exact={} ({:.1}%), ED<=1={} ({:.1}%)",
         report.ru_uk_pl_subset.uk_with_words,
         report.ru_uk_pl_subset.uk_exact_pos_aware,
-        pct(report.ru_uk_pl_subset.uk_exact_pos_aware, report.ru_uk_pl_subset.uk_with_words),
+        pct(
+            report.ru_uk_pl_subset.uk_exact_pos_aware,
+            report.ru_uk_pl_subset.uk_with_words
+        ),
         report.ru_uk_pl_subset.uk_ed1_pos_aware,
-        pct(report.ru_uk_pl_subset.uk_ed1_pos_aware, report.ru_uk_pl_subset.uk_with_words),
+        pct(
+            report.ru_uk_pl_subset.uk_ed1_pos_aware,
+            report.ru_uk_pl_subset.uk_with_words
+        ),
     );
     println!(
         "RU+UK+PL subset -> PL (n={}): approx ED<=2={} ({:.1}%)",
         report.ru_uk_pl_subset.pl_with_words,
         report.ru_uk_pl_subset.pl_ed2_approx,
-        pct(report.ru_uk_pl_subset.pl_ed2_approx, report.ru_uk_pl_subset.pl_with_words),
+        pct(
+            report.ru_uk_pl_subset.pl_ed2_approx,
+            report.ru_uk_pl_subset.pl_with_words
+        ),
     );
     println!("\n=== Top RU Failure Categories ===");
     let mut sorted_cats: Vec<(&String, &usize)> = report.top_ru_failure_categories.iter().collect();

@@ -86,6 +86,7 @@ fn paradigms_cover_their_axes() {
         ("Sluga'", "Masculine", "I", "slug"),
         ("Polje", "Neuter", "II", "pol"),
         ("Noczj'", "Feminine", "III", "nocz"),
+        ("Czudoviszcze", "Neuter", "II", "czudoviszcz"),
     ] {
         let data = call("inflect_noun", json!({"lemma":lemma}));
         assert_eq!(data["animacy"], "Animate");

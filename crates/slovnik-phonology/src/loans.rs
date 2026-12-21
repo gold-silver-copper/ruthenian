@@ -126,24 +126,19 @@
 //! prjedpoczitajet tam, gdje ono jest, a mjezzdunarodnoje slovo sja prinimajet tam, gdje svojego
 //! slovogo nje jest, i po pravilu, a nje po vkusu.
 //!
-//! # Jeszcze nje v kodi
+//! # Granicy moduljego i jeszcze nje v kodi
 //!
-//! - **Udarjenije v zaimstvovanijah (§12.3).** Zaimstvovanije imit postojannoje udarjenije na
-//!   tom slozi, kotoryj jest udarjen v istocznici, i hranit jego v kazzdoj jaczejci paradigmy.
-//!   Podvizznyh shemov nje jest nikogda. Sjej modulj udarjenijego nje czitajet i nje hranit.
-//! - **Sanskritskoje slovo protiv unasljedovanogo (§12.3).** Sanskrit i slavjanskije jazyki
-//!   jesut rodstvjenny, i njekotoryje sanskritskije zaimstvovanija by sovpadali s unasljedovanymi
-//!   slovami (`dāna-` «dar» rjadom s unasljedovanym `dan-`). Togda pobjezzdajet unasljedovanoje
-//!   slovo, i sanskritskaja forma sja nje zaimstvujet. Sje pravilo zaszcziszczajet jadro
-//!   jazykogo ot puristska sloja. Funkcija `adapt_sanskrit` takoj provjerki nje imit.
-//! - **Pol prjedmjetogo vnje latinskih slovov na `-a` (§12.3).** Iskljuczenije dlja prjedmjetogo,
-//!   kotoryj imit pol, jest ispolnjeno toljko v `adapt_latin` i toljko dlja muzzskogo slovogo s
-//!   polom na `-a` (`Seneka'`). Slovo dlja zzenszcziny na soglasnyj i slova drugih slojev sjej modulj nje
-//!   otmjeczajet.
-//! - **Zaglavnaja bukva oduszevljennosti (§2.1, §3.7).** Modulj stavit jeje toljko v sluczaji
-//!   `Seneka'`. Drugoje oduszevljennoje zaimstvovanije (`doktor`) vyhodit s strocznoj bukvoj.
-//! - **Vybor slovogo i porjadok slojev (§12.2, §12.4).** Sjej modulj prisposobljajet odino slovo.
-//!   On nje vybirajet mjezzdu slojami i nje zapisyvajet svidjetjeljstvogo.
+//! - **Vybor slovogo, porjadok slojev i stolknjenije s sanskritom (§12.2, §12.3, §12.4).**
+//!   Sjej modulj prisposobljajet odino slovo bjez slovarjego. Porjadok slojev (§12.4), zapisj
+//!   svidjetjeljstvogo (§12.2) i pravilo stolknjenijego sanskritskogo zaimstvovanijego s
+//!   unasljedovanym slavjanskim slovom (`dāna-` rjadom s unasljedovanym `dan-`, §12.3) ispolnjajet
+//!   kompiljator slovarjego `slovnik-compile` (funkcija `upsert_entry` i `rank_key`): unasljedovanyj
+//!   slavjanskij sloj (`Layer1ProtoSlavic`, `Layer2*`) stoit vyszeje sloja `Layer3LearnedLoan` i
+//!   hranit svoj etimon i svoje svidjetjeljstvo.
+//! - **Udarjenije v zaimstvovanijah (§12.3, jeszcze nje v kodi).** Zaimstvovanije imit postojannoje
+//!   udarjenije na tom slozi, kotoryj jest udarjen v istocznici, i hranit jego v kazzdoj jaczejci
+//!   paradigmy. Podvizznyh shemov nje jest nikogda. Sjej modulj udarjenijego nje czitajet i nje
+//!   hranit.
 
 use std::sync::OnceLock;
 
@@ -182,7 +177,7 @@ pub enum LoanDeclension {
     I,
     /// Sklonjenije II: muzzskije slova na soglasnyj i srjednije slova (`universitet`, `mjetro`).
     II,
-    /// Sklonjenije III: zzenskije slova na soglasnyj (`-ostj`).
+    /// Sklonjenije III: zzenskije slova na soglasnyj s znakom citaty (`-ostj'`, `-j'`).
     III,
 }
 
@@ -229,16 +224,135 @@ fn step_program(program: &'static Program<'static>, input: &str) -> (String, Vec
     (current, steps)
 }
 
-/// Opredjeljajet rod i sklonjenije po okonczaniju rusinskoj formy (§3.2, §12.3).
+/// Priznaki czasti rjeczi, pologo i oduszevljennosti, kotoryje vyzyvajuszczij pjerjedajet v
+/// stroci `pos` dlja ljubogo iz czetyrjeh prisposobitjeljev zaimstvovanijego.
+struct PosHints {
+    /// Istina, jesli slovo jest suszczestvitjeljnoje (ili `pos` jest pusta stroka).
+    is_noun: bool,
+    /// Istina, jesli `pos` prjamo nazyvajet muzzskoj pol (`masc`, `masculine`, `m`).
+    explicit_masc: bool,
+    /// Istina, jesli `pos` prjamo nazyvajet zzenskij pol (`fem`, `feminine`, `f`).
+    explicit_fem: bool,
+    /// Istina, jesli `pos` prjamo nazyvajet oduszevljennostj (`anim`, `animate`).
+    explicit_anim: bool,
+    /// Istina, jesli `pos` prjamo nazyvajet njeoduszevljennostj (`inan`, `inanimate`).
+    explicit_inan: bool,
+}
+
+/// Razbirajet stroku `pos` na otdjeljnyje slova i izvljekajet priznaki suszczestvitjeljnogo,
+/// pologo i oduszevljennosti. Razbijenije po slovam iskljuczajet lozznyje sovpadjenija (naprimir
+/// `inanimate` nje jest `animate`, a `pronoun` nje jest `noun`).
+fn parse_pos_hints(pos: &str) -> PosHints {
+    let tokens: Vec<String> = pos
+        .split(|c: char| !c.is_ascii_alphabetic())
+        .filter(|t| !t.is_empty())
+        .map(str::to_ascii_lowercase)
+        .collect();
+    let is_noun = tokens.is_empty()
+        || tokens
+            .iter()
+            .any(|t| matches!(t.as_str(), "noun" | "n" | "name"));
+    let explicit_masc = tokens
+        .iter()
+        .any(|t| matches!(t.as_str(), "masc" | "masculine" | "m"));
+    let explicit_fem = tokens
+        .iter()
+        .any(|t| matches!(t.as_str(), "fem" | "feminine" | "f"));
+    let explicit_anim = tokens
+        .iter()
+        .any(|t| matches!(t.as_str(), "anim" | "animate"));
+    let explicit_inan = tokens
+        .iter()
+        .any(|t| matches!(t.as_str(), "inan" | "inanimate"));
+    PosHints {
+        is_noun,
+        explicit_masc,
+        explicit_fem,
+        explicit_anim,
+        explicit_inan,
+    }
+}
+
+/// Stavit na prisposobljenoje zaimstvovanije polnuju citatnuju formu po §2.1, §3.2 i §3.7.
+/// Sje pravilo jest odino dlja vsjeh czetyrjeh prisposobitjeljev: `adapt_latin`, `adapt_greek`,
+/// `adapt_sanskrit` i `adapt_modern_ipa`.
 ///
-/// | Forma | Rod | Sklonjenije |
+/// Kazzdoje prisposoblenoje suszczestvitjeljnoje vyhodit v takoj citatnoj formi, po kotoroj
+/// `ruthenian-core` czitajet jego rod, sklonjenije i oduszevljennostj bjez dopolnitjeljnyh
+/// poljev:
+/// - **Znak citaty `'` (§3.2)**:
+///   - muzzskoje slovo s polom (`masc`) na `-a`/`-ja` poluczajet `'` (`Seneka'`, `Nauta'`,
+///     `Radzza'`, `Pasza'` — muzzskoj, sklonjenije I);
+///   - zzenskoje slovo na soglasnyj (`fem`, a takzze sanskritskij suffiks `-tā` → `-ostj'`)
+///     poluczajet `-j'` (jesli uzze konczajet sja na `j`, dobavljajet sja `'`; inaczeje `j'`:
+///     `szunjostj'`, `Artemisj'`, `Madamj'` — zzenskij, sklonjenije III);
+/// - **Zaglavnaja pjervaja bukva oduszevljennosti (§2.1, §3.7)**:
+///   - jesli `pos` nazyvajet `anim` ili pol (`masc`/`fem`) bjez `inan`, pjervaja bukva sja
+///     stanovit zaglavnoj (`Doktor`, `Pojet`, `Dev`, `Hakjer`, `Seneka'`, `Madamj'`).
+///   - bjez mjetki v `pos` oduszevljennostj sja nje ugadyvajet iz okonczanija (`doktor` i `motor`
+///     imitje odinakovoje okonczanije `-or`), potomu suszczestvitjeljnoje bjez mjetki jest
+///     njeoduszevljennoje.
+/// - Dlja njekotoryh czastjev rjeczi (nje suszczestvitjeljnyh) znaki suszczestvitjeljnogo sja nje
+///   stavjat.
+fn apply_citation_marks(word: &str, pos: &str) -> String {
+    let hints = parse_pos_hints(pos);
+    let trimmed = word.trim();
+    if !hints.is_noun || !trimmed.chars().any(|c| c.is_ascii_alphabetic()) {
+        return trimmed.trim_end_matches('\'').to_owned();
+    }
+
+    let bare = trimmed.trim_end_matches('\'');
+    let lower = bare.to_ascii_lowercase();
+    let ends_vowel = matches!(
+        lower.as_bytes().last(),
+        Some(b'a' | b'e' | b'i' | b'o' | b'u' | b'y')
+    );
+
+    let mut form = if hints.explicit_masc && lower.ends_with('a') {
+        format!("{bare}'")
+    } else if hints.explicit_fem && !ends_vowel {
+        if lower.ends_with('j') {
+            format!("{bare}'")
+        } else {
+            format!("{bare}j'")
+        }
+    } else if lower.ends_with("ostj") {
+        format!("{bare}'")
+    } else if trimmed.ends_with("j'") || trimmed.ends_with("a'") {
+        trimmed.to_owned()
+    } else {
+        bare.to_owned()
+    };
+
+    let is_animate =
+        !hints.explicit_inan && (hints.explicit_anim || hints.explicit_masc || hints.explicit_fem);
+    if is_animate {
+        let mut out = String::with_capacity(form.len());
+        let mut capitalized = false;
+        for c in form.chars() {
+            if !capitalized && c.is_ascii_alphabetic() {
+                out.push(c.to_ascii_uppercase());
+                capitalized = true;
+            } else {
+                out.push(c);
+            }
+        }
+        form = out;
+    }
+
+    form
+}
+
+/// Opredjeljajet rod i sklonjenije iskljuczitjeljno po gotovoj rusinskoj citatnoj formi (§3.2,
+/// §12.3), kotoruju uzze jest postroila funkcija [`apply_citation_marks`].
+///
+/// | Citatnaja forma | Rod | Sklonjenije |
 /// |---|---|---|
 /// | czastj rjeczi nje jest suszczestvitjeljnoje, ili slovo nje imit bukvov | `None` | `None` |
-/// | muzzskoje slovo s polom na `-a` (`sex_marked_masc_a`) ili konjec `a'` | muzzskoj | I |
-/// | konjec `j'` | zzenskij | III |
+/// | konjec `a'` (`-a'`, `-ja'`) | muzzskoj | I |
+/// | konjec `j'` (`-ostj'`, `-j'`) | zzenskij | III |
 /// | `-a` | zzenskij | I |
 /// | `-o`, `-u`, `-i`, `-e` | srjednij | II |
-/// | `-ostj` | zzenskij | III |
 /// | drugoj soglasnyj | muzzskoj | II |
 ///
 /// **Forma rjeszajet klass, potomu rod sljedujet iz okonczanija, a nje iz istocznika.**
@@ -255,29 +369,30 @@ fn step_program(program: &'static Program<'static>, input: &str) -> (String, Vec
 /// uzze govoritje imjenno sje. Zaglavnaja pjervaja bukva znaczit oduszevljennostj (§3.7);
 /// konjecznyj `'` stoit tam, gdje okonczanije prjedskazyvajet njevjernyj rod (§3.2). Potomu
 /// zaimstvovano muzzskoje slovo s polom na `-a` jest `Seneka'`, toczno kak svoje `sluga'`: po formi
-/// sklonjenije I, po soglasovaniju muzzskoj rod i oduszevljennostj. Kazzdoje slovo bjez pologo
-/// (a sje jest poczti cilyj knizznyj sloj) poluczajet rod iz okonczanija i nje nosit znakogo.
-fn infer_gender_declension(word: &str, pos: &str, sex_marked_masc_a: bool) -> (Option<LoanGender>, Option<LoanDeclension>) {
-    let p = pos.to_ascii_lowercase();
-    if !p.is_empty() && p != "noun" && p != "n" && p != "name" && !p.contains("noun") {
+/// sklonjenije I, po soglasovaniju muzzskoj rod i oduszevljennostj; zzenskoje slovo s polom na
+/// soglasnyj jest `Madamj'` ili `Artemisj'` (sklonjenije III); a sanskritskoje `-tā` dajet
+/// `szunjostj'` (sklonjenije III s znakom `'`). Kazzdoje slovo bjez pologo (a sje jest poczti cilyj
+/// knizznyj sloj) poluczajet rod iz okonczanija i nje nosit znakogo.
+fn infer_gender_declension(word: &str, pos: &str) -> (Option<LoanGender>, Option<LoanDeclension>) {
+    if !parse_pos_hints(pos).is_noun {
         return (None, None);
     }
     let clean = word.trim().trim_end_matches('\'').to_ascii_lowercase();
     if !clean.chars().any(|c| c.is_ascii_alphabetic()) {
         return (None, None);
     }
-    if sex_marked_masc_a || word.ends_with("a'") {
-        return (Some(LoanGender::Masculine), Some(LoanDeclension::I));
-    }
-    if word.ends_with("j'") {
-        return (Some(LoanGender::Feminine), Some(LoanDeclension::III));
-    }
-    if clean.ends_with('a') {
-        (Some(LoanGender::Feminine), Some(LoanDeclension::I))
-    } else if clean.ends_with('o') || clean.ends_with('u') || clean.ends_with('i') || clean.ends_with('e') {
-        (Some(LoanGender::Neuter), Some(LoanDeclension::II))
-    } else if clean.ends_with("ostj") {
+    if word.ends_with("a'") {
+        (Some(LoanGender::Masculine), Some(LoanDeclension::I))
+    } else if word.ends_with("j'") {
         (Some(LoanGender::Feminine), Some(LoanDeclension::III))
+    } else if clean.ends_with('a') {
+        (Some(LoanGender::Feminine), Some(LoanDeclension::I))
+    } else if clean.ends_with('o')
+        || clean.ends_with('u')
+        || clean.ends_with('i')
+        || clean.ends_with('e')
+    {
+        (Some(LoanGender::Neuter), Some(LoanDeclension::II))
     } else {
         (Some(LoanGender::Masculine), Some(LoanDeclension::II))
     }
@@ -294,11 +409,21 @@ fn strip_latin_diacritics(s: &str) -> String {
     let mut out = String::with_capacity(composed.len());
     for c in composed.chars() {
         match c {
-            'ā' | 'ă' | 'á' | 'à' | 'â' | 'ä' | 'Ā' | 'Ă' | 'Á' | 'À' | 'Â' | 'Ä' => out.push('a'),
-            'ē' | 'ĕ' | 'é' | 'è' | 'ê' | 'ë' | 'Ē' | 'Ĕ' | 'É' | 'È' | 'Ê' | 'Ë' => out.push('e'),
-            'ī' | 'ĭ' | 'í' | 'ì' | 'î' | 'ï' | 'Ī' | 'Ĭ' | 'Í' | 'Ì' | 'Î' | 'Ï' => out.push('i'),
-            'ō' | 'ŏ' | 'ó' | 'ò' | 'ô' | 'ö' | 'Ō' | 'Ŏ' | 'Ó' | 'Ò' | 'Ô' | 'Ö' => out.push('o'),
-            'ū' | 'ŭ' | 'ú' | 'ù' | 'û' | 'ü' | 'Ū' | 'Ŭ' | 'Ú' | 'Ù' | 'Û' | 'Ü' => out.push('u'),
+            'ā' | 'ă' | 'á' | 'à' | 'â' | 'ä' | 'Ā' | 'Ă' | 'Á' | 'À' | 'Â' | 'Ä' => {
+                out.push('a')
+            }
+            'ē' | 'ĕ' | 'é' | 'è' | 'ê' | 'ë' | 'Ē' | 'Ĕ' | 'É' | 'È' | 'Ê' | 'Ë' => {
+                out.push('e')
+            }
+            'ī' | 'ĭ' | 'í' | 'ì' | 'î' | 'ï' | 'Ī' | 'Ĭ' | 'Í' | 'Ì' | 'Î' | 'Ï' => {
+                out.push('i')
+            }
+            'ō' | 'ŏ' | 'ó' | 'ò' | 'ô' | 'ö' | 'Ō' | 'Ŏ' | 'Ó' | 'Ò' | 'Ô' | 'Ö' => {
+                out.push('o')
+            }
+            'ū' | 'ŭ' | 'ú' | 'ù' | 'û' | 'ü' | 'Ū' | 'Ŭ' | 'Ú' | 'Ù' | 'Û' | 'Ü' => {
+                out.push('u')
+            }
             'ȳ' | 'ý' | 'Ȳ' | 'Ý' => out.push('y'),
             'æ' | 'Æ' | 'œ' | 'Œ' => out.push('e'),
             other if other.is_ascii_alphabetic() => out.push(other.to_ascii_lowercase()),
@@ -394,19 +519,16 @@ fn latin_program() -> &'static Program<'static> {
 /// sklonjenije uzze nje dajet. Zaimstvovanije sja stanovit svoje slovo czerjez **sklonjenije**
 /// (§3.9), a nje czerjez novoje djeljenije na czasti.
 ///
-/// Jesli slovo jest zapisano s zaglavnoj bukvoj, sja konczajet na `-a` i `pos` soderzzet `masc`,
-/// sje jest muzzskoje slovo s polom. Togda funkcija stavit zaglavnuju bukvu i znak citaty:
-/// `Seneka'`.
+/// Znaki citatnoj formy (§2.1, §3.2, §3.7) stavit obszczeje pravilo [`apply_citation_marks`]:
+/// `Seneca` ili `nauta` pri `pos = "noun masc"` → `Seneka'`, `Nauta'`; `doctor` pri
+/// `pos = "noun anim"` → `Doktor` (a bjez mjetki oduszevljennosti → `doktor`); `Ceres` pri
+/// `pos = "noun fem"` → `Ceresj'`.
 ///
 /// Zvukovyje pravila sja primjenjajut prjezzdje, czem `-us` sja otbrasyvajet: tak `c` pjerjed
 /// `u` uzze jest `k` (`circus` → `cirk`). Jesli slovo nje imit ni odinoj prigodnoj bukvy,
 /// rusinskaja stroka jest pusta, a rod i sklonjenije jestje `None`.
 pub fn adapt_latin(lemma: &str, genitive: Option<&str>, pos: &str) -> LoanAdaptation {
     let trimmed = lemma.trim();
-    let is_capitalized = trimmed.chars().next().is_some_and(char::is_uppercase);
-    let sex_marked_masc_a = is_capitalized
-        && trimmed.to_ascii_lowercase().ends_with('a')
-        && pos.to_ascii_lowercase().contains("masc");
 
     let norm = strip_latin_diacritics(trimmed);
     if !norm.chars().any(|c| c.is_ascii_alphabetic()) {
@@ -483,9 +605,7 @@ pub fn adapt_latin(lemma: &str, genitive: Option<&str>, pos: &str) -> LoanAdapta
             after: res.clone(),
         });
         (res, "Latin -or/-orem -> -or (masc., II)")
-    } else if norm.ends_with("or")
-        || gen_norm.as_deref().is_some_and(|g| g.ends_with("oris"))
-    {
+    } else if norm.ends_with("or") || gen_norm.as_deref().is_some_and(|g| g.ends_with("oris")) {
         (phono.clone(), "Latin -or/-orem -> -or (masc., II)")
     } else if norm.ends_with("um") {
         (phono.clone(), "Latin -um -> -um unchanged (masc., II)")
@@ -515,15 +635,9 @@ pub fn adapt_latin(lemma: &str, genitive: Option<&str>, pos: &str) -> LoanAdapta
         (phono.clone(), "Latin direct stem")
     };
 
-    let mut ruthenian = sanitize_ruthenian_ascii(&adapted_stem);
-    if sex_marked_masc_a {
-        let mut chars = ruthenian.chars();
-        if let Some(first) = chars.next() {
-            ruthenian = format!("{}{}'", first.to_ascii_uppercase(), chars.as_str());
-        }
-    }
-
-    let (gender, declension) = infer_gender_declension(&ruthenian, pos, sex_marked_masc_a);
+    let sanitized = sanitize_ruthenian_ascii(&adapted_stem);
+    let ruthenian = apply_citation_marks(&sanitized, pos);
+    let (gender, declension) = infer_gender_declension(&ruthenian, pos);
 
     LoanAdaptation {
         source: lemma.to_owned(),
@@ -560,7 +674,8 @@ fn greek_to_roman_base(s: &str) -> String {
     while let Some(&ch) = chars.get(i) {
         // Normalize Greek polytonic/monotonic vowels & consonants.
         let base = match ch {
-            'α' | 'Α' | 'ά' | 'Ά' | 'ἀ' | 'ἁ' | 'ἂ' | 'ἃ' | 'ἄ' | 'ἅ' | 'ἆ' | 'ἇ' | 'ὰ' | 'ᾶ' | 'ᾳ' => Some("a"),
+            'α' | 'Α' | 'ά' | 'Ά' | 'ἀ' | 'ἁ' | 'ἂ' | 'ἃ' | 'ἄ' | 'ἅ' | 'ἆ' | 'ἇ' | 'ὰ' | 'ᾶ'
+            | 'ᾳ' => Some("a"),
             'β' | 'Β' => Some("b"),
             'γ' | 'Γ' => {
                 let next = chars.get(i + 1).copied();
@@ -571,11 +686,15 @@ fn greek_to_roman_base(s: &str) -> String {
                 }
             }
             'δ' | 'Δ' => Some("d"),
-            'ε' | 'Ε' | 'έ' | 'Έ' | 'ἐ' | 'ἑ' | 'ἒ' | 'ἓ' | 'ἔ' | 'ἕ' | 'ὲ' => Some("e"),
+            'ε' | 'Ε' | 'έ' | 'Έ' | 'ἐ' | 'ἑ' | 'ἒ' | 'ἓ' | 'ἔ' | 'ἕ' | 'ὲ' => {
+                Some("e")
+            }
             'ζ' | 'Ζ' => Some("z"),
-            'η' | 'Η' | 'ή' | 'Ή' | 'ἠ' | 'ἡ' | 'ἢ' | 'ἣ' | 'ἤ' | 'ἥ' | 'ἦ' | 'ἧ' | 'ὴ' | 'ῆ' | 'ῃ' => Some("e"),
+            'η' | 'Η' | 'ή' | 'Ή' | 'ἠ' | 'ἡ' | 'ἢ' | 'ἣ' | 'ἤ' | 'ἥ' | 'ἦ' | 'ἧ' | 'ὴ' | 'ῆ'
+            | 'ῃ' => Some("e"),
             'θ' | 'Θ' => Some("t"),
-            'ι' | 'Ι' | 'ί' | 'Ί' | 'ϊ' | 'ΐ' | 'ἰ' | 'ἱ' | 'ἲ' | 'ἳ' | 'ἴ' | 'ἵ' | 'ἶ' | 'ἷ' | 'ὶ' | 'ῖ' => Some("i"),
+            'ι' | 'Ι' | 'ί' | 'Ί' | 'ϊ' | 'ΐ' | 'ἰ' | 'ἱ' | 'ἲ' | 'ἳ' | 'ἴ' | 'ἵ' | 'ἶ' | 'ἷ'
+            | 'ὶ' | 'ῖ' => Some("i"),
             'κ' | 'Κ' => Some("k"),
             'λ' | 'Λ' => Some("l"),
             'μ' | 'Μ' => Some("m"),
@@ -593,11 +712,13 @@ fn greek_to_roman_base(s: &str) -> String {
             'ρ' | 'Ρ' | 'ῤ' | 'ῥ' => Some("r"),
             'σ' | 'ς' | 'Σ' => Some("s"),
             'τ' | 'Τ' => Some("t"),
-            'υ' | 'Υ' | 'ύ' | 'Ύ' | 'ϋ' | 'ΰ' | 'ὐ' | 'ὑ' | 'ὒ' | 'ὓ' | 'ὔ' | 'ὕ' | 'ὖ' | 'ὗ' | 'ὺ' | 'ῦ' => Some("i"),
+            'υ' | 'Υ' | 'ύ' | 'Ύ' | 'ϋ' | 'ΰ' | 'ὐ' | 'ὑ' | 'ὒ' | 'ὓ' | 'ὔ' | 'ὕ' | 'ὖ' | 'ὗ'
+            | 'ὺ' | 'ῦ' => Some("i"),
             'φ' | 'Φ' => Some("f"),
             'χ' | 'Χ' => Some("h"),
             'ψ' | 'Ψ' => Some("ps"),
-            'ω' | 'Ω' | 'ώ' | 'Ώ' | 'ὠ' | 'ὡ' | 'ὢ' | 'ὣ' | 'ὤ' | 'ὥ' | 'ὦ' | 'ὧ' | 'ὼ' | 'ῶ' | 'ῳ' => Some("o"),
+            'ω' | 'Ω' | 'ώ' | 'Ώ' | 'ὠ' | 'ὡ' | 'ὢ' | 'ὣ' | 'ὤ' | 'ὥ' | 'ὦ' | 'ὧ' | 'ὼ' | 'ῶ'
+            | 'ῳ' => Some("o"),
             // Romanized Greek macrons/diacritics
             'ā' | 'á' | 'à' | 'â' | 'Ā' | 'Á' | 'À' | 'Â' => Some("a"),
             'ē' | 'é' | 'è' | 'ê' | 'Ē' | 'É' | 'È' | 'Ê' => Some("e"),
@@ -673,7 +794,9 @@ fn greek_program() -> &'static Program<'static> {
 /// - `philosophia` / `φιλοσοφία` → `filosofija` (zzenskij, I)
 /// - `poiētēs` / `ποιητής` → `pojet` (muzzskoj, II)
 ///
-/// Rod i sklonjenije sljedujut iz rusinska okonczanija. Jesli slovo nje imit ni odinoj prigodnoj
+/// Citatnuju formu stavit obszczeje pravilo [`apply_citation_marks`] (`poiētēs` pri
+/// `pos = "noun anim"` → `Pojet`; `Artemis` pri `pos = "noun fem"` → `Artemisj'`). Rod i
+/// sklonjenije sljedujut iz gotovoj citatnoj formy. Jesli slovo nje imit ni odinoj prigodnoj
 /// bukvy, rusinskaja stroka jest pusta.
 pub fn adapt_greek(lemma: &str, pos: &str) -> LoanAdaptation {
     let roman = greek_to_roman_base(lemma);
@@ -689,7 +812,8 @@ pub fn adapt_greek(lemma: &str, pos: &str) -> LoanAdaptation {
         };
     }
     let (adapted, steps) = step_program(greek_program(), &roman);
-    let ruthenian = sanitize_ruthenian_ascii(&adapted);
+    let sanitized = sanitize_ruthenian_ascii(&adapted);
+    let ruthenian = apply_citation_marks(&sanitized, pos);
 
     let rule_applied = if roman.ends_with("ismos") {
         "Greek -ismos -> -izm (masc., II)"
@@ -703,7 +827,7 @@ pub fn adapt_greek(lemma: &str, pos: &str) -> LoanAdaptation {
         "Greek direct stem"
     };
 
-    let (gender, declension) = infer_gender_declension(&ruthenian, pos, false);
+    let (gender, declension) = infer_gender_declension(&ruthenian, pos);
 
     LoanAdaptation {
         source: lemma.to_owned(),
@@ -765,10 +889,12 @@ fn normalize_sanskrit_iast(s: &str) -> String {
 /// | `-ā` | `-a` | zzenskij |
 /// | `-am` | `-o` | srjednij |
 /// | `-tva` | `-stvo` | srjednij |
-/// | `-tā` | `-ostj` | zzenskij |
+/// | `-tā` | `-ostj'` | zzenskij, III (znak citaty `'` po §3.2) |
 ///
 /// Pravila okonczanijego stojat pjervymi: kratkoje `-a` sja otbrasyvajet prjezzdje, czem dolgoje
-/// `-Ā` sja stanovit `-a`. Potom sljedujut soglasnyje: `ch`, `c` → `cz`; `jh`, `j` → `dzz`;
+/// `-Ā` sja stanovit `-a`. Suffiks `-tā` dajet `-ostj'` s znakom citaty `'`, cztoby forma
+/// czitala sja kak zzenskij rod sklonjenijego III (§3.2), a nje kak muzzskoj rod sklonjenijego II.
+/// Potom sljedujut soglasnyje: `ch`, `c` → `cz`; `jh`, `j` → `dzz`;
 /// pridyhatjeljnyje soglasnyje tjerjajut pridyhanije (`kh` → `h`, `gh` → `g`, `th` → `t`,
 /// `dh` → `d`, `ph` → `p`, `bh` → `b`); `Š` → `sz`; `y` → `j`. Posljednoje pravilo ubirajet `j`
 /// mjezzdu szipjaszczim i glasnym (§3.8, pravilo 2).
@@ -780,8 +906,8 @@ const SANSKRIT_LAWS: RuleSet<'static> = sound_laws! {
         // §12.3 suffix rules first (short -a drops BEFORE long -Ā becomes -a!)
         skt_tvam: "tvam" => "stvo" / "" _ "$";
         skt_tva: "tva" => "stvo" / "" _ "$";
-        skt_ataa: "atĀ" => "ostj" / "" _ "$";
-        skt_taa: "tĀ" => "ostj" / "" _ "$";
+        skt_ataa: "atĀ" => "ostj'" / "" _ "$";
+        skt_taa: "tĀ" => "ostj'" / "" _ "$";
         skt_am: "am" => "o" / "" _ "$";
         skt_a_drop: "a" => "" / "{[p|b|t|d|k|g|v|s|z|h|m|n|l|r|c|j|y|Š]}" _ "$";
         skt_aa_final: "Ā" => "a" / "" _ "$";
@@ -818,10 +944,17 @@ fn sanskrit_program() -> &'static Program<'static> {
 }
 
 /// Prisposobljajet sanskritskuju osnovu v zapisi `IAST` k rusinskomu jazyku po §12.3:
-/// `-tva` → `-stvo`, `-tā` → `-ostj`, `-am` → `-o`, `-ā` → `-a`, `-a` → `-∅`.
+/// `-tva` → `-stvo`, `-tā` → `-ostj'`, `-am` → `-o`, `-ā` → `-a`, `-a` → `-∅`, i stavit znaki
+/// citatnoj formy po obszczemu pravilu [`apply_citation_marks`] (`śūnyatā` → `szunjostj'`,
+/// `deva` pri `pos = "noun anim"` → `Dev`, `rājā` pri `pos = "noun masc"` → `Radzza'`).
 ///
-/// Funkcija nje provjerjajet, sovpadajet li zaimstvovanije s unasljedovanym slovom; o sjem
-/// govorit czastj `# Jeszcze nje v kodi` v opisaniji moduljego.
+/// **Stolknjenije s unasljedovanym slovom (§12.3).** Sanskrit i slavjanskije jazyki jesut
+/// rodstvjenny (`dāna-` «dar» rjadom s unasljedovanym `dan-`). Sja funkcija vidit toljko odinu
+/// osnovu i nje znajet slovarjego, potomu sama takoj provjerki nje dilajet. Pravilo ispolnjajet
+/// kompiljator slovarjego `slovnik-compile` (funkcija `upsert_entry` v `compiler.rs`): kogda
+/// sanskritskoje zaimstvovanije sloja `Layer3LearnedLoan` sovpadajet s unasljedovanym slavjanskim
+/// slovom sloja `Layer1ProtoSlavic` ili `Layer2*`, kompiljator hranit unasljedovanyj sloj, jego
+/// etimon i jego svidjetjeljstvo.
 pub fn adapt_sanskrit(lemma: &str, pos: &str) -> LoanAdaptation {
     let norm = normalize_sanskrit_iast(lemma);
     if !norm.chars().any(char::is_alphabetic) {
@@ -836,12 +969,13 @@ pub fn adapt_sanskrit(lemma: &str, pos: &str) -> LoanAdaptation {
         };
     }
     let (adapted, steps) = step_program(sanskrit_program(), &norm);
-    let ruthenian = sanitize_ruthenian_ascii(&adapted);
+    let sanitized = sanitize_ruthenian_ascii(&adapted);
+    let ruthenian = apply_citation_marks(&sanitized, pos);
 
     let rule_applied = if norm.ends_with("tva") || norm.ends_with("tvam") {
         "Sanskrit -tva -> -stvo (neut., II)"
     } else if norm.ends_with("tĀ") {
-        "Sanskrit -tā -> -ostj (fem., III)"
+        "Sanskrit -tā -> -ostj' (fem., III)"
     } else if norm.ends_with("am") {
         "Sanskrit -am -> -o (neut., II)"
     } else if norm.ends_with('Ā') {
@@ -852,7 +986,7 @@ pub fn adapt_sanskrit(lemma: &str, pos: &str) -> LoanAdaptation {
         "Sanskrit direct stem"
     };
 
-    let (gender, declension) = infer_gender_declension(&ruthenian, pos, false);
+    let (gender, declension) = infer_gender_declension(&ruthenian, pos);
 
     LoanAdaptation {
         source: lemma.to_owned(),
@@ -1078,7 +1212,7 @@ fn refine_ipa_with_spelling(ipa_clean: &str, sp: &str) -> String {
 /// | sja konczajet soglasnym | muzzskoj, II, bjez izmjenjenijego | `computer` → `kompjutjer` |
 /// | sja konczajet na `-a` | zzenskij, I | `pizza` → `pica` |
 /// | sja konczajet na `-o`, `-u`, `-i`, `-e` | srjednij, II, **sja sklonjajet** | `metro` → `mjetro`, `mjetrogo`, `mjetru` |
-/// | `-tion` (francuzskoje, anglijskoje) | `-cija` | `station` → `stancija` |
+/// | `-tion` (francuzskoje, anglijskoje) | `-cija` | `station` → `stacija`, `nation` → `nacija` |
 /// | `-ing` | `-ing`, muzzskoj | `marketing` → `markjeting` |
 ///
 /// Trjetaja stroka jest glavnaja: v rusinskom jazyci **nje jest njesklonjajemyh slovov**. Russkij
@@ -1090,31 +1224,37 @@ fn refine_ipa_with_spelling(ipa_clean: &str, sp: &str) -> String {
 /// jest ili ona nje dajet ni odinoj bukvy, sja primjenjajut pravila napisanijego
 /// `MODERN_ORTHO_LAWS`. Vybor jest odnoznacznyj.
 ///
-/// Dlja `-tion` osnova prohodit latinskije pravila i poluczajet `-cija` (`nation` → `nacija`).
-/// Slovo `station` jest zapisano v kodi otdjeljno i dajet `stancija`: sje `n` iz pravila nje
-/// sljedujet.
+/// Dlja `-tion` osnova prohodit latinskije pravila i poluczajet `-cija` bjez iskljuczenijev
+/// (`station` → `stacija`, `nation` → `nacija`, `action` → `akcija`). Znaki citatnoj formy stavit
+/// obszczeje pravilo [`apply_citation_marks`] (`hacker` pri `pos = "noun anim"` → `Hakjer`,
+/// `pasha` pri `pos = "noun masc"` → `Pasza'`, `madam` pri `pos = "noun fem"` → `Madamj'`).
 pub fn adapt_modern_ipa(ipa: &str, spelling: &str, pos: &str) -> LoanAdaptation {
     let sp = strip_modern_spelling(spelling);
     let ipa_clean = strip_ipa_suprasegmentals(ipa);
 
-    // §12.3 explicit `-tion` -> `-cija` internationalism rule (`station` -> `stancija`, `nation` -> `nacija`).
+    // §12.3 regular `-tion` -> `-cija` internationalism rule (`station` -> `stacija`, `nation` -> `nacija`).
     if sp.ends_with("tion") && sp.len() > 4 {
-        let base = if sp == "station" {
-            "stancija".to_owned()
-        } else {
-            let stem = sp.strip_suffix("tion").unwrap_or(&sp);
-            let (stem_p, _) = step_program(latin_program(), stem);
-            format!("{stem_p}cija")
-        };
-        let ruthenian = sanitize_ruthenian_ascii(&base);
+        let stem = sp.strip_suffix("tion").unwrap_or(&sp);
+        let (stem_p, _) = step_program(latin_program(), stem);
+        let base = format!("{stem_p}cija");
+        let sanitized = sanitize_ruthenian_ascii(&base);
+        let ruthenian = apply_citation_marks(&sanitized, pos);
         let steps = vec![DerivationStep {
             rule: "modern_tion_to_cija".to_owned(),
-            before: if ipa_clean.is_empty() { sp.clone() } else { ipa_clean },
+            before: if ipa_clean.is_empty() {
+                sp.clone()
+            } else {
+                ipa_clean
+            },
             after: ruthenian.clone(),
         }];
-        let (gender, declension) = infer_gender_declension(&ruthenian, pos, false);
+        let (gender, declension) = infer_gender_declension(&ruthenian, pos);
         return LoanAdaptation {
-            source: if spelling.is_empty() { ipa.to_owned() } else { spelling.to_owned() },
+            source: if spelling.is_empty() {
+                ipa.to_owned()
+            } else {
+                spelling.to_owned()
+            },
             source_lang: "modern".to_owned(),
             ruthenian,
             gender,
@@ -1141,10 +1281,14 @@ pub fn adapt_modern_ipa(ipa: &str, spelling: &str, pos: &str) -> LoanAdaptation 
         (out, st, false)
     };
 
-    let ruthenian = sanitize_ruthenian_ascii(&raw_out);
-    if !ruthenian.chars().any(|c| c.is_ascii_alphabetic()) {
+    let sanitized = sanitize_ruthenian_ascii(&raw_out);
+    if !sanitized.chars().any(|c| c.is_ascii_alphabetic()) {
         return LoanAdaptation {
-            source: if spelling.is_empty() { ipa.to_owned() } else { spelling.to_owned() },
+            source: if spelling.is_empty() {
+                ipa.to_owned()
+            } else {
+                spelling.to_owned()
+            },
             source_lang: "modern".to_owned(),
             ruthenian: String::new(),
             gender: None,
@@ -1153,24 +1297,38 @@ pub fn adapt_modern_ipa(ipa: &str, spelling: &str, pos: &str) -> LoanAdaptation 
             steps: Vec::new(),
         };
     }
-    let (gender, declension) = infer_gender_declension(&ruthenian, pos, false);
+    let ruthenian = apply_citation_marks(&sanitized, pos);
+    let (gender, declension) = infer_gender_declension(&ruthenian, pos);
+    let bare_lower = ruthenian.trim_end_matches('\'').to_ascii_lowercase();
 
-    let rule_applied = if sp.ends_with("ing") || ruthenian.ends_with("ing") {
+    let rule_applied = if sp.ends_with("ing") || bare_lower.ends_with("ing") {
         if via_ipa {
             "Modern IPA + -ing -> -ing (masc., II)"
         } else {
             "Modern orthographic + -ing -> -ing (masc., II)"
         }
-    } else if ruthenian.ends_with('a') {
+    } else if ruthenian.ends_with("a'") {
+        if via_ipa {
+            "Modern IPA + -a' -> masc., I"
+        } else {
+            "Modern orthographic + -a' -> masc., I"
+        }
+    } else if ruthenian.ends_with("j'") {
+        if via_ipa {
+            "Modern IPA + -j' -> fem., III"
+        } else {
+            "Modern orthographic + -j' -> fem., III"
+        }
+    } else if bare_lower.ends_with('a') {
         if via_ipa {
             "Modern IPA + -a -> fem., I"
         } else {
             "Modern orthographic + -a -> fem., I"
         }
-    } else if ruthenian.ends_with('o')
-        || ruthenian.ends_with('u')
-        || ruthenian.ends_with('i')
-        || ruthenian.ends_with('e')
+    } else if bare_lower.ends_with('o')
+        || bare_lower.ends_with('u')
+        || bare_lower.ends_with('i')
+        || bare_lower.ends_with('e')
     {
         if via_ipa {
             "Modern IPA + -o/-u/-i/-e -> neut., II (declined)"
@@ -1184,7 +1342,11 @@ pub fn adapt_modern_ipa(ipa: &str, spelling: &str, pos: &str) -> LoanAdaptation 
     };
 
     LoanAdaptation {
-        source: if spelling.is_empty() { ipa.to_owned() } else { spelling.to_owned() },
+        source: if spelling.is_empty() {
+            ipa.to_owned()
+        } else {
+            spelling.to_owned()
+        },
         source_lang: "modern".to_owned(),
         ruthenian,
         gender,

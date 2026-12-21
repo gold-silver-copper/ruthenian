@@ -98,7 +98,7 @@
   absent, no droppable arguments, pure functions, zero dependencies, and every
   guard verified against its witness.
 
-  The **no-sampling rule** moves to `COMPARATIVE_GRAMMAR.md`'s Method section,
+  The **no-sampling rule** moves to `ruthenian_core::design`,
   where the measured claims actually live, and takes its evidence with it — the
   117-versus-226 class census, the 670-versus-1 977 labial stems, and the reason
   a full-file `grep` is not a full scan.
@@ -194,7 +194,7 @@ them to keep eight cases distinguishable.
   Both are fixed by the same principle: an adjective agrees with its head, and
   the animate accusative is a syncretism **of the nominal declension** rather
   than a property of nouns as a word class. So anything declining nominally
-  inherits it — which is what `COMPARATIVE_GRAMMAR.md` §2 records for OCS, whose
+  inherits it — which is what `ruthenian_core::design` §2 records for OCS, whose
   short adjective "declines like a noun". Both forms now read `dobra` in the
   animate accusative singular and the genitive in the plural:
   `vizzu dobra druga`, `vizzu dobrov drugov`.
@@ -448,7 +448,7 @@ the infinitive or a `da` clause for purpose. It remains open rather than rejecte
     closed-decisions table. **A crate's documentation now lives in the crate**,
     written when the crate is.
   - `docs/sources/RUSSIAN_GRAMMAR.md` — compressed into
-    `COMPARATIVE_GRAMMAR.md` §12.1, which now carries the measured Russian
+    `ruthenian_core::design` §12.1, which now carries the measured Russian
     irregularity each Ruthenian removal is justified against, and is regenerable
     from `tools/measure.py`.
   - `INVARIANTS.md` and `LESSONS.md` — merged into `DIRECTION.md`'s laws, which

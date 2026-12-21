@@ -209,10 +209,10 @@ pub fn is_sense_inflectional_form_of(entry: &RawEntry, sense: &RawSense) -> bool
         return false;
     }
 
-    let entry_is_lemma = has_lemma_category(&entry.categories)
-        || has_lemma_category(&sense.categories);
-    let entry_is_non_lemma = has_non_lemma_category(&entry.categories)
-        || has_non_lemma_category(&sense.categories);
+    let entry_is_lemma =
+        has_lemma_category(&entry.categories) || has_lemma_category(&sense.categories);
+    let entry_is_non_lemma =
+        has_non_lemma_category(&entry.categories) || has_non_lemma_category(&sense.categories);
 
     let has_inflection_tag = has_tag(&sense.tags, INFLECTIONAL_TAGS);
 
@@ -226,7 +226,10 @@ pub fn is_sense_inflectional_form_of(entry: &RawEntry, sense: &RawSense) -> bool
     // Also keep if it's a noun with `"feminine"` + `"form-of"` and NO inflectional tags
     // (covers minimal fixtures that may omit categories).
     if entry.pos == "noun"
-        && sense.tags.iter().any(|t| t == "feminine" || t == "masculine")
+        && sense
+            .tags
+            .iter()
+            .any(|t| t == "feminine" || t == "masculine")
         && !has_inflection_tag
         && !entry_is_non_lemma
     {
@@ -245,8 +248,7 @@ pub fn is_inflectional_form_of_entry(entry: &RawEntry) -> bool {
         return true;
     }
     if entry.senses.is_empty() {
-        return has_non_lemma_category(&entry.categories)
-            && !has_lemma_category(&entry.categories);
+        return has_non_lemma_category(&entry.categories) && !has_lemma_category(&entry.categories);
     }
     entry
         .senses

@@ -322,9 +322,7 @@ pub fn run_custom_rules(rules_text: &str, words: &[&str]) -> Result<PlaygroundOu
                 return Err(format!("too many classes (max {MAX_CLASSES})"));
             }
             let Some((cname, vals)) = rest.split_once('=') else {
-                return Err(format!(
-                    "line {line_no}: expected `class NAME = a, b, c`"
-                ));
+                return Err(format!("line {line_no}: expected `class NAME = a, b, c`"));
             };
             let name = cname.trim().to_owned();
             let trimmed_vals = vals.trim().trim_start_matches('[').trim_end_matches(']');
@@ -356,8 +354,13 @@ pub fn run_custom_rules(rules_text: &str, words: &[&str]) -> Result<PlaygroundOu
             let name = mname.trim().to_owned();
             let trimmed_vals = vals.trim().trim_start_matches('[').trim_end_matches(']');
             let mut entries = Vec::new();
-            for item in trimmed_vals.split(',').map(str::trim).filter(|s| !s.is_empty()) {
-                let Some((from, to)) = item.split_once("=>").or_else(|| item.split_once("->")) else {
+            for item in trimmed_vals
+                .split(',')
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+            {
+                let Some((from, to)) = item.split_once("=>").or_else(|| item.split_once("->"))
+                else {
                     return Err(format!(
                         "line {line_no}: map `{name}` entry `{item}` missing `=>`"
                     ));

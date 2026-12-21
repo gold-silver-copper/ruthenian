@@ -62,24 +62,16 @@
 //! Sostavnoje czislitjeljnoje sja piszet otdjeljnymi slovami, po odinomu na
 //! razrjad: `sto tridjesjat dva`, `djevjatjsto djevjatjdjesjat djevjatj`.
 //!
-//! # Jeszcze nje v kodi
+//! Sklonjajet sja **toljko posljednoje slovo** (§6.3): `dvadjesjat pjati`,
+//! a nje russkoje `двадцати пяти`, gdje sja sklonjajet kazzdaja czastj.
+//! To zze slovo upravljajet suszczestvitjeljnym (§6.1).
 //!
-//! **Sklonjenije toljko posljednogo slovogo (§6.3).** Pravilo §6.3 jest: v
-//! sostavnom czislitjeljnom sja sklonjajet **toljko posljednoje slovo**. §6.1 uzze
-//! dajet upravljenije sostavnogo czislitjeljnogo jego posljednomu slovu, i
-//! sklonjenije sljedujet za jim: `dvadjesjat pjati`, a nje russkoje
-//! `двадцати пяти`, gdje sja sklonjajet kazzdaja czastj. Kod sjego jeszcze nje
-//! djelajet: [`numeral`] sklonjajet kazzdoje slovo i dajet `dvadjesjati pjati`.
+//! # Jeszcze nje v kodi
 //!
 //! **Upravljenije obycznym suszczestvitjeljnym (§6.1).** Tablica upravljenijego
 //! jest pri `governs`. V sjem modulji ona sluzzit toljko slovam szkaly.
 //! Soglasovanije obycznogo suszczestvitjeljnogo s czislitjeljnym v kosvjennyh
-//! padjezzah (`s dvuma domoma`, `s pjatju domami`) v sjem modulji nje jest.
-//! Primjer §6.1 imit `dvuma`, a tablica §6.4 i kod dajut `dvoma`.
-//!
-//! **Porjadkovyje czislitjeljnyje po djesjati (§6.5).** §6.5 dajet `odinnadcatyj`
-//! i tak daljsze. [`ordinal`] stroit osnovu ot koliczestvjennogo czislitjeljnogo i
-//! dajet `odinnadjesjat-`, to jest `odinnadjesjatyj`.
+//! padjezzah (`s dvoma domoma`, `s pjatjju domami`) v sjem modulji nje jest.
 //!
 //! **Sobiratjeljnyje czislitjeljnyje i drobi (§6.6).** Sobiratjeljnyje
 //! czislitjeljnyje szczitajut gruppy i mnozzestva smjeszannogo rodogo. Oni
@@ -91,7 +83,6 @@
 //! porjadkovoje czislitjeljnoje: `pjataja czastj` (`1/5`). `poltora`
 //! (`one and a half`) trjebujet dvojstvjennogo czislogo.
 
-use crate::fallback::UNREADABLE;
 use crate::grammar::{Animacy, Case, Gender, Number};
 use crate::noun::noun;
 
@@ -140,9 +131,8 @@ fn unit_stem(n: u64) -> String {
         .to_string()
 }
 
-/// Imjenitjeljnyj padjezz czislogo do 1 000 (bjez samoj tysjaczi), odino slovo
-/// ili njeskoljko slovov. `gender` jest rod posljednoj jedinicy.
-fn under_thousand(n: u64, gender: Gender) -> Vec<String> {
+/// Czislo do tysjaczi. `form` dajet formu toljko posljednomu slovu.
+fn under_thousand(n: u64, form: Form) -> Vec<String> {
     let mut out = Vec::new();
     let (hundreds, rest) = (n / 100, n % 100);
     if hundreds > 0 {
@@ -163,18 +153,15 @@ fn under_thousand(n: u64, gender: Gender) -> Vec<String> {
         t => out.push(format!("{}djesjat", UNITS[t as usize])),
     }
     if units > 0 && tens != 1 {
-        out.push(gendered(units, gender));
+        out.push(UNITS[units as usize].to_string());
+    }
+    if let Some(last) = out.last_mut() {
+        *last = match form {
+            Form::Cardinal(case, gender, animacy) => decline(last, case, gender, animacy),
+            Form::Ordinal => ordinal_stem(last),
+        };
     }
     out
-}
-
-/// Toljko `odin` i `dva` sja soglasujetje v rodi. Zdjesj funkcija dajet zzenskoje
-/// `dvje`; `odin` poluczajet svoj rod v [`decline`].
-fn gendered(n: u64, gender: Gender) -> String {
-    match (n, gender) {
-        (2, Gender::Feminine) => "dvje".to_string(),
-        _ => UNITS[n as usize].to_string(),
-    }
 }
 
 /// Kakoj padjezz i kakoje czislo dajet slovo koliczestvogo svojemu
@@ -200,7 +187,7 @@ fn gendered(n: u64, gender: Gender) -> String {
 /// (roditjeljnyj padjezz mnozzestvjennogo czislogo).
 ///
 /// V kosvjennyh padjezzah czislitjeljnoje i suszczestvitjeljnoje sja prosto
-/// soglasujetje: `s dvuma domoma` (`with two houses`), `s pjatju domami`
+/// soglasujetje: `s dvoma domoma` (`with two houses`), `s pjatjju domami`
 /// (`with five houses`).
 fn governs(count: u64) -> (Case, Number) {
     match (count % 100, count % 10) {
@@ -217,18 +204,14 @@ fn governs(count: u64) -> (Case, Number) {
 
 /// Koliczestvjennoje czislitjeljnoje (§6).
 ///
-/// **Kazzdoje slovo sostavnogo czislitjeljnogo sja sklonjajet**, kazzdoje po
-/// svojemu sklonjeniju. Potomu roditjeljnyj padjezz ot `sto tridjesjat dva` jest
-/// `stogo tridjesjati dvu`. Sklonjenije slovogo sja czitajet po jego formi, kak
-/// §3.2 czitajet sklonjenije suszczestvitjeljnogo. Potomu ni odina czastj
-/// sostavnogo czislitjeljnogo nje jest osobyj sluczaj.
+/// **Toljko posljednoje slovo** prinimajet prosimyj padjezz (§6.3):
+/// `sto tridjesjat dva` dajet `sto tridjesjat dvu`.
 ///
 /// Slova szkaly jesut suszczestvitjeljnyje. Koliczestvo upravljajet jimi (§6.1),
-/// a koliczestvo, ravnoje odinomu, sja nje piszet, kak pri `sto` i `tysjacza`. V
-/// prjamyh padjezzah padjezz slovogo szkaly dajet upravljenije. V kosvjennyh
-/// padjezzah czislitjeljnoje i suszczestvitjeljnoje sja prosto soglasujetje
-/// (§6.1): slovo szkaly prinimajet prosimyj padjezz i hranit czislo, kotoroje
-/// jest dalo koliczestvo.
+/// a koliczestvo, ravnoje odinomu, sja nje piszet, kak pri `sto` i `tysjacza`.
+/// Toljko posljednoje slovo szkaly v konjeci czislitjeljnogo prinimajet
+/// kosvjennyj padjezz, hranja czislo, kotoroje jest dalo koliczestvo:
+/// `dvje tysjaczama`, no `dvje tysjaczi pjatjju`.
 ///
 /// Nolj jest slovo, a nje otsutstvije slovov: `nolj`. Ono sja sklonjajet kak
 /// mjagkoje slovo muzzskogo rodogo.
@@ -253,9 +236,13 @@ fn governs(count: u64) -> (Case, Number) {
 /// // compounds are spaced, and the last word alone declines
 /// assert_eq!(numeral(132, Nominative, M, In), "sto tridjesjat dva");
 /// assert_eq!(numeral(25, Nominative, M, In), "dvadjesjat pjatj");
-/// assert_eq!(numeral(25, Genitive, M, In), "dvadjesjati pjati");
+/// assert_eq!(numeral(25, Genitive, M, In), "dvadjesjat pjati");
 ///
-/// // `dva` alone agrees in gender
+/// // The dual accusative is nominative even for animates.
+/// for g in ruthenian_core::Gender::ALL {
+///     assert_eq!(numeral(2, Accusative, g, ruthenian_core::Animacy::Animate),
+///                numeral(2, Nominative, g, In));
+/// }
 /// assert_eq!(numeral(2, Nominative, ruthenian_core::Gender::Feminine, In), "dvje");
 ///
 /// // the scale words are nouns, governed by their count
@@ -266,10 +253,25 @@ fn governs(count: u64) -> (Case, Number) {
 /// assert_eq!(numeral(3_000_000, Nominative, M, In), "tri miljony");
 /// ```
 pub fn numeral(value: u64, case: Case, gender: Gender, animacy: Animacy) -> String {
-    // Zero is a word and not an absence of words: `nolj`, which §6 did not have
-    // and which declines as the soft masculine it looks like.
+    compose(value, Form::Cardinal(case, gender, animacy))
+}
+
+/// Forma posljednogo slovogo: padjezz ili osnova prilagatjeljnogo.
+enum Form {
+    /// Koliczestvjennoje czislitjeljnoje (§6.4).
+    Cardinal(Case, Gender, Animacy),
+    /// Porjadkovoje czislitjeljnoje (§6.5).
+    Ordinal,
+}
+
+/// Obszczeje strojenije razrjadov (§6.3). Do posljednogo slovogo forma
+/// nje mjenjajet ni odinogo razrjadogo.
+fn compose(value: u64, form: Form) -> String {
     if value == 0 {
-        return noun("nolj", case, Number::Singular);
+        return match form {
+            Form::Cardinal(case, ..) => noun(UNITS[0], case, Number::Singular),
+            Form::Ordinal => format!("{}ev", UNITS[0]),
+        };
     }
     let mut words: Vec<String> = Vec::new();
     let mut rest = value;
@@ -283,25 +285,24 @@ pub fn numeral(value: u64, case: Case, gender: Gender, animacy: Animacy) -> Stri
         // `tysjacza` and `miljon` are nouns: the count governs them (§6.1), and
         // a count of exactly one is left implicit, as `sto` and `tysjacza` are.
         if count > 1 {
-            for w in under_thousand(count, scale_gender(name)) {
-                words.push(decline(&w, case, scale_gender(name), animacy));
-            }
+            words.extend(under_thousand(
+                count,
+                Form::Cardinal(Case::Nominative, scale_gender(name), Animacy::Inanimate),
+            ));
         }
         let (governed, number) = governs(count);
-        // §6.1: "in oblique cases the numeral and noun simply agree". So the
-        // government decides the case only where the phrase is itself direct;
-        // elsewhere the scale noun takes the case asked for, keeping the number
-        // the count gave it.
-        let noun_case = match case {
-            Case::Nominative | Case::Vocative | Case::Accusative => governed,
-            other => other,
-        };
-        words.push(noun(name, noun_case, number));
+        words.push(match (rest, &form) {
+            (0, Form::Ordinal) => format!("{}n", name.trim_end_matches('a')),
+            (0, Form::Cardinal(case, ..))
+                if !matches!(case, Case::Nominative | Case::Vocative | Case::Accusative) =>
+            {
+                noun(name, *case, number)
+            }
+            _ => noun(name, governed, number),
+        });
     }
     if rest > 0 {
-        for w in under_thousand(rest, gender) {
-            words.push(decline(&w, case, gender, animacy));
-        }
+        words.extend(under_thousand(rest, form));
     }
     words.join(" ")
 }
@@ -317,8 +318,6 @@ fn scale_gender(name: &str) -> Gender {
 
 /// Sklonjajet odino slovo czislitjeljnogo (§6.4).
 ///
-/// **Kazzdoje slovo sostavnogo czislitjeljnogo sja sklonjajet**, potomu
-/// `sto tridjesjat dva` imit roditjeljnyj padjezz `stogo tridjesjati dvu`.
 /// Sklonjenije kazzdogo slovogo sja czitajet po jego sobstvjennoj formi, toczno
 /// kak §3.2 czitajet sklonjenije suszczestvitjeljnogo: slovo na `-o` jest slovo
 /// srjednogo rodogo sklonjenijego II, a slovo na soglasnyj jest czislitjeljnoje
@@ -351,7 +350,8 @@ fn scale_gender(name: &str) -> Gender {
 /// | roditjeljnyj / mistnyj | `dvu` | `dvu` |
 /// | datjeljnyj / tvoritjeljnyj / otlozznyj | `dvoma` | `dvoma` |
 ///
-/// Vinitjeljnyj padjezz oduszevljennogo slovogo jest `dvu`.
+/// V dvojstvjennom czisli vinitjeljnyj padjezz jest ravnyj imjenitjeljnomu
+/// i u oduszevljennogo slovogo (§3.7): `dva` ili `dvje`, a nje `dvu`.
 ///
 /// `tri` i `czetyrje` sja sklonjajetje kak slova mnozzestvjennogo czislogo;
 /// smotri [`plural_numeral`].
@@ -381,10 +381,10 @@ fn decline(word: &str, case: Case, gender: Gender, animacy: Animacy) -> String {
         // §6.4: `dva` is a dual form and takes the dual endings — the plain
         // nominal ones, so `dva` / `dvu` / `dvoma` exactly as `dom` has
         // `doma` / `domu` / `domoma`.
-        "dva" | "dvje" => match case {
-            Nominative | Vocative => word.to_string(),
-            Accusative if animacy == Animacy::Inanimate => word.to_string(),
-            Genitive | Locative | Accusative => "dvu".to_string(),
+        "dva" => match case {
+            Nominative | Vocative | Accusative if gender == Gender::Feminine => "dvje".to_string(),
+            Nominative | Vocative | Accusative => word.to_string(),
+            Genitive | Locative => "dvu".to_string(),
             _ => "dvoma".to_string(),
         },
         "tri" => plural_numeral("tri", "trj", case, animacy),
@@ -451,13 +451,15 @@ fn third_declension(nom: &str, case: Case) -> String {
 /// `pjervyj, vtoryj, trjetyj, czetvjertyj, pjatyj, szestyj, sjedmyj, osmyj, djevjatyj, djesjatyj`;
 /// `sotyj`, `tysjacznyj`.
 ///
-/// Sje jest slovoobrazovanije, kak priczastija: rjezuljtat sja sklonjajet czerjez
-/// [`crate::adjective`] i [`crate::short_adjective`], v polnoj ili v kratkoj
-/// formi, kak govorit §6.5. Ot pjati osnova jest koliczestvjennoje czislitjeljnoje
-/// bjez konjecznogo `j`. Odin, dva, tri i czetyrje imjat suppljetivnyje osnovy.
-/// Oni jesut dany spiskom, kak i osnovy `sot-` i `tysjaczn-`, i zakrytyj klass
-/// sje pozvoljajet. V sostavnom
-/// czislitjeljnom osnovoj jest toljko posljednoje slovo.
+/// Toljko posljednoje slovo dajet osnovu dlja [`crate::adjective`] ili
+/// [`crate::short_adjective`]. Funkcija hranit pjerjed jeju ostaljnyje slova
+/// bjez izmjenjenijego: `dvadjesjat pjerv`. Sklonjajet sja toljko `pjerv`.
+///
+/// `nolj` dajet `noljevyj` (russkoje `нулевой`). Ot pjati po djevjatjdjesjat
+/// osnova jest koliczestvjennoje czislitjeljnoje bjez konjecznogo `j`.
+/// Vtoryj djesjatok hranit `nadjesjat` po §6.3: `odinnadjesjatyj`.
+/// V sotnjah `sto` dajet `sot-`: `dvjesotyj`. Slovo szkaly dajet osnovu
+/// suszczestvitjeljnogo s `-n-` (§8.3): `dvje tysjacznyj`, `tri miljonnyj`.
 ///
 /// ```
 /// use ruthenian_core::{ordinal, adjective, Case, Number, Gender, Animacy::Inanimate};
@@ -465,37 +467,31 @@ fn third_declension(nom: &str, case: Case) -> String {
 /// assert_eq!(ordinal(1), "pjerv");
 /// assert_eq!(ordinal(2), "vtor");
 /// assert_eq!(ordinal(5), "pjat");
+/// assert_eq!(ordinal(21), "dvadjesjat pjerv");
 /// assert_eq!(ordinal(100), "sot");
+/// assert_eq!(ordinal(2_000), "dvje tysjaczn");
+/// assert_eq!(ordinal(3_000_000), "tri miljonn");
 ///
 /// let long = adjective(&ordinal(5), Case::Nominative, Number::Singular,
 ///                      Gender::Masculine, Inanimate);
 /// assert_eq!(long, "pjatyj");
 /// ```
 pub fn ordinal(value: u64) -> String {
-    match value {
-        1 => "pjerv".to_string(),
-        2 => "vtor".to_string(),
-        3 => "trjet".to_string(),
-        4 => "czetvjert".to_string(),
-        100 => "sot".to_string(),
-        1_000 => "tysjaczn".to_string(),
-        // From five up the cardinal supplies the stem directly.
-        _ => {
-            let card = numeral(
-                value,
-                Case::Nominative,
-                Gender::Masculine,
-                Animacy::Inanimate,
-            );
-            if card == UNREADABLE {
-                return UNREADABLE.to_string();
-            }
-            let last = card.rsplit(' ').next().unwrap_or(&card);
-            let stem = last.strip_suffix('j').unwrap_or(last).to_string();
-            match card.rsplit_once(' ') {
-                Some((head, _)) => format!("{head} {stem}"),
-                None => stem,
-            }
+    compose(value, Form::Ordinal)
+}
+
+/// Suppljetivnyje osnovy pjervyh czetyrjeh porjadkovyh czislitjeljnyh (§6.5).
+const ORDINAL_UNITS: [&str; 4] = ["pjerv", "vtor", "trjet", "czetvjert"];
+
+/// Porjadkovaja osnova posljednogo slovogo do tysjaczi (§6.5).
+fn ordinal_stem(word: &str) -> String {
+    for (unit, stem) in UNITS[1..].iter().zip(ORDINAL_UNITS) {
+        if word == *unit {
+            return stem.to_string();
         }
+    }
+    match word.strip_suffix("sto") {
+        Some(prefix) => format!("{prefix}sot"),
+        None => word.strip_suffix('j').unwrap_or(word).to_string(),
     }
 }
