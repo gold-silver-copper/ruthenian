@@ -1,9 +1,8 @@
-// Slovnik — Wiktionary namespace router, Main Page, live search, random article,
-// and understated 90s demoscene geometric weave canvas.
-
+// One addressable document per query. Legacy tools remain directly linkable.
+import { renderQuery, inspectClick } from './inspect.js';
 import { createWasmClient } from './wasm.js';
 import { articleHash, articleLabel, createDataClient } from './data.js';
-import { renderArticle, layerBadgeClass } from './article.js';
+import { layerBadgeClass } from './article.js';
 import { renderSpecial } from './special.js';
 import { renderAppendix } from './appendix.js';
 import {
@@ -21,8 +20,6 @@ const wasm = createWasmClient('./wasm/slovnik_wasm.wasm');
 const data = createDataClient('./data');
 
 let uiCatalog = null;
-let featuredCache = null;
-let colophonCache = null;
 let renderSeq = 0;
 
 export function esc(str) {
@@ -58,20 +55,6 @@ function layerShort(layer) {
   const s = uiCatalog?.layer_short?.[layer];
   if (s && s.length <= 4) return s;
   return String(layer || 'S1').slice(0, 3);
-}
-
-function setTabs(items) {
-  const host = document.getElementById('wiki-tabs');
-  if (!host) return;
-  host.innerHTML = items.map((it) =>
-    `<a class="wiki-tab ${it.active ? 'active' : ''}" href="${esc(it.hash)}">${esc(it.label)}</a>`
-  ).join('');
-}
-
-function setActiveRail(routeKey) {
-  document.querySelectorAll('#rail-nav a[data-route]').forEach((el) => {
-    el.classList.toggle('active', el.dataset.route === routeKey);
-  });
 }
 
 // Backwards-compatible aliases from legacy station hashes -> canonical namespaces.
@@ -137,108 +120,8 @@ async function pickRandomArticleHash() {
   } catch {
     // Fallback to featured list
   }
-  const f = featuredCache || [];
+  const f = await data.loadStation('featured_entries').catch(() => []);
   return articleHash(f.length ? f[Math.floor(Math.random() * f.length)].word : t('example.golova'));
-}
-
-async function renderMainPage(container, ctx) {
-  setTabs([
-    { label: t('route.glavnaja'), hash: mainHash(), active: true },
-    { label: t('route.special.poisk'), hash: specialHash('poisk'), active: false },
-    { label: t('route.appendix.grammatika'), hash: appendixHash('grammatika'), active: false },
-    { label: t('route.appendix.kolofon'), hash: appendixHash('kolofon'), active: false },
-  ]);
-
-  const [featured, colophon] = await Promise.all([
-    featuredCache ? Promise.resolve(featuredCache) : data.loadStation('featured_entries').catch(() => []),
-    colophonCache ? Promise.resolve(colophonCache) : data.loadColophon().catch(() => null),
-  ]);
-  featuredCache = featured;
-  colophonCache = colophon;
-
-  const audit = colophon?.superset_audit || {};
-  const dayIdx = Math.floor(Date.now() / 86400000) % Math.max(1, featured.length);
-  const wotd = featured[dayIdx] || { word: t('example.golova'), pos: 'noun', gloss: '', provenance: { layer_short: 'S1' } };
-  const wotdLink = document.getElementById('wotd-link');
-  if (wotdLink) wotdLink.href = articleHash(wotd.word);
-
-  container.innerHTML = `
-    <h1 class="article-title">
-      <span>${esc(t('home.welcome'))}</span>
-      <span class="layer-tag">${esc(t('home.entries_tag', { n: fmtNum(audit.total_qru_entries || 0) }))}</span>
-    </h1>
-    <div class="article-sub">${esc(t('home.sub'))}</div>
-
-    <div class="form-row">
-      <input id="home-search" type="text" placeholder="${esc(t('home.search_placeholder'))}" style="flex:1;min-width:220px" />
-      <button type="button" class="btn" id="home-go">${esc(t('home.open_btn'))}</button>
-      <a class="btn" href="${specialHash('random')}">${esc(t('route.special.random'))}</a>
-    </div>
-
-    <div class="portal-grid">
-      <div class="portal-box">
-        <h3>╬ ${esc(t('rail.wotd'))}</h3>
-        <p>
-          <a class="wikilink" href="${articleHash(wotd.word)}"><b style="font-size:17px">${esc(wotd.word)}</b></a>
-          <span class="layer-tag ${layerBadgeClass(wotd.provenance?.layer)}">${esc(wotd.provenance?.layer_short || 'S1')}</span>
-          <span class="dim">(${esc(wotd.pos_qru || posLabel(wotd.pos))})</span>
-        </p>
-        ${wotd.syllables?.length ? `<p class="dim">${esc(wotd.syllables.join('·'))}</p>` : ''}
-        <p>${esc(wotd.gloss || '—')}</p>
-        <p class="dim"><a href="${articleHash(wotd.word)}">${esc(t('home.read_full'))}</a></p>
-      </div>
-
-      <div class="portal-box">
-        <h3>╬ ${esc(t('home.corpus_heading'))}</h3>
-        <p><b>${fmtNum(audit.total_qru_entries)}</b> ${esc(t('home.corpus_counts_entries'))} · <b>${fmtNum(audit.total_qru_unique_headwords)}</b> ${esc(t('home.corpus_counts_words'))}.</p>
-        <p class="dim">${t('home.corpus_meta', { status: `<b class="gold">${esc(audit.totality_verified ? t('home.verified_yes') : '—')}</b>` })}</p>
-        <p>
-          <a href="${specialHash('sklonjenije')}">${esc(t('route.special.sklonjenije'))}</a> ·
-          <a href="${specialHash('fonologija')}">${esc(t('route.special.fonologija'))}</a> ·
-          <a href="${specialHash('sintaksis')}">${esc(t('route.special.sintaksis'))}</a> ·
-          <a href="${appendixHash('biblija')}">${esc(t('route.appendix.biblija'))}</a> ·
-          <a href="${appendixHash('kolofon')}">${esc(t('route.appendix.kolofon'))}</a>
-        </p>
-      </div>
-    </div>
-
-    <h2 class="wiki-h2">${esc(t('home.featured_heading'))}</h2>
-    <div class="scroll-x"><table class="wikitable">
-      <thead><tr><th>${esc(t('common.word'))}</th><th>${esc(t('common.pos'))}</th><th>${esc(t('common.layer'))}</th><th>${esc(t('common.meaning'))}</th></tr></thead>
-      <tbody>${featured.slice(0, 24).map((e) => `
-        <tr>
-          <td><a class="wikilink" href="${articleHash(e.word, e.h)}"><b>${esc(articleLabel(e.word, e.h))}</b></a></td>
-          <td class="dim">${esc(e.pos_qru || posLabel(e.pos))}</td>
-          <td><span class="layer-tag ${layerBadgeClass(e.provenance?.layer)}">${esc(e.provenance?.layer_short || 'S1')}</span></td>
-          <td>${esc(e.gloss || '—')}</td>
-        </tr>`).join('')}
-      </tbody>
-    </table></div>
-
-    <div class="portal-grid">
-      <div class="portal-box">
-        <h3>${esc(t('home.tools_heading'))}</h3>
-        <p><a href="${specialHash('sklonjenije')}"><b>${esc(t('rail.inflection_analysis'))}</b></a> — ${esc(t('home.tools_morph_desc'))}</p>
-        <p><a href="${specialHash('fonologija')}"><b>${esc(t('rail.phonology_script'))}</b></a> — ${esc(t('home.tools_phon_desc'))}</p>
-        <p><a href="${specialHash('sintaksis')}"><b>${esc(t('rail.syntax'))}</b></a> — ${esc(t('home.tools_syntax_desc'))}</p>
-      </div>
-      <div class="portal-box">
-        <h3>${esc(t('home.app_heading'))}</h3>
-        <p><a href="${appendixHash('grammatika')}"><b>${esc(t('rail.grammar'))}</b></a> — ${esc(t('home.app_gram_desc'))}</p>
-        <p><a href="${appendixHash('biblija')}"><b>${esc(t('rail.bible_corpus'))}</b></a> — ${esc(t('home.app_bible_desc'))}</p>
-        <p><a href="${appendixHash('sravnjenije')}"><b>${esc(t('rail.roots_dialects'))}</b></a> — ${esc(t('home.app_cmp_desc'))}</p>
-        <p><a href="${appendixHash('kolofon')}"><b>${esc(t('rail.colophon_metrics'))}</b></a> — ${esc(t('home.app_col_desc'))}</p>
-      </div>
-    </div>
-  `;
-
-  const inp = container.querySelector('#home-search');
-  const go = () => {
-    const q = inp.value.trim();
-    if (q) window.location.hash = articleHash(q);
-  };
-  container.querySelector('#home-go').onclick = go;
-  inp.onkeydown = (e) => { if (e.key === 'Enter') go(); };
 }
 
 async function renderCurrentRoute() {
@@ -247,8 +130,10 @@ async function renderCurrentRoute() {
     uiCatalog = await data.loadUi().catch(() => null);
   }
   const route = parseRoute();
-  const paper = document.getElementById('wiki-content');
-  if (!paper) return;
+  if (seq !== renderSeq) return;
+  const paper = document.createElement('main');
+  paper.id = 'wiki-content';
+  paper.tabIndex = -1;
 
   if (route.redirected && route.canonical && window.location.hash !== route.canonical) {
     window.location.replace(route.canonical);
@@ -256,56 +141,54 @@ async function renderCurrentRoute() {
   }
 
   if (route.kind === 'special' && route.tool === 'random') {
-    window.location.hash = await pickRandomArticleHash();
+    const hash = await pickRandomArticleHash();
+    if (seq === renderSeq) window.location.replace(hash);
     return;
   }
 
-  // As on the rest of the site, opening another page sews another cloth.
-  const page = `${route.kind}:${route.tool || route.name || ''}`;
-  if (page !== clothPage) {
-    clothPage = page;
-    clothIndex = [...page].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 9973, 7);
-    clothPart?.(clothIndex);
-  }
-
-  paper.classList.remove('enter');
-  void paper.offsetWidth;
-  paper.classList.add('enter');
-
   const ctx = {
     wasm, data, ui: uiCatalog, esc, fmtNum, fmtPct,
-    posLabel, layerLabel, layerShort, setTabs,
+    posLabel, layerLabel, layerShort,
   };
 
   try {
-    if (route.kind === 'glavnaja') {
-      setActiveRail(ROUTES.glavnaja);
-      document.title = t('site.title');
-      await renderMainPage(paper, ctx);
-    } else if (route.kind === 'slovo') {
-      setActiveRail('');
-      document.title = t('site.title_page', { page: route.word });
-      await renderArticle(paper, ctx, route.word, route.sub, route.h);
+    if (route.kind === 'glavnaja' || route.kind === 'slovo') {
+      const home = route.kind === 'glavnaja';
+      if (home) {
+        const words = await data.loadStation('featured_entries').catch(() => []);
+        route.word = words[Math.floor(Date.now() / 86400000) % words.length]?.word || t('example.golova');
+      }
+      await renderQuery(paper, ctx, route.word, route.sub, route.h);
+      if (home) {
+        const label = document.createElement('a');
+        label.href = articleHash(route.word);
+        label.textContent = t('rail.wotd');
+        paper.prepend(label);
+      }
     } else if (route.kind === 'special') {
       const id = specialRouteId(route.tool);
-      setActiveRail(id);
-      document.title = t('site.title_page', { page: id });
+      route.word = id;
       await renderSpecial(paper, ctx, route.tool, route.param);
     } else if (route.kind === 'appendix') {
       const id = appendixRouteId(route.name);
-      setActiveRail(id);
-      document.title = t('site.title_page', { page: id });
+      route.word = id;
       await renderAppendix(paper, ctx, route.name, route.param);
     }
-    if (seq !== renderSeq) return;
-    const target = route.h && document.getElementById(`sec-pos-${route.h}`);
-    if (target) target.scrollIntoView();
-    else window.scrollTo(0, 0);
   } catch (err) {
-    if (seq !== renderSeq) return;
     paper.innerHTML = `<div class="err-box"><strong>${esc(t('err.load_prefix'))}</strong> ${esc(err.message || String(err))}</div>
       <p><a class="btn" href="${mainHash()}">${esc(t('err.to_main'))}</a></p>`;
   }
+  if (seq !== renderSeq) return;
+  document.title = route.word ? t('site.title_page', { page: route.word }) : t('site.title');
+  document.getElementById('wiki-content').replaceWith(paper);
+  paper.addEventListener('click', (event) => inspectClick(event, ctx));
+  document.getElementById('wiki-search-drop').hidden = true;
+  const input = document.getElementById('wiki-search-input');
+  input.value = route.kind === 'slovo' ? route.word : '';
+  if (seq > 1) paper.focus({ preventScroll: true });
+  const target = paper.querySelector('[data-target]') || (route.h && document.getElementById(`sec-pos-${route.h}`));
+  if (target) target.scrollIntoView();
+  else window.scrollTo(0, 0);
 }
 
 function initSearchBox() {
@@ -314,13 +197,29 @@ function initSearchBox() {
   const drop = document.getElementById('wiki-search-drop');
   if (!form || !inp || !drop) return;
 
+  // Reveal query syntax only when the empty search field is in use.
+  function suggestions() {
+    const examples = [
+      ['*golvà', t('phon.psl_heading')],
+      ['iz doma', t('rail.syntax')],
+      [`${t('example.golova')}, ${t('example.lis')}`, t('route.appendix.sravnjenije')],
+    ];
+    drop.innerHTML = examples.map(([word, label]) =>
+      `<a class="search-row" href="${articleHash(word)}"><b>${esc(word)}</b><span></span><span class="dim s-gloss">${esc(label)}</span></a>`
+    ).join('');
+    drop.hidden = false;
+  }
+  inp.addEventListener('focus', () => { if (!inp.value) suggestions(); });
   let timer = null;
   inp.addEventListener('input', () => {
     clearTimeout(timer);
+    drop.hidden = true;
     const q = inp.value.trim();
-    if (!q) { drop.hidden = true; drop.innerHTML = ''; return; }
+    if (!q) { suggestions(); return; }
+    if (/[*,\s]/.test(q)) { drop.hidden = true; drop.innerHTML = ''; return; }
     timer = setTimeout(async () => {
       const rows = await data.search(q, 14).catch(() => []);
+      if (inp.value.trim() !== q || document.activeElement !== inp) return;
       if (!rows.length) {
         drop.innerHTML = `<a class="search-row" href="${articleHash(q)}"><span class="s-word">${esc(q)}</span><span class="layer-tag l-l5">VASM</span><span class="dim s-gloss">${esc(t('search.open_live'))}</span></a>`;
       } else {
@@ -340,7 +239,9 @@ function initSearchBox() {
     e.preventDefault();
     const q = inp.value.trim();
     drop.hidden = true;
-    if (q) window.location.hash = articleHash(q);
+    inp.blur();
+    if (q && window.location.hash === articleHash(q)) renderCurrentRoute();
+    else if (q) window.location.hash = articleHash(q);
   });
 
   drop.addEventListener('click', () => { drop.hidden = true; });
@@ -351,145 +252,30 @@ function initSearchBox() {
   document.addEventListener('keydown', (e) => {
     const tag = (e.target?.tagName || '').toUpperCase();
     const editing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
-    if (e.key === '/' && !editing && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    if (!drop.hidden && form.contains(e.target) && ['ArrowDown', 'ArrowUp'].includes(e.key)) {
+      e.preventDefault();
+      const links = [inp, ...drop.children];
+      links[(links.indexOf(e.target) + (e.key === 'ArrowDown' ? 1 : -1) + links.length) % links.length].focus();
+    } else if (e.key === '/' && !editing && !e.ctrlKey && !e.metaKey && !e.altKey) {
       e.preventDefault();
       inp.focus();
       inp.select();
     } else if (e.key === 'Escape') {
+      const panel = e.target.closest('.inspection');
+      if (panel) { panel.firstChild.click(); return; }
+      if (!form.contains(e.target)) return;
       drop.hidden = true;
-      document.getElementById('wiki-rail')?.classList.remove('open');
+      clearTimeout(timer);
+      inp.focus();
     }
   });
 }
-
-let clothPart = null;
-let clothPage = '';
-let clothIndex = 2;
-
-async function initBackground() {
-  const toggle = document.getElementById('fx-toggle');
-  let enabled = true;
-  let weave = null;
-  try {
-    const { startCloth } = await import(new URL('../../cloth.js', import.meta.url).href);
-    clothPart = startCloth(null);
-    clothPart(clothIndex);
-  } catch {
-    weave = startWeave(document.getElementById('fx'));
-  }
-  const sync = () => {
-    const canvas = document.getElementById('fx');
-    if (canvas) canvas.hidden = !enabled;
-    weave?.setEnabled(enabled);
-    toggle?.setAttribute('aria-pressed', String(enabled));
-    if (toggle) toggle.textContent = enabled ? t('rail.bg_on') : t('rail.bg_off');
-  };
-  toggle?.addEventListener('click', () => { enabled = !enabled; sync(); });
-  sync();
-}
-
-function startWeave(canvas) {
-  const ctx2d = canvas?.getContext('2d');
-  if (!ctx2d) return null;
-
-  const moving = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let enabled = true;
-  let rafId = 0;
-
-  function resize() {
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
-  }
-  resize();
-  window.addEventListener('resize', resize);
-
-  function draw(now) {
-    const w = canvas.width, h = canvas.height;
-    ctx2d.fillStyle = '#050404';
-    ctx2d.fillRect(0, 0, w, h);
-    if (!enabled) return;
-
-    const step = 36;
-    const phase = (now || 0) * 0.00025;
-    ctx2d.strokeStyle = 'rgba(61, 59, 56, 0.24)';
-    ctx2d.lineWidth = 1;
-    ctx2d.beginPath();
-    for (let x = 0; x < w; x += step) {
-      ctx2d.moveTo(x + 0.5, 0);
-      ctx2d.lineTo(x + 0.5, h);
-    }
-    for (let y = 0; y < h; y += step) {
-      ctx2d.moveTo(0, y + 0.5);
-      ctx2d.lineTo(w, y + 0.5);
-    }
-    ctx2d.stroke();
-
-    for (let gx = step; gx < w; gx += step * 2) {
-      for (let gy = step; gy < h; gy += step * 2) {
-        const wave = Math.sin(gx * 0.012 + phase * 3.0) * Math.cos(gy * 0.012 - phase * 2.2);
-        if (wave > 0.62) {
-          ctx2d.fillStyle = wave > 0.84 ? 'rgba(207, 181, 59, 0.28)' : 'rgba(184, 115, 51, 0.18)';
-          ctx2d.fillRect(gx - 1, gy - 1, 3, 3);
-        }
-      }
-    }
-    if (moving) rafId = requestAnimationFrame(draw);
-  }
-
-  draw(0);
-  return {
-    setEnabled(on) {
-      enabled = on;
-      cancelAnimationFrame(rafId);
-      draw(performance.now());
-    },
-  };
-}
-
-async function hydrateChrome() {
-  wasm.init().then((meta) => {
-    const el = document.getElementById('wasm-pill');
-    if (el) {
-      el.className = 'wasm-line ready';
-      el.textContent = t('rail.wasm_ready', { n: meta.ops.length || 27 });
-    }
-  }).catch(() => {
-    const el = document.getElementById('wasm-pill');
-    if (el) {
-      el.className = 'wasm-line error';
-      el.textContent = t('rail.wasm_error');
-    }
-  });
-
-  const col = await data.loadColophon().catch(() => null);
-  if (col) {
-    colophonCache = col;
-    const audit = col.superset_audit || {};
-    const rs = document.getElementById('rail-stats');
-    const fs = document.getElementById('footer-stats');
-    if (rs) {
-      rs.textContent = t('footer.stats_rail', {
-        entries: fmtNum(audit.total_qru_entries),
-        words: fmtNum(audit.total_qru_unique_headwords),
-      });
-    }
-    if (fs) {
-      fs.textContent = t('footer.stats_footer', {
-        entries: fmtNum(audit.total_qru_entries),
-      });
-    }
-  }
-}
-
-document.getElementById('rail-toggle')?.addEventListener('click', () => {
-  document.getElementById('wiki-rail')?.classList.toggle('open');
-});
-document.getElementById('rail-nav')?.addEventListener('click', (e) => {
-  if (e.target.closest('a')) document.getElementById('wiki-rail')?.classList.remove('open');
-});
 
 initSearchBox();
-initBackground();
-hydrateChrome();
+data.loadColophon().then((col) => {
+  document.getElementById('footer-stats').textContent = t('footer.stats_footer', {
+    entries: fmtNum(col.superset_audit.total_qru_entries),
+  });
+}).catch(() => {});
 window.addEventListener('hashchange', renderCurrentRoute);
 renderCurrentRoute();

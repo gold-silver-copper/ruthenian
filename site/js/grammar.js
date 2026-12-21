@@ -15,7 +15,7 @@ function kindLabel(kind) {
 }
 
 let grammarPromise = null;
-function loadGrammar() {
+export function loadGrammar() {
   grammarPromise ||= fetch('./grammatika/grammatika.json').then((r) => {
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     return r.json();
