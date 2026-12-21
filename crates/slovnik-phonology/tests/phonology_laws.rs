@@ -11,7 +11,7 @@ use slovnik_phonology::{
     is_eligible_for_ocs_doublet, is_valid_ruthenian_ascii, levenshtein_chars, normalize_psl,
     ocs_doublet::OCS_DOUBLET_LAWS, phoneme_stats, project_to_polish_approx, project_to_russian,
     project_to_ukrainian, project_trace_to_russian, project_trace_to_ukrainian, psl::PSL_LAWS,
-    run_custom_rules, ruthenian_to_be, ruthenian_to_uk, syllabify, to_ipa, uk_to_ruthenian,
+    run_custom_rules, ruthenian_to_be, ruthenian_to_uk, syllabify, uk_to_ruthenian,
     validate_phonotactics, verify_be_round_trip, verify_uk_round_trip,
 };
 
@@ -282,32 +282,7 @@ fn section_12_3_loans_latin_greek_sanskrit_modern() {
 }
 
 #[test]
-fn synchronic_ipa_syllabification_phonotactics_nonce_and_stats() {
-    // Broad vs narrow IPA: final devoicing & regressive voicing assimilation (§2.5)
-    let gorod = to_ipa("gorod");
-    assert_eq!(gorod.broad, "/gorod/");
-    assert_eq!(gorod.narrow, "[gorot]");
-
-    let konj = to_ipa("konj");
-    assert_eq!(konj.broad, "/konʲ/");
-    assert_eq!(konj.narrow, "[konʲ]");
-
-    // Hard zz/sz vs soft cz/szcz and y [ɨ]
-    let zzena = to_ipa("zzena");
-    assert!(zzena.narrow.contains('ʐ'));
-    let szum = to_ipa("szum");
-    assert!(szum.narrow.contains('ʂ'));
-    let szczuka = to_ipa("szczuka");
-    assert!(szczuka.narrow.contains("ɕː"));
-    let mylo = to_ipa("mylo");
-    assert!(mylo.narrow.contains('ɨ'));
-
-    // Regressive voicing assimilation: `sbor` -> `[zbor]`, `lodka` -> `[lotka]`
-    let sbor = to_ipa("sbor");
-    assert_eq!(sbor.narrow, "[zbor]");
-    let lodka = to_ipa("lodka");
-    assert_eq!(lodka.narrow, "[lotka]");
-
+fn synchronic_syllabification_phonotactics_nonce_and_stats() {
     // Syllabification preserves all characters and respects MOP/CCCVCC
     for w in ["golova", "strana", "bjerjeg", "svjetcza", "kompjutjer", "sjestra"] {
         let syls = syllabify(w);
@@ -331,8 +306,6 @@ fn synchronic_ipa_syllabification_phonotactics_nonce_and_stats() {
         assert!(is_valid_ruthenian_ascii(&nw.word), "nonce {} invalid ASCII", nw.word);
         let rep = validate_phonotactics(&nw.word);
         assert!(rep.valid, "nonce {} failed phonotactics: {:?}", nw.word, rep.issues);
-        assert!(nw.ipa_broad.starts_with('/') && nw.ipa_broad.ends_with('/'));
-        assert!(nw.ipa_narrow.starts_with('[') && nw.ipa_narrow.ends_with(']'));
     }
 
     // Phoneme stats are deterministic and structurally consistent
@@ -618,19 +591,6 @@ fn law_4_class_5_verb_infinitive_eti_gives_jetj_while_root_yat_stays_i() {
     assert_eq!(derive_psl("*domě").output, "domi");
     assert_eq!(derive_psl("*slyšěti").output, "slyszatj");
     assert_eq!(derive_psl("*ležěti").output, "ljezzatj");
-}
-
-#[test]
-fn law_5_ipa_affricate_dzz_matches_section_2_4() {
-    let mjedzza = to_ipa("mjedzza");
-    assert_eq!(mjedzza.broad, "/mʲed͡ʒa/");
-    assert_eq!(mjedzza.narrow, "[mʲed͡ʒa]");
-    assert!(!mjedzza.broad.contains('ʑ') && !mjedzza.narrow.contains('ʑ'));
-
-    let vidzzu = to_ipa("vidzzu");
-    assert_eq!(vidzzu.broad, "/vʲid͡ʒu/");
-    assert_eq!(vidzzu.narrow, "[vʲid͡ʒu]");
-    assert!(!vidzzu.broad.contains('ʑ') && !vidzzu.narrow.contains('ʑ'));
 }
 
 #[test]

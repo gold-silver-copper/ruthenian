@@ -146,7 +146,7 @@ async function renderMainPage(container, ctx) {
 
   const audit = col.superset_audit || {};
   const dayIdx = Math.floor(Date.now() / 86400000) % Math.max(1, featured.length);
-  const wotd = featured[dayIdx] || { word: 'svjetcza', pos_qru: 'suszczestvitjeljnoje', gloss: 'svjetcza', ipa_broad: '/svʲet.t͡ʃa/', provenance: { layer: 'Layer1ProtoSlavic', layer_short: 'S1' } };
+  const wotd = featured[dayIdx] || { word: 'svjetcza', pos_qru: 'suszczestvitjeljnoje', gloss: 'svjetcza', provenance: { layer: 'Layer1ProtoSlavic', layer_short: 'S1' } };
 
   const wotdLink = document.getElementById('wotd-link');
   if (wotdLink) wotdLink.href = `#/slovo/${encodeURIComponent(wotd.word)}`;
@@ -172,7 +172,7 @@ async function renderMainPage(container, ctx) {
           <span class="layer-tag ${layerBadgeClass(wotd.provenance?.layer)}">${esc(wotd.provenance?.layer_short || 'S1')}</span>
           <span class="dim">(${esc(wotd.pos_qru || posLabel(wotd.pos))})</span>
         </p>
-        <p class="ipa-inline">${esc(wotd.ipa_broad || '')} ${wotd.syllables?.length ? `· ${esc(wotd.syllables.join('·'))}` : ''}</p>
+        ${wotd.syllables?.length ? `<p class="dim">${esc(wotd.syllables.join('·'))}</p>` : ''}
         <p>${esc(wotd.gloss || '—')}</p>
         <p class="dim"><a href="#/slovo/${encodeURIComponent(wotd.word)}">Czitatj polnuju statju →</a></p>
       </div>
@@ -193,13 +193,12 @@ async function renderMainPage(container, ctx) {
 
     <h2 class="wiki-h2">Izbrannyje statji Slovnika</h2>
     <div class="scroll-x"><table class="wikitable">
-      <thead><tr><th>Slovo</th><th>Czastj rjeczi</th><th>Sloj</th><th>Proiznoszjenije</th><th>Znaczenije</th></tr></thead>
+      <thead><tr><th>Slovo</th><th>Czastj rjeczi</th><th>Sloj</th><th>Znaczenije</th></tr></thead>
       <tbody>${featured.slice(0, 24).map((e) => `
         <tr>
           <td><a class="wikilink" href="#/slovo/${encodeURIComponent(e.word)}"><b>${esc(e.word)}</b></a></td>
           <td class="dim">${esc(e.pos_qru || posLabel(e.pos))}</td>
           <td><span class="layer-tag ${layerBadgeClass(e.provenance?.layer)}">${esc(e.provenance?.layer_short || 'S1')}</span></td>
-          <td class="ipa-inline dim">${esc(e.ipa_broad || '—')}</td>
           <td>${esc(e.gloss || '—')}</td>
         </tr>`).join('')}
       </tbody>

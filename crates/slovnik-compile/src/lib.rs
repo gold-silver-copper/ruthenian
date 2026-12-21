@@ -23,6 +23,7 @@
 
 pub mod compiler;
 pub mod emit;
+pub mod equivalents;
 pub mod etym;
 pub mod layer0;
 pub mod layer1;
@@ -571,8 +572,6 @@ mod tests {
                 provenance: prov,
                 senses: Vec::new(),
                 synonyms: Vec::new(),
-                ipa_broad: String::new(),
-                ipa_narrow: String::new(),
                 syllables: Vec::new(),
                 forms: Vec::new(),
                 word_family_root: None,

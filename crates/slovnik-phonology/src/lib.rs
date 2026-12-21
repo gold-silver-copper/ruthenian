@@ -30,8 +30,8 @@ pub use loans::{
 };
 pub use ocs_doublet::{DoubletResult, generate_ocs_doublet, is_eligible_for_ocs_doublet};
 pub use phonetics::{
-    IpaTranscription, NonceWord, PhonemeStats, PhonotacticReport, generate_nonce_words,
-    phoneme_stats, syllabify, to_ipa, validate_phonotactics,
+    NonceWord, PhonemeStats, PhonotacticReport, generate_nonce_words, phoneme_stats, syllabify,
+    validate_phonotactics,
 };
 pub use playground::{PlaygroundOutput, PlaygroundWordResult, run_custom_rules};
 pub use psl::{

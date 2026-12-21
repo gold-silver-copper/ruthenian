@@ -507,11 +507,6 @@ ol.def-list li {
   margin-right: 4px;
 }
 
-.ipa-inline {
-  font-family: var(--mono);
-  color: var(--silver);
-}
-
 .meta-strip {
   display: flex;
   flex-wrap: wrap;

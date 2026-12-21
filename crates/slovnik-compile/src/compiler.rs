@@ -5,12 +5,8 @@ use std::fs::File;
 use std::io::{BufRead, BufReader};
 
 use rayon::prelude::*;
-use slovnik_ling::{
-    EnQruLexicon, ParadigmTable, compound, project_gloss_lexical, segment_slavic_word,
-};
-use slovnik_phonology::{
-    adapt_greek, adapt_latin, adapt_modern_ipa, adapt_sanskrit, syllabify, to_ipa,
-};
+use slovnik_ling::{EnQruLexicon, ParadigmTable, compound, segment_slavic_word};
+use slovnik_phonology::{adapt_greek, adapt_latin, adapt_modern_ipa, adapt_sanskrit, syllabify};
 
 use crate::CompileError;
 use crate::etym::{
@@ -31,13 +27,7 @@ use crate::paradigm::{extract_wiktionary_noun_pcfp, generate_forms};
 use crate::raw::{
     GrammaticalHints, RawEntry, canonical_pos, extract_best_ipa, extract_grammatical_hints,
     extract_sense_glosses, is_inflectional_form_of_entry, is_sense_inflectional_form_of,
-    pos_to_ling,
 };
-
-/// Upper bound on projected senses kept per headword + part of speech.
-const MAX_SENSES_PER_ENTRY: usize = 8;
-const MAX_WEAK_SENSES_PER_ENTRY: usize = 2;
-const MAX_EQUIVALENTS_PER_SENSE: usize = 3;
 
 /// Compiler invocation options.
 #[derive(Debug, Clone)]
@@ -410,8 +400,6 @@ fn upsert_entry(
         },
         senses: Vec::new(),
         synonyms: Vec::new(),
-        ipa_broad: String::new(),
-        ipa_narrow: String::new(),
         syllables: Vec::new(),
         forms: Vec::new(),
         word_family_root: word_family_root.clone(),
@@ -797,6 +785,7 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
     // Also record cross-Slavic alignment hints for deferred Layer 5 entries AND
     // collect English concept -> Ruthenian headwords for §12.4 synonym ranking & colexification.
     let mut concept_map: BTreeMap<String, BTreeSet<(String, String)>> = BTreeMap::new();
+    let mut translation_evidence = crate::equivalents::TranslationEvidence::default();
     let mut pending_cognates: BTreeMap<usize, BTreeMap<String, Vec<String>>> = BTreeMap::new();
     let mut pending_en_attachments: BTreeMap<usize, Vec<(String, Vec<CompiledSense>)>> =
         BTreeMap::new();
@@ -834,6 +823,29 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
 
             // Collect all Slavic translations from top-level and sense-level `translations[]`
             // (stripping combining acute U+0301 and ё->е!).
+            // Which Slavic word renders which sense: the evidence definitions rest on.
+            let one_sense = raw.senses.len() == 1;
+            let labelled =
+                raw.translations
+                    .iter()
+                    .map(|tr| (tr, ""))
+                    .chain(raw.senses.iter().flat_map(|sense| {
+                        let label = sense.glosses.last().map_or("", String::as_str);
+                        sense.translations.iter().map(move |tr| (tr, label))
+                    }));
+            for (tr, sense_label) in labelled {
+                let label = tr
+                    .sense
+                    .as_deref()
+                    .filter(|l| !l.trim().is_empty())
+                    .unwrap_or(sense_label);
+                if let (Some(code), Some(word)) = (tr.effective_lang_code(), tr.word.as_deref())
+                    && (!label.trim().is_empty() || one_sense)
+                {
+                    translation_evidence.record(&raw_word, &pos, label, code, word);
+                }
+            }
+
             let mut slavic_targets: BTreeMap<String, Vec<String>> = BTreeMap::new();
             for tr in raw
                 .translations
@@ -1245,84 +1257,22 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
         }
     }
 
-    // 8. Build the full §12.4-ranked `en -> qru` bilingual lexicon, then run
-    //    deterministic parallel enrichment (IPA, Syllables, Paradigms,
-    //    AND procedural Ruthenian translation of every single definition/gloss!).
-    //    Collect into sorted Vec, enrich in parallel with rayon (pure per-entry function!),
-    //    then rebuild deterministic BTreeMap!
+    // 8. Build the §12.4-ranked `en -> qru` lexicon (for station and UI text)
+    //    from the raw senses, then give every entry its syllables, paradigm and
+    //    definitions. Each entry is enriched on its own, in parallel.
     let en_qru_lexicon = crate::qru_site::build_en_qru_lexicon(&entries);
+    // A headword is defined by its translation equivalents (see `equivalents`).
+    let definitions = translation_evidence.define_all(&entries);
     let mut enriched_vec: Vec<((String, String), CompiledEntry)> = entries.into_iter().collect();
-    enriched_vec.par_iter_mut().for_each(|(_, entry)| {
-        let ipa = to_ipa(&entry.word);
-        entry.ipa_broad = ipa.broad;
-        entry.ipa_narrow = ipa.narrow;
-        entry.syllables = syllabify(&entry.word);
-        let full_paradigm = entry.gets_full_paradigm();
-        entry.forms = generate_forms(&entry.word, &entry.pos, full_paradigm);
-        // Strict lexical projection: a sense survives only as the list of
-        // attested Ruthenian headwords its English gloss maps onto. Senses that
-        // project onto the same list are merged, best-attested first.
-        let ling_pos = pos_to_ling(&entry.pos);
-        let mut merged: Vec<CompiledSense> = Vec::new();
-        for mut sense in std::mem::take(&mut entry.senses) {
-            let mut alts: Vec<String> = Vec::new();
-            for gloss in &sense.glosses {
-                for alt in project_gloss_lexical(gloss, ling_pos, &entry.word, &en_qru_lexicon) {
-                    if !alts.contains(&alt) {
-                        alts.push(alt);
-                    }
-                }
-            }
-            if alts.is_empty() {
-                continue;
-            }
-            sense.glosses = vec![alts.join(", ")];
-            if let Some(existing) = merged.iter_mut().find(|m| m.glosses == sense.glosses) {
-                existing.source_langs.extend(sense.source_langs);
-                existing.english_lemmas.extend(sense.english_lemmas);
-                existing.tags.extend(sense.tags);
-            } else {
-                merged.push(sense);
-            }
-        }
-        // Support = number of Slavic (non-English) source languages behind a sense.
-        let support = |s: &CompiledSense| s.source_langs.iter().filter(|l| *l != "en").count();
-        merged.sort_by_key(|s| std::cmp::Reverse((support(s), s.source_langs.len())));
-        // A sense attested by a single source language is usually that language's
-        // private (figurative, regional) usage: it is kept only when the entry has
-        // nothing better, and then only the leading ones.
-        match merged.first().map_or(0, support) {
-            2.. => merged.retain(|s| support(s) >= 2),
-            1 => {
-                merged.retain(|s| support(s) >= 1);
-                merged.truncate(MAX_WEAK_SENSES_PER_ENTRY);
-            }
-            0 => merged.truncate(1),
-        }
-        // Register labels are only trustworthy when they come from one language;
-        // the union over merged sources would contradict itself.
-        for sense in &mut merged {
-            if support(sense) != 1 {
-                sense.tags.clear();
-            }
-        }
-        // Each equivalent is listed once, under the best-attested sense that has it.
-        let mut seen: BTreeSet<String> = BTreeSet::new();
-        merged.retain_mut(|sense| {
-            let fresh: Vec<String> = sense
-                .glosses
-                .iter()
-                .flat_map(|g| g.split(", "))
-                .filter(|w| seen.insert((*w).to_owned()))
-                .take(MAX_EQUIVALENTS_PER_SENSE)
-                .map(str::to_owned)
-                .collect();
-            sense.glosses = vec![fresh.join(", ")];
-            !fresh.is_empty()
+    enriched_vec
+        .par_iter_mut()
+        .zip(definitions)
+        .for_each(|((_, entry), senses)| {
+            entry.syllables = syllabify(&entry.word);
+            let full_paradigm = entry.gets_full_paradigm();
+            entry.forms = generate_forms(&entry.word, &entry.pos, full_paradigm);
+            entry.senses = senses;
         });
-        merged.truncate(MAX_SENSES_PER_ENTRY);
-        entry.senses = merged;
-    });
     let entries: BTreeMap<(String, String), CompiledEntry> = enriched_vec.into_iter().collect();
 
     Ok(CompiledLexicon {

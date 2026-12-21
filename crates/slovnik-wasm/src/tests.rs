@@ -24,7 +24,7 @@ fn all_advertised_operations_are_deterministic() {
         "run_rule_playground":{"rules_text":"shift: k => g","words":["kolo"]},
         "generate_word_family":{"root":"dom","pos":"noun"},
         "compound":{"left":"vod","right":"pad"},
-        "to_ipa":{"word":"dom"},
+        "syllabify":{"word":"dom"},
         "generate_nonce":{"seed":2,"count":8,"min_syllables":1,"max_syllables":3},
         "phoneme_stats":{"text":"dom i voda"},
         "ortho_convert":{"script":"ru","direction":"to_qru","text":"подъезд"},

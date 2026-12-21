@@ -18,9 +18,7 @@ use slovnik_ling::{
 };
 
 use crate::CompileError;
-use crate::model::{
-    CompiledEntry, CompiledSense, Confidence, Layer, Provenance, RankedSynonym, SourceTier,
-};
+use crate::model::{CompiledEntry, CompiledSense, Confidence, Layer, Provenance, SourceTier};
 use crate::raw::pos_to_ling;
 
 /// Build the full §12.4-ranked `en -> qru` bilingual lexicon from the compiled
@@ -622,43 +620,6 @@ pub fn site_senses(senses: &[CompiledSense], en_lex: &EnQruLexicon) -> Vec<SiteS
         .collect()
 }
 
-/// Synonyms worth showing on an article: the same part of speech, inherited,
-/// derived or learned layers only (layers 4-5 are other languages' spellings of
-/// the same word), single words, not already given as an equivalent, at most 8.
-pub fn site_synonyms(entry: &CompiledEntry) -> Vec<&str> {
-    const MAX_SITE_SYNONYMS: usize = 8;
-    let norm = |w: &str| w.trim_end_matches('\'').to_ascii_lowercase();
-    let mut seen: std::collections::BTreeSet<String> = entry
-        .senses
-        .iter()
-        .flat_map(|s| s.glosses.iter())
-        .flat_map(|g| g.split([' ', ',']))
-        .filter(|w| !w.is_empty())
-        .map(norm)
-        .collect();
-    seen.insert(norm(&entry.word));
-    entry
-        .synonyms
-        .iter()
-        .filter(|s| {
-            s.pos == entry.pos
-                && matches!(
-                    s.layer,
-                    Layer::Layer1ProtoSlavic
-                        | Layer::Layer1OcsDoublet
-                        | Layer::Layer2DerivationReplay
-                        | Layer::Layer2MorphSegmentation
-                        | Layer::Layer3LearnedLoan
-                )
-                && !s.word.is_empty()
-                && !s.word.contains(' ')
-        })
-        .filter(|s| seen.insert(norm(&s.word)))
-        .take(MAX_SITE_SYNONYMS)
-        .map(|s| s.word.as_str())
-        .collect()
-}
-
 pub fn pure_provenance(prov: &Provenance, en_lex: &EnQruLexicon) -> PureProvenanceOut {
     let mut source_counts: BTreeMap<String, usize> = BTreeMap::new();
     for (lang, words) in &prov.attested_sources {
@@ -729,21 +690,6 @@ pub fn pure_senses(senses: &[CompiledSense], en_lex: &EnQruLexicon) -> Vec<PureS
                 source_langs: langs,
                 tags,
             }
-        })
-        .collect()
-}
-
-pub fn pure_synonyms(syns: &[RankedSynonym], en_lex: &EnQruLexicon) -> Vec<PureSynonymOut> {
-    syns.iter()
-        .map(|s| PureSynonymOut {
-            word: s.word.clone(),
-            pos: s.pos.clone(),
-            pos_qru: pos_to_ruthenian(&s.pos),
-            layer: s.layer.as_str().to_owned(),
-            layer_qru: layer_to_ruthenian(s.layer.as_str()),
-            tier_qru: tier_to_ruthenian(s.tier),
-            rank_score: s.rank_score,
-            shared_concept: translate_concept_key(&s.shared_concept, en_lex),
         })
         .collect()
 }
@@ -850,7 +796,6 @@ pub fn emit_ui_qru_catalog(
         ("word_family", "Word family"),
         ("derived_words", "Derived words"),
         ("syllables", "Syllables"),
-        ("phonetic_ipa", "Phonetics"),
         ("source_counts", "Attested sources"),
         ("etymon", "Source root"),
         ("pie_root", "Proto-Indo-European root"),
@@ -1248,19 +1193,14 @@ pub fn audit_pure_ruthenian_json_value(
 ) {
     match val {
         serde_json::Value::String(s) => {
-            // Skip strictly phonetic IPA keys & cryptographic hash keys
-            let is_ipa = path.ends_with(".ipa_broad")
-                || path.ends_with(".ipa_narrow")
-                || path.contains(".phoneme_frequencies")
-                || path.contains(".onset_clusters")
-                || path.contains(".coda_clusters");
+            // Skip identifiers and cryptographic hash keys
             let is_hash_or_id = path.ends_with(".sha256")
                 || path.ends_with(".lang_code")
                 || path.ends_with(".layer")
                 || path.ends_with(".pos")
                 || path.ends_with(".id")
                 || path.ends_with(".compiler");
-            if is_ipa || is_hash_or_id {
+            if is_hash_or_id {
                 return;
             }
             for ch in s.chars() {

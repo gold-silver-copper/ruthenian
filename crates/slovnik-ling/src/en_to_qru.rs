@@ -687,7 +687,6 @@ fn lookup_closed(word: &str) -> Option<ClosedKind> {
         "ocs" => Adj("starocjerkovnoslavjanskij"),
         "wasm" => Fixed("VASM"),
         "ascii" => Fixed("ASKI"),
-        "ipa" => Fixed("MFA"),
         "fst" => Fixed("KA"),
         "mt" => Fixed("MP"),
         "pcfp" => Fixed("PKFP"),

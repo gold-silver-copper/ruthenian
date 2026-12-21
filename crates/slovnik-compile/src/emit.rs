@@ -21,7 +21,7 @@ use crate::compiler::CompiledLexicon;
 use crate::model::{CompiledEntry, Layer, Provenance, WiktextractForm};
 use crate::qru_site::{
     SiteProvenanceOut, SiteSenseOut, failure_category_to_ruthenian, sanitize_etymon_ascii,
-    short_layer_qru, site_provenance, site_senses, site_synonyms, source_file_to_ruthenian,
+    short_layer_qru, site_provenance, site_senses, source_file_to_ruthenian,
 };
 
 /// A shard holding more rows than this is split by one more prefix letter.
@@ -33,13 +33,6 @@ const ENTRY_SHARD_DEPTH: usize = 6;
 
 fn slice_is_empty<T>(s: &&[T]) -> bool {
     s.is_empty()
-}
-
-/// Standard Wiktextract JSONL output record (`lang_code: "qru"`, `lang: "Rusinskij"`).
-#[derive(Debug, Serialize)]
-struct WiktextractSoundOut<'a> {
-    ipa: &'a str,
-    tags: &'a [&'static str],
 }
 
 #[derive(Debug, Serialize)]
@@ -57,13 +50,13 @@ struct WiktextractSynonymOut<'a> {
     tags: Vec<String>,
 }
 
+/// Standard Wiktextract JSONL output record (`lang_code: "qru"`, `lang: "Rusinskij"`).
 #[derive(Debug, Serialize)]
 struct WiktextractEntryOut<'a> {
     word: &'a str,
     pos: &'a str,
     lang: &'static str,
     lang_code: &'static str,
-    sounds: Vec<WiktextractSoundOut<'a>>,
     syllables: &'a [String],
     etymology_text: String,
     senses: Vec<WiktextractSenseOut<'a>>,
@@ -98,8 +91,6 @@ struct EntryDetailOut<'a> {
     provenance: SiteProvenanceOut,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     senses: Vec<SiteSenseOut>,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    synonyms: Vec<&'a str>,
     #[serde(skip_serializing_if = "Option::is_none")]
     word_family_root: Option<&'a str>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -351,16 +342,6 @@ pub fn emit_jsonl(out_dir: &Path, lexicon: &CompiledLexicon) -> Result<(), Compi
             pos: &entry.pos,
             lang: "Rusinskij",
             lang_code: "qru",
-            sounds: vec![
-                WiktextractSoundOut {
-                    ipa: &entry.ipa_broad,
-                    tags: &["broad"],
-                },
-                WiktextractSoundOut {
-                    ipa: &entry.ipa_narrow,
-                    tags: &["narrow"],
-                },
-            ],
             syllables: &entry.syllables,
             etymology_text: etym_text,
             senses: senses_out,
@@ -683,7 +664,6 @@ pub fn emit_search_and_entry_shards(
                     .into_iter()
                     .filter(|s| s.glosses.iter().any(|g| !g.is_empty()))
                     .collect(),
-                synonyms: site_synonyms(e),
                 word_family_root: e.word_family_root.as_deref(),
                 derived_words: e.derived_words.iter().map(String::as_str).collect(),
             };

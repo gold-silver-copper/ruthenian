@@ -64,9 +64,9 @@ impl Tokens {
         }
     }
 }
-fn phonetics(word: &str) -> Value {
+fn syllables(word: &str) -> Value {
     json!({
-        "word": word, "ipa": ph::to_ipa(word),
+        "word": word,
         "syllables": ph::syllabify(word), "phonotactics": ph::validate_phonotactics(word)
     })
 }
@@ -105,8 +105,8 @@ routes! {
         Ok(json!(ph::run_custom_rules(&rules_text, &words.words())?))
     },
     "generate_word_family" { root: String, pos: Pos } => Ok(json!(ling::generate_word_family(&root, pos))),
-    "compound" { left: String, right: String } => Ok(phonetics(&ling::compound(&left, &right))),
-    "to_ipa" { word: String } => Ok(phonetics(&word)),
+    "compound" { left: String, right: String } => Ok(syllables(&ling::compound(&left, &right))),
+    "syllabify" { word: String } => Ok(syllables(&word)),
     "generate_nonce" { seed: u64, count: usize, min_syllables: usize, max_syllables: usize } => {
         if count > 200 || !(1..=6).contains(&min_syllables) || !(min_syllables..=6).contains(&max_syllables) {
             return Err("expected count <= 200 and 1 <= min_syllables <= max_syllables <= 6".into());
