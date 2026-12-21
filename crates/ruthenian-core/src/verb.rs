@@ -344,6 +344,21 @@ pub enum Sti {
     T,
 }
 
+impl TryFrom<char> for Sti {
+    /// Bukva, kotoraja nje jest soglasnyj skrytoj osnovy.
+    type Error = char;
+
+    /// Czitajet poslidnij soglasnyj osnovy iz zapisi slovarjego (§7.3).
+    fn try_from(c: char) -> Result<Self, Self::Error> {
+        match c {
+            's' => Ok(Self::S),
+            'd' => Ok(Self::D),
+            't' => Ok(Self::T),
+            _ => Err(c),
+        }
+    }
+}
+
 /// §7.3. Citatnaja forma glagologo, sama ili so skrytym soglasnym.
 ///
 /// `-sti` jest jedinstvjennoje misto, gdje odina citatnaja forma davajet dvje

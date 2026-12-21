@@ -380,6 +380,11 @@ mod tests {
             (graze.hidden_stem, fall.hidden_stem),
             (Some('s'), Some('d'))
         );
+        for (entry, present, past) in [(graze, "pasu", "pasl"), (fall, "padu", "pal")] {
+            let forms = crate::paradigm::generate_entry_forms(entry);
+            assert!(forms.iter().any(|f| f.form == present));
+            assert!(forms.iter().any(|f| f.form == past));
+        }
         assert!(!graze.provenance.attested_sources.contains_key("en"));
         assert_eq!(fall.provenance.attested_sources["en"], ["fall"]);
         assert_eq!(

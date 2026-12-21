@@ -255,6 +255,9 @@ pub fn adjective(
     let Some(ending) = pronominal(case, number, gender, animacy) else {
         return crate::fallback::UNREADABLE.to_string();
     };
+    if ending == "yj" && matches!(s.as_str(), "jak" | "nijak" | "njejak") {
+        return format!("{s}{ending}");
+    }
     let ending = soften_after_j(&s, ending);
     join(&s, &ending)
 }

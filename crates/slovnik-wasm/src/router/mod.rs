@@ -75,7 +75,7 @@ routes! {
     "ping" {} => Ok(json!({"version": env!("CARGO_PKG_VERSION"), "ops": OPS})),
     "inflect_noun" { lemma: String } => morphology::noun_table(&lemma),
     "inflect_adj" { lemma: String } => morphology::adj_table(&lemma),
-    "inflect_verb" { lemma: String } => morphology::verb_table(&lemma),
+    "inflect_verb" { lemma: String, hidden_stem: Option<char> } => morphology::verb_table(&lemma, hidden_stem),
     "inflect_pronoun" {
         kind: String, person: Option<Value>, number: Option<String>, gender: Option<String>
     } => morphology::pronouns(&kind, person, number, gender),
