@@ -2,7 +2,7 @@
 // Consolidates Search, Inflection/Morphology, Phonology/Orthography, and Syntax
 // into 4 compact Wiktionary Special pages.
 
-import { buildLiveParadigmHtml, layerBadgeClass } from './article.js';
+import { buildLiveParadigmHtml, layerBadgeClass, wikilinkText } from './article.js';
 import { articleHash, articleLabel } from './data.js';
 import { specialHash, specialKey, t } from './strings.js';
 
@@ -319,6 +319,14 @@ async function renderPhonologySpecial(container, ctx, param) {
     'V naczali sotvoril Bog njebo i zjemlju.',
   ];
 
+  const loanPresets = [
+    { lang: 'la', lemma: 'natio' },
+    { lang: 'grc', lemma: 'logos' },
+    { lang: 'sa', lemma: 'yoga' },
+  ];
+  const defaultRuleText = 'R1: g => h\nR2: o => a / _l';
+  const defaultRuleWords = 'golova gorod moloko';
+
   container.innerHTML = `
     <h1 class="article-title"><span>${esc(t('route.title.fonologija'))}</span><span class="layer-tag">§2 · VASM</span></h1>
     <div class="article-sub">${esc(t('phon.sub'))}</div>
@@ -338,6 +346,37 @@ async function renderPhonologySpecial(container, ctx, param) {
       <button type="button" class="btn" id="ph-ort-go">${esc(t('phon.check_btn'))}</button>
     </div>
     <div id="ph-ort-out"></div>
+
+    <details class="wiki-box">
+      <summary>${esc(t('ui.layer.Layer3LearnedLoan'))}</summary>
+      <div class="box-body">
+        <div class="chips" id="ph-loan-pre">${loanPresets.map((p, i) => `<button type="button" data-idx="${i}">${esc(p.lemma)}</button>`).join('')}</div>
+        <div class="form-row">
+          <select id="ph-loan-lang" aria-label="${esc(t('appendix.typo.col_lang'))}">
+            <option value="la">${esc(t('ui.lang.la'))}</option>
+            <option value="grc">${esc(t('ui.lang.grc'))}</option>
+            <option value="sa">${esc(t('ui.lang.sa'))}</option>
+          </select>
+          <input id="ph-loan-in" type="text" value="${esc(loanPresets[0].lemma)}" aria-label="${esc(t('morph.citation_aria'))}" />
+          <button type="button" class="btn" id="ph-loan-go">${esc(t('phon.derive_btn'))}</button>
+        </div>
+        <div id="ph-loan-out"></div>
+      </div>
+    </details>
+
+    <details class="wiki-box">
+      <summary>${esc(t('article.sound_laws_link'))}</summary>
+      <div class="box-body">
+        <div class="form-row">
+          <textarea id="ph-rule-txt" rows="2" aria-label="${esc(t('article.sound_laws_link'))}">${esc(defaultRuleText)}</textarea>
+        </div>
+        <div class="form-row">
+          <input id="ph-rule-words" type="text" value="${esc(defaultRuleWords)}" style="flex:1;min-width:200px" aria-label="${esc(t('common.word'))}" />
+          <button type="button" class="btn" id="ph-rule-go">${esc(t('phon.check_btn'))}</button>
+        </div>
+        <div id="ph-rule-out"></div>
+      </div>
+    </details>
   `;
 
   const pslIn = container.querySelector('#ph-psl-in');
@@ -348,12 +387,28 @@ async function renderPhonologySpecial(container, ctx, param) {
       const outW = res.trace?.output || '—';
       const ocs = res.doublet?.learned && res.doublet.learned !== outW ? res.doublet.learned : null;
       const stepsQru = (res.steps || []).map((st) => `${st.law}: ${st.before} → ${st.after}`);
+      const cmpCols = [
+        { lang: t('ui.lang.qru'), cell: `<a class="wikilink" href="${articleHash(outW)}"><b>${esc(outW)}</b></a>` },
+        { lang: t('ui.lang.ru'), cell: esc(res.russian || '—') },
+        { lang: t('ui.lang.uk'), cell: esc(res.ukrainian || '—') },
+        { lang: t('ui.lang.pl'), cell: esc(res.polish || '—') },
+      ];
+      if (res.doublet?.learned) {
+        cmpCols.push({
+          lang: t('ui.lang.cu'),
+          cell: `<a class="wikilink" href="${articleHash(res.doublet.learned)}">${esc(res.doublet.learned)}</a>`,
+        });
+      }
       pslOut.innerHTML = `
         <div class="said-box">
           ${esc(t('ui.lang.qru'))}: <a class="wikilink" href="${articleHash(outW)}">${esc(outW)}</a>
           ${ocs ? ` · ${esc(t('phon.doublet_lbl'))}: <a class="wikilink" href="${articleHash(ocs)}">${esc(ocs)}</a>` : ''}
         </div>
-        ${stepsQru.length ? `<ol class="def-list">${stepsQru.map((s) => `<li class="mono">${esc(s)}</li>`).join('')}</ol>` : ''}`;
+        ${stepsQru.length ? `<ol class="def-list">${stepsQru.map((s) => `<li class="mono">${esc(s)}</li>`).join('')}</ol>` : ''}
+        <div class="scroll-x"><table class="wikitable">
+          <thead><tr>${cmpCols.map((c) => `<th>${esc(c.lang)}</th>`).join('')}</tr></thead>
+          <tbody><tr>${cmpCols.map((c) => `<td>${c.cell}</td>`).join('')}</tr></tbody>
+        </table></div>`;
     } catch {
       pslOut.innerHTML = `<div class="err-box">${esc(t('phon.psl_err'))}</div>`;
     }
@@ -402,6 +457,78 @@ async function renderPhonologySpecial(container, ctx, param) {
   container.querySelector('#ph-ort-go').onclick = runOrtho;
   ortIn.oninput = runOrtho;
   await runOrtho();
+
+  const loanLang = container.querySelector('#ph-loan-lang');
+  const loanIn = container.querySelector('#ph-loan-in');
+  const loanOut = container.querySelector('#ph-loan-out');
+  async function runLoan() {
+    const lemma = loanIn.value.trim();
+    if (!lemma) { loanOut.innerHTML = ''; return; }
+    try {
+      const res = await ctx.wasm.call('adapt_loan', {
+        source_lang: loanLang.value,
+        lemma,
+        pos: 'noun',
+      });
+      const ad = res.adaptation || {};
+      const outW = res.paradigm?.lemma || ad.ruthenian || '—';
+      const paraHtml = res.paradigm
+        ? await buildLiveParadigmHtml(ctx, 'noun', res.paradigm.lemma, { table: res.paradigm, flash: true })
+        : '';
+      const steps = (ad.steps || []).map((st) => `${st.rule}: ${st.before} → ${st.after}`);
+      const meta = [ad.gender && fmtFeature(ad.gender), ad.declension].filter(Boolean).join(' · ');
+      loanOut.innerHTML = `
+        <div class="said-box">
+          ${esc(t('ui.lang.qru'))}: <a class="wikilink" href="${articleHash(outW)}"><b>${esc(outW)}</b></a>
+          ${meta ? ` · <span class="dim">${esc(meta)}</span>` : ''}
+        </div>
+        ${steps.length ? `<ol class="def-list">${steps.map((s) => `<li class="mono">${esc(s)}</li>`).join('')}</ol>` : ''}
+        ${paraHtml}`;
+    } catch {
+      loanOut.innerHTML = `<div class="err-box">${t('morph.err_build', { val: `<code>${esc(lemma)}</code>` })}</div>`;
+    }
+  }
+  container.querySelector('#ph-loan-pre').onclick = (e) => {
+    const i = e.target.dataset?.idx;
+    if (i !== undefined) {
+      const p = loanPresets[Number(i)];
+      loanLang.value = p.lang;
+      loanIn.value = p.lemma;
+      runLoan();
+    }
+  };
+  loanLang.onchange = runLoan;
+  container.querySelector('#ph-loan-go').onclick = runLoan;
+  await runLoan();
+
+  const ruleTxt = container.querySelector('#ph-rule-txt');
+  const ruleWords = container.querySelector('#ph-rule-words');
+  const ruleOut = container.querySelector('#ph-rule-out');
+  async function runRules() {
+    const words = ruleWords.value.trim().split(/[\s,]+/).filter(Boolean);
+    if (!words.length) { ruleOut.innerHTML = ''; return; }
+    try {
+      const res = await ctx.wasm.call('run_rule_playground', {
+        rules_text: ruleTxt.value,
+        words,
+      });
+      const rows = res.results || [];
+      ruleOut.innerHTML = `<div class="scroll-x"><table class="wikitable">
+        <thead><tr><th>${esc(t('common.word'))}</th><th>→</th><th>${esc(t('article.tab_law'))}</th></tr></thead>
+        <tbody>${rows.map((r) => `
+          <tr>
+            <td class="mono">${esc(r.input)}</td>
+            <td class="mono"><a class="wikilink" href="${articleHash(r.output)}"><b>${esc(r.output)}</b></a></td>
+            <td class="dim mono">${esc((r.steps || []).map((st) => `${st.rule}: ${st.before} → ${st.after}`).join(' · ') || '—')}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table></div>`;
+    } catch (err) {
+      ruleOut.innerHTML = `<div class="err-box">${esc(err?.message || t('phon.psl_err'))}</div>`;
+    }
+  }
+  container.querySelector('#ph-rule-go').onclick = runRules;
+  await runRules();
 }
 
 async function renderSyntaxSpecial(container, ctx, param) {
@@ -416,6 +543,21 @@ async function renderSyntaxSpecial(container, ctx, param) {
     '*dva doma jesut',
     'dobrjejszij brata',
   ];
+  const cliticPresets = [
+    { clause: 'V naczali sotvoril Bog njebo i zjemlju.', clitics: 'li by mi' },
+    { clause: 'ta dobraja knizi jestje', clitics: 'li by mi' },
+  ];
+  const mtPresets = [
+    { lang: 'ru', text: 'город и человек в доме' },
+    { lang: 'uk', text: 'місто і людина в домі' },
+    { lang: 'be', text: 'горад і чалавек у доме' },
+  ];
+  const mtMethodKey = {
+    lexicon: 'footer.dict',
+    morph_rule: 'ui.conf.DerivationRule',
+    fallback: 'ui.conf.UnreconstructedFallback',
+  };
+
   container.innerHTML = `
     <h1 class="article-title"><span>${esc(t('route.title.sintaksis'))}</span><span class="layer-tag">§9 · VASM</span></h1>
     <div class="article-sub">${esc(t('syntax.sub'))}</div>
@@ -427,6 +569,45 @@ async function renderSyntaxSpecial(container, ctx, param) {
       <button type="button" class="btn" id="sx-go">${esc(t('phon.check_btn'))}</button>
     </div>
     <div id="sx-out"></div>
+
+    <h2 class="wiki-h2">${esc(t('syntax.input_aria'))}</h2>
+    <div class="form-row">
+      <button type="button" class="btn" id="sx-gen-go">${esc(t('route.special.random'))}</button>
+      <span class="dim mono" id="sx-gen-seed"></span>
+    </div>
+    <div id="sx-gen-out"></div>
+
+    <details class="wiki-box">
+      <summary>${esc(t('morph.pron.clitic'))}</summary>
+      <div class="box-body">
+        <div class="chips" id="sx-cl-pre">${cliticPresets.map((p, i) => `<button type="button" data-idx="${i}">${esc(p.clitics)}</button>`).join('')}</div>
+        <div class="form-row">
+          <input id="sx-cl-clause" type="text" value="${esc(cliticPresets[0].clause)}" style="flex:1;min-width:180px" aria-label="${esc(t('syntax.input_aria'))}" />
+          <input id="sx-cl-clitics" type="text" value="${esc(cliticPresets[0].clitics)}" style="min-width:120px" aria-label="${esc(t('morph.pron.clitic'))}" />
+          <button type="button" class="btn" id="sx-cl-go">${esc(t('morph.build'))}</button>
+        </div>
+        <div id="sx-cl-out"></div>
+      </div>
+    </details>
+
+    <details class="wiki-box">
+      <summary>${esc(t('ui.lang.ru'))} · ${esc(t('ui.lang.uk'))} · ${esc(t('ui.lang.be'))} → ${esc(t('ui.lang.qru'))}</summary>
+      <div class="box-body">
+        <div class="chips" id="sx-mt-pre">${mtPresets.map((p, i) => `<button type="button" data-idx="${i}">${esc(p.text)}</button>`).join('')}</div>
+        <div class="form-row">
+          <select id="sx-mt-lang" aria-label="${esc(t('appendix.typo.col_lang'))}">
+            <option value="ru">${esc(t('ui.lang.ru'))}</option>
+            <option value="uk">${esc(t('ui.lang.uk'))}</option>
+            <option value="be">${esc(t('ui.lang.be'))}</option>
+          </select>
+          <button type="button" class="btn" id="sx-mt-go">${esc(t('phon.derive_btn'))}</button>
+        </div>
+        <div class="form-row">
+          <textarea id="sx-mt-in" rows="2" aria-label="${esc(t('phon.ortho_aria'))}">${esc(mtPresets[0].text)}</textarea>
+        </div>
+        <div id="sx-mt-out"></div>
+      </div>
+    </details>
   `;
 
   const sxIn = container.querySelector('#sx-in');
@@ -466,4 +647,121 @@ async function renderSyntaxSpecial(container, ctx, param) {
   };
   container.querySelector('#sx-go').onclick = runSyntax;
   await runSyntax();
+
+  let genSeed = 1;
+  const genSeedEl = container.querySelector('#sx-gen-seed');
+  const genOut = container.querySelector('#sx-gen-out');
+  async function runGen() {
+    try {
+      const res = await ctx.wasm.call('generate_sentence', { seed: genSeed });
+      const tokens = res.tokens || [];
+      const morphemes = res.morphemes || [];
+      const glosses = res.glosses || [];
+      genSeedEl.textContent = `#${genSeed}`;
+      genOut.innerHTML = `
+        <div class="said-box">${tokens.map((tk) => `<a class="wikilink" href="${articleHash(tk)}">${esc(tk)}</a>`).join(' ')}</div>
+        <div class="scroll-x"><table class="wikitable">
+          <tbody>
+            <tr><th>${esc(t('common.word'))}</th>${tokens.map((tk) => `<td><a class="wikilink" href="${articleHash(tk)}"><b>${esc(tk)}</b></a></td>`).join('')}</tr>
+            <tr><th>${esc(t('morph.col_stem'))}</th>${morphemes.map((m) => `<td class="mono">${esc(m)}</td>`).join('')}</tr>
+            <tr><th>${esc(t('common.meaning'))}</th>${glosses.map((g) => `<td class="dim mono">${esc(g)}</td>`).join('')}</tr>
+          </tbody>
+        </table></div>
+        ${res.syntax_tree ? `<pre class="gram-code">${esc(res.syntax_tree)}</pre>` : ''}`;
+    } catch {
+      genOut.innerHTML = `<div class="err-box">${esc(t('syntax.err'))}</div>`;
+    }
+  }
+  container.querySelector('#sx-gen-go').onclick = () => {
+    genSeed += 1;
+    runGen();
+  };
+  await runGen();
+
+  const clClause = container.querySelector('#sx-cl-clause');
+  const clClitics = container.querySelector('#sx-cl-clitics');
+  const clOut = container.querySelector('#sx-cl-out');
+  async function runClitic() {
+    const clause = clClause.value.trim().split(/\s+/).filter(Boolean);
+    const clitics = clClitics.value.trim().split(/\s+/).filter(Boolean);
+    if (!clause.length && !clitics.length) { clOut.innerHTML = ''; return; }
+    try {
+      const res = await ctx.wasm.call('clitic_place', { clause, clitics });
+      const placed = res.tokens || [];
+      const pos = Number(res.position ?? -1);
+      const clen = (res.cluster || []).length;
+      const issues = res.issues || [];
+      const line = placed.map((tk, i) => {
+        const isCl = i >= pos && i < pos + clen;
+        const label = isCl ? `<b class="gold">${esc(tk)}</b>` : esc(tk);
+        return `<a class="wikilink" href="${articleHash(tk)}">${label}</a>`;
+      }).join(' ');
+      clOut.innerHTML = `
+        <div class="said-box">${line || '—'}</div>
+        ${issues.length ? `<div class="err-box">${issues.map((it) => `<div>✗ <b>${esc(placed[it.index] || '')}</b>: ${esc(syntaxIssueText(it.code))}</div>`).join('')}</div>` : ''}`;
+    } catch {
+      clOut.innerHTML = `<div class="err-box">${esc(t('syntax.err'))}</div>`;
+    }
+  }
+  container.querySelector('#sx-cl-pre').onclick = (e) => {
+    const i = e.target.dataset?.idx;
+    if (i !== undefined) {
+      const p = cliticPresets[Number(i)];
+      clClause.value = p.clause;
+      clClitics.value = p.clitics;
+      runClitic();
+    }
+  };
+  container.querySelector('#sx-cl-go').onclick = runClitic;
+  await runClitic();
+
+  const mtLang = container.querySelector('#sx-mt-lang');
+  const mtIn = container.querySelector('#sx-mt-in');
+  const mtOut = container.querySelector('#sx-mt-out');
+  async function runMt() {
+    const lang = mtLang.value;
+    const text = mtIn.value.trim();
+    if (!text) { mtOut.innerHTML = ''; return; }
+    try {
+      let output = '';
+      let tokens = [];
+      if (lang === 'be') {
+        const res = await ctx.wasm.call('ortho_convert', { script: 'be', direction: 'to_qru', text });
+        output = res.output || '';
+        const srcToks = text.split(/\s+/).filter(Boolean);
+        const dstToks = output.split(/\s+/).filter(Boolean);
+        tokens = srcToks.map((s, i) => ({ source: s, target: dstToks[i] || '', method: '' }));
+      } else {
+        const res = await ctx.wasm.call('mt_transduce', { source_lang: lang, text });
+        output = res.output || '';
+        tokens = res.tokens || [];
+      }
+      mtOut.innerHTML = `
+        <div class="said-box">${wikilinkText(output, esc)}</div>
+        ${tokens.length ? `<div class="scroll-x"><table class="wikitable">
+          <thead><tr><th>${esc(t('appendix.col.col_source'))}</th><th>${esc(t('ui.lang.qru'))}</th><th>${esc(t('article.tab_law'))}</th></tr></thead>
+          <tbody>${tokens.map((tk) => `
+            <tr>
+              <td class="mono">${esc(tk.source)}</td>
+              <td>${wikilinkText(tk.target, esc)}</td>
+              <td class="dim">${esc(t(mtMethodKey[tk.method] || 'ui.conf.UnreconstructedFallback'))}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table></div>` : ''}`;
+    } catch {
+      mtOut.innerHTML = `<div class="err-box">${esc(t('syntax.err'))}</div>`;
+    }
+  }
+  container.querySelector('#sx-mt-pre').onclick = (e) => {
+    const i = e.target.dataset?.idx;
+    if (i !== undefined) {
+      const p = mtPresets[Number(i)];
+      mtLang.value = p.lang;
+      mtIn.value = p.text;
+      runMt();
+    }
+  };
+  mtLang.onchange = runMt;
+  container.querySelector('#sx-mt-go').onclick = runMt;
+  await runMt();
 }
