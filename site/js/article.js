@@ -1,4 +1,5 @@
 // A continuous article, with one section per dictionary identity.
+import { renderEtymTreeSvg } from './atlas.js';
 import { articleHash, articleLabel } from './data.js';
 import { ROUTES, specialHash, t } from './strings.js';
 
@@ -67,7 +68,7 @@ export function renderAblationStrip(proto, steps, esc) {
 async function reflexes(ctx, proto, word) {
   const { esc } = ctx;
   const d = await ctx.wasm.call('derive_psl', { proto }).catch(() => null);
-  if (!d) return '';
+  if (!d) return { html: '', data: null };
   const link = w => `<a class="wikilink" href="${articleHash(w)}">${esc(w)}</a>`;
   const columns = [
     [t('ui.lang.sla-pro'), link(proto)],
@@ -77,10 +78,11 @@ async function reflexes(ctx, proto, word) {
     [t('ui.lang.pl'), esc(d.polish)],
   ];
   if (d.doublet?.learned) columns.push([t('ui.lang.cu'), link(d.doublet.learned)]);
-  return `<div class="scroll-x"><table class="wikitable">
+  const html = `<div class="scroll-x"><table class="wikitable">
     <thead><tr>${columns.map(([label]) => `<th>${esc(label)}</th>`).join('')}</tr></thead>
     <tbody><tr>${columns.map(([, value]) => `<td>${value}</td>`).join('')}</tr></tbody>
   </table></div>${renderAblationStrip(proto, d.steps, esc)}`;
+  return { html, data: d };
 }
 
 export function renderParadigmGrid(ctx, cells, rows = CASES, rowKey = 'case', cols = NUMBERS, colKey = 'number', flash = false) {
@@ -247,8 +249,9 @@ export async function renderArticle(container, ctx, rawWord, subTab = ROUTES.sub
       }
     }
     const proto = p.layer_short === 'S1' && p.source_etymon?.replace(/ \(\d+\)$/, '');
-    const reflexHtml = !ctx.nested && showZakon && proto && proto.startsWith('*')
-      ? await reflexes(ctx, proto, entry.word) : '';
+    const reflex = !ctx.nested && showZakon && proto && proto.startsWith('*')
+      ? await reflexes(ctx, proto, entry.word) : { html: '', data: null };
+    const etymTreeHtml = !ctx.nested && showZakon ? renderEtymTreeSvg(entry, reflex.data, derived, esc) : '';
     const steps = Array.isArray(p.derivation_steps) ? p.derivation_steps : [];
     const srcCounts = p.source_counts && typeof p.source_counts === 'object' ? Object.entries(p.source_counts) : [];
 
@@ -295,7 +298,8 @@ export async function renderArticle(container, ctx, rawWord, subTab = ROUTES.sub
             ${p.ocs_doublet ? ` ${esc(t('article.etym_ocs'))} <a class="wikilink" href="${articleHash(p.ocs_doublet)}">${esc(p.ocs_doublet)}</a>.` : ''}
             ${p.doublet_of ? ` ${esc(t('article.etym_doublet_of'))} <a class="wikilink" href="${articleHash(p.doublet_of)}">${esc(p.doublet_of)}</a>.` : ''}
           </p>
-          ${reflexHtml}
+          ${reflex.html}
+          ${etymTreeHtml}
           ${srcCounts.length ? `<p class="dim">${esc(t('article.attested'))} ${srcCounts.map(([l, c]) => `${esc(l)} (${fmtNum(c)})`).join(' · ')}</p>` : ''}
           ${steps.length ? `
             <details class="wiki-box" ${subTab === ROUTES.sub.zakon ? 'open' : ''} ${subTab === ROUTES.sub.zakon && idx === 0 ? 'data-target' : ''}>

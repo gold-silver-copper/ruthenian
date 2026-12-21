@@ -114,6 +114,15 @@ export function createDataClient(baseUrl = './data') {
     return fetchJson('entries/manifest.json');
   }
 
+  async function loadCorpusMatches(form) {
+    const key = String(form || '').trim().toLowerCase();
+    if (!key || key.length < 2) return [];
+    const shardKey = shardPrefix(key, 2);
+    const shard = await fetchJson(`corpus/idx/${encodeURIComponent(shardKey)}.json`).catch(() => null);
+    const rows = shard?.[key];
+    return Array.isArray(rows) ? rows : [];
+  }
+
   // Shards a typed prefix can match: its own shard, then every shard below it.
   function resolveShardKeys(manifest, rawQuery, maxMulti = 8) {
     const shards = manifest?.shards;
@@ -306,6 +315,7 @@ export function createDataClient(baseUrl = './data') {
     loadSearchManifest,
     loadColophon,
     loadStation,
+    loadCorpusMatches,
     search,
     loadEntry,
     normalizeLookupKey,

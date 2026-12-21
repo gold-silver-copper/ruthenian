@@ -696,7 +696,7 @@ pub fn lemma_ortho(lang: &str, word: &str, pos: &str) -> String {
             return form;
         }
     }
-    if pos != "verb" || !matches!(lang, "be" | "pl" | "cs" | "sh" | "cu") {
+    if pos != "verb" || !matches!(lang, "uk" | "be" | "bg" | "pl" | "cs" | "sh" | "cu") {
         return slavic_ortho_to_ruthenian(lang, word);
     }
     let form = slavic_ortho_to_ruthenian(lang, word);
@@ -721,10 +721,60 @@ pub fn lemma_ortho(lang: &str, word: &str, pos: &str) -> String {
     infinitive
 }
 
+// In international -uvaty/-iram verbs, restore soft e and the i of -iz- stems.
+fn international_verb_stem(stem: &str) -> String {
+    let mut out = String::with_capacity(stem.len());
+    for c in stem.chars() {
+        if c == 'e'
+            && out.ends_with(|p: char| p.is_ascii_alphabetic() && !"aeiouyj".contains(p))
+            && !["cz", "sz", "zz"].iter().any(|h| out.ends_with(h))
+        {
+            out.push('j');
+        }
+        out.push(if c == 'y' && stem.ends_with("iz") {
+            'i'
+        } else {
+            c
+        });
+    }
+    out
+}
+
 fn slavic_infinitive(lang: &str, form: &str) -> String {
+    if lang == "uk" {
+        if let Some(stem) = form.strip_suffix("uvaty") {
+            return format!("{}ovatj", international_verb_stem(stem));
+        }
+        if let Some(stem) = form.strip_suffix("yty")
+            && ["cz", "sz", "zz"].iter().any(|h| stem.ends_with(h))
+        {
+            return format!("{stem}itj");
+        }
+    }
+    if lang == "bg" {
+        // Bulgarian cites the first-person singular present, not an infinitive.
+        if let Some(stem) = form.strip_suffix("iram") {
+            return format!("{}irovatj", international_verb_stem(stem));
+        }
+        if let Some(stem) = form.strip_suffix("uvam") {
+            return format!("{stem}ovatj");
+        }
+        if form.len() > 4
+            && let Some(stem) = form.strip_suffix("am")
+        {
+            return format!("{stem}atj");
+        }
+    }
+    if lang == "be"
+        && let Some(stem) = form.strip_suffix("ci")
+        && stem.ends_with(|p: char| p.is_ascii_alphabetic() && !"aeiouy".contains(p))
+    {
+        return format!("{stem}ti");
+    }
     // More specific endings precede the shared vowel + infinitive marker rule.
     // Polish ść/źć transliterate as sjtj/zjtj; Belarusian чы as czy.
     let endings: &[(&str, &str)] = match lang {
+        "uk" => &[("sty", "sti")],
         "be" => &[("cj", "tj"), ("czy", "czj"), ("cz", "czj")],
         "pl" => &[
             ("sjtj", "sti"),
@@ -748,6 +798,8 @@ fn slavic_infinitive(lang: &str, form: &str) -> String {
         }
     }
     let marker = match lang {
+        "uk" => "ty",
+        "be" => "cca",
         "pl" => "cz",
         "cs" => "t",
         "sh" | "cu" => "ti",
@@ -756,7 +808,8 @@ fn slavic_infinitive(lang: &str, form: &str) -> String {
     if let Some(stem) = form.strip_suffix(marker)
         && stem.ends_with(['a', 'e', 'i', 'o', 'u', 'y'])
     {
-        return format!("{stem}tj");
+        let ending = if lang == "be" { "tjsja" } else { "tj" };
+        return format!("{stem}{ending}");
     }
     form.to_owned()
 }
@@ -934,6 +987,23 @@ mod tests {
     #[test]
     fn fallback_verbs_normalize_infinitives_before_reflexives() {
         for (lang, word, expected) in [
+            ("uk", "акцентувати", "akcjentovatj"),
+            ("uk", "amerykanizuvaty", "amjerikanizovatj"),
+            ("uk", "dokuczyty", "dokuczitj"),
+            ("uk", "blagoslovljaty", "blagoslovljatj"),
+            ("uk", "obdyvljatysja", "obdyvljatjsja"),
+            ("uk", "нести", "nesti"),
+            ("uk", "idti", "idti"),
+            ("be", "adczuvacca", "adczuvatjsja"),
+            ("be", "adczynjacca", "adczynjatjsja"),
+            ("be", "adczynicca", "adczynitjsja"),
+            ("be", "abapjercisja", "abapjertisja"),
+            ("bg", "absoljutiziram", "absoljutizirovatj"),
+            ("bg", "akcentiram", "akcjentirovatj"),
+            ("bg", "kupuvam", "kupovatj"),
+            ("bg", "objavjavam", "objavjavatj"),
+            ("bg", "davam", "davatj"),
+            ("bg", "znam", "znam"),
             ("be", "adzvinjecj", "adzvinjetj"),
             ("be", "apanouvacjsja", "apanouvatjsja"),
             ("be", "печы", "pjeczj"),

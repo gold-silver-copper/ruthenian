@@ -210,16 +210,17 @@ fn step_program(program: &'static Program<'static>, input: &str) -> (String, Vec
     step_loan_stem(program, input, false)
 }
 
+/// Priminjajet pravila prisposobljenijego po szagam; pri `hard_e` hranit tvjerdoje `e`.
 fn step_loan_stem(
     program: &'static Program<'static>,
     input: &str,
-    verb: bool,
+    hard_e: bool,
 ) -> (String, Vec<DerivationStep>) {
     let mut current = input.to_owned();
     let mut steps = Vec::new();
     for rule in program.rules() {
-        // International verb stems keep hard e (test-ovatj), but retain explicit /je/.
-        if verb && matches!(rule.name.as_ref(), "mo_e_pal" | "ipa_pal_e") {
+        // Verb and adjective stems keep hard e (test-ovatj, modern-yj), but retain explicit /je/.
+        if hard_e && matches!(rule.name.as_ref(), "mo_e_pal" | "ipa_pal_e") {
             continue;
         }
         let single = Program::from_rules(std::slice::from_ref(rule));
@@ -1215,10 +1216,12 @@ fn refine_ipa_with_spelling(ipa_clean: &str, sp: &str) -> String {
     s
 }
 
+/// Proverjajet, okanczivajetsja li osnova soglasnoj bukvoj.
 fn ends_in_consonant(stem: &str) -> bool {
     stem.ends_with(|c: char| c.is_ascii_alphabetic() && !"aeiouy".contains(c))
 }
 
+/// Razpoznajet mjezzdunarodnyje glagoljnyje okonczanija (`-ize`, `-ify`, `-ate`).
 fn international_verb(sp: &str) -> Option<(&str, &'static str)> {
     if sp.len() <= 4 {
         return None;
@@ -1232,6 +1235,26 @@ fn international_verb(sp: &str) -> Option<(&str, &'static str)> {
             .filter(|stem| ends_in_consonant(stem))
             .map(|stem| (stem, "ovatj"))
     }
+}
+
+/// Razpoznajet mjezzdunarodnyje okonczanija prilagatjeljnyh (`-ic`, `-al`, `-ous`, `-able`, `-ible`).
+fn international_adjective(sp: &str) -> Option<(&str, &'static str)> {
+    // Match -ical before -al and -ious before -ous.
+    [
+        ("ical", "iknyj", 5),
+        ("ic", "iknyj", 4),
+        ("al", "alnyj", 4),
+        ("ious", "oznyj", 5),
+        ("ous", "oznyj", 5),
+        ("able", "abilnyj", 5),
+        ("ible", "ibilnyj", 5),
+    ]
+    .into_iter()
+    .find_map(|(ending, suffix, min)| {
+        sp.strip_suffix(ending)
+            .filter(|_| sp.len() > min)
+            .map(|stem| (stem, suffix))
+    })
 }
 
 /// Prisposobljajet novoje zaimstvovanije (anglijskoje, francuzskoje, njemjeckoje, italjanskoje)
@@ -1263,11 +1286,15 @@ pub fn adapt_modern_ipa(ipa: &str, spelling: &str, pos: &str) -> LoanAdaptation 
     let sp = strip_modern_spelling(spelling);
     let ipa_clean = strip_ipa_suprasegmentals(ipa);
 
-    let verb = pos.trim().eq_ignore_ascii_case("verb")
-        && !spelling.trim().contains(char::is_whitespace)
+    let single_word = !spelling.trim().contains(char::is_whitespace)
         && (!sp.is_empty() || !ipa.trim().contains(char::is_whitespace));
+    let verb = single_word && pos.trim().eq_ignore_ascii_case("verb");
+    let adjective = single_word
+        && (pos.trim().eq_ignore_ascii_case("adj") || pos.trim().eq_ignore_ascii_case("adjective"));
     let international = if verb {
         international_verb(&sp)
+    } else if adjective {
+        international_adjective(&sp)
     } else {
         sp.strip_suffix("tion")
             .filter(|stem| !stem.is_empty())
@@ -1281,6 +1308,8 @@ pub fn adapt_modern_ipa(ipa: &str, spelling: &str, pos: &str) -> LoanAdaptation 
         let steps = vec![DerivationStep {
             rule: if verb {
                 format!("modern_verb_to_{suffix}")
+            } else if adjective {
+                format!("modern_adjective_to_{suffix}")
             } else {
                 "modern_tion_to_cija".to_owned()
             },
@@ -1304,6 +1333,8 @@ pub fn adapt_modern_ipa(ipa: &str, spelling: &str, pos: &str) -> LoanAdaptation 
             declension,
             rule_applied: if verb {
                 format!("Modern international verb -> -{suffix}")
+            } else if adjective {
+                format!("Modern international adjective -> -{suffix}")
             } else {
                 "Modern -tion -> -cija (fem., I)".to_owned()
             },
@@ -1311,20 +1342,21 @@ pub fn adapt_modern_ipa(ipa: &str, spelling: &str, pos: &str) -> LoanAdaptation 
         };
     }
 
+    let hard_e = verb || adjective;
     let (raw_out, mut steps, via_ipa) = if !ipa_clean.is_empty() {
         let refined = refine_ipa_with_spelling(&ipa_clean, &sp);
-        let (out, st) = step_loan_stem(modern_ipa_program(), &refined, verb);
+        let (out, st) = step_loan_stem(modern_ipa_program(), &refined, hard_e);
         let sanitized_ipa = sanitize_ruthenian_ascii(&out);
         if sanitized_ipa.chars().any(|c| c.is_ascii_alphabetic()) {
             (out, st, true)
         } else if sp.chars().any(|c| c.is_ascii_alphabetic()) {
-            let (o_out, o_st) = step_loan_stem(modern_ortho_program(), &sp, verb);
+            let (o_out, o_st) = step_loan_stem(modern_ortho_program(), &sp, hard_e);
             (o_out, o_st, false)
         } else {
             (String::new(), Vec::new(), true)
         }
     } else {
-        let (out, st) = step_loan_stem(modern_ortho_program(), &sp, verb);
+        let (out, st) = step_loan_stem(modern_ortho_program(), &sp, hard_e);
         (out, st, false)
     };
 
@@ -1362,6 +1394,23 @@ pub fn adapt_modern_ipa(ipa: &str, spelling: &str, pos: &str) -> LoanAdaptation 
             after: after.clone(),
         });
         sanitized = after;
+    } else if adjective
+        && !sanitized.contains(' ')
+        && !sanitized.ends_with("yj")
+        && !sanitized.ends_with("ij")
+    {
+        let suffix = if sanitized.ends_with('n') {
+            "yj"
+        } else {
+            "nyj"
+        };
+        let after = format!("{sanitized}{suffix}");
+        steps.push(DerivationStep {
+            rule: format!("modern_adjective_to_{suffix}"),
+            before: sanitized,
+            after: after.clone(),
+        });
+        sanitized = after;
     }
     let ruthenian = apply_citation_marks(&sanitized, pos);
     let (gender, declension) = infer_gender_declension(&ruthenian, pos);
@@ -1369,6 +1418,8 @@ pub fn adapt_modern_ipa(ipa: &str, spelling: &str, pos: &str) -> LoanAdaptation 
 
     let rule_applied = if verb {
         "Modern verb -> infinitive"
+    } else if adjective {
+        "Modern adjective -> long form"
     } else if sp.ends_with("ing") || bare_lower.ends_with("ing") {
         if via_ipa {
             "Modern IPA + -ing -> -ing (masc., II)"
@@ -1446,6 +1497,30 @@ mod tests {
             assert_eq!((loan.gender, loan.declension), (None, None));
         }
         assert_eq!(adapt_modern_ipa("", "test", "noun").ruthenian, "tjest");
-        assert_eq!(adapt_modern_ipa("", "valid", "adj").ruthenian, "valid");
+    }
+
+    #[test]
+    fn modern_adjectives_take_long_endings_once() {
+        for (ipa, spelling, expected) in [
+            ("lɒdʒɪkəl", "Logical", "logiknyj"),
+            ("", "atomic", "atomiknyj"),
+            ("", "global", "globalnyj"),
+            ("", "curious", "kuroznyj"),
+            ("", "famous", "famoznyj"),
+            ("", "portable", "portabilnyj"),
+            ("", "visible", "visibilnyj"),
+            ("", "modern", "modernyj"),
+            ("", "valid", "validnyj"),
+            ("fit", "", "fitnyj"),
+            ("", "novij", "novij"),
+            ("", "not valid", "not valid"),
+            ("", "", ""),
+        ] {
+            for pos in ["adj", " Adjective "] {
+                let loan = adapt_modern_ipa(ipa, spelling, pos);
+                assert_eq!(loan.ruthenian, expected, "{spelling}");
+                assert_eq!((loan.gender, loan.declension), (None, None));
+            }
+        }
     }
 }

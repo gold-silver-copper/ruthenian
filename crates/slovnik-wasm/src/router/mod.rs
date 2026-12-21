@@ -111,7 +111,9 @@ routes! {
     "derive_psl" { proto: String } => Ok(derivation(ph::derive_psl(&proto))),
     "derive_psl_ablate" { proto: String, skip: Vec<String> } => {
         let mut result = derivation(ph::derive_psl_ablate(&proto, &skip));
-        result["skipped"] = json!(skip);
+        if let Some(map) = result.as_object_mut() {
+            map.insert("skipped".into(), json!(skip));
+        }
         Ok(result)
     },
     "ocs_doublet" { word: String } => Ok(json!(ph::generate_ocs_doublet(&word))),
@@ -143,6 +145,7 @@ routes! {
         source_lang: ling::EastSlavicLang, text: String, lexicon: Option<ling::TransducerLexicon>
     } => Ok(json!(ling::transduce_east_slavic(&text, source_lang, &lexicon.unwrap_or_default()))),
     "syntax_check" { sentence: String } => Ok(json!(ling::check_sentence(&sentence))),
+    "syntax_fix" { sentence: String } => Ok(json!(ling::fix_sentence(&sentence))),
     "clitic_place" { clause: Tokens, clitics: Tokens } => {
         Ok(json!(ling::place_clitics(&clause.words(), &clitics.words())))
     },

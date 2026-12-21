@@ -631,6 +631,14 @@ async function renderSyntaxSpecial(container, ctx, param) {
         sxOut.innerHTML = `<div class="err-box">${t('syntax.misspelt', { words: misspelt.map((tk) => `<b>${esc(tk)}</b>`).join(', ') })}</div>`;
         return;
       }
+      const fix = msgs.length
+        ? await ctx.wasm.call('syntax_fix', { sentence: clean }).catch(() => null)
+        : null;
+      const fixHtml = fix?.changed ? `
+        <div class="said-box">
+          <div>→ ${wikilinkText(fix.fixed, esc)} <button type="button" class="mini-btn speak-btn" data-speak="${esc(fix.fixed)}" aria-pressed="false" aria-label="${esc(fix.fixed)}">♪</button> <button type="button" class="mini-btn" id="sx-apply" aria-label="${esc(t('phon.check_btn'))}">✓</button></div>
+          ${fix.edits?.length ? `<div class="dim mono">${fix.edits.map((ed) => `${esc(ed.before)} → <b>${esc(ed.after)}</b>`).join(' · ')}</div>` : ''}
+        </div>` : '';
       sxOut.innerHTML = `
         <p>${tokens.map((tk, i) => (bad.has(i)
           ? `<b class="copper">${esc(tk)}</b>`
@@ -639,7 +647,12 @@ async function renderSyntaxSpecial(container, ctx, param) {
           ${msgs.length
             ? msgs.map((m) => `<div>✗ <b>${esc(m.word)}</b>: ${esc(m.text)}</div>`).join('')
             : esc(t('syntax.ok'))}
-        </div>`;
+        </div>
+        ${fixHtml}`;
+      const applyBtn = sxOut.querySelector('#sx-apply');
+      if (applyBtn && fix?.fixed) {
+        applyBtn.onclick = () => { sxIn.value = fix.fixed; runSyntax(); };
+      }
     } catch {
       sxOut.innerHTML = `<div class="err-box">${esc(t('syntax.err'))}</div>`;
     }

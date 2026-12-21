@@ -204,11 +204,25 @@ fn has_non_lemma_category(cats: &[String]) -> bool {
     cats.iter().any(|c| c.ends_with(" non-lemma forms"))
 }
 
+fn has_bulgarian_participle_category(categories: &[String]) -> bool {
+    categories.iter().any(|c| c == "Bulgarian participle forms")
+}
+
 /// Returns `true` if a single sense is a purely inflectional `form-of` entry.
 /// Preserves derivational lemmas such as Russian `царица` (`female-equivalent`
 /// or `feminine` + `Russian lemmas` category without inflectional case/tense tags).
 pub fn is_sense_inflectional_form_of(entry: &RawEntry, sense: &RawSense) -> bool {
-    let is_form_of = !sense.form_of.is_empty()
+    // Definite participles may lack both a form_of target and a form-of tag.
+    // Prefer sense-level evidence on mixed lemma/non-lemma pages.
+    let participle_form = has_bulgarian_participle_category(&sense.categories)
+        || (has_bulgarian_participle_category(&entry.categories)
+            && !has_lemma_category(&sense.categories)
+            && !has_lemma_category(&entry.categories))
+        || ((entry.lang_code == "bg" || (entry.lang_code.is_empty() && entry.pos == "verb"))
+            && has_tag(&sense.tags, &["participle"])
+            && has_tag(&sense.tags, &["definite"]));
+    let is_form_of = participle_form
+        || !sense.form_of.is_empty()
         || sense
             .tags
             .iter()
@@ -227,7 +241,7 @@ pub fn is_sense_inflectional_form_of(entry: &RawEntry, sense: &RawSense) -> bool
     let entry_is_non_lemma =
         has_non_lemma_category(&entry.categories) || has_non_lemma_category(&sense.categories);
 
-    let has_inflection_tag = has_tag(&sense.tags, INFLECTIONAL_TAGS);
+    let has_inflection_tag = participle_form || has_tag(&sense.tags, INFLECTIONAL_TAGS);
 
     // If explicitly marked as a lemma and NOT a non-lemma form, and lacks
     // inflectional case/person/tense tags (like `царица` with `["feminine", "form-of"]`
@@ -261,7 +275,9 @@ pub fn is_inflectional_form_of_entry(entry: &RawEntry) -> bool {
         return true;
     }
     if entry.senses.is_empty() {
-        return has_non_lemma_category(&entry.categories) && !has_lemma_category(&entry.categories);
+        return (has_non_lemma_category(&entry.categories)
+            || has_bulgarian_participle_category(&entry.categories))
+            && !has_lemma_category(&entry.categories);
     }
     entry
         .senses
@@ -453,4 +469,43 @@ pub fn extract_best_ipa(sounds: &[RawSound]) -> Option<&str> {
         }
     }
     fallback
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn bulgarian_participle_forms_need_no_explicit_target() {
+        let mut entry = RawEntry {
+            word: "absorbiranija".into(),
+            lang_code: "bg".into(),
+            pos: "verb".into(),
+            ..RawEntry::default()
+        };
+        for tag in ["definite", "form-of", "inflection-of"] {
+            entry.senses = vec![RawSense {
+                tags: vec!["participle".into(), tag.into()],
+                ..RawSense::default()
+            }];
+            assert!(is_inflectional_form_of_entry(&entry));
+        }
+        entry.senses = vec![RawSense {
+            categories: vec!["Bulgarian participle forms".into()],
+            ..RawSense::default()
+        }];
+        assert!(is_inflectional_form_of_entry(&entry));
+        entry.senses.push(RawSense {
+            categories: vec!["Bulgarian lemmas".into()],
+            tags: vec!["participle".into()],
+            ..RawSense::default()
+        });
+        assert!(!is_inflectional_form_of_entry(&entry));
+
+        entry.categories = vec!["Bulgarian participle forms".into()];
+        entry.senses = vec![RawSense::default()];
+        assert!(is_inflectional_form_of_entry(&entry));
+        entry.senses.clear();
+        assert!(is_inflectional_form_of_entry(&entry));
+    }
 }

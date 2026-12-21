@@ -934,6 +934,7 @@ fn site_files_contain_no_unconverted_interface_literals() {
         "nogi bogi",
         "shift: k => g",
         "kolo ruka",
+        "syntax_fix",
     ]
     .into_iter()
     .collect();
@@ -943,6 +944,7 @@ fn site_files_contain_no_unconverted_interface_literals() {
         "site/js/app.js",
         "site/js/appendix.js",
         "site/js/article.js",
+        "site/js/atlas.js",
         "site/js/data.js",
         "site/js/grammar.js",
         "site/js/inspect.js",
@@ -974,6 +976,7 @@ fn site_files_contain_no_unconverted_interface_literals() {
                 || trimmed.starts_with("stations/")
                 || trimmed.starts_with("search/")
                 || trimmed.starts_with("entries/")
+                || trimmed.starts_with("corpus/")
                 || trimmed.starts_with('#')
                 || trimmed.starts_with('.')
             {
