@@ -56,13 +56,13 @@ fn corpus_row_count() {
     // Counted by part of speech, so a paradigm cannot be added or lost without
     // a deliberate edit here. §3: 11 nouns × 24. §4: 48 long + 42 short (the
     // long has no vocative, so six fewer). §5: 88 personal, 14 clitics, 6 + 2
-    // reflexive, 23 pronominal, 7 `tot`, 7 + 7 interrogative, 4 relative.
-    // §6: 59 cardinals, 12 ordinals. §7: 12 non-past, 9 for the copula, 9 future, 6 imperative, 9 `l`-participle, 1 infinitive, and 8
+    // reflexive, 23 pronominal, 7 `tot`, 7 + 7 interrogative, 12 relative.
+    // §6: 63 cardinals, 15 ordinals. §7: 12 non-past, 9 for the copula, 9 future, 6 imperative, 9 `l`-participle, 1 infinitive, and 8
     // derivations from §7.12.
     let want = 11 * 24 // §3
         + 48 + 42 // §4
-        + 88 + 14 + 6 + 2 + 23 + 7 + 7 + 7 + 4 // §5
-        + 59 + 12 // §6
+        + 88 + 14 + 6 + 2 + 23 + 7 + 7 + 7 + 12 // §5
+        + 63 + 15 // §6
         + 12 + 9 + 9 + 6 + 9 + 1 + 8; // §7
     assert_eq!(recorded, want, "the corpus lost or gained a paradigm");
     let nouns = corpus().iter().filter(|r| r.pos == "noun").count();
