@@ -918,7 +918,7 @@ fn emit_colexification(stations_dir: &Path, lexicon: &CompiledLexicon) -> Result
         else {
             continue;
         };
-        for (qru_w, _) in qru_keys {
+        for (qru_w, _, _) in qru_keys {
             let list = headword_concepts.entry(qru_w.clone()).or_default();
             if list.len() < 12 && !list.iter().any(|c| c == &qru_concept) {
                 list.push(qru_concept.clone());
@@ -1143,10 +1143,9 @@ fn emit_word_families(stations_dir: &Path, lexicon: &CompiledLexicon) -> Result<
     let mut families = Vec::new();
     for (_, root, kids) in ranked_roots.into_iter().take(100) {
         let root_entry = lexicon
-            .entries
-            .get(&(root.clone(), "noun".to_owned()))
-            .or_else(|| lexicon.entries.get(&(root.clone(), "verb".to_owned())))
-            .or_else(|| lexicon.entries.get(&(root.clone(), "adj".to_owned())));
+            .first(root, "noun")
+            .or_else(|| lexicon.first(root, "verb"))
+            .or_else(|| lexicon.first(root, "adj"));
         let root_pos = root_entry.map_or("noun", |e| e.pos.as_str()).to_owned();
         let root_gloss = root_entry
             .map(CompiledEntry::first_gloss)
@@ -1418,11 +1417,10 @@ fn emit_featured_entries(
                 .unwrap_or_default()
         };
         let found = lexicon
-            .entries
-            .get(&(target.to_owned(), "noun".to_owned()))
-            .or_else(|| lexicon.entries.get(&(capitalized, "noun".to_owned())))
-            .or_else(|| lexicon.entries.get(&(target.to_owned(), "verb".to_owned())))
-            .or_else(|| lexicon.entries.get(&(target.to_owned(), "adj".to_owned())))
+            .first(target, "noun")
+            .or_else(|| lexicon.first(&capitalized, "noun"))
+            .or_else(|| lexicon.first(target, "verb"))
+            .or_else(|| lexicon.first(target, "adj"))
             .or_else(|| {
                 lexicon
                     .entries

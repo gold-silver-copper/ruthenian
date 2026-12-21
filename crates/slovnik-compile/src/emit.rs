@@ -44,6 +44,8 @@ struct WiktextractSenseOut<'a> {
 
 #[derive(Debug, Serialize)]
 struct WiktextractSynonymOut<'a> {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    h: Option<usize>,
     word: &'a str,
     #[serde(skip_serializing_if = "String::is_empty")]
     sense: String,
@@ -53,12 +55,16 @@ struct WiktextractSynonymOut<'a> {
 /// Standard Wiktextract JSONL output record (`lang_code: "qru"`, `lang: "Rusinskij"`).
 #[derive(Debug, Serialize)]
 struct WiktextractEntryOut<'a> {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    h: Option<usize>,
     word: &'a str,
     pos: &'a str,
     lang: &'static str,
     lang_code: &'static str,
     syllables: &'a [String],
     etymology_text: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    hidden_stem: Option<char>,
     senses: Vec<WiktextractSenseOut<'a>>,
     #[serde(skip_serializing_if = "slice_is_empty")]
     forms: &'a [WiktextractForm],
@@ -70,6 +76,8 @@ struct WiktextractEntryOut<'a> {
 /// Compact pure-Ruthenian search index entry for instant static prefix lookup.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SearchIndexRow {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub h: Option<usize>,
     /// Ruthenian headword.
     pub w: String,
     /// Canonical POS key (for entry lookup / WASM routing).
@@ -86,6 +94,10 @@ pub struct SearchIndexRow {
 /// `ui_qru.json`, pronunciation and syllables from the WebAssembly engine.
 #[derive(Debug, Serialize)]
 struct EntryDetailOut<'a> {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    hidden_stem: Option<char>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    h: Option<usize>,
     word: &'a str,
     pos: &'a str,
     provenance: SiteProvenanceOut,
@@ -328,6 +340,7 @@ pub fn emit_jsonl(out_dir: &Path, lexicon: &CompiledLexicon) -> Result<(), Compi
             .synonyms
             .iter()
             .map(|syn| WiktextractSynonymOut {
+                h: syn.h,
                 word: &syn.word,
                 sense: syn.shared_concept.clone(),
                 tags: vec![
@@ -338,12 +351,14 @@ pub fn emit_jsonl(out_dir: &Path, lexicon: &CompiledLexicon) -> Result<(), Compi
             .collect();
 
         let rec = WiktextractEntryOut {
+            h: entry.h,
             word: &entry.word,
             pos: &entry.pos,
             lang: "Rusinskij",
             lang_code: "qru",
             syllables: &entry.syllables,
             etymology_text: etym_text,
+            hidden_stem: entry.hidden_stem,
             senses: senses_out,
             forms: &entry.forms,
             synonyms: synonyms_out,
@@ -615,6 +630,7 @@ pub fn emit_search_and_entry_shards(
         let gloss = truncate_chars(&entry.first_gloss(), 96);
         let ltag = short_layer_qru(entry.provenance.layer).to_owned();
         qru_rows.push(SearchIndexRow {
+            h: entry.h,
             w: entry.word.clone(),
             p: entry.pos.clone(),
             l: ltag,
@@ -657,6 +673,8 @@ pub fn emit_search_and_entry_shards(
         |e| e.word.as_str(),
         |e| {
             let detail = EntryDetailOut {
+                h: e.h,
+                hidden_stem: e.hidden_stem,
                 word: &e.word,
                 pos: &e.pos,
                 provenance: site_provenance(&e.provenance, en_lex),

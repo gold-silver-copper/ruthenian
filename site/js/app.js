@@ -2,7 +2,7 @@
 // and understated 90s demoscene geometric weave canvas.
 
 import { createWasmClient } from './wasm.js';
-import { createDataClient } from './data.js';
+import { articleHash, articleLabel, createDataClient } from './data.js';
 import { renderArticle, layerBadgeClass } from './article.js';
 import { renderSpecial } from './special.js';
 import { renderAppendix } from './appendix.js';
@@ -94,7 +94,7 @@ function parseRoute() {
   const head = parts[0];
 
   if (head === 'slovo') {
-    return { kind: 'slovo', word: parts[1] || 'golova', sub: parts[2] || 'statja' };
+    return { kind: 'slovo', word: parts[1] || 'golova', sub: parts[2] || 'statja', h: Number(parts[3]) || null };
   }
   if (head.startsWith('Spjecialjnoje:')) {
     const tool = head.slice('Spjecialjnoje:'.length) || 'Poisk';
@@ -110,7 +110,7 @@ function parseRoute() {
   return { kind: 'slovo', word: head, sub: 'statja' };
 }
 
-async function pickRandomWord() {
+async function pickRandomArticleHash() {
   // Draw from the search index, where every row carries its short definition,
   // so a random article is always one that actually defines its headword.
   try {
@@ -120,13 +120,16 @@ async function pickRandomWord() {
       const shardKey = keys[Math.floor(Math.random() * keys.length)];
       const rows = await fetch(`./data/search/qru/${encodeURIComponent(shardKey)}.json`).then((r) => r.json());
       const defined = (Array.isArray(rows) ? rows : []).filter((r) => r.g && r.w && !r.w.includes(' ') && !r.w.includes('-'));
-      if (defined.length) return defined[Math.floor(Math.random() * defined.length)].w;
+      if (defined.length) {
+        const row = defined[Math.floor(Math.random() * defined.length)];
+        return articleHash(row.w, row.h);
+      }
     }
   } catch {
     // Fallback to featured list
   }
   const f = featuredCache || [];
-  return f.length ? f[Math.floor(Math.random() * f.length)].word : 'golova';
+  return articleHash(f.length ? f[Math.floor(Math.random() * f.length)].word : 'golova');
 }
 
 async function renderMainPage(container, ctx) {
@@ -240,8 +243,7 @@ async function renderCurrentRoute() {
   if (!paper) return;
 
   if (route.kind === 'special' && route.tool === 'Sluczajnaja') {
-    const word = await pickRandomWord();
-    window.location.hash = `#/slovo/${encodeURIComponent(word)}`;
+    window.location.hash = await pickRandomArticleHash();
     return;
   }
 
@@ -271,7 +273,7 @@ async function renderCurrentRoute() {
     } else if (route.kind === 'slovo') {
       setActiveRail('');
       document.title = `${route.word} — SLOVNIK`;
-      await renderArticle(paper, ctx, route.word, route.sub);
+      await renderArticle(paper, ctx, route.word, route.sub, route.h);
     } else if (route.kind === 'special') {
       setActiveRail(`Spjecialjnoje:${route.tool}`);
       document.title = `Spjecialjnoje:${route.tool} — SLOVNIK`;
@@ -281,7 +283,10 @@ async function renderCurrentRoute() {
       document.title = `Prilozzjenije:${route.name} — SLOVNIK`;
       await renderAppendix(paper, ctx, route.name, route.param);
     }
-    if (seq === renderSeq) window.scrollTo(0, 0);
+    if (seq !== renderSeq) return;
+    const target = route.h && document.getElementById(`sec-pos-${route.h}`);
+    if (target) target.scrollIntoView();
+    else window.scrollTo(0, 0);
   } catch (err) {
     if (seq !== renderSeq) return;
     paper.innerHTML = `<div class="err-box"><strong>Oszibka zagruzki:</strong> ${esc(err.message || String(err))}</div>
@@ -306,8 +311,8 @@ function initSearchBox() {
         drop.innerHTML = `<a class="search-row" href="#/slovo/${encodeURIComponent(q)}"><span class="s-word">${esc(q)}</span><span class="layer-tag l-l5">VASM</span><span class="dim s-gloss">Otkrytj zzivuju paradigmu</span></a>`;
       } else {
         drop.innerHTML = rows.map((r) =>
-          `<a class="search-row" href="#/slovo/${encodeURIComponent(r.w)}">
-            <span class="s-word">${esc(r.w)}</span>
+          `<a class="search-row" href="${articleHash(r.w, r.h)}">
+            <span class="s-word">${esc(articleLabel(r.w, r.h))}</span>
             <span class="layer-tag ${layerBadgeClass(r.l)}">${esc(r.l)}</span>
             <span class="dim s-gloss">${esc(r.g || posLabel(r.p))}</span>
           </a>`
