@@ -41,9 +41,9 @@ pub enum Role {
     Instrument,
     /// Istocznik.
     Source,
-    /// Misto.
+    /// Mjesto.
     Location,
-    /// Cilj.
+    /// Cjelj.
     Goal,
     /// Soputnik.
     Companion,
@@ -102,7 +102,7 @@ pub struct Lexeme {
     /// Czastj rjeczi.
     #[serde(with = "feature")]
     pub pos: Pos,
-    /// Poslidnij soglasnyj skrytoj osnovy.
+    /// Posljednij soglasnyj skrytoj osnovy.
     #[serde(default)]
     pub hidden_stem: Option<char>,
     /// Knizznaja forma.
@@ -139,7 +139,7 @@ impl Lexeme {
     pub fn verb(lemma: impl Into<String>) -> Self {
         Self::new(lemma, Pos::Verb).with_valency(ValencyFrame::transitive())
     }
-    /// Njeizminjajemoje slovo.
+    /// Njeizmjenjajemoje slovo.
     pub fn invariable(lemma: impl Into<String>) -> Self {
         Self::new(lemma, Pos::Other)
     }

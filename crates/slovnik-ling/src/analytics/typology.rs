@@ -46,7 +46,7 @@ pub struct TypologyTable {
 }
 
 /// Sravnivajet produktivnyje kategorijy suszczestvitjeljnogo (bjez padjezzogo
-/// mistoimjenijev, bjez krajevyh padjezzov, bjez ostatokov dvojstvjennogo
+/// mjestoimjenijev, bjez krajevyh padjezzov, bjez ostatokov dvojstvjennogo
 /// czislogo i bjez anglijskogo frazovogo pritjazzatjeljnogo pokazatjeljego).
 /// Nolj znaczit, czto protivopostavljenijego nje jest.
 pub fn typology_profile() -> TypologyTable {

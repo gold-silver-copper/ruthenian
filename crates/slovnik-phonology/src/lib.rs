@@ -15,16 +15,16 @@
 //! # Tri osi jazyka
 //!
 //! Rusinskij jazyk nje jest vsjudu ravno konsjervativn i ravno praviljn.
-//! On jest konsjervativn v odinom izmirjeniji i slidujet russkomu
+//! On jest konsjervativn v odinom izmjerjeniji i sljedujet russkomu
 //! jazyku v drugom:
 //!
-//! | | slidujet | potomu czto |
+//! | | sljedujet | potomu czto |
 //! |---|---|---|
 //! | **grammatika** | starocjerkovnoslavjanskomu jazyku | konsjervativnostj jest potraczena na katjegorijy: padjezzi, czisla, vrjemjy, sistjemu klitikov |
 //! | **fonologija** | russkomu jazyku | vjetvj jazykogo jest slyszna v jego refljeksah — `golova`, a nje `glava` |
 //! | **slovarj** | vostocznoslavjanskim jazykam s russkim v cjentri, i jeszcze knizznomu sloju | §12 |
 //!
-//! Sjej pakjet jest srjednaja stroka tablicy. **Fonologija slidujet russkomu
+//! Sjej pakjet jest srjednaja stroka tablicy. **Fonologija sljedujet russkomu
 //! jazyku.** Iz sjega pravila jestje dva iskljuczeniji: **jatj** i **vtoraja
 //! palatalizacija**. Russkij jazyk jest utratil i to, i drugoje. Grammatika
 //! starocjerkovnoslavjanskogo tipa bjez jeju nje sposobna razliczatj vosjemj
@@ -38,16 +38,16 @@
 //! nje padajet (bjez `panic`). On jest na 100% djetjerminirovan: toljko
 //! `BTreeMap`/`BTreeSet`, bjez `HashMap`, bjez sistjemnyh czasov i bjez
 //! sluczajnyh czislov operacionnoj sistjemy. On rabotajet v `WASM` i sovsjem nje
-//! priminjajet `std::fs`.
+//! primjenjajet `std::fs`.
 
 #![forbid(unsafe_code)]
 #![cfg_attr(not(test), deny(missing_docs, clippy::missing_docs_in_private_items))]
 
 /// Projekcijy kommutativnogo kvadratogo: iz rusinskoj formy v russkuju,
-/// ukrainskuju i poljskuju, i sravnjenije s zasvidjetjeljstvovanymi potomokami.
+/// ukrainskuju i poljskuju, i sravnjenije s zasvjedjetjeljstvovanymi potomokami.
 pub mod commuting;
 /// Vostocznoslavjanskoje pisjmo: ukrainskaja i bjelorusskaja kirillica v
-/// rusinskij alfavit i obratno, s provirkoj obratimosti.
+/// rusinskij alfavit i obratno, s provjerkoj obratimosti.
 pub mod east_slavic_ortho;
 /// Prisposobljenije zaimstvovanijev iz latinska i grjeczeska jazyka, iz
 /// sanskrita i iz novym jevropjejskim jazykom (§12.3).
@@ -58,7 +58,7 @@ pub mod ocs_doublet;
 /// Sovrjemjennaja fonologija: slogi, fonotaktika, statistika fonjemov i
 /// vydumanyje slova (§2).
 pub mod phonetics;
-/// Zzivaja pisocznica: poljzovatjelj piszet sobstvjennyje zvukovyje zakony i vidit slid
+/// Zzivaja pisocznica: poljzovatjelj piszet sobstvjennyje zvukovyje zakony i vidit sljed
 /// vyvodogo.
 pub mod playground;
 /// Vyvod rusinskoj formy iz praslavjanskoj po zvukovym zakonam (§2.6).
@@ -87,17 +87,17 @@ pub use psl::{
     derive_psl_mechanical, normalize_psl, psl_overrides, psl_program, sound_law_label,
 };
 
-/// Skladyvajet razlozzenyje poslidovatjeljnosti `Unicode NFD` (osnovnaja bukva
+/// Skladyvajet razlozzenyje posljedovatjeljnosti `Unicode NFD` (osnovnaja bukva
 /// i sostavnyje znaki) v slitnyje bukvy `NFC`. Pokryvajet znaki, nuzznyje dlja
 /// praslavjanskogo, latinskogo i grjeczeskogo jazykogo, dlja sanskritogo v zapisi
 /// `IAST` i dlja novyh jevropjejskih zaimstvovanijev. Funkcija nje zavisit ot
 /// drugim pakjetom i nikogda nje padajet.
 ///
-/// Poslidovatjeljnosti s njeskoljkimi znakami (`o` + `U+0328` + `U+0304` → `ǭ`,
+/// Posljedovatjeljnosti s njeskoljkimi znakami (`o` + `U+0328` + `U+0304` → `ǭ`,
 /// `r` + `U+0323` + `U+0304` → `ṝ`, `e` + `U+030C` + `U+0300` → `ě` + `U+0300`)
 /// funkcija obrabatyvajet tak: snaczala ona skladyvajet strukturnyje
 /// (fonjemnyje) znaki, potom znaki dolgoty i udarjenijego. Znaki, kotoryje sja nje
-/// skladyvajut (naprimir `U+0325`, slogovoj kruzzok pod bukvoj), jesut
+/// skladyvajut (naprimjer `U+0325`, slogovoj kruzzok pod bukvoj), jesut
 /// sohranjeny v svojem porjadoci.
 pub(crate) fn compose_nfd(s: &str) -> String {
     /// Istina, jesli `c` jest sostavnoj diakriticzeskij znak
@@ -107,7 +107,7 @@ pub(crate) fn compose_nfd(s: &str) -> String {
     }
 
     /// Skladyvajet bukvu `base` so strukturnym znakom `mark`, to jest so
-    /// znakom, kotoryj minjajet fonjemu: gaczek (praslavjanskij jatj i
+    /// znakom, kotoryj mjenjajet fonjemu: gaczek (praslavjanskij jatj i
     /// palataljnyje soglasnyje), hvostik (praslavjanskije nosovyje glasnyje),
     /// akut na `s`, toczka snizu i toczka svjerhu (sanskrit), tiljda na `n`,
     /// sjedilj (novyje jevropjejskije zaimstvovanija). Vozvraszczajet `None`,
@@ -343,7 +343,7 @@ pub(crate) fn compose_nfd(s: &str) -> String {
     out
 }
 
-/// Provirjajet tri uslovija: stroka `s` nje jest pusta; ona soderzzajet hotja
+/// Provjerjajet tri uslovija: stroka `s` nje jest pusta; ona soderzzajet hotja
 /// by odinu bukvu `ASCII`; kazzdyj jeje znak vhodit v rusinskij alfavit (§2.1:
 /// `a`–`z` bjez `q`, `w`, `x`, i jeszcze `'`, `-` i probjel).
 pub fn is_valid_ruthenian_ascii(s: &str) -> bool {

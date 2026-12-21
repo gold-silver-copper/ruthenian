@@ -1,5 +1,5 @@
 //! Djetjerminirovanaja statistika, kotoruju sczitajet sam klijent. Vsje
-//! informacionnyje miry jesut v bitah.
+//! informacionnyje mjery jesut v bitah.
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -38,7 +38,7 @@ pub struct PcfpReport {
     /// Stroka `i`, stolbjec `j`: `H(j | i)`.
     pub conditional_entropy: Vec<Vec<f64>>,
     /// Srjednoje vnje diagonali znaczenije `1 − H(j | i)/H(j)`; postojannaja
-    /// cilj jest prjedskazujema.
+    /// cjelj jest prjedskazujema.
     pub average_predictability: f64,
     /// Glavnyje formy, vybranyje zzadnym poiskom.
     pub principal_parts: Vec<String>,
@@ -412,7 +412,7 @@ pub fn analyze_corpus(text: &str) -> CorpusStats {
     }
 }
 
-/// Kljuczevoje slovo v kontjeksti (`KWIC`): odino misto v tjeksti.
+/// Kljuczevoje slovo v kontjeksti (`KWIC`): odino mjesto v tjeksti.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct KwicHit {
     /// Nomjer slovogo v tjeksti, ot nolja.
@@ -425,9 +425,9 @@ pub struct KwicHit {
     pub right: String,
 }
 
-/// Sravnivajet cilyje slova bjez razliczijego vjelikih i malyh bukvov; kontjekst
+/// Sravnivajet cjelyje slova bjez razliczijego vjelikih i malyh bukvov; kontjekst
 /// sohranjajet ishodnoje napisanije. `window` jest czislo slovov s kazzdoj
-/// storony, `limit` jest najvjeliczejszoje czislo najdjenyh mistov.
+/// storony, `limit` jest najvjeliczejszoje czislo najdjenyh mjestov.
 pub fn kwic_concordance(text: &str, query: &str, window: usize, limit: usize) -> Vec<KwicHit> {
     let tokens: Vec<_> = words(text).collect();
     let query = query.trim().to_lowercase();

@@ -251,7 +251,7 @@ fn consonant_infinitives() {
     use Person::*;
     for (lemma, stem) in [
         ("idti", "id"),
-        ("sisti", "sid"),
+        ("sjesti", "sjed"),
         ("pasti", "pas"),
         ("mjesti", "mjet"),
         ("pljesti", "pljet"),
@@ -356,16 +356,19 @@ fn passive_stems() {
     }
 }
 
-/// Velar infinitives merge -k and -g, restored before positional palatalization.
+/// Velar infinitives keep -k/-g before -ti (pjekti, mogti, tjekti, bjerjegti, strigti),
+/// so zero hidden-stem lookup is needed; positional 1st palatalization fires before front vowels.
 #[test]
 fn listed_consonants() {
     use Number::*;
     use Person::*;
     for (lemma, stem, front) in [
-        ("moczj", "mog", "mozz"),
-        ("pomoczj", "pomog", "pomozz"),
-        ("pjeczj", "pjek", "pjecz"),
-        ("tjeczj", "tjek", "tjecz"),
+        ("mogti", "mog", "mozz"),
+        ("pomogti", "pomog", "pomozz"),
+        ("pjekti", "pjek", "pjecz"),
+        ("tjekti", "tjek", "tjecz"),
+        ("bjerjegti", "bjerjeg", "bjerjezz"),
+        ("strigti", "strig", "strizz"),
     ] {
         assert_eq!(infinitive(lemma), lemma);
         assert_eq!(verb(lemma, First, Singular), format!("{stem}u"));
@@ -378,21 +381,26 @@ fn listed_consonants() {
         assert_eq!(past_passive_participle(lemma), format!("{front}en"));
     }
     assert_eq!(infinitive("noczj"), ruthenian_core::fallback::UNREADABLE);
+    assert_eq!(infinitive("moczj"), ruthenian_core::fallback::UNREADABLE);
     assert_eq!(
-        l_participle("pomoczj", Gender::Masculine, Singular),
+        l_participle("pomogti", Gender::Masculine, Singular),
         "pomogl"
     );
-    assert_eq!(l_participle("pjeczj", Gender::Feminine, Singular), "pjekla");
+    assert_eq!(l_participle("pjekti", Gender::Feminine, Singular), "pjekla");
+    assert_eq!(
+        l_participle("bjerjegti", Gender::Masculine, Singular),
+        "bjerjegl"
+    );
     // "Go" and "eat" are distinct in every cell.
-    assert_eq!(infinitive("jisti"), "jisti");
-    assert_eq!(verb("jisti", First, Singular), "jidu");
-    assert_eq!(verb("jisti", Third, Singular), "jidjet");
-    assert_eq!(l_participle("jisti", Gender::Masculine, Singular), "jil");
+    assert_eq!(infinitive("jesti"), "jesti");
+    assert_eq!(verb("jesti", First, Singular), "jedu");
+    assert_eq!(verb("jesti", Third, Singular), "jedjet");
+    assert_eq!(l_participle("jesti", Gender::Masculine, Singular), "jel");
     assert_eq!(verb("idti", First, Singular), "idu");
     assert_eq!(verb("poidti", Third, Singular), "poidjet");
 }
 
-/// Pristavka stojit pjerjed ciloj osnovoj `id-`, a nje pjerjed `j-`.
+/// Pristavka stojit pjerjed cjeloj osnovoj `id-`, a nje pjerjed `j-`.
 #[test]
 fn prefixed_go() {
     use Number::Singular;
@@ -464,7 +472,7 @@ fn hidden_dental_is_a_lexical_input() {
     }
 }
 
-/// Jesli infinitiv njeljzja proczitatj, zamina jest `?` dlja ciloj formy.
+/// Jesli infinitiv njeljzja proczitatj, zamjena jest `?` dlja cjeloj formy.
 #[test]
 fn unreadable_compounds() {
     use ruthenian_core::fallback::UNREADABLE;

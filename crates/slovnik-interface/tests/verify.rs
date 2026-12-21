@@ -209,7 +209,7 @@ fn every_phrase_passes_syntax_checker() {
     //    as prepositional heads, not substantivized adjectives/participles (`s podljezzajuszczim`,
     //    `po szipjaszczih`, `dlja russkogo`, `Na glavnuju`).
     // 2. `indeclinable_token_after_prep`: a declared acronym/morpheme/placeholder after a
-    //    preposition (`v VASM`, `na -yj ili -ij`, `na -tj, -ti ili -czj`, `dlja {val}`).
+    //    preposition (`v VASM`, `na -yj ili -ij`, `na -tj ili -ti`, `dlja {val}`).
     // 3. `demonstrative_after_prep`: `po tomu` (demonstrative pronoun used as conjunction).
     // 4. `hyphenated_loan_compound`: `viki-statjy` (hyphenated prefix before a noun).
     // 5. `bare_preposition_title`: `Nje v slovarji` / `po pjati slojem` (oblique numeral `pjati`
@@ -880,14 +880,14 @@ fn site_files_contain_no_unconverted_interface_literals() {
         "govoritj",
         "vidjetj",
         "njesti",
-        "moczj",
+        "mogti",
         "idti",
-        "jisti",
+        "jesti",
         "bytj",
         "doma",
         "gorod",
         "djenj",
-        "svit",
+        "svjet",
         "svjetcza",
         "mjedzza",
         "moloko",
@@ -928,6 +928,9 @@ fn site_files_contain_no_unconverted_interface_literals() {
         "ast_showcase",
         "ast_reader",
         "optimize_stanza",
+        "orv",
+        "zle",
+        "ort",
         "kornjeslov",
         "kornjeslov_showcase",
         "kornjeslov_ablate",
@@ -1023,6 +1026,7 @@ fn site_files_contain_no_unconverted_interface_literals() {
                 continue;
             }
             if trimmed.starts_with("gram.abbr.")
+                || trimmed == "ui.lang."
                 || trimmed.starts_with("gram.pos.")
                 || trimmed.starts_with("grammar.kind.")
                 || trimmed.starts_with("morph.pron.")

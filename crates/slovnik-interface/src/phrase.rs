@@ -1,11 +1,11 @@
 //! Grammaticzeskoje postrojenije fraz intjerfjejsogo.
 //!
-//! Kazzdaja fraza jest poslidovatjeljnostj czastjev [`Part`]. Ni odina
+//! Kazzdaja fraza jest posljedovatjeljnostj czastjev [`Part`]. Ni odina
 //! rusinskaja forma nje jest zapisana kak gotovaja stroka: kazzdoje slovo
 //! vyvodit sja iz [`crate::lemmas::resolve_lemma`] i sklonjajet sja czerjez
-//! `ruthenian_core`. Imjennaja gruppa [`Np`] avtomaticzeski provirjajet
+//! `ruthenian_core`. Imjennaja gruppa [`Np`] avtomaticzeski provjerjajet
 //! upravljenije prjedlogogo (`slovnik_ling::governed_cases`), upravljenije
-//! czislitjeljnogo (§6.1) i soglasovanije prilagatjeljnyh i mistoimjenijev
+//! czislitjeljnogo (§6.1) i soglasovanije prilagatjeljnyh i mjestoimjenijev
 //! s glavnym slovom.
 
 use ruthenian_ast::{RealizeConfig, realize_np};
@@ -71,10 +71,10 @@ pub enum Head {
     },
 }
 
-/// Imjennaja gruppa: prjedlog, czislitjeljnoje, mistoimjenije, prilagatjeljnyje i glavnoje slovo.
+/// Imjennaja gruppa: prjedlog, czislitjeljnoje, mjestoimjenije, prilagatjeljnyje i glavnoje slovo.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Np {
-    /// Njeobjazatjeljnyj prjedlog; jego upravljenije provirjajet `governed_cases`.
+    /// Njeobjazatjeljnyj prjedlog; jego upravljenije provjerjajet `governed_cases`.
     pub prep: Option<LemmaId>,
     /// Padjezz gruppy.
     pub case: Case,
@@ -82,7 +82,7 @@ pub struct Np {
     pub number: Number,
     /// Njeobjazatjeljnoje czislitjeljnoje.
     pub numeral: Option<NumSpec>,
-    /// Njeobjazatjeljnoje oprjedjelitjeljnoje mistoimjenije.
+    /// Njeobjazatjeljnoje oprjedjelitjeljnoje mjestoimjenije.
     pub det: Option<Det>,
     /// Prilagatjeljnyje, soglasovanyje s glavnym slovom.
     pub adjs: &'static [AdjMod],
@@ -115,14 +115,14 @@ pub enum VerbForm {
     PassivePred(Gender, Number),
 }
 
-/// Vid mistoimjenijego dlja [`Part::Pron`].
+/// Vid mjestoimjenijego dlja [`Part::Pron`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PronKind {
-    /// Licznoje mistoimjenije (§5.1).
+    /// Licznoje mjestoimjenije (§5.1).
     Personal(Person),
-    /// Klitika licznogo mistoimjenijego (§5.1a).
+    /// Klitika licznogo mjestoimjenijego (§5.1a).
     Clitic(Person),
-    /// Vozvratnoje mistoimjenije (§5.2).
+    /// Vozvratnoje mjestoimjenije (§5.2).
     Reflexive,
     /// Vozvratnaja klitika `sja` / `si` (§5.2).
     CliticReflexive,
@@ -219,7 +219,7 @@ define_tokens! {
     S1 => "S1", S1a => "S1a", S2 => "S2", S2m => "S2m", S3 => "S3",
     S4f => "S4f", S4o => "S4o", S5v => "S5v", S5o => "S5o",
     Qru => "qru", Version20 => "2.0", LetterA => "A", LetterB => "B",
-    EndYj => "-yj", EndIj => "-ij", EndTj => "-tj", EndTi => "-ti", EndCzj => "-czj",
+    EndYj => "-yj", EndIj => "-ij", EndTj => "-tj", EndTi => "-ti",
     LetterJ => "j", PrefixL => "l-", PrefixViki => "viki-";
     extra: ["WASM", "SHA", "l", "yj", "ij", "tj", "ti", "czj", "viki"]
 }
@@ -229,7 +229,7 @@ define_tokens! {
 pub enum Part {
     /// Imjennaja gruppa s soglasovanijem i upravljenijem.
     Np(Np),
-    /// Otdiljnoje prilagatjeljnoje.
+    /// Otdjeljnoje prilagatjeljnoje.
     Adj {
         /// Objavlennoje prilagatjeljnoje.
         lemma: LemmaId,
@@ -255,9 +255,9 @@ pub enum Part {
         /// Rjegistr.
         cap: Cap,
     },
-    /// Mistoimjenije iz `ruthenian_core::pronoun`.
+    /// Mjestoimjenije iz `ruthenian_core::pronoun`.
     Pron {
-        /// Vid mistoimjenijego.
+        /// Vid mjestoimjenijego.
         kind: PronKind,
         /// Padjezz.
         case: Case,
@@ -283,14 +283,14 @@ pub enum Part {
         /// Rjegistr.
         cap: Cap,
     },
-    /// Njeizminjajemyj cljen (prjedlog, sojuz, czastica, nariczije) ili citatnaja forma.
+    /// Njeizmjenjajemyj cljen (prjedlog, sojuz, czastica, narjeczije) ili citatnaja forma.
     Word {
         /// Objavlennoje slovo.
         lemma: LemmaId,
         /// Rjegistr.
         cap: Cap,
     },
-    /// Citatnaja forma slovogo kak primir (sohranjajet znak citaty `'` i rjegistr §2.1).
+    /// Citatnaja forma slovogo kak primjer (sohranjajet znak citaty `'` i rjegistr §2.1).
     Citation(LemmaId),
     /// Sokraszczenije, vyvedjennoje iz polnoj formy.
     Abbrev {
@@ -301,9 +301,9 @@ pub enum Part {
     },
     /// Objavlennyj tjehniczeskij ili sobstvjennyj znak.
     Token(Token),
-    /// Misto podstanovki `{imja}` dlja `t(key, values)`.
+    /// Mjesto podstanovki `{imja}` dlja `t(key, values)`.
     Placeholder(&'static str),
-    /// Znak prjepinanijego, cifra ili nomjer razdilogo `§`.
+    /// Znak prjepinanijego, cifra ili nomjer razdjelogo `§`.
     Punct(&'static str),
     /// Skljejivajet sosjednije czasti bjez probjelogo.
     Glue,
@@ -431,7 +431,7 @@ fn render_np(np: Np) -> Vec<String> {
     }
 }
 
-/// Strojit gotovuju stroku iz poslidovatjeljnosti [`Part`].
+/// Strojit gotovuju stroku iz posljedovatjeljnosti [`Part`].
 pub fn render_phrase(parts: &[Part]) -> String {
     let mut out = String::new();
     let mut glue_next = false;

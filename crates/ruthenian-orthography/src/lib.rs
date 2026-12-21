@@ -30,7 +30,7 @@
 //! provjerjeno po 41 462 linijama russkoj prozy:
 //!
 //! * za `ъ` stojajet `е ё ю я и` — potomu `'` pjerjed `j`/`i` jest tvjerdyj znak,
-//!   a `'` v drugih mistah jest czistyj razdjelitjelj;
+//!   a `'` v drugih mjestah jest czistyj razdjelitjelj;
 //! * `ь` stojajet za soglasnym, a `й` nje stojajet — oba sja piszetje `j`, i tak
 //!   czitatjelj otliczajet ja;
 //! * za `ж ш ч щ` nje stojajet `э` — za jimi sja piszet `e`, a nje `je`, potomu
@@ -56,12 +56,12 @@
 //!
 //! * **Zaglavnaja pjervaja bukva otmjeczajet oduszevljennoje
 //!   suszczestvitjeljnoje**: `Drug` jest oduszevljennoje, `drug` nje jest. Tot
-//!   pakjet toljko sohranjajet rjegistr; czitatj jego jest dilo morfologijy.
+//!   pakjet toljko sohranjajet rjegistr; czitatj jego jest djelo morfologijy.
 //! * **Formy slovoizmjenjenijego jesut vsjegda strocznyje**: `Drug` v
 //!   imjenitjeljnom padjezzi jest `drug`. Tot pakjet nje izmjenjajet slovov.
 //!
 //! Tolkovanije znaka citaty — klass glagologo ili rod suszczestvitjeljnogo —
-//! takzze jest dilo morfologijy; tu jest toljko [`Ruthenian::is_marked`].
+//! takzze jest djelo morfologijy; tu jest toljko [`Ruthenian::is_marked`].
 
 #![forbid(unsafe_code)]
 #![cfg_attr(not(test), deny(missing_docs, clippy::missing_docs_in_private_items))]
@@ -89,7 +89,7 @@ pub struct Cyrillic(String);
 ///
 /// # §2.1 Citatnaja forma hranit to, czego jeje vid nje prjedskazyvajet
 ///
-/// Dva misti v citatnoj formi hranitje morfologiju, a nje zvuk. Po jima vsjakoje
+/// Dva mjesti v citatnoj formi hranitje morfologiju, a nje zvuk. Po jima vsjakoje
 /// svojstvo slovoizmjenjenijego sja **czitajet iz citatnoj formy**, i jego nje
 /// nado davatj rjadom. Potomu citatnaja forma opisyvajet sama sjebja:
 /// `noun(word, case, number)` i `verb(word, person, number, tense)` nje
@@ -98,7 +98,7 @@ pub struct Cyrillic(String);
 /// **`'` v konjeci otmjeczajet citatnuju formu, kotoraja nje jest to, czto
 /// prjedskazyvajet jeje okonczanije** (sm. [`Ruthenian::is_marked`]). V konjeci
 /// slovogo nje jest sljedujuszczego znakogo, potomu pravilo razdjelitjeljego
-/// jest pusto i misto jest svobodno:
+/// jest pusto i mjesto jest svobodno:
 ///
 /// | | prjedskazano | s znakom |
 /// |---|---|---|
@@ -113,7 +113,7 @@ pub struct Cyrillic(String);
 /// na `-a` jest zzenskogo ili muzzskogo rodogo, jako ni odino slovo srjednogo
 /// rodogo sja nje konczajet na `-a`. Kdje okonczanije prjedskazyvajet odin rod
 /// bjez iskljuczenijev — `-o`/`-je` jest vsjegda srjednyj rod, a soglasnyj,
-/// kotoryj nje jest `j`, vsjegda muzzskoj, — znak nje imit zakonnogo mistogo.
+/// kotoryj nje jest `j`, vsjegda muzzskoj, — znak nje imit zakonnogo mjestogo.
 ///
 /// **Zaglavnaja pjervaja bukva otmjeczajet oduszevljennoje suszczestvitjeljnoje.**
 ///
@@ -122,7 +122,7 @@ pub struct Cyrillic(String);
 /// Drug     oduszevljennoje      — vizzu druga, a nje vizzu drug
 /// ```
 ///
-/// V ostaljnom rjegistr v citatnoj formi jest svobodn, jako misto v
+/// V ostaljnom rjegistr v citatnoj formi jest svobodn, jako mjesto v
 /// prjedlozzeniji nje jest svojstvo slovogo. Formy slovoizmjenjenijego jesut
 /// **vsjegda strocznyje**: `Drug` v imjenitjeljnom padjezzi jest `drug`, a
 /// tjekst, kotoryj trjebujet zaglavnuju bukvu, stavit jeje potom.
@@ -152,7 +152,7 @@ pub struct Cyrillic(String);
 /// - **U znakogo nje jest kirilliczeskogo sootvjetstvijego.** Ni odino
 ///   kirilliczeskoje slovo nje mozzet datj `'` v konjeci slovogo, jako `ъ`
 ///   stojajet toljko pjerjed `е ё ю я и`. Potomu znak nikogda nje stojajet v
-///   slovi iz kirillicy, i dogovor o obratimosti sja ostavajet cil v svojej
+///   slovi iz kirillicy, i dogovor o obratimosti sja ostavajet cjel v svojej
 ///   nastojaszczej oblasti. Pjerjevod citatnoj formy *s znakom* obratno v
 ///   kirillicu prosto nje jest opredjeljen: znak jest sobstvjennyj znak
 ///   rusinskogo jazykogo, a rusinskoje pisjmo nje jest objazano vyrazzatj sja v
@@ -163,7 +163,7 @@ pub struct Ruthenian(String);
 impl Cyrillic {
     /// Provjerjajet kirilliczeskuju stroku, i tri kontjekstnyje pravila tozze.
     ///
-    /// Otkaz nazyvajet pjervoje njepraviljnoje misto: smjeszczenije v bajtah,
+    /// Otkaz nazyvajet pjervoje njepraviljnoje mjesto: smjeszczenije v bajtah,
     /// znak i priczinu ([`Unmapped`]).
     ///
     /// ```
@@ -353,7 +353,7 @@ impl Ruthenian {
         Ok(Self(s.to_string()))
     }
 
-    /// Cilaja provjerjenaja stroka kak `&str`, s znakom citaty, jesli on jest.
+    /// Cjelaja provjerjenaja stroka kak `&str`, s znakom citaty, jesli on jest.
     pub fn as_str(&self) -> &str {
         &self.0
     }
@@ -367,7 +367,7 @@ impl Ruthenian {
     /// nje muzzskoj (`noczj'`); dlja suszczestvitjeljnogo na `-a` muzzskoj rod,
     /// a nje zzenskij (`sluga'`).
     ///
-    /// Tot pakjet soobszczajet o znaci; tolkovatj jego jest dilo morfologijy.
+    /// Tot pakjet soobszczajet o znaci; tolkovatj jego jest djelo morfologijy.
     ///
     /// ```
     /// use ruthenian_orthography::Ruthenian;

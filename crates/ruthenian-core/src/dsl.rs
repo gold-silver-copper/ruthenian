@@ -11,7 +11,7 @@
 //! Dva makrosa, dva vida:
 //!
 //! - [`rewrites!`] — uporjadoczenyje pravila na **szovi**: oni pjerjepisyvajut
-//!   naczalo okonczanijego po poslidnoj bukvi osnovy: `"y" => "i" / [k g h] _ ;`
+//!   naczalo okonczanijego po posljednoj bukvi osnovy: `"y" => "i" / [k g h] _ ;`
 //! - [`letters!`] — njeuporjadoczenyje sootvjetstvija bukvov na **kraji
 //!   osnovy**: `k => cz`, palatalizacijy i czeredovanija nastojaszczej osnovy.
 //!
@@ -31,9 +31,9 @@
 pub struct Rewrite {
     /// S czem sja okonczanije dolzzno naczinatj.
     pub from: &'static str,
-    /// To, czto zaminjajet naczalo okonczanijego.
+    /// To, czto zamjenjajet naczalo okonczanijego.
     pub to: &'static str,
-    /// Poslidnyje bukvy osnovy, kotoryje zapuskajut pravilo. Oni sja sravnivajut
+    /// Posljednyje bukvy osnovy, kotoryje zapuskajut pravilo. Oni sja sravnivajut
     /// kak **bukvy**, s uczetom digrafov, nikogda kak otdjeljnyje znaki.
     pub after: &'static [&'static str],
     /// Ograniczivajet pravilo sluczajem, kogda `from` stojit prjamo pjerjed
@@ -54,8 +54,8 @@ pub struct Rewrite {
 /// ```
 ///
 /// **Porjadok spisokogo jest porjadok primjenjenijego.** Pravilo, vyvod
-/// kotorogo pitajet slidujuszczeje pravilo, dolzzno stojatj pjerjed jim, i
-/// pjerjestavitj dva zavisimaja pravili znaczit izminitj jazyk. Potomu porjadok
+/// kotorogo pitajet sljedujuszczeje pravilo, dolzzno stojatj pjerjed jim, i
+/// pjerjestavitj dva zavisimaja pravili znaczit izmjenitj jazyk. Potomu porjadok
 /// stojit v objavljeniji, kotoroje pokazyvajet `diff`, s primjerom v
 /// `spelling.rs`.
 macro_rules! rewrites {
@@ -85,7 +85,7 @@ macro_rules! rewrites {
 }
 
 /// Objavljajet sootvjetstvija bukvov — pary `k => cz`, kotoryje sja
-/// primjenjajut k poslidnoj bukvi osnovy.
+/// primjenjajut k posljednoj bukvi osnovy.
 ///
 /// ```text
 /// letters! {
@@ -118,11 +118,11 @@ pub(crate) use letters;
 pub(crate) use rewrites;
 
 /// Tablica okonczanijev odnogo sklonjenijego: jaczejka dlja kazzdoj pary
-/// (padjezz, czislo), do kotoroj dohodit razriszenije sinkretizma, i `None`
+/// (padjezz, czislo), do kotoroj dohodit razrjeszenije sinkretizma, i `None`
 /// tam, kdje ono nje dohodit.
 ///
-/// Jaczejka `None` jest **utvjerzzdjenije** — *razriszenije nikogda nje
-/// posylajet sjego padjezzogo sjuda*. Provjerka `paradigm_totality` dilajet to
+/// Jaczejka `None` jest **utvjerzzdjenije** — *razrjeszenije nikogda nje
+/// posylajet sjego padjezzogo sjuda*. Provjerka `paradigm_totality` djelajet to
 /// utvjerzzdjenije provjerjenym, a nje toljko ozzidajemym: ona provodit
 /// kazzdoje grammaticzeskoje soczetanije czerjez otkrytyj `API` i padajet,
 /// jesli hotja by odno popadajet na pustuju jaczejku.
@@ -140,8 +140,8 @@ pub struct Paradigm {
 pub type Cell = Option<(&'static str, crate::spelling::Palatal)>;
 
 impl Paradigm {
-    /// Jaczejka dlja **razriszenogo** padjezzogo. Vyzyvajuszczij snaczala
-    /// razriszajet sinkretizm §3.1 i §3.7, potomu tablica hranit toljko razlicznyje
+    /// Jaczejka dlja **razrjeszenogo** padjezzogo. Vyzyvajuszczij snaczala
+    /// razrjeszajet sinkretizm §3.1 i §3.7, potomu tablica hranit toljko razlicznyje
     /// formy.
     pub(crate) fn cell(
         &self,
@@ -177,7 +177,7 @@ impl Paradigm {
 /// ```
 ///
 /// Jaczejka jest stroka okonczanijego, ili `(Palatalization "ending")`, jesli
-/// okonczanije zapuskajet palatalizaciju, ili `-`, jesli razriszenije padjezzov
+/// okonczanije zapuskajet palatalizaciju, ili `-`, jesli razrjeszenije padjezzov
 /// do jaczejki nikogda nje dohodit.
 macro_rules! paradigm {
     (
@@ -217,7 +217,7 @@ pub(crate) use paradigm;
 /// Nahodit stroku s kljuczem `key` i vozvraszczajet jaczejku iz stolbjeca
 /// `col`. `None` znaczit, czto stroka nje suszczestvujet ili czto jaczejka jest
 /// `-`; dlja kazzdoj tablicy provjerka dokazyvajet, czto dostizzimyje zaprosy
-/// takogo otvita nikogda nje vidjat.
+/// takogo otvjeta nikogda nje vidjat.
 pub(crate) fn lookup<K: PartialEq, const N: usize>(
     rows: &'static [(K, [Cell; N])],
     key: K,

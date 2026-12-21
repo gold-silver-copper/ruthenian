@@ -23,7 +23,7 @@ pub struct ShowcaseItem {
 fn noun(s: &str) -> Np<Lexeme> {
     Np::noun(Lexeme::noun(s))
 }
-/// Misto pri glagoli.
+/// Mjesto pri glagoli.
 fn location(s: &str) -> (Role, Arg<Lexeme>) {
     (
         Role::Location,
@@ -94,7 +94,7 @@ fn item(id: &str, title: &str, clause: Clause<Lexeme>) -> ShowcaseItem {
         witnesses,
     }
 }
-/// Strojit czetyrje obrazca dlja cztenija i provirki.
+/// Strojit czetyrje obrazca dlja cztenija i provjerki.
 pub fn build_showcase() -> Vec<ShowcaseItem> {
     let mut genesis = verbal(noun("Bog"), "sotvoritj", TenseMood::Perfect);
     genesis.args = vec![
@@ -150,7 +150,7 @@ pub fn build_showcase() -> Vec<ShowcaseItem> {
             Role::Instrument,
             Arg::Np(noun("mjecz").with_adj(Lexeme::adj("ognjenn"))),
         ),
-        location("lis"),
+        location("ljes"),
     ];
     vec![
         item("biblija_byt_1_1", "V naczali", genesis),

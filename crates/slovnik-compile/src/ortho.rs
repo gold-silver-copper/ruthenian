@@ -144,7 +144,8 @@ pub fn sanitize_to_ruthenian_ascii(raw: &str) -> String {
                 let rep = match lower {
                     'á' | 'à' | 'â' | 'ä' | 'ã' | 'å' | 'ā' | 'ă' => Some("a"),
                     'é' | 'è' | 'ê' | 'ë' | 'ē' | 'ĕ' | 'æ' | 'œ' => Some("e"),
-                    'í' | 'ì' | 'î' | 'ï' | 'ī' | 'ĭ' | 'ě' => Some("i"),
+                    'í' | 'ì' | 'î' | 'ï' | 'ī' | 'ĭ' => Some("i"),
+                    'ě' => Some("je"),
                     'ó' | 'ò' | 'ô' | 'ö' | 'õ' | 'ø' | 'ō' | 'ŏ' => Some("o"),
                     'ú' | 'ù' | 'û' | 'ü' | 'ū' | 'ŭ' | 'ů' | 'ą' => Some("u"),
                     'ý' | 'ÿ' | 'ȳ' => Some("y"),
@@ -311,7 +312,7 @@ pub fn long_adjective_citation(word: &str, pos: &str, provenance: &Provenance) -
 }
 
 /// I pri pjerjevodi iz russkogo ili ukrainskogo jazyka pristavka stojit
-/// pjerjed ciloj osnovoj `id-`, kak v pravili `go_stem_id`.
+/// pjerjed cjeloj osnovoj `id-`, kak v pravili `go_stem_id`.
 fn east_slavic_go(word: &str, transliterate: impl FnOnce(&str) -> String) -> Option<String> {
     let (word, reflexive) = word.strip_suffix("ся").map_or((word, ""), |w| (w, "sja"));
     let prefix = match word {
@@ -343,10 +344,9 @@ pub fn ru_to_ruthenian(word: &str) -> String {
         match c {
             'ё' => pre.push('е'),
             'Ё' => pre.push('Е'),
-            // Word-initial yat takes the prothetic j, as in the sound law
-            // `prothetic_j_yat` (ѣхать -> jihatj, like *ěsti -> jisti).
-            'ѣ' | 'Ѣ' if pre.is_empty() => pre.push_str("йи"),
-            'ѣ' | 'Ѣ' => pre.push('и'),
+            // Yat reads as Russian `е`: `je`, also word-initially (ѣхать -> jehatj).
+            'ѣ' => pre.push('е'),
+            'Ѣ' => pre.push('Е'),
             'і' | 'І' => pre.push('и'),
             'ѳ' | 'Ѳ' => pre.push('ф'),
             'ѵ' | 'Ѵ' => pre.push('и'),
@@ -462,9 +462,7 @@ pub fn ocs_to_ruthenian(word: &str) -> String {
                 }
             }
             'ы' => out.push('y'),
-            // Word-initial yat takes the prothetic j (`prothetic_j_yat`).
-            'ѣ' if out.is_empty() => out.push_str("ji"),
-            'ѣ' => out.push('i'),
+            'ѣ' => out.push_str("je"),
             'ю' => out.push_str("ju"),
             'я' | 'ꙗ' | 'ѧ' | 'ѩ' => out.push_str("ja"),
             'ѭ' => out.push_str("ju"),
@@ -634,14 +632,15 @@ fn slavic_infinitive(lang: &str, form: &str) -> String {
     // More specific endings precede the shared vowel + infinitive marker rule.
     // Polish ść/źć transliterate as sjtj/zjtj; Belarusian чы as czy.
     let endings: &[(&str, &str)] = match lang {
-        "uk" => &[("sty", "sti")],
-        "be" => &[("cj", "tj"), ("czy", "czj"), ("cz", "czj")],
+        "uk" => &[("sty", "sti"), ("kty", "kti"), ("gty", "gti")],
+        "be" => &[("cj", "tj"), ("gczy", "gti"), ("czy", "czj"), ("cz", "czj")],
         "pl" => &[
             ("sjtj", "sti"),
             ("zjtj", "sti"),
             ("szc", "sti"),
             ("sc", "sti"),
             ("zc", "sti"),
+            ("c", "czj"),
         ],
         "cs" => &[("nout", "nutj"), ("ci", "czj"), ("ct", "czj")],
         "sh" => &[
@@ -672,6 +671,41 @@ fn slavic_infinitive(lang: &str, form: &str) -> String {
         return format!("{stem}{ending}");
     }
     form.to_owned()
+}
+
+/// Restore the stem velar of an infinitive that a sister language fused.
+///
+/// Russian `печь` and `мочь` (`-czj`) hide the `k` and `g` that `пеку` and
+/// `могу` show; the Ruthenian infinitive keeps them (§7.3: `pjekti`, `mogti`).
+/// The page's own inflected forms decide; without one the spelling stays.
+pub fn restore_velar_infinitive<'a>(
+    lang: &str,
+    infinitive: &str,
+    forms: impl IntoIterator<Item = &'a str>,
+) -> String {
+    let (base, reflexive) = infinitive
+        .strip_suffix("sja")
+        .map_or((infinitive, ""), |base| (base, "sja"));
+    let Some(stem) = base.strip_suffix("czj") else {
+        return infinitive.to_owned();
+    };
+    let skeleton = consonant_skeleton(stem);
+    let velar = forms.into_iter().find_map(|form| {
+        let form = slavic_ortho_to_ruthenian(lang, form);
+        let form = form
+            .strip_suffix("sja")
+            .or_else(|| form.strip_suffix("sj"))
+            .unwrap_or(&form);
+        match consonant_skeleton(form).strip_prefix(skeleton.as_str())? {
+            "k" => Some('k'),
+            "g" | "h" => Some('g'),
+            _ => None,
+        }
+    });
+    velar.map_or_else(
+        || infinitive.to_owned(),
+        |velar| format!("{stem}{velar}ti{reflexive}"),
+    )
 }
 
 /// Consonant skeleton of a Ruthenian ASCII word, one symbol per consonant
@@ -708,45 +742,59 @@ pub fn same_consonants(a: &str, b: &str) -> bool {
 
 /// The consonants of a Ruthenian spelling, one symbol each, as `same_consonants` compares them.
 pub fn consonants(word: &str) -> String {
-    consonant_skeleton(word)
+    // `печь` and `пекти` are one infinitive (§7.3).
+    let fused = word
+        .strip_suffix("kti")
+        .or_else(|| word.strip_suffix("gti"))
+        .map(|stem| format!("{stem}czj"));
+    consonant_skeleton(fused.as_deref().unwrap_or(word))
         .replace("dz", "d")
         .replace('h', "g")
 }
 
-/// Layer 5 cognate-aligned fallback: when a Russian lemma aligns via English
-/// translations with a Ukrainian and/or Polish cognate, recover:
-/// 1. Yat (`*ě`: RU `е`/`je` vs UK `і` → Ruthenian `i`),
-/// 2. Second palatalization (`к`/`г`/`х` → `ц`/`з`/`с` before `і` in UK),
-/// 3. Nasal reflexes (`ą`/`ę` noted in provenance when Polish cognate aligns).
+/// Layer 5 cognate-aligned fallback: a lemma that aligns with a cognate through
+/// an English translation takes its evidence from both spellings:
+/// 1. Yat (`*ě`: RU `е` vs UK `і`) is `je` in roots (§2.6), so the Russian
+///    spelling gives the form and the Ukrainian spelling joins it;
+/// 2. A Polish nasal vowel (`ą`/`ę`) is noted in the provenance.
 ///
+/// `base` is the word's own Ruthenian spelling.
 /// Returns `(ruthenian_form, was_aligned, steps)`.
 pub fn cognate_aligned_fallback(
     lang: &str,
     pos: &str,
     word: &str,
+    base: String,
     aligned_cognates: &BTreeMap<String, Vec<String>>,
 ) -> (String, bool, Vec<String>) {
-    let base = lemma_ortho(lang, word, pos);
     let mut steps = vec![format!("ortho({lang}): {word} -> {base}")];
+    let cognates = |lang: &str| aligned_cognates.get(lang).into_iter().flatten();
 
     if lang == "ru" {
-        if let Some(uk_list) = aligned_cognates.get("uk") {
-            for uk_word in uk_list {
-                let uk_qru = slavic_ortho_to_ruthenian("uk", uk_word);
-                if let Some(recovered) = recover_yat_from_ru_uk(&base, &uk_qru) {
-                    steps.push(format!(
-                        "cognate_align(ru+uk yat): {base} + uk:{uk_word}({uk_qru}) -> {recovered}"
-                    ));
-                    return (sanitize_to_ruthenian_ascii(&recovered), true, steps);
-                }
+        for uk_word in cognates("uk") {
+            let uk_qru = lemma_ortho("uk", uk_word, pos);
+            if is_yat_pair(&base, &uk_qru) {
+                steps.push(format!(
+                    "cognate_align(ru+uk yat): uk:{uk_word}({uk_qru}) -> {base}"
+                ));
+                return (base, true, steps);
             }
         }
-        if let Some(pl_list) = aligned_cognates.get("pl") {
-            for pl_word in pl_list {
-                if pl_word.contains('ą') || pl_word.contains('ę') {
-                    steps.push(format!("cognate_align(ru+pl nasal evidence): pl:{pl_word}"));
-                    return (base, true, steps);
-                }
+        for pl_word in cognates("pl") {
+            if pl_word.contains(['ą', 'ę']) {
+                steps.push(format!("cognate_align(ru+pl nasal evidence): pl:{pl_word}"));
+                return (base, true, steps);
+            }
+        }
+    }
+    if lang == "uk" {
+        for ru_word in cognates("ru") {
+            let ru_qru = lemma_ortho("ru", ru_word, pos);
+            if is_yat_pair(&ru_qru, &base) {
+                steps.push(format!(
+                    "cognate_align(uk+ru yat): {base} + ru:{ru_word} -> {ru_qru}"
+                ));
+                return (ru_qru, true, steps);
             }
         }
     }
@@ -754,52 +802,15 @@ pub fn cognate_aligned_fallback(
     (base, false, steps)
 }
 
-/// If `ru_qru` differs from `uk_qru` solely by `je`/`e` ↔ `i` (classic yat `*ě`
-/// reflex: e.g. RU `hljeb`/`hleb` vs UK `hlib`, RU `ljes` vs UK `lis`),
-/// recover the Ruthenian yat `i`!
-fn recover_yat_from_ru_uk(ru_qru: &str, uk_qru: &str) -> Option<String> {
-    if ru_qru == uk_qru || !uk_qru.contains('i') {
-        return None;
-    }
-    // Check if replacing `je` -> `i` or `e` -> `i` at matching consonant skeleton yields `uk_qru`
-    // (allowing also UK `y` <-> RU `i` for original *i).
-    let ru_skeleton: String = ru_qru
-        .chars()
-        .filter(|c| !matches!(c, 'a' | 'e' | 'i' | 'o' | 'u' | 'y' | 'j'))
-        .collect();
-    let uk_skeleton: String = uk_qru
-        .chars()
-        .filter(|c| !matches!(c, 'a' | 'e' | 'i' | 'o' | 'u' | 'y' | 'j'))
-        .collect();
-    if ru_skeleton.is_empty() || ru_skeleton != uk_skeleton {
-        return None;
-    }
-
-    let candidate_je = ru_qru.replace("je", "i");
-    if candidate_je != ru_qru && slovnik_phonology::levenshtein_chars(&candidate_je, uk_qru) <= 1 {
-        return Some(candidate_je);
-    }
-
-    // Check single-vowel e -> i where uk has i
-    let ru_chars: Vec<char> = ru_qru.chars().collect();
-    let uk_chars: Vec<char> = uk_qru.chars().collect();
-    if ru_chars.len() == uk_chars.len() {
-        let mut out = String::with_capacity(ru_qru.len());
-        let mut changed = false;
-        for (&rc, &uc) in ru_chars.iter().zip(uk_chars.iter()) {
-            if rc == 'e' && uc == 'i' {
-                out.push('i');
-                changed = true;
-            } else {
-                out.push(rc);
-            }
-        }
-        if changed {
-            return Some(out);
-        }
-    }
-
-    None
+/// Whether a Russian and a Ukrainian spelling of one word differ solely by
+/// `je`/`e` ↔ `i`: the two reflexes of yat `*ě` (RU `ljes`, UK `lis`; §2.6).
+/// The Russian side is then the Ruthenian root vocalism.
+fn is_yat_pair(ru_qru: &str, uk_qru: &str) -> bool {
+    let flat = ru_qru.replace("je", "i").replace('e', "i");
+    flat != ru_qru
+        && uk_qru.contains('i')
+        && consonants(ru_qru) == consonants(uk_qru)
+        && slovnik_phonology::levenshtein_chars(&flat, uk_qru) <= 1
 }
 
 #[cfg(test)]
@@ -867,6 +878,8 @@ mod tests {
             ("be", "adzvinjecj", "adzvinjetj"),
             ("be", "apanouvacjsja", "apanouvatjsja"),
             ("be", "печы", "pjeczj"),
+            ("be", "памагчы", "pamagti"),
+            ("uk", "пекти", "pekti"),
             ("pl", "aksamicicz", "aksamicitj"),
             ("pl", "pracowacz", "pracovatj"),
             ("pl", "nieść", "njesti"),
@@ -886,6 +899,26 @@ mod tests {
             assert_eq!(super::lemma_ortho(lang, word, "verb"), expected, "{word}");
         }
         assert_eq!(super::lemma_ortho("cs", "automat", "noun"), "automat");
+    }
+
+    #[test]
+    fn fused_velar_infinitives_take_the_consonant_of_their_forms() {
+        for (lang, word, forms, expected) in [
+            ("ru", "печь", vec!["печёт", "пеку"], "pjekti"),
+            ("ru", "жечь", vec!["жгу"], "zzjegti"),
+            ("ru", "увлечься", vec!["увлекусь"], "uvljektisja"),
+            ("pl", "móc", vec!["może", "mogę"], "mogti"),
+            ("cs", "moct", vec!["mohu"], "mogti"),
+            ("uk", "пекти", vec![], "pekti"),
+            ("ru", "печь", vec!["печёт"], "pjeczj"),
+            ("ru", "читать", vec!["читаю"], "czitatj"),
+        ] {
+            let base = super::lemma_ortho(lang, word, "verb");
+            let restored = super::restore_velar_infinitive(lang, &base, forms);
+            assert_eq!(restored, super::sanitize_to_ruthenian_ascii(expected), "{word}");
+        }
+        assert!(same_consonants("pjeczj", "pjekti"));
+        assert!(!same_consonants("pjetj", "pjekti"));
     }
 
     #[test]
@@ -920,7 +953,7 @@ mod tests {
         }
         assert!(same_consonants(
             &slavic_ortho_to_ruthenian("ru", "хлеб"),
-            "hlib"
+            "hljeb"
         ));
         // Members of the word family are not reflexes of the root.
         for (lang, word) in [

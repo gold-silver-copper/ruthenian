@@ -34,10 +34,10 @@
 //! zze horoszo, kak slovo, kotoroje on jest vidjel.
 //!
 //! **Kod jest jedinstvjennyj avtoritet o rusinskom jazyci, i jego kommentarijy
-//! jesut grammatika.** Rusinskij jazyk jest zadan, a nje zasvidjetjeljstvovan:
+//! jesut grammatika.** Rusinskij jazyk jest zadan, a nje zasvjedjetjeljstvovan:
 //! jego korpus nje suszczestvujet i nikogda nje budjet suszczestvovatj.
 //! Otdjeljnoje opisanije jazykogo tozze nje suszczestvujet. To, czto govorit
-//! kommentarij pri objavljeniji, jest pravilo, i to, czto dilajet kod, jest
+//! kommentarij pri objavljeniji, jest pravilo, i to, czto djelajet kod, jest
 //! jazyk. Znak `§` s numjerom jest postojannoje nazvanije tjemy, a nje ssylka
 //! na dokument.
 //!
@@ -46,8 +46,8 @@
 //! **Kazzdaja funkcija jest polna.** Ni `Option`, ni `Result`, ni `panic`:
 //! ljuboje soczetanije argumentov, kotoroje dopuskajut tipy, vozvraszczajet
 //! stroku. Kdje jazyk nje imit formy dlja jaczejki, funkcija vozvraszczajet
-//! *objavljenuju* zaminu — smotri [`fallback`], kdje stojit polnyj spisok; to
-//! jest jedinstvjennoje misto, kdje jest vozmozzno vvesti zaminu.
+//! *objavljenuju* zamjenu — smotri [`fallback`], kdje stojit polnyj spisok; to
+//! jest jedinstvjennoje mjesto, kdje jest vozmozzno vvesti zamjenu.
 //!
 //! # Czto jest rusinskij jazyk
 //!
@@ -58,13 +58,13 @@
 //! Rusinskij jazyk vosstanavlivajet tri kategorijy, kotoryje sovrjemjennyje
 //! vostocznoslavjanskije jazyki jesut utratili — **otlozznyj padjezz**,
 //! **zvatjeljnyj padjezz** i **dvojstvjennoje czislo** — i ustranjajet
-//! njepraviljnosti, kotoryje dilajut russkij jazyk trudnym, no nje ustranjajet
-//! strojego, kotoryj jego dilajet slavjanskim.
+//! njepraviljnosti, kotoryje djelajut russkij jazyk trudnym, no nje ustranjajet
+//! strojego, kotoryj jego djelajet slavjanskim.
 //!
-//! Kazzdaja vosstanovljenaja czerta jest zasvidjetjeljstvovana v sjemji
+//! Kazzdaja vosstanovljenaja czerta jest zasvjedjetjeljstvovana v sjemji
 //! jazykov, i kazzdoje uporjadoczenije imit obrazjec v rodstvjennom jazyci ili
 //! v mjezzduslavjanskom jazyci. Niczto tu nje jest pridumano; novo jest toljko
-//! soczetanije. Svidjetjeljstva stojat v [`design`]; oni jesut
+//! soczetanije. Svjedjetjeljstva stojat v [`design`]; oni jesut
 //! izmjerjeny na polnyh korpusah praindojevropjejskogo jazykogo, sanskritogo,
 //! starocjerkovnoslavjanskogo, russkogo, ukrainskogo i bjelorusskogo jazykogo.
 //! To, czto jeszcze nje jest napisano, stojit nizze pod `Jeszcze nje v kodi`.
@@ -83,28 +83,30 @@
 //! | udarjenije | postojannoje, **njepisanoje** | 10 obrazjecov | podvizznoje | podvizznoje | tonovoje |
 //! | polnoje i kratkoje prilagatjeljnoje | **obje formi** | obje | obje | obje | — |
 //! | proszedszije formy glagologo | **2**, obje opisatjeljni | 1 | 1 | 3 | 4 |
-//! | svjazka | **polnaja, s dvojstvjennym czislom** | njeizminnaja, sja opuskajet | polnaja | polnaja | polnaja |
-//! | mistoimjennyje klitiki | **sohranjeny** | utratjeny | ostatki | polnyj rjad | polnyj rjad |
+//! | svjazka | **polnaja, s dvojstvjennym czislom** | njeizmjennaja, sja opuskajet | polnaja | polnaja | polnaja |
+//! | mjestoimjennyje klitiki | **sohranjeny** | utratjeny | ostatki | polnyj rjad | polnyj rjad |
 //! | vid | slovarnyj + proizvodnyj | slovarnyj | slovarnyj | voznikajet | — |
 //! | vtoraja palatalizacija | **sohranjena** | utratjena (0 %) | sohranjena (99 %) | sohranjena (66 %) | — |
-//! | razliczije jatja | **sohranjeno** (kak `-i`) | utratjeno | sohranjeno (kak `i`) | sohranjeno (kak `ě`) | — |
+//! | razliczije jatja | **sohranjeno v okonczanijah** (kak `-i`; v korjenji `je`) | utratjeno | sohranjeno (kak `i`) | sohranjeno (kak `ě`) | — |
 //!
 //! **Vosstanovljeno:** otlozznyj padjezz, zvatjeljnyj padjezz, dvojstvjennoje
-//! czislo, mistoimjenija dvojstvjennogo czislogo, soglasovanije glagologo v
+//! czislo, mjestoimjenija dvojstvjennogo czislogo, soglasovanije glagologo v
 //! dvojstvjennom czisli, starocjerkovnoslavjanskoje polnoje i kratkoje
 //! prilagatjeljnoje, polnaja svjazka, i **protivopostavljenije polnyh
-//! mistoimjenijev i klitikov** s vtorym mistom v prjedlozzeniji.
+//! mjestoimjenijev i klitikov** s vtorym mjestom v prjedlozzeniji.
 //!
 //! **Ustranjeno:** podvizznoje udarjenije, raznosklonjajemyje slova,
 //! pobocznyje padjezzi, mjagkije osnovy prilagatjeljnyh, njesklonjajemyje
-//! slova, **bjeglyj glasnyj cilikom**, njepraviljnoje upravljenije
+//! slova, **bjeglyj glasnyj cjelikom**, njepraviljnoje upravljenije
 //! czislitjeljnyh, klassy glagolov 7–16, i udvojenoje `n` proszedszego
 //! stradatjeljnogo priczastijego.
 //!
 //! **Sohranjeno:** vid, oduszevljennostj, vozvratnyje glagoly, jotacija,
 //! priczastija, pary glagolov dvizzenijego (oprjedjeljenoje i
 //! njeoprjedjeljenoje dvizzenije), **tri palatalizacijy** (ukrainskij 99 %,
-//! russkij 0 %), i razliczije jatja czerjez ukrainskij refleks `-i`.
+//! russkij 0 %), i razliczije jatja v okonczanijah czerjez
+//! ukrainskij refleks `-i` (`domi` protiv `domje`). V korjenji jatj sljedujet russkomu
+//! jazyku i davajet `je` (`ljes`, `svjet`, `vjera`).
 //!
 //! **Nje prinjato:** pristavka `n-` po prjedlozi (§5.1), kotoruju imit kazzdyj
 //! slavjanskij jazyk i kotoroj nje imit ni praindojevropjejskij jazyk, ni
@@ -114,17 +116,17 @@
 //!
 //! **Tri osi, skazany odin raz.** Rusinskij jazyk nje jest ravnomjerno
 //! konsjervativen i nje jest ravnomjerno praviljen. On jest konsjervativen v
-//! odnom izmjerjeniji i russkij v drugom, i kazzdoje riszenije iz toga
-//! slidujet:
+//! odnom izmjerjeniji i russkij v drugom, i kazzdoje rjeszenije iz toga
+//! sljedujet:
 //!
-//! | | slidujet | potomu czto |
+//! | | sljedujet | potomu czto |
 //! |---|---|---|
 //! | **grammatika** | starocjerkovnoslavjanskomu jazyku | konsjervativnostj sja tratit na kategorijy: padjezzi, czisla, vrjemjy, sistemu klitikov |
-//! | **fonologija** | russkomu jazyku | vitvj jazykogo jest slyszima v jego refleksah — `golova`, a nje `glava` |
+//! | **fonologija** | russkomu jazyku | vjetvj jazykogo jest slyszima v jego refleksah — `golova`, a nje `glava` |
 //! | **slovarj** | vostocznoslavjanskim jazykam (s russkim v sjerjedini) i knizznomu starocjerkovnoslavjanskomu sloju | §12 |
 //!
-//! Dva iskljuczeniji iz pravila *fonologija slidujet russkomu jazyku* jestje
-//! **jatj** i **vtoraja palatalizacija**. Russkij jazyk jest slil oba, a
+//! Dva iskljuczeniji iz pravila *fonologija sljedujet russkomu jazyku* jestje
+//! **jatj v okonczanijah** i **vtoraja palatalizacija**. Russkij jazyk jest slil oba, a
 //! grammatika starocjerkovnoslavjanskogo vida jeju trjebujet, cztoby osmj
 //! padjezzov sja ostalo razliczimo (§2.4, §3.1).
 //!
@@ -133,14 +135,14 @@
 //! | Ustranjeno | Bylo | Obosnovanije |
 //! |---|---|---|
 //! | podvizznoje udarjenije | 6 obrazjecov + 4 s sztrihom | udarjenije jest postojanno, slovarno i njepisano |
-//! | **bjeglyj glasnyj, cilikom** | `okno` → `okon`, `son` → `sna` | osnova jest njeizminna; smotri nizze |
+//! | **bjeglyj glasnyj, cjelikom** | `okno` → `okon`, `son` → `sna` | osnova jest njeizmjenna; smotri nizze |
 //! | raznosklonjajemyje slova | `vremja/vremeni` | okolo 15 slovov, kotoryje kazzdyj slavjanskij jazyk uczit otdjeljno |
-//! | czasticznyj padjezz, vtoroj mistnyj padjezz, sczetnaja forma | 436 russkih slovov | jih smyslovuju robotu dilajet otlozznyj padjezz |
+//! | czasticznyj padjezz, vtoroj mjestnyj padjezz, sczetnaja forma | 436 russkih slovov | jih smyslovuju robotu djelajet otlozznyj padjezz |
 //! | njesklonjajemyje slova | 1 193 russkih suszczestvitjeljnyh | uporjadoczeny **pribavljenijem**: `mjetro`, `mjetrogo`, `mjetru` |
 //! | slova toljko mnozzestvjennogo ili toljko jedinstvjennogo czislogo | 2 003 suszczestvitjeljnyh | kazzdoje suszczestvitjeljnoje imit tri czisla |
 //!
 //! Bjeglyj glasnyj jest ustranjen nje toljko v roditjeljnom padjezzi
-//! mnozzestvjennogo czislogo. Osnova jest njeizminna v ciloj paradigmi: `son`,
+//! mnozzestvjennogo czislogo. Osnova jest njeizmjenna v cjeloj paradigmi: `son`,
 //! `sona`, `sonu`, `sonom`; `otjec`, `otjeca`, `otjecu`. Polnyj dovod stojit v
 //! `lemma.rs` pri poli `stem`, kotoroje to pravilo hranit.
 //!
@@ -168,21 +170,21 @@
 //! sinkreticzny: dvojstvjennoje czislo davajet tri formy pri ljubom czisli
 //! padjezzov, a otlozznyj padjezz davajet odnu, v dvu paradigmu iz czetyrjem.
 //!
-//! V tom jest cilyj zamysl: **konsjervativnostj v sostavi, praviljnostj v
+//! V tom jest cjelyj zamysl: **konsjervativnostj v sostavi, praviljnostj v
 //! vyrazzeniji.** Rusinskoje suszczestvitjeljnoje vyrazzajet boljsze
 //! razliczijev i jest jedva boljsze russka, potomu czto ustranjenoje —
 //! podvizznoje udarjenije, bjeglyje glasnyje, raznosklonjajemyje osnovy, osmj
 //! sklonjenijev — jest stojilo boljsze pribavljena.
 //!
-//! ## Riszeno i zakryto (§13)
+//! ## Rjeszeno i zakryto (§13)
 //!
-//! **Riszeno.** Aorist i imperfekt, ustranjeny (§7.1). Czto znaczit
+//! **Rjeszeno.** Aorist i imperfekt, ustranjeny (§7.1). Czto znaczit
 //! *konsjervativnyj* (§1: grammatika iz starocjerkovnoslavjanska jazyka,
 //! fonologija iz russka, slovarj vostocznoslavjanskij s knizznym
 //! starocjerkovnoslavjanskim slojem); zvukovyje sootvjetstvija (§2.6) i
 //! produktivnyj knizznyj sloj (§2.6a); bjeglyj glasnyj, ustranjen (§3.9);
 //! vinitjeljnyj padjezz oduszevljennyh slovov (§3.7); prilagatjeljnoje v
-//! skazujemom (§4); rjad mistoimjennyh klitikov i jih vtoroje misto (§5.1a,
+//! skazujemom (§4); rjad mjestoimjennyh klitikov i jih vtoroje mjesto (§5.1a,
 //! §10.1a); vozvratnoje `sja` kak svobodnaja klitika (§5.2); vid, s dvoma
 //! hranimymi klassoma (§7.2, §7.2a); opisatjeljnyje proszedszije formy (§7.1);
 //! jedinstvjennyj pluskvamperfekt (§7.7); povjelitjeljnoje naklonjenije
@@ -190,7 +192,7 @@
 //! i sposob vosstanovljenijego s oporoj na russkij jazyk (§12.2).
 //!
 //! **Zakryto dlja vosstanovljenijego.** Srjednij zalog: on jest utratjen v
-//! kazzdom slavjanskom jazyci, jego robotu dilajet vozvratnaja klitika, i jego
+//! kazzdom slavjanskom jazyci, jego robotu djelajet vozvratnaja klitika, i jego
 //! vosstanovljenije by primjerno udvoilo paradigmu glagologo radi kategorijy,
 //! kotoroj ni odin slavjanskij jazyk nje imit. Dolgota glasnyh: russkij jazyk
 //! jeje nje imit, alfavit `ASCII` jeje nje piszet, i rusinskij jazyk imit odnu
@@ -204,16 +206,16 @@
 //! roditjeljnym padjezzom. Rusinskij jazyk jego nje hranit. To jest
 //! jedinstvjennaja kategorija, kotoruju starocjerkovnoslavjanskij jazyk jest
 //! imjel i kotoruju by zamysl inacze trjeboval, potomu priczina stojit tu.
-//! Cilj po glagoli dvizzenijego jest uzze vozmozzno vyrazitj dvoma sposoboma
+//! Cjelj po glagoli dvizzenijego jest uzze vozmozzno vyrazitj dvoma sposoboma
 //! (§10.5). Togo razliczijego nje hranit ni odin zzivoj slavjanskij jazyk. I
 //! vtoraja forma, pohozzaja na infinitiv i otlicznaja ot jego odnoj bukvoj, by
 //! dala protivopostavljenije, kotorogo by v rjeczi nje bylo slyszno.
 //!
-//! **Niczto nje jest otkryto.** Poslidnyj otkrytyj vopros jest bylo pravilo 2
-//! iz §3.8; jego riszenije stojit v [`spelling`].
+//! **Niczto nje jest otkryto.** Posljednyj otkrytyj vopros jest bylo pravilo 2
+//! iz §3.8; jego rjeszenije stojit v [`spelling`].
 //!
 //! **Napisano.** Slovoobrazovanije (§8), polnaja sistema czislitjeljnyh (§6),
-//! polnaja sistema mistoimjenijev s pritjazzatjeljnymi, ukazatjeljnymi,
+//! polnaja sistema mjestoimjenijev s pritjazzatjeljnymi, ukazatjeljnymi,
 //! otnositjeljnymi i s otricatjeljnym i njeoprjedjeljenym rjadom (§5), tablica
 //! upravljenijego prjedlogov (§9.2) i sintaksis (§10). V sjem pakjeti iz toga
 //! stojit §6 ([`numeral`]) i §5 ([`pronoun`]).
@@ -221,12 +223,12 @@
 //! # Jeszcze nje v kodi
 //!
 //! To, czto stojit nizze, jest skazano o jazyci, no kod sjego pakjeta togo
-//! jeszcze nje dilajet.
+//! jeszcze nje djelajet.
 //!
 //! - **Slovoobrazovanije (§8), upravljenije prjedlogov (§9.2) i sintaksis
 //!   (§10).** Sjej pakjet davajet toljko formy slov. On davajet formy klitikov
 //!   ([`clitic_pronoun`], [`clitic_reflexive`]), no nje stavit jih na vtoroje
-//!   misto v prjedlozzeniji.
+//!   mjesto v prjedlozzeniji.
 //!
 //! - **Uslovija palatalizacij.** §2.4 davajet vyvody, no nje davajet uslovijev,
 //!   otnositjeljnoj hronologijy i pricziny, po kotoroj vtoraja i trjetja
@@ -240,7 +242,7 @@
 //! - **Primjery svjaznyh tekstov.** Grammatika imit paradigmy i nje imit
 //!   svjaznogo tekstogo, a niczto nje ispytyvajet grammatiki tak, kak pjerjevod
 //!   stranicy. Prjedlozzeno: starocjerkovnoslavjanskoje `Otcze nasz`,
-//!   zasvidjetjeljstvovanoje v kazzdom jazyci-istoczniku, cztoby stolbjecy
+//!   zasvjedjetjeljstvovanoje v kazzdom jazyci-istoczniku, cztoby stolbjecy
 //!   stojali rjadom; povjestvovatjeljnyj otryvok dlja proszedszih formov; i
 //!   tjehniczeskij abzac dlja slovoobrazovanijego i zaimstvovanijego. **To
 //!   pokazzet probjely, kotoryh nje pokazzet ni odna tablica paradigm** — to
@@ -255,7 +257,7 @@
 //!
 //! - **Glagoly, sovjerszennyje po prirodi** (§7.2) — okolo 100–200; jih
 //!   pokazyvajut dannyje o vidi.
-//! - **Vidovyje pary** (§7.2) — kotoraja pristavka tirjajet znaczenije pri
+//! - **Vidovyje pary** (§7.2) — kotoraja pristavka tjerjajet znaczenije pri
 //!   kazzdom njesovjerszennom glagoli: `czitatj` → `proczitatj`, `pisatj` →
 //!   `napisatj`.
 //! - **Glagoly s skrytym soglasnym** (§7.3) — `zzitj` → `zziv-`, `plytj` →

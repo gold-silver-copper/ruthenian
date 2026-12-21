@@ -5,7 +5,7 @@
 //! sklonjenije i vyvod po szagom; kazzdyj szag jest odino pravilo pakjetogo `sound-law`.
 //!
 //! Pravila zaimstvovanijego (§12.3) stojat u tjeh funkcijev i u tjeh naborov pravilov, kotoryje
-//! jih ispolnjajut. Zdjesj stojat §12.1, §12.2 i §12.4: oni opisyvajut slovarj kak ciloje.
+//! jih ispolnjajut. Zdjesj stojat §12.1, §12.2 i §12.4: oni opisyvajut slovarj kak cjeloje.
 //!
 //! Mjezzdunarodnyje slova sja prisposobljajut po pravilu, a nje ot sluczaja k sluczaju. Potomu
 //! `nacija` sljedujet iz `natio` po pravilu; pomnitj russkoje slovo nje nado.
@@ -45,7 +45,7 @@
 //! priznak. Prjezznyje dovody sja uzze nje primjenjajut: czeszskaja dolgota glasnyh,
 //! sjerbohorvatskoje tonovoje udarjenije i zzivoj aorist. Rusinskij jazyk nje otmjeczajet ni
 //! dolgoty, ni tonogo (§2.1), i aoristogo v jem nje jest (§7.1). Oba jazyka davajetje
-//! zasvidjetjeljstvovanyje rodstvjennyje slova tam, gdje vostocznoslavjanskije jazyki imjat
+//! zasvjedjetjeljstvovanyje rodstvjennyje slova tam, gdje vostocznoslavjanskije jazyki imjat
 //! probjel, i niczego drugogo nje davajetje.
 //!
 //! Okolo 4 010 russkih zapisjev `form-of` jesut slovoobrazovatjeljnyje citatnyje formy
@@ -56,8 +56,8 @@
 //! ## §12.2 Kak sja vybirajet rusinskoje slovo
 //!
 //! Rusinskaja citatnaja forma nje jest russkoje slovo v latinici. Ona jest to, czto
-//! **praslavjanskij etimon** dajet po rusinskim zvukovym zakonom; zasvidjetjeljstvovanyje
-//! rodstvjennyje slova jesut svidjetjeljstvo.
+//! **praslavjanskij etimon** dajet po rusinskim zvukovym zakonom; zasvjedjetjeljstvovanyje
+//! rodstvjennyje slova jesut svjedjetjeljstvo.
 //!
 //! **Mjetod sja opirajet na russkij jazyk.** Slovarj jest vostocznoslavjanskij s russkim centrom
 //! (§1). Rusinskij jazyk nje jest srjednjeje sjedmi jazykov: on jest russkij jazyk, izmjenjen
@@ -79,7 +79,7 @@
 //!    | zvatjeljnyj padjezz | ukrainskij, starocjerkovnoslavjanskij |
 //!
 //! 3. **Primjenitj sootvjetstvija §2.6** i tak poluczitj rusinskuju formu.
-//! 4. **Zapisatj svidjetjeljstvo**: kotoryje jazyki jesut zasvidjetjeljstvovali slovo i kak
+//! 4. **Zapisatj svjedjetjeljstvo**: kotoryje jazyki jesut zasvjedjetjeljstvovali slovo i kak
 //!    uvjerjeno sljedujet vyvod.
 //!
 //! Tak gruppirovka po mnogim jazykom sja stanovit poisk po zakrytomu spisoku. Toljko potomu
@@ -89,32 +89,32 @@
 //! **Czestnyj prjedjel, izmjerjen.** Ssylki `{{inh}}` vvjerh, k praslavjanskomu jazyku, jesut
 //! rjedki v vygruzkah po jazykom. No **djerjeva potomokov** vniz jesut gorazdo bogatjejsza.
 //! Syraja vygruzka `Wiktionary` imit 5 473 praslavjanskije (`sla-pro`) zapisi. 4 078 takih
-//! zapisjev imjat zasvidjetjeljstvovanyh potomokov hotja by v dvu jazyku trojki «russkij,
+//! zapisjev imjat zasvjedjetjeljstvovanyh potomokov hotja by v dvu jazyku trojki «russkij,
 //! ukrainskij, poljskij», a 3 004 zapisi (3 001 s njepustoj strokoj slovogo) v kazzdom jazyci
 //! trojki. Poljskij jazyk imit jeszcze 47 316 zagolovokov `Etymology tree`; 39 183 takije
 //! zagolovoki nazyvajut praslavjanskij etimon. V sobranom slovarji (`qru`; sje jest kod
-//! czastnogo poljzovanijego, ibo `rue` jest rusinskij jazyk) objedinjenije stoit na misti
+//! czastnogo poljzovanijego, ibo `rue` jest rusinskij jazyk) objedinjenije stoit na mjesti
 //! razruszitjeljnogo vyborogo: kazzdaja citatnaja forma istocznikogo i kazzdoje jeje znaczenije
 //! pjerjehodit po polnoj funkciji v rusinskoje zaglavnoje slovo, rodstvjennyje slova sja slivajut
 //! v odinu zapisj, a §12.4 stavit sinonimy v porjadok i proigravszih nje udaljajet.
 //!
 //! Gdje vosstanovljenije jest njenadjezzno, zapisj sje soobszczajet. Forma, poluczena po odinomu
-//! jazyku, nje jest to zze utvjerzzdjenije, czto forma, zasvidjetjeljstvovana v czetyrjeh
+//! jazyku, nje jest to zze utvjerzzdjenije, czto forma, zasvjedjetjeljstvovana v czetyrjeh
 //! jazykah; `Provenance` jih razliczajet.
 //!
 //! ## §12.4 Sloji imjat porjadok
 //!
 //! Kogda slovo jest v dvu istoczniku, pobjezzdajet tot sloj, kotoryj stoit vyszeje v spisoci:
 //!
-//! 1. unasljedovano slavjanskoje slovo, zasvidjetjeljstvovano hotja by v dvu jazyku istocznikov
-//! 2. unasljedovano slavjanskoje slovo, zasvidjetjeljstvovano v odinom jazyci
+//! 1. unasljedovano slavjanskoje slovo, zasvjedjetjeljstvovano hotja by v dvu jazyku istocznikov
+//! 2. unasljedovano slavjanskoje slovo, zasvjedjetjeljstvovano v odinom jazyci
 //! 3. starocjerkovnoslavjanskoje slovo, dlja knizznogo i otvljeczenogo slovarjego
 //! 4. svoje novoobrazovanije na rusinskih korjenjah
 //! 5. grjeko-latinskoje zaimstvovanije
 //! 6. novoje zaimstvovanije
 //!
-//! V slojah 1 i 2 rjeszajet **razrjad**: svidjetjeljstvo pjervogo razrjadogo (russkij,
-//! ukrainskij, bjelorusskij) stoit vyszeje svidjetjeljstva vtorogo razrjadogo (poljskij,
+//! V slojah 1 i 2 rjeszajet **razrjad**: svjedjetjeljstvo pjervogo razrjadogo (russkij,
+//! ukrainskij, bjelorusskij) stoit vyszeje svjedjetjeljstva vtorogo razrjadogo (poljskij,
 //! starocjerkovnoslavjanskij, czeszskij, sjerbohorvatskij). Tak slovarj, kotoryj imit sjedmj
 //! istocznikov, ostavajet vostocznoslavjanskij, a nje obszczeslavjanskij.
 //!
@@ -130,11 +130,11 @@
 //!
 //! - **Vybor slovogo, porjadok slojev i stolknjenije s sanskritom (§12.2, §12.3, §12.4).**
 //!   Sjej modulj prisposobljajet odino slovo bjez slovarjego. Porjadok slojev (§12.4), zapisj
-//!   svidjetjeljstvogo (§12.2) i pravilo stolknjenijego sanskritskogo zaimstvovanijego s
+//!   svjedjetjeljstvogo (§12.2) i pravilo stolknjenijego sanskritskogo zaimstvovanijego s
 //!   unasljedovanym slavjanskim slovom (`dāna-` rjadom s unasljedovanym `dan-`, §12.3) ispolnjajet
 //!   kompiljator slovarjego `slovnik-compile` (funkcija `upsert_entry` i `rank_key`): unasljedovanyj
 //!   slavjanskij sloj (`Layer1ProtoSlavic`, `Layer2*`) stoit vyszeje sloja `Layer3LearnedLoan` i
-//!   hranit svoj etimon i svoje svidjetjeljstvo.
+//!   hranit svoj etimon i svoje svjedjetjeljstvo.
 //! - **Udarjenije v zaimstvovanijah (§12.3, jeszcze nje v kodi).** Zaimstvovanije imit postojannoje
 //!   udarjenije na tom slozi, kotoryj jest udarjen v istocznici, i hranit jego v kazzdoj jaczejci
 //!   paradigmy. Podvizznyh shemov nje jest nikogda. Sjej modulj udarjenijego nje czitajet i nje
@@ -244,7 +244,7 @@ fn step_program(program: &'static Program<'static>, input: &str) -> (String, Vec
     step_loan_stem(program, input, false)
 }
 
-/// Priminjajet pravila prisposobljenijego po szagam; pri `hard_e` hranit tvjerdoje `e`.
+/// Primjenjajet pravila prisposobljenijego po szagam; pri `hard_e` hranit tvjerdoje `e`.
 fn step_loan_stem(
     program: &'static Program<'static>,
     input: &str,
@@ -287,7 +287,7 @@ struct PosHints {
 }
 
 /// Razbirajet stroku `pos` na otdjeljnyje slova i izvljekajet priznaki suszczestvitjeljnogo,
-/// pologo i oduszevljennosti. Razbijenije po slovam iskljuczajet lozznyje sovpadjenija (naprimir
+/// pologo i oduszevljennosti. Razbijenije po slovam iskljuczajet lozznyje sovpadjenija (naprimjer
 /// `inanimate` nje jest `animate`, a `pronoun` nje jest `noun`).
 fn parse_pos_hints(pos: &str) -> PosHints {
     let tokens: Vec<String> = pos
@@ -407,7 +407,7 @@ fn apply_citation_marks(word: &str, pos: &str) -> String {
 /// II, hotja `universitas` imit zzenskij rod. `museum` imit muzzskoj rod i sklonjenije II po toj
 /// zze priczini, hotja latinskoje `museum` imit srjednij rod. Sje i znaczit «zaimstvovanije
 /// po prisposobljeniji sja sklonjajet kak svoje slovo svojego klassogo». Latinskij rod by trjeboval
-/// konjecznogo `j` i znakogo citaty (`universitetj'`). Sje jest slavjanskij znak na formi, cilj
+/// konjecznogo `j` i znakogo citaty (`universitetj'`). Sje jest slavjanskij znak na formi, cjelj
 /// kotoroj jest stojatj blizko k istoczniku.
 ///
 /// **Odino iskljuczenije jest prjedmjet, kotoryj imit pol.** Slovo dlja muzzcziny, samec
@@ -418,7 +418,7 @@ fn apply_citation_marks(word: &str, pos: &str) -> String {
 /// zaimstvovano muzzskoje slovo s polom na `-a` jest `Seneka'`, toczno kak svoje `sluga'`: po formi
 /// sklonjenije I, po soglasovaniju muzzskoj rod i oduszevljennostj; zzenskoje slovo s polom na
 /// soglasnyj jest `Madamj'` ili `Artemisj'` (sklonjenije III); a sanskritskoje `-tā` dajet
-/// `szunjostj'` (sklonjenije III s znakom `'`). Kazzdoje slovo bjez pologo (a sje jest poczti cilyj
+/// `szunjostj'` (sklonjenije III s znakom `'`). Kazzdoje slovo bjez pologo (a sje jest poczti cjelyj
 /// knizznyj sloj) poluczajet rod iz okonczanija i nje nosit znakogo.
 fn infer_gender_declension(word: &str, pos: &str) -> (Option<LoanGender>, Option<LoanDeclension>) {
     if !parse_pos_hints(pos).is_noun {
@@ -898,31 +898,31 @@ fn normalize_sanskrit_iast(s: &str) -> String {
 ///
 /// | Sanskrit | Rusinskoje | Rod |
 /// |---|---|---|
-/// | `-a` | `-∅` | muzzskoj |
-/// | `-ā` | `-a` | zzenskij |
-/// | `-am` | `-o` | srjednij |
-/// | `-tva` | `-stvo` | srjednij |
+/// | `-a`, `-ā` | `-a` | zzenskij, I (`a'` dlja muzzskogo, §3.2) |
+/// | `-am` | `-o` | srjednij, II |
+/// | `-tva` | `-stvo` | srjednij, II |
 /// | `-tā` | `-ostj'` | zzenskij, III (znak citaty `'` po §3.2) |
 ///
-/// Pravila okonczanijego stojat pjervymi: kratkoje `-a` sja otbrasyvajet prjezzdje, czem dolgoje
-/// `-Ā` sja stanovit `-a`. Suffiks `-tā` dajet `-ostj'` s znakom citaty `'`, cztoby forma
-/// czitala sja kak zzenskij rod sklonjenijego III (§3.2), a nje kak muzzskoj rod sklonjenijego II.
-/// Potom sljedujut soglasnyje: `ch`, `c` → `cz`; `jh`, `j` → `dzz`;
-/// pridyhatjeljnyje soglasnyje tjerjajut pridyhanije (`kh` → `h`, `gh` → `g`, `th` → `t`,
-/// `dh` → `d`, `ph` → `p`, `bh` → `b`); `Š` → `sz`; `y` → `j`. Posljednoje pravilo ubirajet `j`
-/// mjezzdu szipjaszczim i glasnym (§3.8, pravilo 2).
+/// Pravila okonczanijego stojat pjervymi. Suffiks `-tā` dajet `-ostj'` s znakom
+/// citaty `'`, cztoby forma czitala sja kak zzenskij rod sklonjenijego III (§3.2),
+/// a nje kak muzzskoj rod sklonjenijego II. Kratkoje `-a` i dolgoje `-ā` oba
+/// hranjat `-a` (`dharma` → `darma`, `yoga` → `joga`, `deva` pri `masc` → `Deva'`,
+/// `rājā` pri `masc` → `Radzza'`). Potom sljedujut soglasnyje: `ch`, `c` → `cz`;
+/// `jh`, `j` → `dzz`; pridyhatjeljnyje soglasnyje tjerjajut pridyhanije (`kh` →
+/// `h`, `gh` → `g`, `th` → `t`, `dh` → `d`, `ph` → `p`, `bh` → `b`); `Š` → `sz`;
+/// `y` → `j`. Posljednoje pravilo ubirajet `j` mjezzdu szipjaszczim i glasnym
+/// (§3.8, pravilo 2).
 const SANSKRIT_LAWS: RuleSet<'static> = sound_laws! {
     classes {
         V = ["a", "e", "i", "o", "u", "Ā"];
     }
     rules {
-        // §12.3 suffix rules first (short -a drops BEFORE long -Ā becomes -a!)
+        // §12.3 suffix rules first (short -a and long -Ā both keep -a)
         skt_tvam: "tvam" => "stvo" / "" _ "$";
         skt_tva: "tva" => "stvo" / "" _ "$";
         skt_ataa: "atĀ" => "ostj'" / "" _ "$";
         skt_taa: "tĀ" => "ostj'" / "" _ "$";
         skt_am: "am" => "o" / "" _ "$";
-        skt_a_drop: "a" => "" / "{[p|b|t|d|k|g|v|s|z|h|m|n|l|r|c|j|y|Š]}" _ "$";
         skt_aa_final: "Ā" => "a" / "" _ "$";
         // Remaining internal long ā
         skt_aa_internal: "Ā" => "a";
@@ -954,17 +954,17 @@ fn sanskrit_program() -> &'static Program<'static> {
 }
 
 /// Prisposobljajet sanskritskuju osnovu v zapisi `IAST` k rusinskomu jazyku po §12.3:
-/// `-tva` → `-stvo`, `-tā` → `-ostj'`, `-am` → `-o`, `-ā` → `-a`, `-a` → `-∅`, i stavit znaki
+/// `-tva` → `-stvo`, `-tā` → `-ostj'`, `-am` → `-o`, `-a`/`-ā` → `-a`, i stavit znaki
 /// citatnoj formy po obszczemu pravilu [`apply_citation_marks`] (`śūnyatā` → `szunjostj'`,
-/// `deva` pri `pos = "noun anim"` → `Dev`, `rājā` pri `pos = "noun masc"` → `Radzza'`).
+/// `dharma` → `darma`, `deva` pri `pos = "noun masc"` → `Deva'`, `rājā` pri `pos = "noun masc"` → `Radzza'`).
 ///
 /// **Stolknjenije s unasljedovanym slovom (§12.3).** Sanskrit i slavjanskije jazyki jesut
 /// rodstvjenny (`dāna-` «dar» rjadom s unasljedovanym `dan-`). Sja funkcija vidit toljko odinu
-/// osnovu i nje znajet slovarjego, potomu sama takoj provjerki nje dilajet. Pravilo ispolnjajet
+/// osnovu i nje znajet slovarjego, potomu sama takoj provjerki nje djelajet. Pravilo ispolnjajet
 /// kompiljator slovarjego `slovnik-compile` (funkcija `upsert_entry` v `compiler.rs`): kogda
 /// sanskritskoje zaimstvovanije sloja `Layer3LearnedLoan` sovpadajet s unasljedovanym slavjanskim
 /// slovom sloja `Layer1ProtoSlavic` ili `Layer2*`, kompiljator hranit unasljedovanyj sloj, jego
-/// etimon i jego svidjetjeljstvo.
+/// etimon i jego svjedjetjeljstvo.
 pub fn adapt_sanskrit(lemma: &str, pos: &str) -> LoanAdaptation {
     let norm = normalize_sanskrit_iast(lemma);
     if !norm.chars().any(char::is_alphabetic) {
@@ -984,10 +984,8 @@ pub fn adapt_sanskrit(lemma: &str, pos: &str) -> LoanAdaptation {
         "Sanskrit -tā -> -ostj' (fem., III)"
     } else if norm.ends_with("am") {
         "Sanskrit -am -> -o (neut., II)"
-    } else if norm.ends_with('Ā') {
-        "Sanskrit -ā -> -a (fem., I)"
-    } else if norm.ends_with('a') {
-        "Sanskrit -a -> -0 (masc., II)"
+    } else if norm.ends_with('Ā') || norm.ends_with('a') {
+        "Sanskrit -a/-ā -> -a (decl. I)"
     } else {
         "Sanskrit direct stem"
     };
@@ -1359,7 +1357,6 @@ pub fn adapt_modern_ipa(ipa: &str, spelling: &str, pos: &str) -> LoanAdaptation 
         && !sanitized.contains(' ')
         && !sanitized.ends_with("tj")
         && !sanitized.ends_with("ti")
-        && !sanitized.ends_with("czj")
     {
         let stem = sanitized
             .strip_suffix('e')

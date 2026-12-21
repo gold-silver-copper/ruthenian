@@ -1,4 +1,4 @@
-//! Czitaljnja cilyh tjekstov iz drjeva: samocitirujuszcajasja grammatika i glavy Biblijy.
+//! Czitaljnja cjelyh tjekstov iz drjeva: samocitirujuszcajasja grammatika i glavy Biblijy.
 use crate::*;
 use serde::{Deserialize, Serialize};
 
@@ -28,7 +28,7 @@ pub struct QuineRule {
     pub witnesses: Vec<Witness>,
 }
 
-/// Ciloje proizvidjenije v czitaljni.
+/// Cjeloje proizvidjenije v czitaljni.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ReaderWork {
     /// Kljucz proizvidjenijego.
@@ -86,7 +86,7 @@ fn pp(prep: Prep, object: Np<Lexeme>) -> Pp<Lexeme> {
     Pp { prep, object }
 }
 
-/// Licznoje mistoimjenije.
+/// Licznoje mjestoimjenije.
 fn pron(p: Person, number: Number, gender: Gender) -> Np<Lexeme> {
     Np::new(Head::Pronoun {
         kind: PronKind::Personal(p),
@@ -95,7 +95,7 @@ fn pron(p: Person, number: Number, gender: Gender) -> Np<Lexeme> {
     })
 }
 
-/// Otvit na odino proizvidjenije v zadanom stili i pisjmi.
+/// Otvjet na odino proizvidjenije v zadanom stili i pisjmi.
 fn build_work(
     id: &str,
     kind: &str,
@@ -232,7 +232,7 @@ fn hramatyka_work(cfg: &RealizeConfig) -> ReaderWork {
     v5.args = vec![(Role::DirectObject, Arg::Np(n("kniga").with_det(Det::This)))];
 
     // §2.6a OCS doublet + euphony (`k gorodu` -> Liturgical `ko gradu`)
-    let mut v6 = verbal(Some(n("svit")), Lexeme::verb("idti"), TenseMood::Present);
+    let mut v6 = verbal(Some(n("svjet")), Lexeme::verb("idti"), TenseMood::Present);
     v6.args = vec![(Role::Goal, Arg::Pp(pp(Prep::K, n("gorod"))))];
 
     build_work(
@@ -267,7 +267,7 @@ fn hramatyka_work(cfg: &RealizeConfig) -> ReaderWork {
             ),
             (
                 "clitic",
-                "Klitiki vtorogo mistogo (§10.1a)",
+                "Klitiki vtorogo mjestogo (§10.1a)",
                 TokenQuery {
                     is_clitic: Some(true),
                     ..Default::default()
@@ -284,7 +284,7 @@ fn hramatyka_work(cfg: &RealizeConfig) -> ReaderWork {
             ),
             (
                 "relative",
-                "Otnositjeljnoje mistoimjenije (§5.5)",
+                "Otnositjeljnoje mjestoimjenije (§5.5)",
                 TokenQuery {
                     pos: Some(Pos::Pronoun),
                     role: Some(Role::Subject),
@@ -338,7 +338,7 @@ fn genesis_work(cfg: &RealizeConfig) -> ReaderWork {
     b2_sub.order = ClauseOrder::Default;
     let b2 = b2_main.with_subordinate(b2_sub);
 
-    let b3_sub = verbal(Some(n("svit")), Lexeme::verb("bytj"), TenseMood::Future)
+    let b3_sub = verbal(Some(n("svjet")), Lexeme::verb("bytj"), TenseMood::Future)
         .with_subordinator(SubConj::Da);
     let b3 = verbal(Some(n("Bog")), Lexeme::verb("govoritj"), TenseMood::Perfect)
         .with_subordinate(b3_sub);
@@ -354,7 +354,7 @@ fn genesis_work(cfg: &RealizeConfig) -> ReaderWork {
     let mut b4 = verbal(Some(n("Bog")), Lexeme::verb("vidjetj"), TenseMood::Perfect);
     b4.args = vec![(
         Role::DirectObject,
-        Arg::Np(n("svit").with_relative(RelClause {
+        Arg::Np(n("svjet").with_relative(RelClause {
             pron: RelPron::Izze,
             role: Role::Subject,
             prep: None,
@@ -368,7 +368,7 @@ fn genesis_work(cfg: &RealizeConfig) -> ReaderWork {
         TenseMood::Perfect,
     );
     b5.args = vec![
-        (Role::DirectObject, Arg::Np(n("svit"))),
+        (Role::DirectObject, Arg::Np(n("svjet"))),
         (Role::Source, Arg::Pp(pp(Prep::Ot, n("tma")))),
     ];
 
@@ -376,7 +376,7 @@ fn genesis_work(cfg: &RealizeConfig) -> ReaderWork {
         "biblija_byt_1",
         "biblija",
         "Bytije 1:1–5",
-        "Sotvorjenije svitogo iz drjeva AST",
+        "Sotvorjenije svjetogo iz drjeva AST",
         vec![
             ("1:1", b1),
             ("1:2", b2),
@@ -497,12 +497,12 @@ fn john1_work(cfg: &RealizeConfig) -> ReaderWork {
         TenseMood::Perfect,
     );
     j3.args = vec![
-        (Role::DirectObject, Arg::Np(n("svit"))),
+        (Role::DirectObject, Arg::Np(n("svjet"))),
         (Role::Instrument, Arg::Pp(pp(Prep::Czerjez, n("slovo")))),
     ];
 
-    // `Svit svitit vo tmi` (euphony `v -> vo tmi`)
-    let mut j4 = verbal(Some(n("svit")), Lexeme::verb("svititj"), TenseMood::Present);
+    // `Svjet svjetit vo tmi` (euphony `v -> vo tmi`)
+    let mut j4 = verbal(Some(n("svjet")), Lexeme::verb("svjetitj"), TenseMood::Present);
     j4.args = vec![(Role::Location, Arg::Pp(pp(Prep::VIn, n("tma"))))];
 
     build_work(

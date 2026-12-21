@@ -117,7 +117,7 @@ fn law_derive_word_family_orthography_and_inflectability() {
         ("polje", "vod"),
         ("zemlja", "djel"),
         ("ruka", "pis"),
-        ("svit", "nos"),
+        ("svjet", "nos"),
         ("duha", "bor"),
     ] {
         let c = compound(left, right);
@@ -194,7 +194,7 @@ fn law_derive_chain_orthography_and_inflectability() {
     type ChainSpec<'a> = (&'a str, Pos, &'a [(&'a str, Pos)]);
     let chains: &[ChainSpec<'_>] = &[
         (
-            "svit",
+            "svjet",
             Pos::Noun,
             &[
                 ("-i-", Pos::Verb),

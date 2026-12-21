@@ -132,7 +132,7 @@ async function renderMorphologySpecial(container, ctx, param) {
   const presets = {
     noun: ['dom', 'Drug', 'drug', "noczj'", 'noczj', "sluga'", 'zzena', 'okno', 'polje', 'konj', 'golova'],
     adj: ['dobryj', 'novyj', 'svjetlyj', 'sladkij'],
-    verb: ["pisatj'", 'czitatj', 'govoritj', 'vidjetj', 'njesti', 'moczj', 'idti', 'jisti', 'bytj'],
+    verb: ["pisatj'", 'czitatj', 'govoritj', 'vidjetj', 'njesti', 'mogti', 'idti', 'jesti', 'bytj'],
     pronoun: ['personal', 'clitic', 'reflexive', 'this', 'that', 'moj', 'tvoj', 'svoj', 'nasz', 'vasz', 'who', 'what', 'whose', 'which', 'what_kind', 'relative'],
     numeral: ['1', '2', '3', '4', '5', '11', '21', '1988'],
   };
@@ -267,7 +267,7 @@ async function renderPhonologySpecial(container, ctx, param) {
     { label: 'golova', psl: '*golvà' },
     { label: 'gorod', psl: '*gordъ' },
     { label: 'djenj', psl: '*dьnь' },
-    { label: 'svit', psl: '*světъ' },
+    { label: 'svjet', psl: '*světъ' },
     { label: 'svjetcza', psl: '*svěťa' },
     { label: 'mjedzza', psl: '*medja' },
     { label: 'noczj', psl: '*noťь' },

@@ -4,7 +4,7 @@
 //! (`MDS`). Vsje jest djetjerminirovano: odin vhod vsjegda dajet odin otvjet.
 use super::*;
 
-/// Rasstojanije pravki s cinoj odin za kazzduju pravku znakogo `Unicode`,
+/// Rasstojanije pravki s cjenoj odin za kazzduju pravku znakogo `Unicode`,
 /// djeljenoje na dlinu dlinnjejszoj stroki.
 pub fn normalized_levenshtein(a: &str, b: &str) -> f64 {
     let mut row: Vec<_> = (0..=b.chars().count()).collect();
@@ -87,7 +87,7 @@ pub struct NjBranch {
 /// Djerjevo, strojenoje sojedinjenijem sosjedov.
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct NjTree {
-    /// Nomjer listogo jest jego misto v sjem spisoci; vnutrjennyje uzjely
+    /// Nomjer listogo jest jego mjesto v sjem spisoci; vnutrjennyje uzjely
     /// sljedujut v porjadoci sojedinjenijego.
     pub names: Vec<String>,
     /// Vsje vjetvi djerjevogo.
@@ -96,7 +96,7 @@ pub struct NjTree {
     pub newick: String,
 }
 
-/// Sojedinjenije sosjedov. Pri njeadditivnyh dannyh otricatjeljnyje ocinki
+/// Sojedinjenije sosjedov. Pri njeadditivnyh dannyh otricatjeljnyje ocjenki
 /// dlinov jesut sohranjeny. Dlja pokazogo korjenj jest postavljen v srjedinu
 /// posljednoj vjetvi. Pri njevjernoj matrici vozvraszczajet pustoje djerjevo.
 pub fn neighbor_joining(names: &[String], dist: &[Vec<f64>]) -> NjTree {

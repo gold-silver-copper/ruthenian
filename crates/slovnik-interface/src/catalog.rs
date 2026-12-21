@@ -1,6 +1,6 @@
 //! Polnyj katalog strok intjerfjejsogo, marszrutov i kataloga `ui_qru.json`.
 //!
-//! Kazzdaja stroka jest zadana kak poslidovatjeljnostj grammaticzeskih czastjev
+//! Kazzdaja stroka jest zadana kak posljedovatjeljnostj grammaticzeskih czastjev
 //! [`Part`]. Ni odina rusinskaja forma nje jest napisana ot ruki.
 
 use std::collections::BTreeMap;
@@ -38,7 +38,7 @@ pub struct UiQruCatalog {
     pub lang: String,
     /// Kod jazykogo `qru`.
     pub lang_code: &'static str,
-    /// Czasti riczi po kodu.
+    /// Czasti rjeczi po kodu.
     pub pos: BTreeMap<String, String>,
     /// Polnyje nazvanija slojev po kodu.
     pub layers: BTreeMap<String, String>,
@@ -167,7 +167,7 @@ const fn am(lemma: LemmaId) -> AdjMod {
     }
 }
 
-/// Kratkaja zapisj otdiljnogo polnogo prilagatjeljnogo v imjenitjeljnom padjezzi jed. cz.
+/// Kratkaja zapisj otdjeljnogo polnogo prilagatjeljnogo v imjenitjeljnom padjezzi jed. cz.
 const fn adj_nom(lemma: LemmaId, gender: Gender, cap: Cap) -> Part {
     Part::Adj {
         lemma,
@@ -180,7 +180,7 @@ const fn adj_nom(lemma: LemmaId, gender: Gender, cap: Cap) -> Part {
     }
 }
 
-/// Kratkaja zapisj otdiljnogo kratkogo prilagatjeljnogo v imjenitjeljnom padjezzi.
+/// Kratkaja zapisj otdjeljnogo kratkogo prilagatjeljnogo v imjenitjeljnom padjezzi.
 const fn adj_short(lemma: LemmaId, gender: Gender, number: Number, cap: Cap) -> Part {
     Part::Adj {
         lemma,
@@ -198,7 +198,7 @@ const fn vb(lemma: LemmaId, form: VerbForm, cap: Cap) -> Part {
     Part::Verb { lemma, form, cap }
 }
 
-/// Kratkaja zapisj njeizminjajemogo slovogo.
+/// Kratkaja zapisj njeizmjenjajemogo slovogo.
 const fn wd(lemma: LemmaId, cap: Cap) -> Part {
     Part::Word { lemma, cap }
 }
@@ -294,7 +294,7 @@ strings! {
     "example.svjetcza" => [Cit(Svjetcza)];
     "example.drug" => [Cit(Drug)];
     "example.noczj" => [Cit(Noczj)];
-    "example.lis" => [Cit(Lis)];
+    "example.ljes" => [Cit(Lis)];
     "example.nacija" => [Cit(Nacija)];
     "site.brand" => [np_n(Slovnik, Nominative, Singular, Ca)];
     "site.title" => [np_n(Slovnik, Nominative, Singular, Ca), P("—"), np_an(&[am(Svobodnyj), am(Rusinskij)], Slovarj, Nominative, Singular, Cf)];
@@ -452,7 +452,7 @@ strings! {
     "morph.err_build" => [np_n(Paradigma, Nominative, Singular, Cf), wd(Dlja, Cn), Ph("val"), wd(Nje, Cn), vb(Bytj, VerbForm::Copula(P3, Singular), Cn), vb(Postrojitj, VerbForm::PassivePred(Feminine, Singular), Cn), P(".")];
     "morph.hint_noun" => [adj_short(Nuzzen, Neuter, Singular, Cf), np_sa(Suszczestvitjelnyj, Neuter, Nominative, Singular, Cn), np_pan(V, &[am(Imjenitjelnyj)], Padjezz, Locative, Singular, Cn), P(".")];
     "morph.hint_adj" => [adj_short(Nuzzen, Feminine, Singular, Cf), np_an(&[am(Poln)], Forma, Nominative, Singular, Cn), wd(Na, Cn), tk(T::EndYj), wd(Ili, Cn), tk(T::EndIj), P(".")];
-    "morph.hint_verb" => [adj_short(Nuzzen, Masculine, Singular, Cf), np_n(Infinitiv, Nominative, Singular, Cn), wd(Na, Cn), tk(T::EndTj), P(","), tk(T::EndTi), wd(Ili, Cn), tk(T::EndCzj), P(".")];
+    "morph.hint_verb" => [adj_short(Nuzzen, Masculine, Singular, Cf), np_n(Infinitiv, Nominative, Singular, Cn), wd(Na, Cn), tk(T::EndTj), wd(Ili, Cn), tk(T::EndTi), P(".")];
     "morph.hint_numeral" => [adj_short(Nuzzen, Neuter, Singular, Cf), np_an(&[am(Cil)], Czislo, Nominative, Singular, Cn), P(".")];
     "morph.analyze_heading" => [np_an(&[am(Vratnyj)], Razbor, Nominative, Singular, Cf), np_n(Forma, Genitive, Singular, Cn)];
     "morph.analyze_aria" => [np_n(Forma, Nominative, Singular, Cf), np_n(Slovo, Genitive, Singular, Cn)];
@@ -563,7 +563,7 @@ strings! {
     "appendix.bible.col_synodal" => [adj_nom(Sinodnyj, Masculine, Cf), adj_nom(Rusinskij, Masculine, Cn)];
     "appendix.bible.col_ogienko" => [tk(T::Ogijenko), P("·"), adj_nom(Rusinskij, Masculine, Cn)];
     "appendix.bible.kwic_empty" => [np_n(Sovpadanije, Genitive, Plural, Cf), wd(Nje, Cn), vb(Bytj, VerbForm::Copula(P3, Singular), Cn), vb(Naidti, VerbForm::PassivePred(Neuter, Singular), Cn), P(".")];
-    "appendix.cmp.tag" => [tk(T::Pie), P("·"), ab_adj(Slovinskij, Masculine, 6, Cf)];
+    "appendix.cmp.tag" => [tk(T::Pie), P("·"), ab_adj(Slovinskij, Masculine, 7, Cf)];
     "appendix.cmp.sub" => [np_an(&[am(Slovinskij)], Dialektometrija, Nominative, Singular, Cf), P(","), np_n(Isoglossa, Nominative, Plural, Cn), P(","), np_an(&[am(Praindoeuropskij)], Korjenj, Nominative, Plural, Cn), wd(I, Cn), np_n(Koleksifikacija, Nominative, Singular, Cn)];
     "appendix.cmp.mds_heading" => [np_an(&[am(Dvumirnyj)], Karta, Nominative, Singular, Cf), np_an(&[am(Slovinskij)], Jazyk, Genitive, Plural, Cn), P("("), tk(T::Mds), P("·"), Ph("n"), np_n(Pojanije, Genitive, Plural, Cn), P(")")];
     "appendix.cmp.matrix_summary" => [np_n(Tabula, Nominative, Singular, Cf), np_n(Razstojanije, Genitive, Plural, Cn), wd(I, Cn), np_an(&[am(Sravnitjelnyj)], Isoglossa, Nominative, Plural, Cn)];
@@ -724,6 +724,7 @@ strings! {
     "ui.lang.en" => [adj_nom(Angliskij, Masculine, Cf)];
     "ui.lang.cu" => [adj_nom(Starocjerkovjeslovinskij, Masculine, Cf)];
     "ui.lang.orv" => [adj_nom(Starorusskij, Masculine, Cf)];
+    "ui.lang.zle-ort" => [adj_nom(Starorusinskij, Masculine, Cf)];
     "ui.lang.cs" => [adj_nom(Czehskij, Masculine, Cf)];
     "ui.lang.sh" => [adj_nom(Sjerbohorvatskij, Masculine, Cf)];
     "ui.lang.bg" => [adj_nom(Bolgarskij, Masculine, Cf)];
@@ -868,6 +869,7 @@ pub fn build_ui_qru_catalog() -> UiQruCatalog {
             "en",
             "cu",
             "orv",
+            "zle-ort",
             "cs",
             "sh",
             "bg",

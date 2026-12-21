@@ -1,7 +1,7 @@
 //! Avtomaticzeskije pravila pisjmogo §3.8 i tri palatalizacijy §2.4.
 //!
 //! **Odin modulj dlja kazzdoj czasti rjeczi.** Vtoraja kopija pravilogo
-//! szovogo znaczit, czto pravilo stojit nje na svojem misti.
+//! szovogo znaczit, czto pravilo stojit nje na svojem mjesti.
 //!
 //! Sji pravila pozvoljajut rusinskomu jazyku imjetj tri sklonjenija tam, kdje
 //! russkij imit osmj: klassy osnov na zadnjejazycznyj soglasnyj, na
@@ -13,7 +13,7 @@
 //! [`mutate_present_stem`] dlja krajego osnovy). Objavljenija jesut normativnoje
 //! izlozzenije pravilov; interprjetatory nje sodjerzzajut lingvistiki.
 //!
-//! Niczto tu nje czitajet i nje stavit udarjenijego. §2.1 dilajet udarjenije
+//! Niczto tu nje czitajet i nje stavit udarjenijego. §2.1 djelajet udarjenije
 //! nastojaszczim, slovarnym i **njepisanym**, potomu ni odnomu pravilu nje
 //! jest pozvoljeno ot jego zavisjetj — smotri pri [`spell_ending`], poczemu
 //! pravilo 2 jest utratilo uslovije udarjenijego.
@@ -36,13 +36,13 @@
 //!    (`kon` + `j`);
 //! 4. **pjervaja palatalizacija** pjerjed zvatjeljnym `-je`: `k`→`cz`,
 //!    `g`→`zz`, `h`→`sz`, `c`→`cz` (`drug` → `druzze`, `otjec` → `otjecze`);
-//! 5. **vtoraja palatalizacija** pjerjed kazzdym `-i` iz jatja — mistnyj padjezz
+//! 5. **vtoraja palatalizacija** pjerjed kazzdym `-i` iz jatja — mjestnyj padjezz
 //!    jedinstvjennogo czislogo, datjeljnyj padjezz jedinstvjennogo czislogo
 //!    zzenskogo rodogo, dvojstvjennoje czislo srjednogo i zzenskogo rodogo:
 //!    `k`→`c`, `g`→`z`, `h`→`s` (`drug` → `druzi`, `kniga` → `knizi`).
 //!
 //! Pravilo 4 jest morfonologiczeskoje, a nje orfograficzeskoje, i pravilo 5
-//! tozze: ono minjajet soglasnyj, a nje toljko jego napisanije. No oba jestje
+//! tozze: ono mjenjajet soglasnyj, a nje toljko jego napisanije. No oba jestje
 //! polnostjju avtomaticzeskaja i prinadljezzajetje k drugim.
 //!
 //! V kodi pravilo 1 i pravilo 2 jestje spisok [`SEAM`], pravilo 4 jest
@@ -50,7 +50,7 @@
 //! 3 jest cztjenije osnovy v `lemma.rs`, i jego prodolzzenije jest pravilo 3b
 //! v [`SEAM`].
 //!
-//! Sji pravila zaminjajut russkije sklonjenija osnov na zadnjejazycznyj
+//! Sji pravila zamjenjajut russkije sklonjenija osnov na zadnjejazycznyj
 //! soglasnyj, na szipjaszczij, na `ц` i na glasnyj. Tje sja otliczajut ot
 //! tvjerda tipa *toljko* tjemi avtomaticzeskimi sljedstvijami.
 //!
@@ -58,7 +58,7 @@
 //!
 //! Pravilo 2 jest ranjsze dopuskalo toljko `cz` i `szcz`, po spisku
 //! iskljuczenijev §2.2. Togda jest bylo vozmozzno vyvesti `otjecze` i
-//! `druzzje`, no nje `piszesz` iz §7.3. Riszenije: spisok §2.2 jest byl
+//! `druzzje`, no nje `piszesz` iz §7.3. Rjeszenije: spisok §2.2 jest byl
 //! oszibocen. `zz` jest po prirodi **tvjerdyj** soglasnyj, i `sz` tozze, kak
 //! `ж` i `ш` v russkom jazyci, potomu i oni nje imjat mjagkogo znaczenijego,
 //! kotoroje by `j` oznaczal. Oba rody soglasnyh otvjergajut `j`, po
@@ -77,13 +77,13 @@
 crate::dsl::letters! {
     /// Czeredovanija nastojaszczej osnovy (§7.11).
     ///
-    /// **Smycznyj soglasnyj hranit svoje misto pjerjed svojim refleksom;
+    /// **Smycznyj soglasnyj hranit svoje mjesto pjerjed svojim refleksom;
     /// szczeljevyj sja slivajet s svojim.**
     ///
     /// | | |
     /// |---|---|
     /// | smycznyje `t d k g` i gubnyje | pribavljenije — `letcz`, `vidzz`, `iskcz`, `ljublj` |
-    /// | szczeljevyje `s z h` | zamina — `pisz`, `vozz`, `masz` |
+    /// | szczeljevyje `s z h` | zamjena — `pisz`, `vozz`, `masz` |
     ///
     /// Razdjel jest fonjeticzeskij, a nje proizvoljnyj. Smycznyj soglasnyj jest
     /// slyszim pjerjed svojim refleksom, potomu pisatj jego niczego nje stojit i
@@ -93,10 +93,10 @@ crate::dsl::letters! {
     /// sja slivajet v `[ʃː]`, potomu sja piszet toljko refleks.
     ///
     /// Pravila gubnyh soglasnyh jesut vsjegda byla pribavljenije — `p` → `plj`
-    /// hranit `p` — potomu to jest pravilo, kotoromu oni uzze jesut slidovali,
+    /// hranit `p` — potomu to jest pravilo, kotoromu oni uzze jesut sljedovali,
     /// rasprostranjeno na drugije smycznyje.
     ///
-    /// Dva omografa, kotoraja jest sozdal polnostjju zaminjajuszczij variant,
+    /// Dva omografa, kotoraja jest sozdal polnostjju zamjenjajuszczij variant,
     /// jestje isczezla. `voditj` i `vozitj` jestje oba davala `vozzu`, a `letjetj`
     /// (po vozduhu) jest sovpadal s `leczitj` (boljnogo) v `leczu`. Obje pari sja
     /// tu razdjeljajetje, i imjenno potomu, czto `d` i `t` jestje smycznaja, a `z`
@@ -119,7 +119,7 @@ crate::dsl::letters! {
     /// pravilo gubnyh: `lov` → `lovlj`, a nje `lu`.
     ///
     /// Pravilo `st` → `szcz` i pravilo `sk` → `szcz` iz §7.11 jestje
-    /// **ustranjeni**: obszczeje pravilo sja primjenjajet k poslidnomu soglasnomu
+    /// **ustranjeni**: obszczeje pravilo sja primjenjajet k posljednomu soglasnomu
     /// gruppy, a oba jestje smycznaja, potomu `krjest` → `krjestcz` i `isk` →
     /// `iskcz` nje trjebujetje svojih pravilov.
     pub const MUTATIONS = [
@@ -135,20 +135,20 @@ crate::dsl::letters! {
 ///
 /// Rusinskij jazyk hranit tri palatalizacijy. Russkij jest vtoruju polnostjju
 /// vyrovnjal (0 %); ukrainskij ju hranit v 99 %, starocjerkovnoslavjanskij v
-/// 66 %. Ona nje jest ukraszenije: ona razliczajet mistnyj padjezz `druzi` ot
+/// 66 %. Ona nje jest ukraszenije: ona razliczajet mjestnyj padjezz `druzi` ot
 /// zvatjeljna `druzze` v soglasnom, a `-i` protiv `-je` jih razliczajet v
 /// glasnom. Morfonologija, pjerjenjesena iz russkoj realizacijy, jeje nje imit,
 /// i togda kazzdaja osnova na zadnjejazycznyj soglasnyj jest tiho oszibocna v
 /// dvu jaczejku.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Palatal {
-    /// Bjez izminjenijego.
+    /// Bjez izmjenjenijego.
     None,
     /// Pjerjed pjerjednymi glasnymi i `j` — zvatjeljnoje `-je`, nastojaszczaja
     /// osnova, sravnitjeljnaja stjepjenj. `k`→`cz`, `g`→`zz`, `h`→`sz`, i
     /// **`c`→`cz`**.
     First,
-    /// Pjerjed `-i` iz jatja — mistnyj padjezz jedinstvjennogo czislogo,
+    /// Pjerjed `-i` iz jatja — mjestnyj padjezz jedinstvjennogo czislogo,
     /// datjeljnyj padjezz jedinstvjennogo czislogo zzenskogo rodogo,
     /// dvojstvjennoje czislo srjednogo i zzenskogo rodogo. `k`→`c`, `g`→`z`,
     /// `h`→`s`.
@@ -161,7 +161,7 @@ crate::dsl::letters! {
     ///
     /// `c` jest tu, potomu czto ono samo jest vyvod staroj palatalizacijy i
     /// sja vozvraszczajet pjerjed pjerjednym glasnym, toczno kak
-    /// starocjerkovnoslavjanskoje `otьcь` -> `otьče`; ono upravljajet cilym
+    /// starocjerkovnoslavjanskoje `otьcь` -> `otьče`; ono upravljajet cjelym
     /// klassom na `-jec`.
     pub const FIRST_PALATALIZATION = [ k => cz, g => zz, h => sz, c => cz ];
 
@@ -174,8 +174,8 @@ crate::dsl::letters! {
     pub const SECOND_PALATALIZATION = [ k => c, g => z, h => s ];
 }
 
-/// Primjenjajet palatalizaciju k poslidnomu soglasnomu osnovy. Osnova bjez
-/// podhodjaszczego soglasnogo sja vozvraszczajet bjez izminjenijego, potomu
+/// Primjenjajet palatalizaciju k posljednomu soglasnomu osnovy. Osnova bjez
+/// podhodjaszczego soglasnogo sja vozvraszczajet bjez izmjenjenijego, potomu
 /// funkciju jest bjezopasno vyzyvatj vsjegda.
 ///
 /// ```
@@ -215,8 +215,8 @@ pub fn palatalize(stem: &str, which: Palatal) -> String {
 ///
 /// Vyzyvaj ju toljko dlja klassov, kotoryje czeredujut (§7.3: klass 4 v
 /// pjervom lici jedinstvjennogo czislogo, klass 6 vsjudu). Vybiratj po odnomu
-/// poslidnomu soglasnomu osnovy — to jest oszibka, kotoroj sjej pakjet nje
-/// dolzzen dilatj.
+/// posljednomu soglasnomu osnovy — to jest oszibka, kotoroj sjej pakjet nje
+/// dolzzen djelatj.
 ///
 /// ```
 /// use ruthenian_core::spelling::mutate_present_stem;
@@ -299,19 +299,19 @@ pub(crate) fn ends_with_hushing(stem: &str) -> bool {
 /// szipjaszczij (`czudoviszcze`, `czudoviszczego`, `czudoviszczem`, §3.4) i
 /// mnozzestvjennoje czislo trjetogo sklonjenijego (`noczev`, `noczam`, §3.6).
 /// Tvjerdyje osnovy na szipjaszczij i na `c` prinimajut tvjerdyje okonczanija
-/// `-om` i `-ogo` (`nozzom`, `otjecogo`) bjez izminjenijego.
+/// `-om` i `-ogo` (`nozzom`, `otjecogo`) bjez izmjenjenijego.
 ///
 /// **Mjezzdu pravilom 1 i pravilom 3 jest ranjsze stojalo jeszcze odno pravilo,
-/// i jego ustranjenije jest sdilalo pravilo 2 prostym.** Ono jest glasilo: *po
+/// i jego ustranjenije jest sdjelalo pravilo 2 prostym.** Ono jest glasilo: *po
 /// `zz sz cz szcz c` bjezudarnoje `o` sja piszet `je`*, po russkomu `ножом`
 /// protiv `товарищем`. Ono jest imjelo dvje oszibci. Pjervaja: jego nje jest
-/// vozmozzno ni postroitj, ni provjeritj, potomu czto §2.1 dilajet udarjenije
+/// vozmozzno ni postroitj, ni provjeritj, potomu czto §2.1 djelajet udarjenije
 /// nastojaszczim, no njepisanym, i ni odna paradigma togo pravilogo nje jest
 /// primjenjala. Vtoraja: jego vyvod jest byl fonologiczeski oszibocen:
 /// `nozzjem` utvjerzzdajet mjagkoje `zz`, a §2.2 takogo soglasnogo nje imit —
 /// `zz` jest tvjerdyj soglasnyj, i `sz` tozze, kak `ж` i `ш` v russkom jazyci.
 ///
-/// Bjez togo pravilogo okonczanija jesut prosto njeizminny, i formy, kotoryh
+/// Bjez togo pravilogo okonczanija jesut prosto njeizmjenny, i formy, kotoryh
 /// ono jest iskalo, vyhodjat praviljno i tak: `nozzom` i `otjecom` jestje
 /// russkoje `ножом` i `отцом`. Pravilo jest lovilo *bjezudarnyj* tip
 /// `товарищем`, a toj czasti rusinskij jazyk nje vidit.
@@ -324,7 +324,7 @@ pub(crate) fn ends_with_hushing(stem: &str) -> bool {
 /// okonczanijego pjerjed glasnym, a nje k ljubomu `j` v okonczaniji. `j`,
 /// kotoryj nje stojit pjerjed glasnym, jest mjagkij znak pravilogo 3, a nje
 /// skoljzjaszczij zvuk. Potomu tvoritjeljnyj padjezz `-jju` iz §3.6 hranit oba
-/// znaka, a szirszeje pravilo by iz `noczjju` sdilalo `noczju`.
+/// znaka, a szirszeje pravilo by iz `noczjju` sdjelalo `noczju`.
 ///
 /// ```
 /// use ruthenian_core::spelling::spell_ending;
@@ -382,7 +382,7 @@ crate::dsl::rewrites! {
     /// `V` v pravili 2 razliczajet skoljzjaszczij `j` ot mjagka znaka: `j`,
     /// kotoryj nje stojit pjerjed glasnym, jest mjagkij znak pravilogo 3 iz §3.8 i
     /// sja ostavajet. Potomu sklonjenije III hranit `noczj`, `noczjju`, `noczjma`,
-    /// a `nozz` + `-je` tirjajet svoj `j`.
+    /// a `nozz` + `-je` tjerjajet svoj `j`.
     ///
     /// Pravilo 3b zakryvajet spisok: `j` v konjeci osnovy i `j` v naczali
     /// okonczanijego sja piszetje odin raz. Nastojaszczaja osnova klassogo 1 sja

@@ -4,7 +4,7 @@
 //! Programma vyzyvajet `slovnik_phonology::derive_psl` dlja kazzdoj zapisi,
 //! projicirujet vyvjedjenuju rusinskuju formu v russkij, ukrainskij i poljskij
 //! jazyk, izmjerjajet tocznoje sovpadjenije i sovpadjenije s rasstojanijem
-//! redaktirovanijego `<= 1` protiv zasvidjetjeljstvovanyh potomokov (po vsjem
+//! redaktirovanijego `<= 1` protiv zasvjedjetjeljstvovanyh potomokov (po vsjem
 //! zapisjam i po podmnogozestvu trojki `RU+UK+PL`), razbirajet vidy rashozzdenijev
 //! i vydajet svodku i strukturirovanyj otczet `JSON`.
 
@@ -32,7 +32,7 @@ struct Entry {
     /// Czastj rjeczi zapisi (`noun`, `adj`, `verb` i t. d.).
     #[serde(default)]
     pos: String,
-    /// Djerjevo zasvidjetjeljstvovanyh potomokov v drugih jazykah.
+    /// Djerjevo zasvjedjetjeljstvovanyh potomokov v drugih jazykah.
     #[serde(default)]
     descendants: Vec<DescNode>,
 }
@@ -43,7 +43,7 @@ struct DescNode {
     /// Kod jazykogo potomokogo (`ru`, `uk`, `pl` i t. d.).
     #[serde(default)]
     lang_code: String,
-    /// Zasvidjetjeljstvovana forma potomokogo, jesli ona jest ukazana.
+    /// Zasvjedjetjeljstvovana forma potomokogo, jesli ona jest ukazana.
     #[serde(default)]
     word: Option<String>,
     /// Vlozzenyje potomoki sjego uzlogo.
@@ -79,7 +79,7 @@ fn collect_descendants(
 /// Stroit spisok russkih formov-kandidatov s uczetom czasti rjeczi `pos`.
 /// Praslavjanskije slovarjy privodjat kratkuju njeoprjedjeljenu formu prilagatjeljnogo
 /// (`*soldъkъ`, `*zъlъ`), a russkije slovarjy privodjat polnuju oprjedjeljenu formu
-/// (`*soldъkъjь` → `солодкий`, `*zъlъjь` → `злой`), gdi zakon Gavlikogo ubirajet
+/// (`*soldъkъjь` → `солодкий`, `*zъlъjь` → `злой`), gdje zakon Gavlikogo ubirajet
 /// vnutrjennyj jer.
 fn russian_candidates(proto_word: &str, base_ru: &str, pos: &str) -> Vec<String> {
     let mut cands = vec![base_ru.to_owned()];
@@ -136,8 +136,8 @@ fn ukrainian_candidates(proto_word: &str, base_uk: &str, pos: &str) -> Vec<Strin
 }
 
 /// Nahodit naimenjszeje rasstojanije Ljevensztejna po simvolam mjezzdu kandidatami
-/// `candidates` i zasvidjetjeljstvovanymi formami `attested`; vozvraszczajet
-/// rasstojanije, luczszego kandidata i luczszuju zasvidjetjeljstvovanuju formu.
+/// `candidates` i zasvjedjetjeljstvovanymi formami `attested`; vozvraszczajet
+/// rasstojanije, luczszego kandidata i luczszuju zasvjedjetjeljstvovanuju formu.
 fn best_distance(candidates: &[String], attested: &[String]) -> (usize, String, String) {
     let mut best = usize::MAX;
     let mut best_pred = candidates.first().cloned().unwrap_or_default();
@@ -160,7 +160,7 @@ fn best_distance(candidates: &[String], attested: &[String]) -> (usize, String, 
 }
 
 /// Opredjeljajet priczinu rashozzdenijego mjezzdu prjedskazanoj russkoj formoj
-/// `pred` i zasvidjetjeljstvovanoj formoj `att` po praslavjanskomu etimonu `psl`,
+/// `pred` i zasvjedjetjeljstvovanoj formoj `att` po praslavjanskomu etimonu `psl`,
 /// czasti rjeczi `pos` i rasstojaniju `dist`.
 fn classify_failure(psl: &str, pos: &str, pred: &str, att: &str, dist: usize) -> &'static str {
     if psl.starts_with('-') || psl.ends_with('-') || psl.contains(' ') || psl.contains('(') {
@@ -230,7 +230,7 @@ struct SplitMetrics {
     pl_ed2_approx: usize,
 }
 
-/// Primir rashozzdenijego mjezzdu vyvodom i zasvidjetjeljstvovanoj russkoj formoj.
+/// Primjer rashozzdenijego mjezzdu vyvodom i zasvjedjetjeljstvovanoj russkoj formoj.
 #[derive(Serialize)]
 struct FailureExample {
     /// Praslavjanskij etimon.
@@ -241,7 +241,7 @@ struct FailureExample {
     ruthenian: String,
     /// Prjedskazanaja russkaja forma.
     pred_ru: String,
-    /// Blizajzsza zasvidjetjeljstvovana russkaja forma.
+    /// Blizajzsza zasvjedjetjeljstvovana russkaja forma.
     attested_ru: String,
     /// Rasstojanije Ljevensztejna mjezzdu `pred_ru` i `attested_ru`.
     dist: usize,
@@ -258,9 +258,9 @@ struct Report {
     total_entries: usize,
     /// Czislo zapisjev, kotoryh rusinskij vyvod jest praviljnaja zapisj `ASCII`.
     valid_ruthenian_ascii_count: usize,
-    /// Pjervyje primiry zapisjev s njepraviljnoj rusinskoj zapisjju `ASCII`.
+    /// Pjervyje primjery zapisjev s njepraviljnoj rusinskoj zapisjju `ASCII`.
     invalid_ruthenian_ascii_samples: Vec<(String, String)>,
-    /// Czislo zapisjev, imijuszczih uzly potomokov `ru`, `uk` i `pl`.
+    /// Czislo zapisjev, imjejuszczih uzly potomokov `ru`, `uk` i `pl`.
     ru_uk_pl_nodes_count: usize,
     /// Czislo zapisjev s njepustymi slovami potomokov v kazzdom jazyci trojki `ru`, `uk`, `pl`.
     ru_uk_pl_nonempty_count: usize,
@@ -270,7 +270,7 @@ struct Report {
     ru_uk_pl_subset: SplitMetrics,
     /// Czislo russkih rashozzdenijev po kazzdoj kategorijy.
     top_ru_failure_categories: BTreeMap<String, usize>,
-    /// Primiry russkih rashozzdenijev po kategorijam (do pjati na kategoriju).
+    /// Primjery russkih rashozzdenijev po kategorijam (do pjati na kategoriju).
     failure_samples_by_category: BTreeMap<String, Vec<FailureExample>>,
 }
 
@@ -282,7 +282,7 @@ struct ProjectedEntry<'a> {
     pos: &'a str,
     /// Prostaja russkaja projekcija rusinskoj formy (bjez vjetvi jatjego).
     ru_plain: &'a str,
-    /// Russkaja projekcija s uczetom vjetvi jatjego iz slida vyvodogo.
+    /// Russkaja projekcija s uczetom vjetvi jatjego iz sljeda vyvodogo.
     ru_yat: &'a str,
     /// Ukrainskaja projekcija s uczetom vjetvi jatjego i infinitivogo.
     uk_yat: &'a str,

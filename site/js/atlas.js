@@ -26,6 +26,15 @@ function taggedBox(x, y, w, h, tag, label, border, tagCol, textCol, href, title,
   return href ? `<a href="${href}">${tip}${body}</a>` : `<g>${tip}${body}</g>`;
 }
 
+// The attested sister forms of an entry; a form the sound laws only predict is
+// starred, as reconstructions are.
+export function sisterForms(attested, derived) {
+  const predicted = { ru: derived?.russian, uk: derived?.ukrainian, pl: derived?.polish };
+  return ['orv', 'zle-ort', 'ru', 'uk', 'be', 'pl', 'cu']
+    .map((lang) => [lang, attested?.[lang] || (predicted[lang] && `*${predicted[lang]}`)])
+    .filter(([, form]) => form);
+}
+
 export function renderEtymTreeSvg(entry, reflex, derived, esc) {
   if (!entry?.word) return '';
   const p = entry.provenance || {};
@@ -47,11 +56,9 @@ export function renderEtymTreeSvg(entry, reflex, derived, esc) {
     branches.push({ k: 1, tag: 'S1', raw: dbl, href: articleHash(dbl), col: '#b87333', tCol: '#e8e2d2', h: 30 });
   }
 
-  const cogRows = [
-    ['RU', reflex?.russian],
-    ['UK', reflex?.ukrainian],
-    ['PL', reflex?.polish],
-  ].filter(([, v]) => v).map(([c, v]) => [c, String(v).trim()]);
+  const cogRows = sisterForms(p.reflexes, reflex)
+    .filter(([lang]) => ['ru', 'uk', 'be', 'pl'].includes(lang))
+    .map(([lang, form]) => [lang.toUpperCase(), form]);
   if (cogRows.length) branches.push({ k: 2, rows: cogRows, col: '#3d3b38', h: 10 + cogRows.length * 14 });
 
   const seen = new Set([word.toLowerCase()]);

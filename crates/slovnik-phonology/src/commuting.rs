@@ -1,11 +1,11 @@
 //! Projekcijy kommutativnogo kvadratogo (rusinskij → russkij, ukrainskij,
 //! poljskij jazyk) i vspomogatjeljnyje funkcijy sravnjenijego: rasstojanije
-//! pravki i normalizacija. Imi tjesty provirjajut vyvod `psl::derive_psl` po
-//! zasvidjetjeljstvovanym vostocznoslavjanskim i zapadnoslavjanskim potomokam.
+//! pravki i normalizacija. Imi tjesty provjerjajut vyvod `psl::derive_psl` po
+//! zasvjedjetjeljstvovanym vostocznoslavjanskim i zapadnoslavjanskim potomokam.
 //!
-//! Projekcija priminjajet k rusinskoj formi slijanija, kotoryje jest prodilal
+//! Projekcija primjenjajet k rusinskoj formi slijanija, kotoryje jest prodjelal
 //! jazyk-potomok. Kvadrat kommutirujet, jesli projekcija rusinskoj formy jest
-//! ravna zasvidjetjeljstvovanomu slovu togo jazykogo.
+//! ravna zasvjedjetjeljstvovanomu slovu togo jazykogo.
 
 use ruthenian_orthography::{Ruthenian, to_cyrillic};
 
@@ -15,7 +15,7 @@ use crate::psl::DerivationTrace;
 /// Normalizujet kirilliczeskuju stroku dlja czestnogo sravnjenijego potomokov
 /// iz slovarja `Wiktionary`: pjerjevodit bukvy v malyje, ubirajet sostavnyje
 /// znaki udarjenijego (akut, gravis, i jeszcze cirkumfljeks, makron i trjemu),
-/// zaminjajet `ё` → `е`, ukrainskoje `ґ` → `г` i apostrofy `’`, `ʼ` → `'`, i
+/// zamjenjajet `ё` → `е`, ukrainskoje `ґ` → `г` i apostrofy `’`, `ʼ` → `'`, i
 /// ubirajet `*`, `-` i probjely v naczali i v konjeci.
 pub fn normalize_cyrillic_for_compare(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
@@ -39,7 +39,7 @@ pub fn normalize_cyrillic_for_compare(s: &str) -> String {
     out
 }
 
-/// Priminjajet k rusinskoj stroci `ASCII` fonologiczeskije slijanija russkogo
+/// Primjenjajet k rusinskoj stroci `ASCII` fonologiczeskije slijanija russkogo
 /// jazykogo (additivnyje `tcz`/`dzz`/`kcz`/`gzz` → `cz`/`zz`, `zzdzz` → `zzd`,
 /// morfonologiczeskoje `jy` → `i`) i pjerjevodit rjezuljtat v russkuju kirillicu
 /// funkcijej [`ruthenian_orthography::to_cyrillic`].
@@ -63,19 +63,22 @@ pub fn project_to_russian(qru: &str) -> String {
     normalize_cyrillic_for_compare(&cyr)
 }
 
-/// Projekcija slidogo [`DerivationTrace`] v russkuju kirillicu, kotoraja znajet o
-/// jatji. Ona obraszczajet ukrainskij refljeks jatjego v rusinskom jazyci
-/// (`*ě → i`) v russkoje slijanije jatjego (`*ě → je/e`): prinimajet formu
-/// `trace.russian_yat_form` i priminjajet k jej [`project_to_russian`].
+/// Projekcija sljedogo [`DerivationTrace`] v russkuju kirillicu.
+/// Zadnjejazycznyje infinitivy `-kti`/`-gti` pjerjevodit v russkoje `-чь`
+/// (`pjekti` → `печь`, `mogti` → `мочь`).
 pub fn project_trace_to_russian(trace: &DerivationTrace) -> String {
-    project_to_russian(&trace.russian_yat_form)
+    let mut form = trace.russian_yat_form.clone();
+    if let Some(stem) = form.strip_suffix("kti").or_else(|| form.strip_suffix("gti")) {
+        form = format!("{stem}czj");
+    }
+    project_to_russian(&form)
 }
 
 /// Slijanija russkogo jazykogo na rusinskoj stroci. Funkcija ubirajet znak
 /// citaty `'` v konjeci, pjerjevodit bukvy v malyje, obraszczajet additivnyje
 /// soczetanija "smycznyj + palataljnyj soglasnyj" (§2.6, §7.11) v russkije
 /// slitnyje refljeksy (`zzdzz` → `zzd`, `tcz` → `cz`, `dzz` → `zz`, `kcz` → `cz`,
-/// `gzz` → `zz`) i zaminjajet `jy` → `i` (mjagkoje okonczanije `-jy`, §3.2).
+/// `gzz` → `zz`) i zamjenjajet `jy` → `i` (mjagkoje okonczanije `-jy`, §3.2).
 fn apply_russian_mergers(qru: &str) -> String {
     let mut s = qru.trim().trim_end_matches('\'').to_ascii_lowercase();
     // Reverse additive stop + palatal (§2.6, §7.11) to Russian merged reflexes.
@@ -106,7 +109,7 @@ fn apply_russian_mergers(qru: &str) -> String {
 
 /// Projekcija rusinskogo slovogo `ASCII` v ukrainskuju kirillicu.
 ///
-/// Obraszczajet additivnyje `tcz`/`dzz` → `cz`/`zz`, zaminjajet `je` po
+/// Obraszczajet additivnyje `tcz`/`dzz` → `cz`/`zz`, zamjenjajet `je` po
 /// soglasnom na ukrainskoje tvjerdoje `е` (v naczali slovogo i po glasnom `je`
 /// dajet `є`), pjerjevodit `i` → `і`, `y` → `и` i ubirajet `ь` v konjeci slovogo
 /// po szipjaszczom soglasnom (`ніч`, `миш`).
@@ -114,42 +117,47 @@ pub fn project_to_ukrainian(qru: &str) -> String {
     project_to_ukrainian_inner(qru, false)
 }
 
-/// Projekcija slidogo [`DerivationTrace`] v ukrainskuju kirillicu, kotoraja znajet
-/// o jatji. Ona razliczajet `i` iz jatja (ukrainskoje `і`) i iskonnoje `*i`
-/// (ukrainskoje `и`) po poljem `trace.has_yat` i `trace.russian_yat_form`.
-/// Jesli `is_verb` jest istina, ona pjerjevodit infinitiv na `-tj` v ukrainskij
-/// infinitiv na `-ти`, a infinitiv iz `*-ěti` v `-іти`.
+/// Projekcija sljedogo [`DerivationTrace`] v ukrainskuju kirillicu.
+/// Razliczajet jatj (`*ě` → ukrainskoje `і`) i iskonnoje `*i` (ukrainskoje `и`)
+/// po poljem `trace.has_yat` i `trace.ukrainian_yat_form`, a takzze primjenjajet
+/// ukrainskuju vokalizaciju `l → v` v tautosilogiczeskih soczetanijah
+/// `*TъlT`/`*TьlT` (`*vьlkъ` → `вовк`, `*pъlnъ` → `повн`).
+/// Jesli `is_verb` jest istina, ona pjerjevodit infinitiv na `-tj`/`-ti` v
+/// ukrainskij infinitiv na `-ти` (`pjekti` → `пекти`, `vidjetj` → `видіти`).
 pub fn project_trace_to_ukrainian(trace: &DerivationTrace, is_verb: bool) -> String {
-    // Compare `trace.output` (yat -> i) with `trace.russian_yat_form` (yat -> je/e)
+    // Compare `trace.ukrainian_yat_form` (yat -> i) with `trace.output` (yat -> je/e)
     // when yat is present so original *i maps to Ukrainian `и` while yat *ě maps to `і`.
     let mut qru = if trace.has_yat {
-        // Reconstruct a tagged form where non-yat `i` becomes `y` (Ukrainian `и`)
-        // and yat-derived `i` stays `i` (Ukrainian `і`).
-        mark_non_yat_i(&trace.output, &trace.russian_yat_form)
+        mark_non_yat_i(&trace.ukrainian_yat_form, &trace.output)
     } else {
-        // No yat in etymon: every `i` came from Proto-Slavic *i -> Ukrainian `и` (y).
         trace.output.replace('i', "y")
     };
 
-    if is_verb {
-        if trace.normalized.ends_with("ěti") && qru.ends_with("jetj") {
-            let cut = qru.len().saturating_sub(4);
-            let after_cons = qru
-                .get(..cut)
-                .and_then(|prefix| prefix.chars().last())
-                .is_some_and(|p| {
-                    p.is_ascii_alphabetic() && !matches!(p, 'a' | 'e' | 'i' | 'o' | 'u' | 'y' | 'j')
-                });
-            if after_cons {
-                qru.truncate(cut);
-                qru.push_str("ity");
-            } else {
-                qru.truncate(qru.len().saturating_sub(3));
-                qru.push_str("ity");
+    // Ukrainian syllable-coda *l -> v vocalization in tautosyllabic *TъlT/*TьlT (*vьlkъ -> вовк).
+    if trace.steps.iter().any(|s| s.rule == "tautosyllabic_ul") {
+        let mut voc = String::with_capacity(qru.len());
+        let chars: Vec<char> = qru.chars().collect();
+        let mut idx = 0;
+        while let Some(&c) = chars.get(idx) {
+            if c == 'o'
+                && chars.get(idx + 1) == Some(&'l')
+                && chars.get(idx + 2).is_some_and(|&n| {
+                    n.is_ascii_alphabetic() && !matches!(n, 'a' | 'e' | 'i' | 'o' | 'u' | 'y' | 'j')
+                })
+            {
+                voc.push_str("ov");
+                idx += 2;
+                continue;
             }
-        } else if qru.ends_with("tj") {
-            qru.truncate(qru.len().saturating_sub(2));
-            qru.push_str("ty");
+            voc.push(c);
+            idx += 1;
+        }
+        qru = voc;
+    }
+
+    if is_verb {
+        if let Some(stem) = qru.strip_suffix("tj").or_else(|| qru.strip_suffix("ti")) {
+            qru = format!("{stem}ty");
         }
     }
 
@@ -157,9 +165,9 @@ pub fn project_trace_to_ukrainian(trace: &DerivationTrace, is_verb: bool) -> Str
 }
 
 /// Pomjeczajet `i`, kotoroje nje jest iz jatja. Funkcija prohodit rusinskuju
-/// formu i formu s russkim jatjem vmisti. Gdi i ta, i drugaja forma nosit `i`,
-/// tam jest iskonnoje `*i`, i funkcija piszet `y` (ukrainskoje `и`). Gdi
-/// russkaja forma nosit `je` ili `e`, tam jest jatj, i `i` sja nje minjajet
+/// formu i formu s russkim jatjem vmjestje. Gdje i ta, i drugaja forma nosit `i`,
+/// tam jest iskonnoje `*i`, i funkcija piszet `y` (ukrainskoje `и`). Gdje
+/// russkaja forma nosit `je` ili `e`, tam jest jatj, i `i` sja nje mjenjajet
 /// (ukrainskoje `і`).
 fn mark_non_yat_i(ruthenian: &str, russian_yat: &str) -> String {
     // Align greedily: wherever `ruthenian` has `i` and `russian_yat` has `i` at
@@ -209,7 +217,7 @@ fn mark_non_yat_i(ruthenian: &str, russian_yat: &str) -> String {
 /// po szipjaszczom soglasnom, potom ukrainskoje pisjmo [`ruthenian_to_uk`] i
 /// normalizacija. Znaczenije `already_mapped_i` govorit, czto vyzyvajuszczaja
 /// funkcija uzze jest razliczila `i` i `y` po etimologiji; tjepjerj ono niczego
-/// nje minjajet.
+/// nje mjenjajet.
 fn project_to_ukrainian_inner(qru: &str, already_mapped_i: bool) -> String {
     let mut s = apply_russian_mergers(qru);
     if !already_mapped_i {
@@ -257,7 +265,7 @@ fn project_to_ukrainian_inner(qru: &str, already_mapped_i: bool) -> String {
 /// Pribliznaja projekcija rusinskoj stroki `ASCII` v poljskoje pisjmo, dlja
 /// sravnjenijego mjezzdu vjetvjami v kommutativnom kvadrati. Ona obraszczajet
 /// vostocznoslavjanskoje polnoglasije v zapadnoslavjanskuju mjetatjezu (`oro` →
-/// `ro`, `olo` → `ło`, `jerje` → `rze`) i zaminjajet additivnyje i
+/// `ro`, `olo` → `ło`, `jerje` → `rze`) i zamjenjajet additivnyje i
 /// vostocznoslavjanskije palataljnyje refljeksy na poljskije (`tcz` → `c`,
 /// `dzz` → `dz`, `zz` → `ż`, `h` → `ch`, `v` → `w`, `je` → `ie`, `nj` → `ń`,
 /// `rj` → `rz` i t. d.). Soczetanije `szcz` uzze sovpadajet s poljskim.
@@ -287,7 +295,7 @@ pub fn project_to_polish_approx(qru: &str) -> String {
 }
 
 /// Tocznoje rasstojanije pravki (`Levenshtein`) po znakom `Unicode`: skoljko
-/// vstavkov, udaljenijev i zaminov pjerjevodit stroku `a` v stroku `b`. Funkcija
+/// vstavkov, udaljenijev i zamjenov pjerjevodit stroku `a` v stroku `b`. Funkcija
 /// jest djetjerminirovana i nikogda nje padajet.
 pub fn levenshtein_chars(a: &str, b: &str) -> usize {
     let av: Vec<char> = a.chars().collect();

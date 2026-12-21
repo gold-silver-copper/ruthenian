@@ -1,25 +1,25 @@
-//! Objavljenyje zaminy, i jedinstvjennoje misto, kdje jest vozmozzno vvesti
+//! Objavljenyje zamjeny, i jedinstvjennoje mjesto, kdje jest vozmozzno vvesti
 //! novuju.
 //!
-//! Zakon 4: **kazzdaja funkcija jest polna, i kazzdaja zamina jest
+//! Zakon 4: **kazzdaja funkcija jest polna, i kazzdaja zamjena jest
 //! objavljena.** Funkcija jest polna, kogda ona vozvraszczajet stroku dlja
 //! kazzdogo vhodogo. Kdje jazyk nje imit formy dlja jaczejki, funkcija
-//! vozvraszczajet *nazvanuju* zaminu iz sjega modulja — nikogda njeopisanuju
+//! vozvraszczajet *nazvanuju* zamjenu iz sjega modulja — nikogda njeopisanuju
 //! dogadku i nikogda pustotu.
 //!
-//! Dobavitj zaminu znaczit dobavitj tu funkciju, stroku v tablicu polnoty v
+//! Dobavitj zamjenu znaczit dobavitj tu funkciju, stroku v tablicu polnoty v
 //! `DIRECTION.md` i tjest, kotoryj ju vyzyvajet. Provjerka
 //! `every_fallback_exercised` padajet, jesli takij tjest nje suszczestvujet.
-//! Potomu nje jest vozmozzno vvesti zaminu tiho.
+//! Potomu nje jest vozmozzno vvesti zamjenu tiho.
 //!
 //! # Polnyj spisok
 //!
 //! | Vyzov | Vozvraszczajet | Poczemu |
 //! |---|---|---|
-//! | `reflexive(Nominative)` | `sjebja` | §5.2 nje davajet vozvratnomu mistoimjeniju imjenitjeljnogo padjezzogo: ono nikogda nje jest podljezzaszczeje. Na jego misti stojit citatnaja forma. |
+//! | `reflexive(Nominative)` | `sjebja` | §5.2 nje davajet vozvratnomu mjestoimjeniju imjenitjeljnogo padjezzogo: ono nikogda nje jest podljezzaszczeje. Na jego mjesti stojit citatnaja forma. |
 //! | `imperative(w, First \| Third, Singular)` | nastojaszczeje vrjemja, izjavitjeljnoje naklonjenije | §7.10 stroit sji formy opisatjeljno; to jest forma, k kotoroj sja prisojedinjajet czastica. |
-//! | `pronoun(_, _, _, Vocative)` | imjenitjeljnyj padjezz | Tablica §5.1 nje imit stroki zvatjeljnogo padjezzogo; po pravilu §3.1 na jego misti stojit imjenitjeljnyj. |
-//! | `clitic_reflexive` kromje vinitjeljnogo i datjeljnogo padjezzogo | polnoje vozvratnoje mistoimjenije | §5.2 davajet `sja` i `si` i niczego boljsze. |
+//! | `pronoun(_, _, _, Vocative)` | imjenitjeljnyj padjezz | Tablica §5.1 nje imit stroki zvatjeljnogo padjezzogo; po pravilu §3.1 na jego mjesti stojit imjenitjeljnyj. |
+//! | `clitic_reflexive` kromje vinitjeljnogo i datjeljnogo padjezzogo | polnoje vozvratnoje mjestoimjenije | §5.2 davajet `sja` i `si` i niczego boljsze. |
 //! | `clitic_pronoun` kromje jaczejkov iz §5.1a | polnaja forma | §5.1a davajet klitiki dlja vinitjeljnogo i datjeljnogo padjezzogo, v jedinstvjennom i mnozzestvjennom czisli. Klitiki dvojstvjennogo czislogo nje suszczestvujut. |
 //! | priczastija nastojaszczego vrjemjy, djejepriczastije nastojaszczego vrjemjy i stradatjeljnoje priczastije proszedszego vrjemjy ot `bytj` | [`ABSENT`] | Svjazka nje imit tjeh formov (§7.9, §7.12). |
 //! | ljubaja funkcija, jesli citatnaja forma nje jest czitajema | [`UNREADABLE`] | Smotri nizze. |
@@ -47,7 +47,7 @@ pub const ABSENT: &str = "-";
 /// potomu ono nikogda nje sovpadajet s nastojaszczej formoj.
 pub const UNREADABLE: &str = "?";
 
-/// Istina, kogda forma jest zamina dlja njeczitajemoj citatnoj formy, a nje
+/// Istina, kogda forma jest zamjena dlja njeczitajemoj citatnoj formy, a nje
 /// slovo.
 ///
 /// ```

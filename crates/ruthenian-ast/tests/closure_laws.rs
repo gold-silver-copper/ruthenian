@@ -761,15 +761,35 @@ fn law_kornjeslov_diagnostic_basis_and_ablation() {
         }
     }
 
-    // Counterfactual ablation: skipping `yat_to_i` on `*lěsъ` gives `ljes` (not `lis`),
-    // and skipping `override` on `*svěťa` gives mechanical `svitcza`.
-    let lis = ablate_kornjeslov_root("yat_lis", &["yat_to_i".into()]).unwrap();
-    assert_eq!(lis.baseline, "lis");
-    assert_ne!(lis.ablated, "lis");
-    assert!(lis.changed);
-    assert!(!lis.derivatives.is_empty());
+    // Verify Option A yat (*ě -> je), velar -kti/-gti, Sanskrit darma/Deva', and real Wiktionary uk вовк.
+    let by_id = |id: &str| ks.entries.iter().find(|e| e.id == id).unwrap();
+    assert_eq!(by_id("yat_lis").ruthenian, "ljes");
+    assert_eq!(by_id("yat_svit").ruthenian, "svjet");
+    assert_eq!(by_id("yat_vira").ruthenian, "vjera");
+    assert_eq!(by_id("yat_rika").ruthenian, "rjeka");
+    assert_eq!(by_id("yat_snig").ruthenian, "snjeg");
+    assert_eq!(by_id("nj_cvit").ruthenian, "cvjet");
+    assert_eq!(by_id("add_pjeczj").ruthenian, "pjekti");
+    assert_eq!(by_id("morph_moczj").ruthenian, "mogti");
+    assert_eq!(by_id("sa_dharma").ruthenian, "darma");
+    assert_eq!(by_id("sa_deva").ruthenian, "Deva'");
+    assert!(
+        by_id("nj_volk")
+            .sisters
+            .iter()
+            .any(|s| s.lang == "uk" && s.form == "вовк"),
+        "expected attested Wiktionary uk вовк"
+    );
 
-    let sv = ablate_kornjeslov_root("yat_svjetcza", &["override".into()]).unwrap();
+    // Counterfactual ablation: skipping `yat_to_je` on `*lěsъ` previews Ukrainian `lis` (not `ljes`),
+    // and skipping `yat_to_je` on `*svěťa` previews `svitcza` (with zero override in baseline).
+    let ljes = ablate_kornjeslov_root("yat_lis", &["yat_to_je".into()]).unwrap();
+    assert_eq!(ljes.baseline, "ljes");
+    assert_eq!(ljes.ablated, "lis");
+    assert!(ljes.changed);
+    assert!(!ljes.derivatives.is_empty());
+
+    let sv = ablate_kornjeslov_root("yat_svjetcza", &["yat_to_je".into()]).unwrap();
     assert_eq!(sv.baseline, "svjetcza");
     assert_eq!(sv.ablated, "svitcza");
     assert!(sv.changed);

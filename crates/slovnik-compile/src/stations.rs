@@ -971,11 +971,11 @@ fn emit_dialectometry(stations_dir: &Path, lexicon: &CompiledLexicon) -> Result<
             ]),
         },
         IsoglossFeature {
-            feature: "Jatj (*je -> i)".to_owned(),
-            ruthenian_source: "Ukrainskij refljeks (i) — sohranjajet mistnyj ot zvatjeljnogo"
+            feature: "Jatj (v korjenji)".to_owned(),
+            ruthenian_source: "Russkij refljeks (je) v korjenji, ukrainskij (i) v okonczaniji"
                 .to_owned(),
             values: mk_vals(&[
-                ("qru", "lis (i)"),
+                ("qru", "ljes / v ljesi"),
                 ("ru", "ljes (je)"),
                 ("uk", "lis (i)"),
                 ("be", "ljes (je)"),
@@ -1122,7 +1122,7 @@ impl<'a> From<&'a CompiledEntry> for LayerLink<'a> {
     }
 }
 
-/// Odin rjad na odino znaczenije. Omonimy nje diljat sinonimov.
+/// Odin rjad na odino znaczenije. Omonimy nje djeljat sinonimov.
 #[derive(Debug, Serialize, Eq, PartialEq, Ord, PartialOrd)]
 struct SynonymLayerShowcase<'a> {
     head: LayerLink<'a>,
@@ -1306,7 +1306,7 @@ fn emit_pcfp_comparison(
     if qru_nouns.is_empty() {
         qru_nouns = vec![
             "dom", "konj", "drug", "okno", "polje", "zzena", "kniga", "zjemlja", "nacija",
-            "noczj'", "golova", "gorod", "voda", "lis", "slovo",
+            "noczj'", "golova", "gorod", "voda", "ljes", "slovo",
         ];
     }
 
@@ -1589,7 +1589,7 @@ const FEATURED_HEADWORDS: &[&str] = &[
     "svjeszcza",
     "mjedzza",
     "mjezzda",
-    "lis",
+    "ljes",
     "noczj'",
     "noczj",
     "drug",
@@ -2274,7 +2274,7 @@ mod tests {
 
         let mut mt_lex = TransducerLexicon::default();
         mt_lex.insert_lemma(EastSlavicLang::Ru, "бог", "Bog", Pos::Noun);
-        mt_lex.insert_lemma(EastSlavicLang::Ru, "лес", "lis", Pos::Noun);
+        mt_lex.insert_lemma(EastSlavicLang::Ru, "лес", "ljes", Pos::Noun);
         mt_lex.insert_lemma(EastSlavicLang::Ru, "слово", "slovo", Pos::Noun);
 
         emit_bible_and_corpus_stations(&bibles_dir, &out_a, &out_a.join("stations"), &mt_lex)
@@ -2322,9 +2322,9 @@ mod tests {
             serde_json::from_slice(&fs::read(out_a.join("corpus/idx/bo.json")).unwrap()).unwrap();
         assert_eq!(bo["bog"][0][0], "Byt. 1:1");
 
-        let li: serde_json::Value =
-            serde_json::from_slice(&fs::read(out_a.join("corpus/idx/li.json")).unwrap()).unwrap();
-        assert_eq!(li["lis"][0][0], "Byt. 1:2");
+        let lj: serde_json::Value =
+            serde_json::from_slice(&fs::read(out_a.join("corpus/idx/lj.json")).unwrap()).unwrap();
+        assert_eq!(lj["ljes"][0][0], "Byt. 1:2");
 
         let pa: serde_json::Value =
             serde_json::from_slice(&fs::read(out_a.join("corpus/idx/pa.json")).unwrap()).unwrap();
