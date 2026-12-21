@@ -713,6 +713,22 @@ fn cyrillic(c: char) -> bool {
     ('\u{0400}'..='\u{052f}').contains(&c) && c.is_alphabetic()
 }
 
+/// Jest li ishodnoje slovo obrabatyvajemo dinamiknymi morfologiczeskimi
+/// pravilami (`governor`, `count`, `subject`, `oblique`, zakrytyje slova,
+/// svjazka i prjevoshodnaja stjepjenj), kotoryje slovarj nje dolzzen
+/// zakryvatj.
+pub fn is_morph_rule_source(lang: EastSlavicLang, word: &str) -> bool {
+    use EastSlavicLang::{Ru, Uk};
+    let lower = word.trim().to_lowercase();
+    let w = lower.as_str();
+    let empty = TransducerLexicon::default();
+    governor(lang, w, "").is_some()
+        || count(lang, w).is_some()
+        || oblique(w, Government::Relation).is_some()
+        || analyze(lang, w, &empty, "", None, None).is_some()
+        || matches!((lang, w), (Ru, "есть" | "самый") | (Uk, "є"))
+}
+
 /// Pjerjevodit russkij ili ukrainskij tjekst v rusinskij, slovo za slovom. Vsje,
 /// czto nje jest kirilliczeskoje slovo, kopirujet; znak prjepinanijego
 /// sbrasyvajet upravljenije. Dlja kazzdogo slovogo hranit sposob i zamjetki.

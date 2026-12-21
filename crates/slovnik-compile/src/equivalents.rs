@@ -221,7 +221,8 @@ impl TranslationEvidence {
         let mut senses: Vec<_> = (0..list.len())
             .map(|head| self.define(head, &list, &ranks, &marked_form, &members, &concepts_of))
             .collect();
-        shared_glosses(&list, &mut senses);
+        shared_glosses(&list, &marked_form, &mut senses);
+        inherit_doublet_senses(&list, &mut senses);
         Definitions { senses, english }
     }
 
@@ -388,35 +389,47 @@ impl TranslationEvidence {
 // If every East Slavic translation resolves to the same inherited word,
 // look for a second lemma independently glossed by the same *pair* of
 // equivalents in one donor sense. A single polysemous gloss is insufficient.
-fn shared_glosses(list: &[&CompiledEntry], definitions: &mut [Vec<CompiledSense>]) {
-    let mut index = BTreeMap::new();
+fn shared_glosses(
+    list: &[&CompiledEntry],
+    marked_form: &[bool],
+    definitions: &mut [Vec<CompiledSense>],
+) {
+    let mut index: BTreeMap<(&str, String, String), Vec<(usize, &CompiledSense, bool)>> =
+        BTreeMap::new();
     for (i, entry) in list.iter().enumerate() {
         for sense in &entry.senses {
-            if !sense
+            let is_east_slavic = sense
                 .source_langs
                 .iter()
-                .any(|l| lang_bit(l).is_some_and(|b| b & EAST_SLAVIC != 0))
-            {
+                .any(|l| lang_bit(l).is_some_and(|b| b & EAST_SLAVIC != 0));
+            let is_psl_head = entry.provenance.layer == Layer::Layer1ProtoSlavic
+                && sense.source_langs.contains("sla-pro");
+            if !is_east_slavic && !is_psl_head {
                 continue;
             }
             for gloss in &sense.glosses {
-                if !gloss.contains(',') {
+                if !gloss.contains([',', ';']) {
                     continue;
                 }
                 let alts = slovnik_ling::gloss_alternatives(gloss);
                 if let [a, b, ..] = alts.as_slice()
                     && a != b
                 {
+                    let (first, second) = if a < b {
+                        (a.clone(), b.clone())
+                    } else {
+                        (b.clone(), a.clone())
+                    };
                     index
-                        .entry((&entry.pos, a.clone(), b.clone()))
-                        .or_insert_with(Vec::new)
-                        .push((i, sense));
+                        .entry((entry.pos.as_str(), first, second))
+                        .or_default()
+                        .push((i, sense, is_east_slavic));
                 }
             }
         }
     }
     for group in index.values() {
-        for &(head, own) in group {
+        for &(head, own, _) in group {
             let Some(entry) = list.get(head) else {
                 continue;
             };
@@ -426,10 +439,31 @@ fn shared_glosses(list: &[&CompiledEntry], definitions: &mut [Vec<CompiledSense>
             if !slot.is_empty() || entry.provenance.layer != Layer::Layer1ProtoSlavic {
                 continue;
             }
+            let head_word = citation_key(&entry.word);
+            let head_skeleton = skeleton(&entry.word);
+            let head_is_marked = marked_form.get(head).copied().unwrap_or(false);
             let best = group
                 .iter()
-                .filter_map(|(i, _)| list.get(*i))
-                .filter(|e| skeleton(&e.word) != skeleton(&entry.word) && !e.word.contains(' '))
+                .filter(|(i, _, is_es)| *i != head && *is_es)
+                .filter_map(|(i, _, _)| list.get(*i).map(|e| (*i, e)))
+                .filter(|(i, e)| {
+                    let word = citation_key(&e.word);
+                    if word == head_word || word.len() < 2 || e.word.contains(' ') {
+                        return false;
+                    }
+                    if skeleton(&e.word) == head_skeleton {
+                        return false;
+                    }
+                    if marked_form.get(*i).copied().unwrap_or(false) && !head_is_marked {
+                        return false;
+                    }
+                    let derived_from_head = e
+                        .word_family_root
+                        .as_deref()
+                        .is_some_and(|root| citation_key(root) == head_word);
+                    !derived_from_head
+                })
+                .map(|(_, e)| e)
                 .min_by_key(|e| e.rank_key());
             if let Some(other) = best {
                 slot.push(CompiledSense {
@@ -444,6 +478,263 @@ fn shared_glosses(list: &[&CompiledEntry], definitions: &mut [Vec<CompiledSense>
                     tags: BTreeSet::new(),
                 });
             }
+        }
+    }
+}
+
+fn record_best_entry<K: Ord>(
+    map: &mut BTreeMap<K, (EntryRankKey, usize)>,
+    key: K,
+    rank: EntryRankKey,
+    idx: usize,
+) {
+    map.entry(key)
+        .and_modify(|(best_rank, best_idx)| {
+            if rank < *best_rank {
+                *best_rank = rank.clone();
+                *best_idx = idx;
+            }
+        })
+        .or_insert((rank, idx));
+}
+
+fn filter_doublet_sense(
+    sense: &CompiledSense,
+    head_key: &str,
+    native_key: &str,
+    native_h: Option<usize>,
+) -> Option<CompiledSense> {
+    let mut new_glosses = Vec::new();
+    let mut new_sections = BTreeMap::new();
+    for gloss in &sense.glosses {
+        let mut kept: Vec<&str> = Vec::new();
+        for token in gloss.split(',').map(str::trim).filter(|t| !t.is_empty()) {
+            let key = citation_key(token);
+            if key == head_key {
+                continue;
+            }
+            if key == native_key && sense.sections.get(token).copied() == native_h {
+                continue;
+            }
+            kept.push(token);
+            if let Some(&n) = sense.sections.get(token) {
+                new_sections.insert(token.to_owned(), n);
+            }
+        }
+        if !kept.is_empty() {
+            new_glosses.push(kept.join(", "));
+        }
+    }
+    if new_glosses.is_empty() {
+        return None;
+    }
+    Some(CompiledSense {
+        sections: new_sections,
+        glosses: new_glosses,
+        source_langs: sense.source_langs.clone(),
+        english_lemmas: sense.english_lemmas.clone(),
+        tags: sense.tags.clone(),
+    })
+}
+
+fn gloss_signature(glosses: &[String]) -> Vec<String> {
+    glosses
+        .iter()
+        .map(|g| {
+            g.split(',')
+                .map(str::trim)
+                .filter(|t| !t.is_empty())
+                .map(citation_key)
+                .collect::<Vec<_>>()
+                .join(", ")
+        })
+        .collect()
+}
+
+/// Inherit Ruthenian definitions across §2.6a `Layer1ProtoSlavic` <->
+/// `Layer1OcsDoublet` doublet pairs without self-definition.
+fn inherit_doublet_senses(list: &[&CompiledEntry], definitions: &mut [Vec<CompiledSense>]) {
+    let mut native_by_etymon: BTreeMap<(String, &str, &str), (EntryRankKey, usize)> =
+        BTreeMap::new();
+    let mut native_by_word: BTreeMap<(String, &str), (EntryRankKey, usize)> = BTreeMap::new();
+    let mut doublet_by_etymon: BTreeMap<(String, &str, &str), (EntryRankKey, usize)> =
+        BTreeMap::new();
+    let mut doublet_by_word: BTreeMap<(String, &str), (EntryRankKey, usize)> = BTreeMap::new();
+
+    for (i, entry) in list.iter().enumerate() {
+        match entry.provenance.layer {
+            Layer::Layer1ProtoSlavic => {
+                let word_key = citation_key(&entry.word);
+                let rank = entry.rank_key();
+                if let Some(etymon) = entry.provenance.source_etymon.as_deref() {
+                    record_best_entry(
+                        &mut native_by_etymon,
+                        (word_key.clone(), entry.pos.as_str(), etymon),
+                        rank.clone(),
+                        i,
+                    );
+                }
+                record_best_entry(&mut native_by_word, (word_key, entry.pos.as_str()), rank, i);
+            }
+            Layer::Layer1OcsDoublet => {
+                let word_key = citation_key(&entry.word);
+                let rank = entry.rank_key();
+                if let Some(etymon) = entry.provenance.source_etymon.as_deref() {
+                    record_best_entry(
+                        &mut doublet_by_etymon,
+                        (word_key.clone(), entry.pos.as_str(), etymon),
+                        rank.clone(),
+                        i,
+                    );
+                }
+                record_best_entry(
+                    &mut doublet_by_word,
+                    (word_key, entry.pos.as_str()),
+                    rank,
+                    i,
+                );
+            }
+            _ => {}
+        }
+    }
+
+    // Pass 1: every `Layer1OcsDoublet` inherits its native `Layer1ProtoSlavic`
+    // partner as its primary defining sense, followed by any distinct own
+    // Wiktionary senses and up to `MAX_SENSES - 1` resolved partner senses.
+    for (i, entry) in list.iter().enumerate() {
+        if entry.provenance.layer != Layer::Layer1OcsDoublet {
+            continue;
+        }
+        let Some(native_word) = entry.provenance.doublet_of.as_deref() else {
+            continue;
+        };
+        let native_lookup = citation_key(native_word);
+        let native_idx = entry
+            .provenance
+            .source_etymon
+            .as_deref()
+            .and_then(|etymon| {
+                native_by_etymon
+                    .get(&(native_lookup.clone(), entry.pos.as_str(), etymon))
+                    .map(|(_, idx)| *idx)
+            })
+            .or_else(|| {
+                native_by_word
+                    .get(&(native_lookup, entry.pos.as_str()))
+                    .map(|(_, idx)| *idx)
+            });
+        let Some(native_idx) = native_idx else {
+            continue;
+        };
+        let Some(native) = list.get(native_idx) else {
+            continue;
+        };
+        let head_key = citation_key(&entry.word);
+        let native_key = citation_key(&native.word);
+        if native_idx == i || native_key == head_key {
+            continue;
+        }
+
+        let mut primary_sections = BTreeMap::new();
+        if let Some(n) = native.h {
+            primary_sections.insert(native.word.clone(), n);
+        }
+        let mut primary_langs = BTreeSet::new();
+        primary_langs.insert("cu".to_owned());
+        let mut primary_tags = BTreeSet::new();
+        primary_tags.insert("ocs-doublet".to_owned());
+        primary_tags.insert("learned-register".to_owned());
+
+        let mut merged = Vec::with_capacity(MAX_SENSES);
+        let mut seen_senses: BTreeSet<(Vec<String>, BTreeMap<String, usize>)> = BTreeSet::new();
+        seen_senses.insert((vec![native_key.clone()], primary_sections.clone()));
+
+        merged.push(CompiledSense {
+            sections: primary_sections,
+            glosses: vec![native.word.clone()],
+            source_langs: primary_langs,
+            english_lemmas: BTreeSet::new(),
+            tags: primary_tags,
+        });
+
+        let existing_senses = definitions.get(i).cloned().unwrap_or_default();
+        let native_senses = definitions.get(native_idx).cloned().unwrap_or_default();
+
+        for sense in existing_senses.iter().chain(native_senses.iter()) {
+            if merged.len() >= MAX_SENSES {
+                break;
+            }
+            let Some(filtered) = filter_doublet_sense(sense, &head_key, &native_key, native.h)
+            else {
+                continue;
+            };
+            let key = (gloss_signature(&filtered.glosses), filtered.sections.clone());
+            if seen_senses.insert(key) {
+                merged.push(filtered);
+            }
+        }
+
+        if let Some(slot) = definitions.get_mut(i) {
+            *slot = merged;
+        }
+    }
+
+    // Pass 2: if a `Layer1ProtoSlavic` entry still has no resolved senses and
+    // points to an existing `Layer1OcsDoublet`, emit a clean link to its doublet.
+    for (i, entry) in list.iter().enumerate() {
+        if entry.provenance.layer != Layer::Layer1ProtoSlavic {
+            continue;
+        }
+        if !definitions.get(i).is_some_and(Vec::is_empty) {
+            continue;
+        }
+        let Some(doublet_word) = entry.provenance.ocs_doublet.as_deref() else {
+            continue;
+        };
+        let doublet_lookup = citation_key(doublet_word);
+        let doublet_idx = entry
+            .provenance
+            .source_etymon
+            .as_deref()
+            .and_then(|etymon| {
+                doublet_by_etymon
+                    .get(&(doublet_lookup.clone(), entry.pos.as_str(), etymon))
+                    .map(|(_, idx)| *idx)
+            })
+            .or_else(|| {
+                doublet_by_word
+                    .get(&(doublet_lookup, entry.pos.as_str()))
+                    .map(|(_, idx)| *idx)
+            });
+        let Some(doublet_idx) = doublet_idx else {
+            continue;
+        };
+        let Some(doublet) = list.get(doublet_idx) else {
+            continue;
+        };
+        let head_key = citation_key(&entry.word);
+        let doublet_key = citation_key(&doublet.word);
+        if doublet_idx == i || doublet_key == head_key {
+            continue;
+        }
+
+        let mut sections = BTreeMap::new();
+        if let Some(n) = doublet.h {
+            sections.insert(doublet.word.clone(), n);
+        }
+        let mut source_langs = BTreeSet::new();
+        source_langs.insert("cu".to_owned());
+        let mut tags = BTreeSet::new();
+        tags.insert("ocs-doublet".to_owned());
+
+        if let Some(slot) = definitions.get_mut(i) {
+            slot.push(CompiledSense {
+                sections,
+                glosses: vec![doublet.word.clone()],
+                source_langs,
+                english_lemmas: BTreeSet::new(),
+                tags,
+            });
         }
     }
 }
@@ -636,5 +927,291 @@ mod tests {
         ev.record("November", "noun", "abbreviation of November", "be", "ліс");
         ev.record("house", "noun", "abode", "de", "Haus");
         assert!(ev.rows.is_empty());
+    }
+
+    #[test]
+    fn ocs_doublet_inherits_native_partner_and_senses_without_self_definition() {
+        let mut golova = entry(
+            "golova",
+            Layer::Layer1ProtoSlavic,
+            None,
+            &[("ru", "голова"), ("uk", "голова")],
+        );
+        golova.provenance.source_etymon = Some("*golvà".to_owned());
+        golova.provenance.ocs_doublet = Some("glava".to_owned());
+
+        let mut glava = entry("glava", Layer::Layer1OcsDoublet, None, &[("cu", "глава")]);
+        glava.provenance.source_etymon = Some("*golvà".to_owned());
+        glava.provenance.doublet_of = Some("golova".to_owned());
+
+        let baszka = entry("baszka", Layer::Layer5FallbackOrtho, None, &[("ru", "башка")]);
+
+        let entries: BTreeMap<(String, String), CompiledEntry> = [golova, glava, baszka]
+            .into_iter()
+            .map(|e| ((e.word.clone(), e.pos.clone()), e))
+            .collect();
+
+        // English Wiktionary has East Slavic translations for `golova`/`baszka`,
+        // but no OCS translation for `glava` (so `define()` yields empty for `glava`).
+        let mut ev = TranslationEvidence::default();
+        for (lang, word) in [("ru", "голова"), ("uk", "голова"), ("ru", "башка")] {
+            ev.record("head", "noun", "part of the body", lang, word);
+        }
+
+        let defs = ev.define_all(&entries);
+        let glava_idx = entries
+            .keys()
+            .position(|(w, _)| w == "glava")
+            .unwrap_or_else(|| panic!("glava missing"));
+        let glava_senses = &defs.senses[glava_idx];
+
+        assert_eq!(
+            glava_senses
+                .iter()
+                .flat_map(|s| s.glosses.iter().cloned())
+                .collect::<Vec<_>>(),
+            ["golova", "baszka"]
+        );
+        assert!(glava_senses[0].source_langs.contains("cu"));
+        assert!(glava_senses[0].tags.contains("ocs-doublet"));
+        assert!(glava_senses[0].tags.contains("learned-register"));
+        assert!(
+            glava_senses
+                .iter()
+                .flat_map(|s| s.glosses.iter())
+                .flat_map(|g| g.split(','))
+                .all(|tok| citation_key(tok.trim()) != "glava")
+        );
+    }
+
+    #[test]
+    fn ocs_doublet_filters_self_from_partner_senses_and_keeps_distinct_own_senses() {
+        let mut golova = entry(
+            "golova",
+            Layer::Layer1ProtoSlavic,
+            None,
+            &[("ru", "голова"), ("uk", "голова")],
+        );
+        golova.provenance.source_etymon = Some("*golvà".to_owned());
+        golova.provenance.ocs_doublet = Some("glava".to_owned());
+
+        // `glava` is also attested in East Slavic here, so `golova` resolves to `glava, baszka`,
+        // while `glava` also has its own distinct Wiktionary sense (`razdjel`, "chapter").
+        let mut glava = entry(
+            "glava",
+            Layer::Layer1OcsDoublet,
+            None,
+            &[("cu", "глава"), ("ru", "глава")],
+        );
+        glava.provenance.source_etymon = Some("*golvà".to_owned());
+        glava.provenance.doublet_of = Some("golova".to_owned());
+
+        let baszka = entry("baszka", Layer::Layer5FallbackOrtho, None, &[("ru", "башка")]);
+        let razdjel = entry(
+            "razdjel",
+            Layer::Layer5FallbackOrtho,
+            None,
+            &[("ru", "раздел")],
+        );
+
+        let entries: BTreeMap<(String, String), CompiledEntry> = [golova, glava, baszka, razdjel]
+            .into_iter()
+            .map(|e| ((e.word.clone(), e.pos.clone()), e))
+            .collect();
+
+        let mut ev = TranslationEvidence::default();
+        for (lang, word) in [("ru", "голова"), ("uk", "голова"), ("ru", "глава"), ("ru", "башка")] {
+            ev.record("head", "noun", "part of the body", lang, word);
+        }
+        for (lang, word) in [("ru", "глава"), ("ru", "раздел")] {
+            ev.record("chapter", "noun", "section of a book", lang, word);
+        }
+        // Give `glava` two shared concepts with `razdjel` so Rule 4 keeps `razdjel`.
+        for (lang, word) in [("ru", "глава"), ("ru", "раздел")] {
+            ev.record("section", "noun", "part of a document", lang, word);
+        }
+
+        // Confirm `golova` itself resolved to `glava, baszka`, then verify `glava`
+        // strips self-references while keeping its distinct Wiktionary sense.
+        assert_eq!(glosses(&ev, &entries, "golova"), ["glava, baszka"]);
+        let glava_glosses = glosses(&ev, &entries, "glava");
+        assert_eq!(glava_glosses.first().map(String::as_str), Some("golova"));
+        assert!(glava_glosses.iter().any(|g| g == "razdjel"));
+        assert!(glava_glosses.iter().any(|g| g == "baszka"));
+        assert!(glava_glosses.len() <= MAX_SENSES);
+        assert!(
+            glava_glosses
+                .iter()
+                .flat_map(|g| g.split(','))
+                .all(|tok| citation_key(tok.trim()) != "glava")
+        );
+    }
+
+    #[test]
+    fn ocs_doublet_preserves_homonymous_native_partner_sections() {
+        let mut golova_1 = entry(
+            "golova",
+            Layer::Layer1ProtoSlavic,
+            None,
+            &[("ru", "голова"), ("uk", "голова")],
+        );
+        golova_1.h = Some(1);
+        golova_1.provenance.source_etymon = Some("*golvà#1".to_owned());
+        golova_1.senses.push(CompiledSense {
+            sections: BTreeMap::new(),
+            glosses: vec!["head".to_owned()],
+            source_langs: BTreeSet::from(["sla-pro".to_owned()]),
+            english_lemmas: BTreeSet::new(),
+            tags: BTreeSet::new(),
+        });
+
+        let mut golova_2 = entry(
+            "golova",
+            Layer::Layer1ProtoSlavic,
+            None,
+            &[("ru", "голова")],
+        );
+        golova_2.h = Some(2);
+        golova_2.provenance.source_etymon = Some("*golvà#2".to_owned());
+        golova_2.provenance.ocs_doublet = Some("glava".to_owned());
+        golova_2.senses.push(CompiledSense {
+            sections: BTreeMap::new(),
+            glosses: vec!["top".to_owned()],
+            source_langs: BTreeSet::from(["sla-pro".to_owned()]),
+            english_lemmas: BTreeSet::new(),
+            tags: BTreeSet::new(),
+        });
+
+        let mut verh = entry("verh", Layer::Layer1ProtoSlavic, None, &[("ru", "верх")]);
+        verh.h = Some(4);
+        verh.provenance.source_etymon = Some("*vьrxъ".to_owned());
+
+        let mut glava = entry("glava", Layer::Layer1OcsDoublet, None, &[("cu", "глава")]);
+        glava.provenance.source_etymon = Some("*golvà#2".to_owned());
+        glava.provenance.doublet_of = Some("golova".to_owned());
+
+        let entries: BTreeMap<(String, String, String), CompiledEntry> =
+            [golova_1, golova_2, verh, glava]
+                .into_iter()
+                .map(|e| {
+                    let etym = e.provenance.source_etymon.clone().unwrap_or_default();
+                    ((e.word.clone(), e.pos.clone(), etym), e)
+                })
+                .collect();
+
+        let mut ev = TranslationEvidence::default();
+        for (lang, word) in [("ru", "голова"), ("ru", "верх")] {
+            ev.record("top", "noun", "highest part", lang, word);
+        }
+
+        let defs = ev.define_all(&entries);
+        let glava_idx = entries
+            .keys()
+            .position(|(w, _, _)| w == "glava")
+            .unwrap_or_else(|| panic!("glava missing"));
+        let glava_senses = &defs.senses[glava_idx];
+
+        assert_eq!(glava_senses.len(), 2);
+        assert_eq!(glava_senses[0].glosses, ["golova"]);
+        assert_eq!(glava_senses[0].sections.get("golova"), Some(&2));
+        assert_eq!(glava_senses[1].glosses, ["verh"]);
+        assert_eq!(glava_senses[1].sections.get("verh"), Some(&4));
+    }
+
+    #[test]
+    fn proto_slavic_without_wiktionary_equivalents_links_to_ocs_doublet() {
+        let mut vorog = entry("vorog", Layer::Layer1ProtoSlavic, None, &[("ru", "ворог")]);
+        vorog.provenance.source_etymon = Some("*vorgъ".to_owned());
+        vorog.provenance.ocs_doublet = Some("vrag".to_owned());
+
+        let mut vrag = entry("vrag", Layer::Layer1OcsDoublet, None, &[("cu", "врагъ")]);
+        vrag.h = Some(2);
+        vrag.provenance.source_etymon = Some("*vorgъ".to_owned());
+        vrag.provenance.doublet_of = Some("vorog".to_owned());
+
+        let mut self_ref = entry("bereg", Layer::Layer1ProtoSlavic, None, &[("ru", "берег")]);
+        self_ref.provenance.ocs_doublet = Some("bereg".to_owned());
+
+        let entries: BTreeMap<(String, String), CompiledEntry> = [vorog, vrag, self_ref]
+            .into_iter()
+            .map(|e| ((e.word.clone(), e.pos.clone()), e))
+            .collect();
+
+        let mut ev = TranslationEvidence::default();
+        ev.record("enemy", "noun", "hostile person", "ru", "ворог");
+
+        let defs = ev.define_all(&entries);
+        let vorog_idx = entries
+            .keys()
+            .position(|(w, _)| w == "vorog")
+            .unwrap_or_else(|| panic!("vorog missing"));
+        let vrag_idx = entries
+            .keys()
+            .position(|(w, _)| w == "vrag")
+            .unwrap_or_else(|| panic!("vrag missing"));
+        let bereg_idx = entries
+            .keys()
+            .position(|(w, _)| w == "bereg")
+            .unwrap_or_else(|| panic!("bereg missing"));
+
+        assert_eq!(defs.senses[vorog_idx].len(), 1);
+        assert_eq!(defs.senses[vorog_idx][0].glosses, ["vrag"]);
+        assert_eq!(defs.senses[vorog_idx][0].sections.get("vrag"), Some(&2));
+        assert!(defs.senses[vorog_idx][0].tags.contains("ocs-doublet"));
+
+        assert_eq!(defs.senses[vrag_idx].len(), 1);
+        assert_eq!(defs.senses[vrag_idx][0].glosses, ["vorog"]);
+        assert!(defs.senses[bereg_idx].is_empty());
+    }
+
+    #[test]
+    fn shared_glosses_matches_reversed_pairs_and_blocks_diminutives() {
+        let mut lis = entry("lis", Layer::Layer1ProtoSlavic, None, &[("ru", "лес")]);
+        lis.senses.push(CompiledSense {
+            sections: BTreeMap::new(),
+            glosses: vec!["woods, forest".to_owned()],
+            source_langs: BTreeSet::from(["sla-pro".to_owned()]),
+            english_lemmas: BTreeSet::new(),
+            tags: BTreeSet::new(),
+        });
+
+        let mut bor = entry("bor", Layer::Layer1ProtoSlavic, None, &[("ru", "бор")]);
+        bor.senses.push(CompiledSense {
+            sections: BTreeMap::new(),
+            glosses: vec!["forest, woods".to_owned()],
+            source_langs: BTreeSet::from(["ru".to_owned()]),
+            english_lemmas: BTreeSet::new(),
+            tags: BTreeSet::new(),
+        });
+
+        // Higher attestation rank than `bor`, but marked diminutive so Rule 6 must reject it.
+        let mut lisok = entry(
+            "lisok",
+            Layer::Layer1ProtoSlavic,
+            None,
+            &[("ru", "лесок"), ("uk", "лісок"), ("be", "лясок")],
+        );
+        lisok.senses.push(CompiledSense {
+            sections: BTreeMap::new(),
+            glosses: vec!["diminutive of лес".to_owned()],
+            source_langs: BTreeSet::from(["ru".to_owned()]),
+            english_lemmas: BTreeSet::new(),
+            tags: BTreeSet::new(),
+        });
+        lisok.senses.push(CompiledSense {
+            sections: BTreeMap::new(),
+            glosses: vec!["forest, woods".to_owned()],
+            source_langs: BTreeSet::from(["ru".to_owned()]),
+            english_lemmas: BTreeSet::new(),
+            tags: BTreeSet::new(),
+        });
+
+        let entries: BTreeMap<(String, String), CompiledEntry> = [lis, bor, lisok]
+            .into_iter()
+            .map(|e| ((e.word.clone(), e.pos.clone()), e))
+            .collect();
+
+        let ev = TranslationEvidence::default();
+        assert_eq!(glosses(&ev, &entries, "lis"), ["bor"]);
     }
 }

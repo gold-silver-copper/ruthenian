@@ -5,8 +5,7 @@
 //! (`out/analysis/`): `commuting_square.json`, `word_families.json`,
 //! `phoneme_census.json`.
 //!
-//! Every emitted string is procedurally generated in normative §2 ASCII
-//! Ruthenian with zero English, zero Polish, zero Ukrainian, and zero Cyrillic.
+//! The MT station also carries Russian and Ukrainian input keys.
 
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet};
@@ -16,13 +15,15 @@ use std::path::Path;
 
 use serde::Serialize;
 use slovnik_ling::{
-    CorpusStats, FstComplexityReport, MdsPoint, NjTree, ParadigmTable, PcfpReport, TypologyTable,
-    analyze_corpus, analyze_morph_complexity, classical_mds, compute_pcfp, distance_matrix,
-    generate_word_family, gloss_alternatives, lang_name_to_ruthenian, layer_to_ruthenian,
-    neighbor_joining, pos_to_ruthenian, sanitize_ruthenian_ascii, translate_en_to_qru,
-    typology_profile,
+    CorpusStats, EastSlavicLang, FstComplexityReport, MdsPoint, NjTree, ParadigmTable, PcfpReport,
+    Pos, TransducerLexicon, TypologyTable, analyze_corpus, analyze_morph_complexity, classical_mds,
+    compute_pcfp, distance_matrix, generate_word_family, gloss_alternatives, is_morph_rule_source,
+    neighbor_joining, sanitize_ruthenian_ascii, translate_en_to_qru, typology_profile,
 };
-use slovnik_phonology::{PhonemeStats, phoneme_stats, uk_to_ruthenian};
+use slovnik_phonology::{
+    PhonemeStats, derive_psl, is_valid_ruthenian_ascii, phoneme_stats, project_trace_to_russian,
+    project_trace_to_ukrainian, uk_to_ruthenian,
+};
 
 use crate::CompileError;
 use crate::compiler::CompiledLexicon;
@@ -31,8 +32,9 @@ use crate::model::{CompiledEntry, Layer};
 use crate::ortho::{ru_to_ruthenian, slavic_ortho_to_ruthenian};
 use crate::paradigm::{ruthenian_noun_pcfp_12, ruthenian_noun_pcfp_24};
 use crate::qru_site::{
-    PureProvenanceOut, failure_category_to_ruthenian, pure_provenance, sanitize_etymon_ascii,
-    short_layer_qru, translate_cell_name, translate_derivation_step,
+    PureProvenanceOut, failure_category_to_ruthenian, lang_name_to_ruthenian, layer_to_ruthenian,
+    pos_to_ruthenian, pure_provenance, sanitize_etymon_ascii, short_layer_qru, translate_cell_name,
+    translate_derivation_step,
 };
 use crate::raw::pos_to_ling;
 
@@ -62,6 +64,9 @@ fn write_station_json<T: Serialize>(
     filename: &str,
     value: &T,
 ) -> Result<(), CompileError> {
+    if filename == MT_LEXICON {
+        return crate::emit::write_json_compact(&stations_dir.join(filename), value);
+    }
     fs::create_dir_all(stations_dir).map_err(|e| CompileError::Io {
         path: stations_dir.display().to_string(),
         source: e,
@@ -1503,7 +1508,96 @@ fn emit_featured_entries(
     write_station_json(stations_dir, "featured_entries.json", &out)
 }
 
-/// Emit all 11 pure-Ruthenian computational linguistics station datasets under `site-data/stations/`.
+const MT_LEXICON: &str = "mt_lexicon.json";
+const MT_LIMIT_PER_LANG: usize = 8_000;
+
+fn mt_source(raw: &str, lang: EastSlavicLang, pos: Pos) -> Option<String> {
+    let src = crate::emit::normalize_source(raw);
+    if src.is_empty()
+        || !src
+            .chars()
+            .all(|c| ('\u{0400}'..='\u{052f}').contains(&c) && c.is_alphabetic())
+        || (src.chars().nth(1).is_none() && !matches!(pos, Pos::Particle | Pos::Conjunction))
+        || is_morph_rule_source(lang, &src)
+    {
+        return None;
+    }
+    Some(src)
+}
+
+/// A source has exactly one winner across both lookup tables. In particular a
+/// lower-ranked exact form must not shadow a higher-ranked inflectable lemma.
+fn emit_mt_lexicon(stations_dir: &Path, lexicon: &CompiledLexicon) -> Result<(), CompileError> {
+    let mut ranked: Vec<_> = lexicon
+        .entries
+        .values()
+        .filter(|e| {
+            e.provenance.layer <= Layer::Layer3LearnedLoan
+                && !e.word.contains(' ')
+                && is_valid_ruthenian_ascii(&e.word)
+        })
+        .collect();
+    ranked.sort_by_cached_key(|e| e.rank_key());
+    let mut mt_lex = TransducerLexicon::default();
+    let mut languages = [
+        ("ru", EastSlavicLang::Ru, BTreeSet::new()),
+        ("uk", EastSlavicLang::Uk, BTreeSet::new()),
+    ];
+    for entry in ranked {
+        if languages
+            .iter()
+            .all(|(_, _, seen)| seen.len() >= MT_LIMIT_PER_LANG)
+        {
+            break;
+        }
+        let pos = match entry.pos.as_str() {
+            "adjective" => Pos::Adjective,
+            code => pos_to_ling(code),
+        };
+        let lemma = match pos {
+            Pos::Noun | Pos::Verb | Pos::Adjective => true,
+            Pos::Adverb | Pos::Conjunction | Pos::Particle | Pos::Preposition => false,
+            Pos::Pronoun | Pos::Numeral | Pos::Other => continue,
+        };
+        let trace = entry
+            .provenance
+            .source_etymon
+            .as_deref()
+            .filter(|s| entry.provenance.layer == Layer::Layer1ProtoSlavic && s.starts_with('*'))
+            .map(|s| derive_psl(s.split_once('#').map_or(s, |(proto, _)| proto)));
+        for (code, lang, seen) in &mut languages {
+            let projected = trace.as_ref().map(|trace| match lang {
+                EastSlavicLang::Ru => project_trace_to_russian(trace),
+                EastSlavicLang::Uk => project_trace_to_ukrainian(trace, pos == Pos::Verb),
+            });
+            let attested = entry
+                .provenance
+                .attested_sources
+                .get(*code)
+                .into_iter()
+                .flatten();
+            for raw in attested.chain(projected.iter()) {
+                if seen.len() >= MT_LIMIT_PER_LANG {
+                    break;
+                }
+                let Some(src) = mt_source(raw, *lang, pos) else {
+                    continue;
+                };
+                if !seen.insert(src.clone()) {
+                    continue;
+                }
+                if lemma {
+                    mt_lex.insert_lemma(*lang, &src, &entry.word, pos);
+                } else {
+                    mt_lex.insert_form(*lang, &src, &entry.word);
+                }
+            }
+        }
+    }
+    write_station_json(stations_dir, MT_LEXICON, &mt_lex)
+}
+
+/// Emit station datasets and offline analyses.
 pub fn emit_all_stations(
     site_data_dir: &Path,
     bibles_dir: &Path,
@@ -1517,6 +1611,7 @@ pub fn emit_all_stations(
     emit_pie_roots(&stations_dir, lexicon)?;
     emit_typology(&stations_dir, lexicon)?;
     emit_featured_entries(&stations_dir, lexicon)?;
+    emit_mt_lexicon(&stations_dir, lexicon)?;
 
     // Analyses no page reads are kept beside the site data, not shipped in it.
     let analysis_dir = site_data_dir
@@ -1527,4 +1622,26 @@ pub fn emit_all_stations(
     emit_word_families(&analysis_dir, lexicon)?;
     emit_phoneme_census(&analysis_dir, lexicon)?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn mt_normalizes_before_protecting_grammar_even_for_conflicting_pos() {
+        use EastSlavicLang::{Ru, Uk};
+        for (lang, src) in [(Ru, "Е́СТЬ"), (Uk, "вони"), (Ru, "него"), (Uk, "для")]
+        {
+            assert_eq!(mt_source(src, lang, Pos::Noun), None);
+        }
+        assert_eq!(
+            mt_source(" Се́рдце ", Ru, Pos::Noun).as_deref(),
+            Some("сердце")
+        );
+        assert_eq!(mt_source("і", Uk, Pos::Conjunction).as_deref(), Some("і"));
+        for bad in ["", "і", "дві мови", "miсто"] {
+            assert_eq!(mt_source(bad, Uk, Pos::Noun), None);
+        }
+    }
 }

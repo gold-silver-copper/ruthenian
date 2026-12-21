@@ -26,7 +26,11 @@ pub(super) fn loan(
         "adj" | "adjective" => morphology::adj_table(word),
         // The phonological engine returns stems, not infinitives. Use the
         // productive -ovatj class unless the result is already an infinitive.
-        "verb" if !word.trim_end_matches('\'').ends_with("tj") => {
+        "verb"
+            if !word.trim_end_matches('\'').ends_with("tj")
+                && !word.trim_end_matches('\'').ends_with("ti")
+                && !word.trim_end_matches('\'').ends_with("czj") =>
+        {
             morphology::verb_table(&format!("{word}ovatj"), None)
         }
         "verb" => morphology::verb_table(word, None),
