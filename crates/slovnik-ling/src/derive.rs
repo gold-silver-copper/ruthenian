@@ -24,97 +24,219 @@
 //!
 //! # Jeszcze nje v kodi
 //!
-//! - **Rod i sklonjenije proizvodnogo suszczestvitjeljnogo.** Tablicy §8.1 i §8.2
-//!   dajut rod i sklonjenije dlja kazzdogo suffiksogo. Kod jih nje hranit. Slovo na
-//!   `-ostj` jest zzenskogo rodogo i imit sklonjenije III, no kod dajet `dobrostj` bjez
-//!   znakogo citaty `'`. Slovo na `-tjelj` jest oduszevljenno, no kod nje piszet
-//!   vjelikoj bukvy.
 //! - **Vid po pristavci.** Glagoljnaja pristavka dajet glagolu sovjerszennyj vid
 //!   (§7.2). [`DerivedWord`] nje imit poljego dlja vidogo.
-//! - **Smysl `po-`.** §8.5 nazyvajet `po-` pustoj pristavkoj sovjerszennogo vidogo.
-//!   §7.2 govorit inako: `po-` znaczit `for a while` i nje jest pusta. Kod hranit
-//!   toljko slovo `perfective`.
 //! - **`-je-` po `c`.** §8.6 trjebujet `-je-` po mjagkoj ili szipjaszczoj osnovi.
 //!   Kod znajet toljko `cz`, `sz`, `zz`; po `c`, `s`, `z` on stavit `-o-`.
 //! - **Proizvodnoje slovo ot proizvodna.** Kod dilajet odin szag. Cip iz dvoma
 //!   szagoma nado strojitj dvoma vyzovoma.
 use crate::Pos::{self, *};
+use ruthenian_core::Gender;
 use ruthenian_core::spelling::{Palatal, join, mutate_present_stem, palatalize};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
-/// Suffiksy, izze strojat suszczestvitjeljnoje ot glagola (§8.1). Para jest
-/// suffiks i anglijskoje pojasnjenije djejstvijego; pojasnjenije idjet v polje
-/// `gloss`.
+/// Pravilo oduszevljennosti proizvodnogo suszczestvitjeljnogo (§2.1, §3.7).
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum DerivedAnimacy {
+    /// Vsjegda njeoduszevljennoje slovo (strocznaja pjervaja bukva).
+    Inanimate,
+    /// Vsjegda oduszevljennoje slovo: dijatjelj ili czelon (vjelikaja pjervaja bukva).
+    Animate,
+    /// Nasljedujet oduszevljennostj ishodnogo suszczestvitjeljnogo.
+    Inherit,
+}
+
+/// Suffiks proizvodnogo suszczestvitjeljnogo: forma, pojasnjenije, rod,
+/// sklonjenije (§3.2) i pravilo oduszevljennosti (§3.7).
+struct NounSuffix {
+    /// Sam suffiks bjez divisogo.
+    suffix: &'static str,
+    /// Anglijskoje pojasnjenije djejstvijego dlja polja `gloss`.
+    gloss: &'static str,
+    /// Rod proizvodnogo suszczestvitjeljnogo.
+    gender: Gender,
+    /// Sklonjenije po §3.2 (`1`, `2` ili `3`).
+    declension: u8,
+    /// Pravilo oduszevljennosti.
+    animacy: DerivedAnimacy,
+}
+
+/// Suffiksy, izze strojat suszczestvitjeljnoje ot glagola (§8.1). Kazzdaja
+/// zapisj hranit suffiks, anglijskoje pojasnjenije, rod, sklonjenije i
+/// oduszevljennostj; iz jim kod vyvodit citatnuju formu po §2.1 i §3.2.
 ///
 /// | Suffiks | Smysl | Rod, sklonjenije | Primjer |
 /// |---|---|---|---|
 /// | `-nije` | djejstvije, otglagoljnoje suszczestvitjeljnoje | srjednij, II | `czitatj` → `czitanije` (`reading`) |
-/// | `-tjelj` | dijatjelj | muzzskoj, II | `czitatj` → `czitatjelj` (`reader`) |
+/// | `-tjelj` | dijatjelj (oduszevljenno) | muzzskoj, II | `czitatj` → `Czitatjelj` (`reader`) |
 /// | `-tjeljstvo` | zanjatije dijatjeljego | srjednij, II | → `czitatjeljstvo` |
-/// | `-tjeljka` | dijatjelj zzenskogo rodogo | zzenskij, I | → `czitatjeljka` |
+/// | `-tjeljka` | dijatjelj zzenskogo rodogo (oduszevljenno) | zzenskij, I | → `Czitatjeljka` |
 /// | `-ba` | djejstvije, konkrjetno | zzenskij, I | `boritj` → `borjba` (`struggle`) |
 /// | `-ok` | odnokratnoje djejstvije | muzzskoj, II | `brositj` → `brosok` (`a throw`) |
 /// | `-lo` | orudije | srjednij, II | `mytj` → `mylo` (`soap`) |
 ///
 /// `-nije` sja strojit ot proszedszej osnovy i prinimajet jotaciju:
 /// `poczitatj` → `poczitanije`, `vidjetj` → `vidjenije`.
-const DEVERBAL: &[(&str, &str)] = &[
-    ("nije", "action"),
-    ("tjelj", "agent"),
-    ("tjeljstvo", "activity of the agent"),
-    ("tjeljka", "female agent"),
-    ("ba", "concrete action"),
-    ("ok", "single instance"),
-    ("lo", "instrument"),
+const DEVERBAL: &[NounSuffix] = &[
+    NounSuffix {
+        suffix: "nije",
+        gloss: "action",
+        gender: Gender::Neuter,
+        declension: 2,
+        animacy: DerivedAnimacy::Inanimate,
+    },
+    NounSuffix {
+        suffix: "tjelj",
+        gloss: "agent",
+        gender: Gender::Masculine,
+        declension: 2,
+        animacy: DerivedAnimacy::Animate,
+    },
+    NounSuffix {
+        suffix: "tjeljstvo",
+        gloss: "activity of the agent",
+        gender: Gender::Neuter,
+        declension: 2,
+        animacy: DerivedAnimacy::Inanimate,
+    },
+    NounSuffix {
+        suffix: "tjeljka",
+        gloss: "female agent",
+        gender: Gender::Feminine,
+        declension: 1,
+        animacy: DerivedAnimacy::Animate,
+    },
+    NounSuffix {
+        suffix: "ba",
+        gloss: "concrete action",
+        gender: Gender::Feminine,
+        declension: 1,
+        animacy: DerivedAnimacy::Inanimate,
+    },
+    NounSuffix {
+        suffix: "ok",
+        gloss: "single instance",
+        gender: Gender::Masculine,
+        declension: 2,
+        animacy: DerivedAnimacy::Inanimate,
+    },
+    NounSuffix {
+        suffix: "lo",
+        gloss: "instrument",
+        gender: Gender::Neuter,
+        declension: 2,
+        animacy: DerivedAnimacy::Inanimate,
+    },
 ];
 /// Suffiksy, izze strojat suszczestvitjeljnoje ot suszczestvitjeljna ili
 /// prilagatjeljna (§8.2).
 ///
 /// | Suffiks | Smysl | Rod, sklonjenije | Primjer |
 /// |---|---|---|---|
-/// | `-ostj` | otvljeczennoje kaczestvo | zzenskij, III | `dobr` → `dobrostj` (`goodness`) |
+/// | `-ostj` | otvljeczennoje kaczestvo | zzenskij, III | `dobr` → `dobrostj'` (`goodness`) |
 /// | `-stvo` | otvljeczennoje ili sobiratjeljnoje | srjednij, II | `czelovjek` → `czelovjeczstvo` |
-/// | `-nik` | dijatjelj; lico, zanjato czem-libo | muzzskoj, II | `uk-` → `ucznik` (`pupil`) |
-/// | `-ica` | zzenskoje lico ili prjedmjet | zzenskij, I | `car` → `carica` |
+/// | `-nik` | dijatjelj; lico, zanjato czem-libo (oduszevljenno) | muzzskoj, II | `uk-` → `Ucznik` (`pupil`) |
+/// | `-ica` | zzenskoje lico ili prjedmjet | zzenskij, I | `Car` → `Carica` |
 /// | `-ka` | zzenskoje lico, umjenjszitjeljnoje | zzenskij, I | `ruka` → `ruczka` |
-/// | `-jec` | czelon, dijatjelj | muzzskoj, II | `borjec` (`fighter`) |
+/// | `-jec` | czelon, dijatjelj (oduszevljenno) | muzzskoj, II | `bor` → `Borjec` (`fighter`) |
 /// | `-iszcze` | uvjeliczitjeljnoje, misto | srjednij, II | `dom` → `domiszcze` |
 /// | `-ok`, `-jek` | umjenjszitjeljnoje | muzzskoj, II | `dom` → `domok` |
-/// | `-cze` | umjenjszitjeljnoje | srjednij, II | `okno` → `okoncze` |
+/// | `-cze` | umjenjszitjeljnoje | srjednij, II | `okno` → `okncze` |
 ///
 /// `-ostj` jest produktivnyj suffiks otvljeczennogo suszczestvitjeljnogo. On sja
-/// prisojedinjajet k kratkoj formi prilagatjeljnogo: `dobr` → `dobrostj`, a nje
+/// prisojedinjajet k kratkoj formi prilagatjeljnogo i nosit znak citaty `'`
+/// zzenskogo rodogo sklonjenijego III (§2.1, §3.2): `dobr` → `dobrostj'`, a nje
 /// `*dobryjostj`.
 ///
 /// V kodi anglijskoje pojasnjenije jest korotczejsze tablicy: `-stvo` imit toljko
 /// `collective`, `-nik` toljko `person concerned with`, `-jec` toljko `member`.
-const NOMINAL: &[(&str, &str)] = &[
-    ("ostj", "abstract quality"),
-    ("stvo", "collective"),
-    ("nik", "person concerned with"),
-    ("ica", "female or thing"),
-    ("ka", "female or diminutive"),
-    ("jec", "member"),
-    ("iszcze", "place or augmentative"),
-    ("ok", "diminutive"),
-    ("jek", "diminutive"),
-    ("cze", "diminutive"),
+const NOMINAL: &[NounSuffix] = &[
+    NounSuffix {
+        suffix: "ostj",
+        gloss: "abstract quality",
+        gender: Gender::Feminine,
+        declension: 3,
+        animacy: DerivedAnimacy::Inanimate,
+    },
+    NounSuffix {
+        suffix: "stvo",
+        gloss: "collective",
+        gender: Gender::Neuter,
+        declension: 2,
+        animacy: DerivedAnimacy::Inanimate,
+    },
+    NounSuffix {
+        suffix: "nik",
+        gloss: "person concerned with",
+        gender: Gender::Masculine,
+        declension: 2,
+        animacy: DerivedAnimacy::Animate,
+    },
+    NounSuffix {
+        suffix: "ica",
+        gloss: "female or thing",
+        gender: Gender::Feminine,
+        declension: 1,
+        animacy: DerivedAnimacy::Inherit,
+    },
+    NounSuffix {
+        suffix: "ka",
+        gloss: "female or diminutive",
+        gender: Gender::Feminine,
+        declension: 1,
+        animacy: DerivedAnimacy::Inherit,
+    },
+    NounSuffix {
+        suffix: "jec",
+        gloss: "member",
+        gender: Gender::Masculine,
+        declension: 2,
+        animacy: DerivedAnimacy::Animate,
+    },
+    NounSuffix {
+        suffix: "iszcze",
+        gloss: "place or augmentative",
+        gender: Gender::Neuter,
+        declension: 2,
+        animacy: DerivedAnimacy::Inanimate,
+    },
+    NounSuffix {
+        suffix: "ok",
+        gloss: "diminutive",
+        gender: Gender::Masculine,
+        declension: 2,
+        animacy: DerivedAnimacy::Inherit,
+    },
+    NounSuffix {
+        suffix: "jek",
+        gloss: "diminutive",
+        gender: Gender::Masculine,
+        declension: 2,
+        animacy: DerivedAnimacy::Inherit,
+    },
+    NounSuffix {
+        suffix: "cze",
+        gloss: "diminutive",
+        gender: Gender::Neuter,
+        declension: 2,
+        animacy: DerivedAnimacy::Inanimate,
+    },
 ];
 /// Suffiksy, izze strojat prilagatjeljnoje (§8.3).
 ///
 /// | Suffiks | Smysl | Primjer |
 /// |---|---|---|
 /// | `-n-` | obszczeje otnositjeljnoje | `dom` → `domnyj` |
-/// | `-sk-` | otnositjeljnoje, ot mista ili naroda | `russ` → `russkyj` |
-/// | `-ov-`, `-in-` | pritjazzatjeljnoje, dlja konkrjetnogo licogo | `otjec` → `otcov`, `zzena` → `zzenin` |
+/// | `-sk-` | otnositjeljnoje, ot mista ili naroda | `russ` → `russkij` |
+/// | `-ov-`, `-in-` | pritjazzatjeljnoje, dlja konkrjetnogo licogo | `otjec` → `otjecov`, `zzena` → `zzenin` |
 /// | `-liv-` | sklonn k czemu-libo | `czastj` → `czastlivyj` (`fortunate`) |
 /// | `-at-` | imit czto-libo | `boroda` → `borodatyj` (`bearded`) |
 /// | `-jenn-` | sdilan iz czega-libo | `djerjevo` → `djerjevjennyj` |
 ///
 /// Pritjazzatjeljnyje prilagatjeljnyje na `-ov` i `-in` imjat toljko kratkuju
 /// formu. Oni jesut obycznyj sposob skazatj `X's` o konkrjetnom lici, vmjesto
-/// roditjeljnogo padjezzogo: `otcov dom` (`father's house`).
+/// roditjeljnogo padjezzogo: `otjecov dom` (`father's house`).
 const ADJECTIVAL: &[(&str, &str)] = &[
     ("n", "related to"),
     ("sk", "of a place or people"),
@@ -130,7 +252,7 @@ const ADJECTIVAL: &[(&str, &str)] = &[
 /// |---|---|---|
 /// | `-ova-` | otimjennyj glagol: dilatj ili bytj czto-libo | `car` → `carovatj` |
 /// | `-i-` | kauzativ, pjerjehodnyj glagol | `bjel` → `bjelitj` (`to whiten`) |
-/// | `-nu-` | odnokratnoje djejstvije | `dvig-` → `dvinutj` |
+/// | `-nu-` | odnokratnoje djejstvije | `dvig-` → `dvignutj` |
 /// | `-a-` | dlitjeljnoje djejstvije | `sjed-` → `sjedatj` |
 /// | `-yva-` | vtoricznyj njesovjerszennyj vid (§7.2) | `napisatj` → `napisyvatj` |
 const VERBAL: &[(&str, &str)] = &[
@@ -141,19 +263,20 @@ const VERBAL: &[(&str, &str)] = &[
     ("yva", "secondary imperfective"),
 ];
 /// Glagoljnyje pristavki (§8.5). Pristavka imit smysl i takzze dajet glagolu
-/// sovjerszennyj vid (§7.2).
+/// sovjerszennyj vid (§7.2). `po-` jest ograniczitjeljnaja pristavka («njekotoroje
+/// vrjemja»), a nje pustaja pristavka sovjerszennogo vidogo (§7.2).
 ///
 /// | | | | |
 /// |---|---|---|---|
-/// | `po-` pustaja pristavka sovjerszennogo vidogo | `na-` na czto-libo, koliczestvo | `za-` za czto-libo, naczalo | `pri-` prihod |
+/// | `po-` ograniczitjeljnaja pristavka (njekotoroje vrjemja, §7.2) | `na-` na czto-libo, koliczestvo | `za-` za czto-libo, naczalo | `pri-` prihod |
 /// | `pjerje-` czerjez, snova | `vy-` naruzzu | `do-` do konjeca, zavjerszenije | `ot-` proczj |
 /// | `pod-` pod | `nad-` nad | `raz-` vrozj | `s-` vmisti, vniz |
 /// | `u-` proczj, zavjerszenije | `v-` vnutrj | `iz-` iz | `pro-` skvozj |
 ///
 /// V kodi anglijskoje pojasnjenije jest korotczejsze: `do-` imit toljko
-/// `completion`, a `po-` toljko `perfective`.
+/// `completion`, a `po-` imit `for a while` (§7.2).
 const VERB_PREFIXES: &[(&str, &str)] = &[
-    ("po", "perfective"),
+    ("po", "for a while"),
     ("na", "onto, a quantity"),
     ("za", "behind, beginning"),
     ("pri", "arrival"),
@@ -275,20 +398,38 @@ pub fn compound(left: &str, right: &str) -> String {
 /// - pri ostaljnyh suffiksah ostajet proszedszaja osnova: `czita-nije`,
 ///   `czita-tjelj`, `my-lo`.
 ///
+/// Pridajet proizvodnomu suszczestvitjeljnomu znaki citatnoj formy (§2.1, §3.2,
+/// §3.7): vjelikuju pjervuju bukvu pri oduszevljennosti i znak `'` pri zzenskom
+/// rodi sklonjenijego III na `-j` (`dobrostj'`) ili pri muzzskom rodi
+/// sklonjenijego I na `-a`.
+fn cite_noun(mut word: String, gender: Gender, declension: u8, animate: bool) -> String {
+    if animate && let Some(first) = word.get_mut(..1) {
+        first.make_ascii_uppercase();
+    }
+    if (gender == Gender::Feminine && declension == 3 && word.ends_with('j'))
+        || (gender == Gender::Masculine && declension == 1 && word.ends_with('a'))
+    {
+        word.push('\'');
+    }
+    word
+}
+
 /// Ot suszczestvitjeljna ili prilagatjeljna:
 ///
 /// - `ss` na konjeci osnovy tirjajet odino `s` pjerjed `-sk-` i `-stvo`: `russ` →
-///   `russkyj`, `russtvo`;
+///   `russkij`, `russtvo`;
 /// - `-stvo`, `-nik`, `-ka`, `-ica`, `-jec`, `-iszcze`, `-jek`, `-jenn-`, `-i-`
 ///   vyzyvajut pjervuju palatalizaciju (§2.4): `ruka` → `ruczka`, `uk-` →
-///   `ucznik`, `czelovjek` → `czelovjeczstvo`;
-/// - tri osnovy imjat osobyj vid, vzjat iz primjerom §8: `otjec` + `-ov` →
-///   `otcov`, `okn-` + `-cze` → `okoncze`, `dvig-` + `-nu-` → `dvinutj`. To nje
-///   jest obszczeje pravilo: bjeglogo glasnogo jazyk nje imit (§2.5).
+///   `Ucznik`, `czelovjek` → `czelovjeczstvo`;
+/// - osnovy jesut njeizminny (§2.5, §3.9): bjeglogo glasnogo i usiczenijego
+///   osnovy na szvi nje jest, potomu `otjec` + `-ov` dajet `otjecov`, `okno` +
+///   `-cze` dajet `okncze`, a `dvig-` + `-nu-` dajet `dvignutj` (bjez osobyh
+///   sluczajev `otcov`, `okoncze`, `dvinutj`).
 ///
-/// Prilagatjeljnoje poluczajet `-yj`, kromje pritjazzatjeljnyh `-ov` i `-in`:
-/// oni imjat toljko kratkuju formu. Glagol poluczajet `-tj`. Kod piszet `-yj` i
-/// po `k`: `russkyj`. Sklonjenije potom dajet `russkij` (§3.8, pravilo 1).
+/// Prilagatjeljnoje poluczajet `-yj` czerjez [`join`], kromje pritjazzatjeljnyh
+/// `-ov` i `-in`: oni imjat toljko kratkuju formu. Pravilo 1 §3.8 zaminjajet `y`
+/// na `i` po zadnjejazycznom ili szipjaszczom soglasnom (`russ` + `-sk-` →
+/// `russkij`). Glagol poluczajet `-tj`.
 fn suffix_word(s: &str, source: Pos, target: Pos, suffix: &str) -> String {
     let base = if source == Verb {
         let root = strip(s, &["ova", "je", "i", "a"]);
@@ -306,11 +447,7 @@ fn suffix_word(s: &str, source: Pos, target: Pos, suffix: &str) -> String {
         }
     } else {
         match (s, suffix) {
-            // These example-specific allomorphs (§8) are not general vowel loss.
             (_, "sk" | "stvo") if s.ends_with("ss") => strip(s, &["s"]).into(),
-            ("otjec", "ov") => "otc".into(),
-            ("okn", "cze") => "okon".into(),
-            ("dvig", "nu") => "dvi".into(),
             (_, "stvo" | "nik" | "ka" | "ica" | "jec" | "iszcze" | "jek" | "jenn" | "i") => {
                 palatalize(s, Palatal::First)
             }
@@ -319,8 +456,8 @@ fn suffix_word(s: &str, source: Pos, target: Pos, suffix: &str) -> String {
     };
     let formed = join(&base, suffix);
     match target {
-        Adjective if !matches!(suffix, "ov" | "in") => format!("{formed}yj"),
-        Verb => format!("{formed}tj"),
+        Adjective if !matches!(suffix, "ov" | "in") => join(&formed, "yj"),
+        Verb => join(&formed, "tj"),
         _ => formed,
     }
 }
@@ -344,6 +481,7 @@ fn suffix_word(s: &str, source: Pos, target: Pos, suffix: &str) -> String {
 /// Kazzdoje slovo imit `step` 1. Funkcija nje provirjajet, jest li slovo
 /// zasvidjetjeljstvovano.
 pub fn generate_word_family(root: &str, pos: Pos) -> Vec<DerivedWord> {
+    let source_animate = pos == Noun && root.chars().next().is_some_and(char::is_uppercase);
     let bare = root.trim_end_matches(['\'', '-']).to_lowercase();
     let s = if root.ends_with('-') {
         bare.as_str()
@@ -373,30 +511,39 @@ pub fn generate_word_family(root: &str, pos: Pos) -> Vec<DerivedWord> {
         if p == "naj" && pos != Adjective {
             continue;
         }
-        let word = if p == "naj" {
+        let mut word = if p == "naj" {
             ruthenian_core::superlative(s)
         } else {
             format!("{p}{}", root.trim_end_matches('-').to_lowercase())
         };
+        if source_animate && let Some(first) = word.get_mut(..1) {
+            first.make_ascii_uppercase();
+        }
         if word != "?" {
             emit(word, pos, format!("{p}-"), m);
         }
     }
-    for (target, affixes) in [
-        (Noun, if pos == Verb { DEVERBAL } else { NOMINAL }),
-        (Adjective, ADJECTIVAL),
-        (Verb, VERBAL),
-    ] {
+    let noun_affixes = if pos == Verb { DEVERBAL } else { NOMINAL };
+    for n in noun_affixes {
+        let animate = match n.animacy {
+            DerivedAnimacy::Inanimate => false,
+            DerivedAnimacy::Animate => true,
+            DerivedAnimacy::Inherit => source_animate,
+        };
+        let word = cite_noun(
+            suffix_word(s, pos, Noun, n.suffix),
+            n.gender,
+            n.declension,
+            animate,
+        );
+        emit(word, Noun, format!("-{}", n.suffix), n.gloss);
+    }
+    for (target, affixes) in [(Adjective, ADJECTIVAL), (Verb, VERBAL)] {
         if pos == Verb && target == Adjective {
             continue;
         }
         for &(a, m) in affixes {
-            let rule = if target == Noun {
-                format!("-{a}")
-            } else {
-                format!("-{a}-")
-            };
-            emit(suffix_word(s, pos, target, a), target, rule, m);
+            emit(suffix_word(s, pos, target, a), target, format!("-{a}-"), m);
         }
     }
     out
@@ -408,8 +555,7 @@ pub fn generate_word_family(root: &str, pos: Pos) -> Vec<DerivedWord> {
 /// vybirajet najkorotczejszij korjenj, to jest najdlinnjejszij suffiks.
 ///
 /// Ona takzze probujet korjenj, skryt pjervoj palatalizacijej (`cz` ot `k` ili
-/// `c`, `zz` ot `g`, `sz` ot `h`), i tri osobyje osnovy iz primjerom §8: `otc`,
-/// `okon`, `dvi`.
+/// `c`, `zz` ot `g`, `sz` ot `h`).
 ///
 /// Ostatok po korjenji jest dopustim, jesli on jest:
 ///
@@ -444,15 +590,7 @@ pub fn segment_slavic_word(word: &str, known_roots: &BTreeSet<String>) -> Option
                 continue;
             }
             let mut roots = BTreeSet::from([base.to_owned()]);
-            for (to, from) in [
-                ("cz", "k"),
-                ("cz", "c"),
-                ("zz", "g"),
-                ("sz", "h"),
-                ("otc", "otjec"),
-                ("okon", "okn"),
-                ("dvi", "dvig"),
-            ] {
+            for (to, from) in [("cz", "k"), ("cz", "c"), ("zz", "g"), ("sz", "h")] {
                 if let Some(b) = base.strip_suffix(to) {
                     roots.insert(format!("{b}{from}"));
                 }
@@ -461,17 +599,23 @@ pub fn segment_slavic_word(word: &str, known_roots: &BTreeSet<String>) -> Option
                 if !known_roots.contains(&root) {
                     continue;
                 }
+                let noun_match = NOMINAL
+                    .iter()
+                    .chain(DEVERBAL)
+                    .any(|n| suffix == n.suffix);
+                let other_match = ADJECTIVAL
+                    .iter()
+                    .chain(VERBAL)
+                    .any(|(a, _)| strip(suffix, &["yj", "ij", "tj"]) == *a || suffix == *a);
                 let valid = matches!(
                     suffix,
                     "" | "jejszij" | "ejszij" | "yj" | "ij" | "tj" | "a" | "o" | "je" | "ja" | "j"
-                ) || [NOMINAL, DEVERBAL, ADJECTIVAL, VERBAL]
-                    .iter()
-                    .flat_map(|a| a.iter())
-                    .any(|(a, _)| strip(suffix, &["yj", "ij", "tj"]) == *a || suffix == *a);
+                ) || noun_match
+                    || other_match;
                 let deverbal = ["a", "i", "je", "ova", "nu"].iter().any(|theme| {
                     suffix
                         .strip_prefix(theme)
-                        .is_some_and(|rest| DEVERBAL.iter().any(|(a, _)| rest == *a))
+                        .is_some_and(|rest| DEVERBAL.iter().any(|n| rest == n.suffix))
                 });
                 if valid || deverbal {
                     return Some(Segmentation {
@@ -493,29 +637,33 @@ mod tests {
     fn formations() {
         for (root, pos, word) in [
             ("czitatj", Verb, "czitanije"),
-            ("czitatj", Verb, "czitatjelj"),
+            ("czitatj", Verb, "Czitatjelj"),
+            ("czitatj", Verb, "Czitatjeljka"),
+            ("czitatj", Verb, "czitatjeljstvo"),
             ("vidjetj", Verb, "vidjenije"),
             ("boritj", Verb, "borjba"),
             ("brositj", Verb, "brosok"),
             ("mytj", Verb, "mylo"),
-            ("dobryj", Adjective, "dobrostj"),
+            ("dobryj", Adjective, "dobrostj'"),
             ("czelovjek", Noun, "czelovjeczstvo"),
-            ("uk-", Noun, "ucznik"),
+            ("uk-", Noun, "Ucznik"),
             ("car", Noun, "carica"),
+            ("Car", Noun, "Carica"),
+            ("Djed", Noun, "Pradjed"),
             ("ruka", Noun, "ruczka"),
-            ("bor", Noun, "borjec"),
+            ("bor", Noun, "Borjec"),
             ("dom", Noun, "domiszcze"),
-            ("okno", Noun, "okoncze"),
+            ("okno", Noun, "okncze"),
             ("dom", Noun, "domnyj"),
-            ("russ", Noun, "russkyj"),
-            ("otjec", Noun, "otcov"),
+            ("russ", Noun, "russkij"),
+            ("otjec", Noun, "otjecov"),
             ("zzena", Noun, "zzenin"),
             ("czastj", Noun, "czastlivyj"),
             ("boroda", Noun, "borodatyj"),
             ("djerjevo", Noun, "djerjevjennyj"),
             ("car", Noun, "carovatj"),
             ("bjel", Adjective, "bjelitj"),
-            ("dvig-", Noun, "dvinutj"),
+            ("dvig-", Noun, "dvignutj"),
             ("sjed-", Noun, "sjedatj"),
             ("napisatj", Verb, "napisyvatj"),
         ] {
@@ -526,6 +674,34 @@ mod tests {
                 "{root} -> {word}"
             );
         }
+        // Derived nouns carry the citation marks required by ruthenian-core.
+        assert_eq!(
+            ruthenian_core::noun(
+                "dobrostj'",
+                ruthenian_core::Case::Genitive,
+                ruthenian_core::Number::Singular
+            ),
+            "dobrosti"
+        );
+        assert_eq!(
+            ruthenian_core::noun(
+                "Czitatjelj",
+                ruthenian_core::Case::Accusative,
+                ruthenian_core::Number::Singular
+            ),
+            "czitatjelja"
+        );
+        // §3.8 rule 1 and invariant stems (§2.5/§3.9): old irregular outputs are gone.
+        assert!(!generate_word_family("russ", Noun).iter().any(|x| x.word == "russkyj"));
+        assert!(!generate_word_family("otjec", Noun).iter().any(|x| x.word == "otcov"));
+        assert!(!generate_word_family("okno", Noun).iter().any(|x| x.word == "okoncze"));
+        assert!(!generate_word_family("dvig-", Noun).iter().any(|x| x.word == "dvinutj"));
+        // §7.2: po- is delimitative ("for a while"), not an empty perfectivizer.
+        let po = generate_word_family("czitatj", Verb)
+            .into_iter()
+            .find(|x| x.rule == "po-")
+            .expect("po- prefix");
+        assert!(po.gloss.starts_with("for a while:"), "{}", po.gloss);
     }
     #[test]
     fn compounds() {
