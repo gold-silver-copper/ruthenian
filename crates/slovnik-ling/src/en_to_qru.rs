@@ -187,7 +187,7 @@ kernel! {
         "along" => Prep("po", Case::Dative),
         "off" => Prep("s", Case::Ablative),
         "out" => Prep("iz", Case::Ablative),
-        "like" => Fixed("kak"),
+        "like" => Fixed("jak"),
         "than" => Fixed("czem"),
 
         // Conjunctions, pronouns, determiners, copulas, auxiliaries
@@ -202,7 +202,7 @@ kernel! {
         "unless" => Fixed("jesli nje"),
         "although" | "though" => Fixed("hotja"),
         "while" | "whereas" => Fixed("poka"),
-        "as" => Fixed("kak"),
+        "as" => Fixed("jak"),
         "that" => Fixed("czto"),
         "which" => Fixed("kotoryj"),
         "who" => Interrogative(Animacy::Animate, Case::Nominative),
@@ -212,7 +212,7 @@ kernel! {
         "where" => Fixed("gdje"),
         "when" => Fixed("kogda"),
         "why" => Fixed("poczemu"),
-        "how" => Fixed("kak"),
+        "how" => Fixed("jak"),
         "whether" => Fixed("li"),
         "not" => Fixed("nje"),
         "no" => Fixed("nje"),

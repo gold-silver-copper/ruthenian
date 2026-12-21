@@ -162,9 +162,8 @@ impl MorphAnalysis {
     ///
     /// - `irregular_present` strojit dvizzok dlja glagolov iz `hidden_verbs`
     ///   (vsje djevjatj jaczejkov pjervogo sprjazzenijego) i czitajet `IRREGULAR`;
-    /// - mistoimjennyje osnovy `drug`, `kak`, `tak`, `nikak`, `njekak`, `vsjak`
-    ///   sohranjajut `y` po zadnjenjebnom soglasnom v citatnoj formi (§5.5–§5.6):
-    ///   `drugyj`;
+    /// - mistoimjennyje osnovy `drug`, `tak`, `vsjak` sohranjajut `y` po
+    ///   zadnjenjebnom soglasnom v citatnoj formi: `drugyj`;
     /// - stjepjeni sravnjenijego i priczastija snaczala dajut osnovu
     ///   (`derivation`), potom polnoje okonczanije, jesli razbor imit padjezz.
     pub fn inflect(&self) -> Option<String> {
@@ -219,12 +218,8 @@ impl MorphAnalysis {
                         || (c? == Case::Accusative && a? == Animacy::Inanimate)) =>
             {
                 match w.as_str() {
-                    "moj" | "tvoj" | "svoj" | "nasz" | "vasz" | "czij" | "niczij" | "sam"
-                    | "odin" | "vesj" | "vjesj" => w.clone(),
-                    // The citation spellings of §5.5–6 retain y after velars.
-                    "drug" | "kak" | "tak" | "nikak" | "njekak" | "wsjak" | "vsjak" => {
-                        format!("{w}yj")
-                    }
+                    "sam" | "odin" | "vesj" | "vjesj" => w.clone(),
+                    "drug" | "tak" | "wsjak" | "vsjak" => format!("{w}yj"),
                     _ => pronominal(w, c?, n?, g?, a?),
                 }
             }
@@ -255,8 +250,10 @@ impl MorphAnalysis {
 ///   oduszevljennostj (§2.1).
 /// - Prilagatjeljnoje: polnaja i kratkaja forma i dvje stjepjeni sravnjenijego.
 /// - Mistoimjenije: `tot` imit formu `that`, `sjej` formu `this`. Osnovy
-///   `kotor`, `kak`, `tak`, `drug`, `kazzd`, `nikak`, `njekak`, `vsjak` imjat
-///   mistoimjennoje i polnoje sklonjenije (§5.5–§5.6). Ostaljnyje imjat toljko
+///   `moj`, `tvoj`, `svoj`, `nasz`, `vasz`, `czij`, `niczij`, `kotor`, `jak`,
+///   `nijak`, `njejak` imjat polnoje i kratkoje sklonjenije prilagatjeljnogo
+///   (§5.3, §5.5–§5.6). Osnovy `tak`, `drug`, `kazzd`, `vsjak` imjat
+///   mistoimjennoje i polnoje sklonjenije. Ostaljnyje imjat toljko
 ///   mistoimjennoje.
 /// - Glagol: infinitiv, czetyrje priczastija, dva djejepriczastiji,
 ///   `l`-priczastije po rodu i czislu, nastojaszczeje vrjemja i povjelitjeljnoje
@@ -299,12 +296,13 @@ fn paradigm(lemma: &str, pos: Pos) -> Vec<MorphAnalysis> {
                 }
                 (_, "tot") => &["that"],
                 (_, "sjej") => &["this"],
-                // §5.5–6: adjectival interrogatives and their prefixed relatives.
+                // §5.3, §5.5–6: possessive and interrogative adjectives (long and short).
                 (
                     _,
-                    "kotor" | "kak" | "tak" | "drug" | "kazzd" | "nikak" | "njekak" | "wsjak"
-                    | "vsjak",
-                ) => &["pronominal", "long"],
+                    "moj" | "tvoj" | "svoj" | "nasz" | "vasz" | "czij" | "niczij" | "kotor" | "jak"
+                    | "nijak" | "njejak",
+                ) => &["long", "short"],
+                (_, "tak" | "drug" | "kazzd" | "wsjak" | "vsjak") => &["pronominal", "long"],
                 _ => &["pronominal"],
             };
             for a in Animacy::ALL {
@@ -405,8 +403,8 @@ type Index = BTreeMap<String, Vec<MorphAnalysis>>;
 /// Vozvratnoje `sjebja` i jego klitika; `kto` i `czto` s pristavkami `ni-` i
 /// `nje-`; otnositjeljnoje `izze`; licznyje mistoimjenija i jih klitiki;
 /// mistoimjennyje osnovy `tot`, `sjej`, `t`, `sj`, `moj`, `tvoj`, `svoj`,
-/// `nasz`, `vasz`, `kotor`, `vesj`, `vjesj`, `vsj`, `kak`, `tak`, `sam`, `in`,
-/// `drug`, `odin`, `kazzd`, `nikak`, `njekak`, `wsjak`, `vsjak`, `czij`,
+/// `nasz`, `vasz`, `kotor`, `vesj`, `vjesj`, `vsj`, `jak`, `tak`, `sam`, `in`,
+/// `drug`, `odin`, `kazzd`, `nijak`, `njejak`, `wsjak`, `vsjak`, `czij`,
 /// `niczij`; njeizminjajemyje `dvoje`, `naju`, `vaju`. Czislitjeljnyje: `0`–`19`,
 /// djesjatki, sotnjy i szestj stupjenjev tysjaczi.
 ///
@@ -415,7 +413,7 @@ type Index = BTreeMap<String, Vec<MorphAnalysis>>;
 /// Mistnyje i vrjemjennyje narjeczija razliczajut misto i cilj, jako
 /// starocjerkovnoslavjanskij jazyk: `tu` (`here`) protiv `sjemo` (`to here`),
 /// `tam` / `tamo`. Kod hranit spisok `tu`, `tam`, `zdjesj`, `sjemo`, `tamo`,
-/// `dobro`.
+/// `dobro`, `jak`, `nijak`, `njejak`.
 ///
 /// # Sojuzy (§9.3)
 ///
@@ -486,7 +484,7 @@ static CLOSED: LazyLock<Index> = LazyLock::new(|| {
     }
     for w in [
         "tot", "sjej", "t", "sj", "moj", "tvoj", "svoj", "nasz", "vasz", "kotor", "vesj", "vjesj",
-        "vsj", "kak", "tak", "sam", "in", "drug", "odin", "kazzd", "nikak", "njekak", "wsjak",
+        "vsj", "jak", "tak", "sam", "in", "drug", "odin", "kazzd", "nijak", "njejak", "wsjak",
         "vsjak", "czij", "niczij",
     ] {
         paradigm(w, Pos::Pronoun).into_iter().for_each(&mut add);
@@ -497,7 +495,10 @@ static CLOSED: LazyLock<Index> = LazyLock::new(|| {
             "i a no ili ni jesli czto cztoby kogda poka jako da",
         ),
         (Pos::Particle, "li by nje ni -to zze vot pustj nehaj da"),
-        (Pos::Adverb, "tu tam zdjesj sjemo tamo dobro"),
+        (
+            Pos::Adverb,
+            "tu tam zdjesj sjemo tamo dobro jak nijak njejak",
+        ),
         (Pos::Pronoun, "dvoje naju vaju"),
     ] {
         for w in words.split_whitespace() {
@@ -810,7 +811,9 @@ mod tests {
     }
     #[test]
     fn adjective_inverse() {
-        for l in ["dobr", "vjelik", "tih", "svezz", "dolg", "otjec"] {
+        for l in [
+            "dobr", "vjelik", "tih", "svezz", "dolg", "otjec", "moj", "czij", "nasz", "jak",
+        ] {
             check(paradigm(l, Pos::Adjective));
         }
     }
@@ -876,11 +879,26 @@ mod tests {
             ("nikto", "nikto", "who"),
             ("nikoga", "nikto", "who"),
             ("niczto", "niczto", "what"),
-            ("moj", "moj", "pronominal"),
-            ("moja", "moj", "pronominal"),
+            ("moj", "moj", "short"),
+            ("moja", "moj", "short"),
+            ("mojyj", "moj", "long"),
+            ("mojego", "moj", "long"),
+            ("svoju", "svoj", "short"),
+            ("nasz", "nasz", "short"),
+            ("naszij", "nasz", "long"),
+            ("naju", "naju", "invariant"),
+            ("vaju", "vaju", "invariant"),
+            ("czij", "czij", "short"),
+            ("czijyj", "czij", "long"),
+            ("czijej", "czij", "long"),
+            ("niczijego", "niczij", "long"),
+            ("kotoryj", "kotor", "long"),
+            ("jakij", "jak", "long"),
+            ("jak", "jak", "short"),
+            ("nijakij", "nijak", "long"),
+            ("njejakij", "njejak", "long"),
             ("dvoje", "dvoje", "invariant"),
             ("drugyj", "drug", "pronominal"),
-            ("nikakyj", "nikak", "pronominal"),
         ] {
             require(word, lemma, Pos::Pronoun, form);
         }
@@ -897,7 +915,10 @@ mod tests {
                 Pos::Conjunction,
             ),
             ("li by nje ni -to zze vot pustj nehaj da", Pos::Particle),
-            ("tu tam zdjesj sjemo tamo dobro", Pos::Adverb),
+            (
+                "tu tam zdjesj sjemo tamo dobro jak nijak njejak",
+                Pos::Adverb,
+            ),
         ] {
             for w in words.split_whitespace() {
                 require(w, w, pos, "invariant");
