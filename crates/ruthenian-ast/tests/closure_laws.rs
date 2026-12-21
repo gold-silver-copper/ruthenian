@@ -14,18 +14,27 @@ fn assert_clean_and_idempotent(label: &str, r: &RealizedText) {
     assert!(
         !fixed.changed,
         "[{label}] fix_sentence mutated valid AST output {:?} -> {:?} ({:?})",
-        r.latin,
-        fixed.fixed,
-        fixed.edits
+        r.latin, fixed.fixed, fixed.edits
     );
 
     // Every Cyrillic projection must round-trip cleanly back to Latin through ruthenian-orthography.
-    for (lat_tok, cyr_tok) in r.latin.split_whitespace().zip(r.cyrillic.split_whitespace()) {
-        if lat_tok.chars().all(|c| c.is_ascii_alphabetic() || c == '\'') {
+    for (lat_tok, cyr_tok) in r
+        .latin
+        .split_whitespace()
+        .zip(r.cyrillic.split_whitespace())
+    {
+        if lat_tok
+            .chars()
+            .all(|c| c.is_ascii_alphabetic() || c == '\'')
+        {
             let parsed_lat = Ruthenian::parse(lat_tok)
                 .unwrap_or_else(|e| panic!("[{label}] invalid Ruthenian token {lat_tok:?}: {e:?}"));
             let round_cyr = to_cyrillic(&parsed_lat);
-            assert_eq!(round_cyr.as_str(), cyr_tok, "[{label}] Cyrillic mismatch for {lat_tok:?}");
+            assert_eq!(
+                round_cyr.as_str(),
+                cyr_tok,
+                "[{label}] Cyrillic mismatch for {lat_tok:?}"
+            );
             let parsed_cyr = Cyrillic::parse(cyr_tok)
                 .unwrap_or_else(|e| panic!("[{label}] invalid Cyrillic token {cyr_tok:?}: {e:?}"));
             assert_eq!(
@@ -42,42 +51,6 @@ fn assert_clean_and_idempotent(label: &str, r: &RealizedText) {
 /// Wackernagel clitic combinations, and Plain vs Liturgical registers.
 #[test]
 fn law_ast_syntax_autofix_orthography_closure() {
-    let all_preps = [
-        Prep::Iz,
-        Prep::Ot,
-        Prep::Do,
-        Prep::SFrom,
-        Prep::U,
-        Prep::Bjez,
-        Prep::Dlja,
-        Prep::Okolo,
-        Prep::Protiv,
-        Prep::Vmjesto,
-        Prep::Kromje,
-        Prep::Radi,
-        Prep::K,
-        Prep::PoAlong,
-        Prep::Blagodarja,
-        Prep::VInto,
-        Prep::NaOnto,
-        Prep::ZaInto,
-        Prep::PodUnderInto,
-        Prep::Czerjez,
-        Prep::Pro,
-        Prep::Skvozj,
-        Prep::SWith,
-        Prep::ZaBehind,
-        Prep::PodUnder,
-        Prep::Nad,
-        Prep::Mjezzdu,
-        Prep::Pjerjed,
-        Prep::VIn,
-        Prep::NaOn,
-        Prep::O,
-        Prep::Pri,
-        Prep::PoAfter,
-    ];
-
     let plain = RealizeConfig::default();
     let liturgical = RealizeConfig {
         register: Register::Liturgical,
@@ -86,7 +59,7 @@ fn law_ast_syntax_autofix_orthography_closure() {
     };
 
     // 1. All 33 Prep variants with definite & indefinite NPs in Plain and Liturgical registers
-    for &prep in &all_preps {
+    for &prep in Prep::ALL {
         for with_det in [false, true] {
             let mut obj = Np::noun(Lexeme::noun("dom")).with_adj(Lexeme::adj("nov"));
             if with_det {
@@ -99,11 +72,15 @@ fn law_ast_syntax_autofix_orthography_closure() {
                 reflexive: false,
             });
             c.subject = Some(Np::noun(Lexeme::noun("Drug")));
-            c.args.push((Role::Location, Arg::Pp(Pp { prep, object: obj })));
+            c.args
+                .push((Role::Location, Arg::Pp(Pp { prep, object: obj })));
 
             for (reg_name, cfg) in [("plain", &plain), ("liturgical", &liturgical)] {
                 let r = realize_clause(&c, &DirectLexicon, cfg);
-                assert_clean_and_idempotent(&format!("prep={prep:?} det={with_det} {reg_name}"), &r);
+                assert_clean_and_idempotent(
+                    &format!("prep={prep:?} det={with_det} {reg_name}"),
+                    &r,
+                );
             }
         }
     }
@@ -130,8 +107,14 @@ fn law_ast_syntax_autofix_orthography_closure() {
             reflexive: false,
         });
         c_dual.subject = Some(Np::noun(Lexeme::noun("dom")).and(Np::noun(Lexeme::noun("gorod"))));
-        assert_clean_and_idempotent("coord_dual", &realize_clause(&c_dual, &DirectLexicon, &plain));
-        assert_clean_and_idempotent("coord_dual_lit", &realize_clause(&c_dual, &DirectLexicon, &liturgical));
+        assert_clean_and_idempotent(
+            "coord_dual",
+            &realize_clause(&c_dual, &DirectLexicon, &plain),
+        );
+        assert_clean_and_idempotent(
+            "coord_dual_lit",
+            &realize_clause(&c_dual, &DirectLexicon, &liturgical),
+        );
 
         let mut c_pl = Clause::new(Predicate::Verbal {
             verb: Lexeme::verb("bytj"),
@@ -144,7 +127,10 @@ fn law_ast_syntax_autofix_orthography_closure() {
                 .and(Np::noun(Lexeme::noun("gorod")))
                 .and(Np::noun(Lexeme::noun("kniga"))),
         );
-        assert_clean_and_idempotent("coord_plural", &realize_clause(&c_pl, &DirectLexicon, &plain));
+        assert_clean_and_idempotent(
+            "coord_plural",
+            &realize_clause(&c_pl, &DirectLexicon, &plain),
+        );
     }
 
     // 4. Every TenseMood + polarity + clitic combinations
@@ -197,7 +183,11 @@ fn law_planted_error_negative_controls() {
         ("government_ablative", "iz domogo", "iz doma"),
         ("definiteness_long", "ta dobra kniga", "ta dobraja kniga"),
         ("dual_verb_agreement", "dva doma jesut", "dva doma jestje"),
-        ("clitic_order_and_2p", "on czitajet sja mi knigu", "on mi sja czitajet knigu"),
+        (
+            "clitic_order_and_2p",
+            "on czitajet sja mi knigu",
+            "on mi sja czitajet knigu",
+        ),
     ];
 
     for (name, mutated, expected) in cases {
@@ -207,8 +197,14 @@ fn law_planted_error_negative_controls() {
             "[{name}] planted error {mutated:?} was NOT caught by check_sentence"
         );
         let fix = fix_sentence(mutated);
-        assert!(fix.changed, "[{name}] fix_sentence did not change {mutated:?}");
-        assert_eq!(fix.fixed, expected, "[{name}] unexpected repair for {mutated:?}");
+        assert!(
+            fix.changed,
+            "[{name}] fix_sentence did not change {mutated:?}"
+        );
+        assert_eq!(
+            fix.fixed, expected,
+            "[{name}] unexpected repair for {mutated:?}"
+        );
         assert!(
             fix.remaining_issues.is_empty(),
             "[{name}] repair {:?} still has issues: {:?}",

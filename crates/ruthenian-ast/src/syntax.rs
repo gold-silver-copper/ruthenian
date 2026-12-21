@@ -1,174 +1,42 @@
 //! Gruppy slovov, skazujemoje i porjadok.
 use crate::{Animacy, Case, Gender, Number, Person, Role, feature};
 use serde::{Deserialize, Serialize};
-/// Prjedlog s oprjedjeljennym upravljenijem.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Copy)]
-pub enum Prep {
-    /// `iz` s padjezzom `Ablative`.
-    Iz,
-    /// `ot` s padjezzom `Ablative`.
-    Ot,
-    /// `do` s padjezzom `Ablative`.
-    Do,
-    /// `s` s padjezzom `Ablative`.
-    SFrom,
-    /// `u` s padjezzom `Genitive`.
-    U,
-    /// `bjez` s padjezzom `Genitive`.
-    Bjez,
-    /// `dlja` s padjezzom `Genitive`.
-    Dlja,
-    /// `okolo` s padjezzom `Genitive`.
-    Okolo,
-    /// `protiv` s padjezzom `Genitive`.
-    Protiv,
-    /// `vmjesto` s padjezzom `Genitive`.
-    Vmjesto,
-    /// `kromje` s padjezzom `Genitive`.
-    Kromje,
-    /// `radi` s padjezzom `Genitive`.
-    Radi,
-    /// `k` s padjezzom `Dative`.
-    K,
-    /// `po` s padjezzom `Dative`.
-    PoAlong,
-    /// `blagodarja` s padjezzom `Dative`.
-    Blagodarja,
-    /// `v` s padjezzom `Accusative`.
-    VInto,
-    /// `na` s padjezzom `Accusative`.
-    NaOnto,
-    /// `za` s padjezzom `Accusative`.
-    ZaInto,
-    /// `pod` s padjezzom `Accusative`.
-    PodUnderInto,
-    /// `czerjez` s padjezzom `Accusative`.
-    Czerjez,
-    /// `pro` s padjezzom `Accusative`.
-    Pro,
-    /// `skvozj` s padjezzom `Accusative`.
-    Skvozj,
-    /// `s` s padjezzom `Instrumental`.
-    SWith,
-    /// `za` s padjezzom `Instrumental`.
-    ZaBehind,
-    /// `pod` s padjezzom `Instrumental`.
-    PodUnder,
-    /// `nad` s padjezzom `Instrumental`.
-    Nad,
-    /// `mjezzdu` s padjezzom `Instrumental`.
-    Mjezzdu,
-    /// `pjerjed` s padjezzom `Instrumental`.
-    Pjerjed,
-    /// `v` s padjezzom `Locative`.
-    VIn,
-    /// `na` s padjezzom `Locative`.
-    NaOn,
-    /// `o` s padjezzom `Locative`.
-    O,
-    /// `pri` s padjezzom `Locative`.
-    Pri,
-    /// `po` s padjezzom `Locative`.
-    PoAfter,
+/// Objavljajet [`Prep`], spisok [`Prep::ALL`], [`Prep::word`] i [`Prep::case`] iz odinogo istocznikogo.
+macro_rules! define_preps {
+    ( $( $variant:ident => ($word:literal, $case:ident) ),* $(,)? ) => {
+        /// Prjedlog s oprjedjeljennym upravljenijem.
+        #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Copy)]
+        pub enum Prep {
+            $(
+                #[doc = concat!("`", $word, "` s padjezzom `", stringify!($case), "`.")]
+                $variant,
+            )*
+        }
+        impl Prep {
+            /// Vsje prjedlogi po smyslu.
+            pub const ALL: &[Self] = &[ $( Self::$variant ),* ];
+            /// Slovo prjedlogogo.
+            pub const fn word(self) -> &'static str {
+                match self { $( Self::$variant => $word ),* }
+            }
+            /// Padjezz imjennoj gruppy.
+            pub const fn case(self) -> Case {
+                match self { $( Self::$variant => Case::$case ),* }
+            }
+        }
+    };
 }
-impl Prep {
-    /// Vsje prjedlogi po smyslu.
-    pub const ALL: [Self; 33] = [
-        Self::Iz,
-        Self::Ot,
-        Self::Do,
-        Self::SFrom,
-        Self::U,
-        Self::Bjez,
-        Self::Dlja,
-        Self::Okolo,
-        Self::Protiv,
-        Self::Vmjesto,
-        Self::Kromje,
-        Self::Radi,
-        Self::K,
-        Self::PoAlong,
-        Self::Blagodarja,
-        Self::VInto,
-        Self::NaOnto,
-        Self::ZaInto,
-        Self::PodUnderInto,
-        Self::Czerjez,
-        Self::Pro,
-        Self::Skvozj,
-        Self::SWith,
-        Self::ZaBehind,
-        Self::PodUnder,
-        Self::Nad,
-        Self::Mjezzdu,
-        Self::Pjerjed,
-        Self::VIn,
-        Self::NaOn,
-        Self::O,
-        Self::Pri,
-        Self::PoAfter,
-    ];
-    /// Slovo prjedlogogo.
-    pub const fn word(self) -> &'static str {
-        match self {
-            Self::Iz => "iz",
-            Self::Ot => "ot",
-            Self::Do => "do",
-            Self::SFrom | Self::SWith => "s",
-            Self::U => "u",
-            Self::Bjez => "bjez",
-            Self::Dlja => "dlja",
-            Self::Okolo => "okolo",
-            Self::Protiv => "protiv",
-            Self::Vmjesto => "vmjesto",
-            Self::Kromje => "kromje",
-            Self::Radi => "radi",
-            Self::K => "k",
-            Self::PoAlong | Self::PoAfter => "po",
-            Self::Blagodarja => "blagodarja",
-            Self::VInto | Self::VIn => "v",
-            Self::NaOnto | Self::NaOn => "na",
-            Self::ZaInto | Self::ZaBehind => "za",
-            Self::PodUnderInto | Self::PodUnder => "pod",
-            Self::Czerjez => "czerjez",
-            Self::Pro => "pro",
-            Self::Skvozj => "skvozj",
-            Self::Nad => "nad",
-            Self::Mjezzdu => "mjezzdu",
-            Self::Pjerjed => "pjerjed",
-            Self::O => "o",
-            Self::Pri => "pri",
-        }
-    }
-    /// Padjezz imjennoj gruppy.
-    pub const fn case(self) -> Case {
-        match self {
-            Self::Iz | Self::Ot | Self::Do | Self::SFrom => Case::Ablative,
-            Self::U
-            | Self::Bjez
-            | Self::Dlja
-            | Self::Okolo
-            | Self::Protiv
-            | Self::Vmjesto
-            | Self::Kromje
-            | Self::Radi => Case::Genitive,
-            Self::K | Self::PoAlong | Self::Blagodarja => Case::Dative,
-            Self::VInto
-            | Self::NaOnto
-            | Self::ZaInto
-            | Self::PodUnderInto
-            | Self::Czerjez
-            | Self::Pro
-            | Self::Skvozj => Case::Accusative,
-            Self::SWith
-            | Self::ZaBehind
-            | Self::PodUnder
-            | Self::Nad
-            | Self::Mjezzdu
-            | Self::Pjerjed => Case::Instrumental,
-            Self::VIn | Self::NaOn | Self::O | Self::Pri | Self::PoAfter => Case::Locative,
-        }
-    }
+
+define_preps! {
+    Iz => ("iz", Ablative), Ot => ("ot", Ablative), Do => ("do", Ablative), SFrom => ("s", Ablative),
+    U => ("u", Genitive), Bjez => ("bjez", Genitive), Dlja => ("dlja", Genitive), Okolo => ("okolo", Genitive),
+    Protiv => ("protiv", Genitive), Vmjesto => ("vmjesto", Genitive), Kromje => ("kromje", Genitive), Radi => ("radi", Genitive),
+    K => ("k", Dative), PoAlong => ("po", Dative), Blagodarja => ("blagodarja", Dative),
+    VInto => ("v", Accusative), NaOnto => ("na", Accusative), ZaInto => ("za", Accusative),
+    PodUnderInto => ("pod", Accusative), Czerjez => ("czerjez", Accusative), Pro => ("pro", Accusative), Skvozj => ("skvozj", Accusative),
+    SWith => ("s", Instrumental), ZaBehind => ("za", Instrumental), PodUnder => ("pod", Instrumental),
+    Nad => ("nad", Instrumental), Mjezzdu => ("mjezzdu", Instrumental), Pjerjed => ("pjerjed", Instrumental),
+    VIn => ("v", Locative), NaOn => ("na", Locative), O => ("o", Locative), Pri => ("pri", Locative), PoAfter => ("po", Locative),
 }
 /// Soczinitjeljnyj sojuz.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Copy)]
