@@ -9,11 +9,16 @@ use slovnik_phonology::{be_to_ruthenian, is_valid_ruthenian_ascii, uk_to_rutheni
 use crate::model::Provenance;
 use crate::raw::GrammaticalHints;
 
-/// Strip combining acute/grave/circumflex/macron stress marks (`U+0301`, etc.)
-/// and normalize Cyrillic `ё`→`е`, `ґ`→`г` for reliable cross-dump joins.
+/// Kljucz bjez udarjenija. V bjelorusskom pismji jo nje jest je:
+/// Znaki jo i je razliczajut slova.
 pub fn normalize_lookup_key(lang: &str, word: &str) -> String {
     let mut out = String::with_capacity(word.len());
     for ch in word.trim().chars() {
+        if lang == "be" && ch == '\u{308}' && out.ends_with('е') {
+            out.pop();
+            out.push('ё');
+            continue;
+        }
         // Strip combining diacritical stress/length marks (especially U+0301 in English translations!).
         if matches!(
             ch as u32,
@@ -22,7 +27,7 @@ pub fn normalize_lookup_key(lang: &str, word: &str) -> String {
             continue;
         }
         let mapped = match ch {
-            'ё' | 'Ё' => 'е',
+            'ё' | 'Ё' if lang != "be" => 'е',
             'ґ' | 'Ґ' => 'г',
             '’' | '\u{02BC}' => '\'',
             other => {
@@ -45,10 +50,7 @@ pub fn normalize_lookup_key(lang: &str, word: &str) -> String {
 pub fn strip_classical_macrons(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for c in s.trim().chars() {
-        if matches!(
-            c as u32,
-            0x0300..=0x036F | 0x1FBF..=0x1FFF
-        ) {
+        if matches!(c as u32, 0x0300..=0x036F) {
             continue;
         }
         let mapped = match c {
@@ -58,20 +60,17 @@ pub fn strip_classical_macrons(s: &str) -> String {
             'ō' | 'ŏ' | 'ó' | 'ò' | 'ô' | 'ö' => 'o',
             'ū' | 'ŭ' | 'ú' | 'ù' | 'û' | 'ü' => 'u',
             'ȳ' | 'ý' => 'y',
-            'α' | 'ά' | 'ἀ' | 'ἁ' | 'ἂ' | 'ἃ' | 'ἄ' | 'ἅ' | 'ἆ' | 'ἇ' | 'ὰ' | 'ᾶ' | 'ᾳ' => {
-                'α'
-            }
+            'ᾰ' | 'ᾱ' | 'α' | 'ά' | 'ἀ' | 'ἁ' | 'ἂ' | 'ἃ' | 'ἄ' | 'ἅ' | 'ἆ' | 'ἇ' | 'ὰ' | 'ᾶ'
+            | 'ᾳ' => 'α',
             'ε' | 'έ' | 'ἐ' | 'ἑ' | 'ἒ' | 'ἓ' | 'ἔ' | 'ἕ' | 'ὲ' => 'ε',
             'η' | 'ή' | 'ἠ' | 'ἡ' | 'ἢ' | 'ἣ' | 'ἤ' | 'ἥ' | 'ἦ' | 'ἧ' | 'ὴ' | 'ῆ' | 'ῃ' => {
                 'η'
             }
-            'ι' | 'ί' | 'ἰ' | 'ἱ' | 'ἲ' | 'ἳ' | 'ἴ' | 'ἵ' | 'ἶ' | 'ἷ' | 'ὶ' | 'ῖ' | 'ϊ' => {
-                'ι'
-            }
+            'ῐ' | 'ῑ' | 'ι' | 'ί' | 'ἰ' | 'ἱ' | 'ἲ' | 'ἳ' | 'ἴ' | 'ἵ' | 'ἶ' | 'ἷ' | 'ὶ' | 'ῖ'
+            | 'ϊ' => 'ι',
             'ο' | 'ό' | 'ὀ' | 'ὁ' | 'ὂ' | 'ὃ' | 'ὄ' | 'ὅ' | 'ὸ' => 'ο',
-            'υ' | 'ύ' | 'ὐ' | 'ὑ' | 'ὒ' | 'ὓ' | 'ὔ' | 'ὕ' | 'ὖ' | 'ὗ' | 'ὺ' | 'ῦ' | 'ϋ' => {
-                'υ'
-            }
+            'ῠ' | 'ῡ' | 'υ' | 'ύ' | 'ὐ' | 'ὑ' | 'ὒ' | 'ὓ' | 'ὔ' | 'ὕ' | 'ὖ' | 'ὗ' | 'ὺ' | 'ῦ'
+            | 'ϋ' => 'υ',
             'ω' | 'ώ' | 'ὠ' | 'ὡ' | 'ὢ' | 'ὣ' | 'ὤ' | 'ὥ' | 'ὦ' | 'ὧ' | 'ὼ' | 'ῶ' | 'ῳ' => {
                 'ω'
             }
@@ -370,6 +369,29 @@ pub fn long_adjective_citation(word: &str, pos: &str, provenance: &Provenance) -
     }
 }
 
+/// I pri pjerjevodi iz russkogo ili ukrainskogo jazyka pristavka stojit
+/// pjerjed ciloj osnovoj `id-`, kak v pravili `go_stem_id`.
+fn east_slavic_go(word: &str, transliterate: impl FnOnce(&str) -> String) -> Option<String> {
+    let (word, reflexive) = word.strip_suffix("ся").map_or((word, ""), |w| (w, "sja"));
+    let prefix = match word {
+        "іти" | "идти" => "",
+        // Russian pre-1956 spelling of прийти.
+        "придти" => "при",
+        _ => word.strip_suffix("йти")?,
+    };
+    let mut form = if prefix.trim_matches('-').is_empty() {
+        String::new()
+    } else {
+        transliterate(prefix)
+    };
+    if let Some(before) = form.strip_suffix("pry") {
+        form = format!("{before}pri");
+    }
+    form.push_str("idti");
+    form.push_str(reflexive);
+    Some(sanitize_to_ruthenian_ascii(&form))
+}
+
 /// Convert a Russian Cyrillic word to Ruthenian ASCII via `ruthenian-orthography`.
 pub fn ru_to_ruthenian(word: &str) -> String {
     let mut pre = String::with_capacity(word.len());
@@ -508,6 +530,7 @@ pub fn ocs_to_ruthenian(word: &str) -> String {
             'м' => out.push('m'),
             'н' => out.push('n'),
             'о' | 'ѡ' | 'ѻ' => out.push('o'),
+            'ѿ' => out.push_str("ot"),
             'п' => out.push('p'),
             'р' => out.push('r'),
             'с' => out.push('s'),
@@ -660,6 +683,29 @@ pub fn slavic_ortho_to_ruthenian(lang: &str, word: &str) -> String {
     }
 }
 
+/// Sjerbohorvatskije glagoly na -jti hranjat tu zze osnovu id-.
+/// Sojuz kajti i narjeczije hajti nje jesut glagoly.
+pub fn lemma_ortho(lang: &str, word: &str, pos: &str) -> String {
+    if matches!(pos, "verb" | "other")
+        && matches!(lang, "ru" | "uk")
+        && !word.starts_with(char::is_uppercase)
+    {
+        let clean = normalize_lookup_key(lang, word);
+        if let Some(form) = east_slavic_go(&clean, |prefix| slavic_ortho_to_ruthenian(lang, prefix))
+        {
+            return form;
+        }
+    }
+    let form = slavic_ortho_to_ruthenian(lang, word);
+    if lang == "sh"
+        && pos == "verb"
+        && let Some(prefix) = form.strip_suffix("jti")
+    {
+        return format!("{prefix}idti");
+    }
+    form
+}
+
 /// Consonant skeleton of a Ruthenian ASCII word, one symbol per consonant
 /// phoneme (digraphs folded), ignoring vowels, `j` and the soft sign.
 fn consonant_skeleton(word: &str) -> String {
@@ -708,10 +754,11 @@ pub fn consonants(word: &str) -> String {
 /// Returns `(ruthenian_form, was_aligned, steps)`.
 pub fn cognate_aligned_fallback(
     lang: &str,
+    pos: &str,
     word: &str,
     aligned_cognates: &BTreeMap<String, Vec<String>>,
 ) -> (String, bool, Vec<String>) {
-    let base = slavic_ortho_to_ruthenian(lang, word);
+    let base = lemma_ortho(lang, word, pos);
     let mut steps = vec![format!("ortho({lang}): {word} -> {base}")];
 
     if lang == "ru" {
@@ -790,6 +837,44 @@ fn recover_yat_from_ru_uk(ru_qru: &str, uk_qru: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::{same_consonants, slavic_ortho_to_ruthenian};
+
+    #[test]
+    fn belarusian_yo_is_not_a_stress_mark() {
+        use super::normalize_lookup_key;
+        assert_ne!(
+            normalize_lookup_key("be", "лёс"),
+            normalize_lookup_key("be", "лес")
+        );
+        assert_eq!(normalize_lookup_key("be", "ЛЕ\u{308}С"), "лёс");
+        assert_eq!(normalize_lookup_key("ru", "ёлка"), "елка");
+        assert_eq!(slavic_ortho_to_ruthenian("cu", "ѿпасти"), "otpasti");
+    }
+
+    #[test]
+    fn go_fallback_preserves_prefix_and_full_stem() {
+        for (lang, word, expected) in [
+            ("ru", "идти", "idti"),
+            ("ru", "пойти́", "poidti"),
+            ("ru", "прийти", "priidti"),
+            ("ru", "войти", "voidti"),
+            ("ru", "найти", "naidti"),
+            ("uk", "йти", "idti"),
+            ("uk", "пройтися", "proidtisja"),
+            ("uk", "іти", "idti"),
+            ("uk", "знайти", "znaidti"),
+            ("uk", "прийти", "priidti"),
+            ("uk", "вийти", "vyidti"),
+        ] {
+            assert_eq!(super::lemma_ortho(lang, word, "verb"), expected, "{word}");
+        }
+        assert_eq!(super::lemma_ortho("ru", "-йти", "other"), "idti");
+        assert_eq!(super::lemma_ortho("sh", "najti", "verb"), "naidti");
+        assert_eq!(super::lemma_ortho("sh", "kajti", "conj"), "kajti");
+        assert!(!super::lemma_ortho("ru", "Айти", "noun").ends_with("idti"));
+        for word in ["бити", "пити", "лити", "сидіти"] {
+            assert!(!super::lemma_ortho("uk", word, "verb").ends_with("idti"));
+        }
+    }
 
     #[test]
     fn no_j_between_a_hushing_consonant_and_a_vowel() {

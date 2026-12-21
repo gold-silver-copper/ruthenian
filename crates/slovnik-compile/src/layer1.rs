@@ -16,7 +16,9 @@ use slovnik_phonology::{
 
 use crate::CompileError;
 use crate::layer0::Layer0Index;
-use crate::model::{CompiledEntry, CompiledSense, Confidence, Layer, Provenance, SourceTier};
+use crate::model::{
+    CompiledEntry, CompiledSense, Confidence, EntryKey, Layer, Provenance, SourceTier,
+};
 use crate::ortho::{normalize_lookup_key, sanitize_to_ruthenian_ascii};
 use crate::raw::{
     GrammaticalHints, RawDescendant, RawEntry, canonical_pos, extract_grammatical_hints,
@@ -101,23 +103,36 @@ pub struct CognateRow {
     pub forms: BTreeMap<String, String>,
 }
 
+/// Udarenije nje razliczajet etimony; nomjer etimologiji razliczajet.
+pub fn psl_identity(raw: &str, number: Option<u32>) -> String {
+    let base = normalize_psl(raw);
+    let base = base
+        .strip_suffix("(ъ)")
+        .or_else(|| base.strip_suffix("(ь)"))
+        .unwrap_or(&base);
+    match number {
+        Some(n) => format!("*{base}#{n}"),
+        None => format!("*{base}"),
+    }
+}
+
 /// Output of running Layer 1 over `ProtoSlavic.jsonl`.
 #[derive(Debug, Default)]
 pub struct Layer1Output {
-    /// Compiled Layer 1 + §2.6a OCS doublet entries keyed by `(word, pos)`.
-    pub entries: BTreeMap<(String, String), CompiledEntry>,
+    /// Statji pjervogo sloja i dublety.
+    pub entries: BTreeMap<EntryKey, CompiledEntry>,
     /// Free cognate join: `(lang_code, normalized_descendant_word) -> Vec<PslDescendantLink>`
     pub descendant_index: BTreeMap<(String, String), Vec<PslDescendantLink>>,
-    /// Normalized PSl etymon -> `(qru_word, pos)` for upward `{{inh|...|sla-pro|*...}}` & Polish Etymology tree joins!
-    pub psl_etymon_index: BTreeMap<String, (String, String)>,
+    /// Vsje statji odnogo praslavjanskogo napisanija.
+    pub psl_etymon_index: BTreeMap<String, Vec<EntryKey>>,
     /// Set of Layer 1 Ruthenian root stems for Layer 2 morphological segmentation.
     pub known_roots: BTreeSet<String>,
     /// Full commuting-square evaluation report.
     pub commuting_report: CommutingSquareReport,
     /// Multi-language Slavic cognate rows for dialectometry.
     pub cognate_rows: Vec<CognateRow>,
-    /// Gender/animacy hints extracted from Proto-Slavic entries keyed by `(qru_word, pos)`.
-    pub grammatical_hints: BTreeMap<(String, String), GrammaticalHints>,
+    /// Rod i oduszevljennostj po etimonu.
+    pub grammatical_hints: BTreeMap<EntryKey, GrammaticalHints>,
 }
 
 const SLAVIC_DESC_LANGS: &[&str] = &["ru", "uk", "be", "pl", "cu", "orv", "cs", "sh", "bg"];
@@ -400,13 +415,18 @@ pub fn run_layer1(
         }
         processed += 1;
 
-        let psl_raw = raw.word.trim();
-        let psl_display = if psl_raw.starts_with('*') {
-            psl_raw.to_owned()
-        } else {
-            format!("*{psl_raw}")
-        };
+        // A page explicitly identifying itself as an alternative reconstruction
+        // is an alias. Its descendants belong to the named reconstruction.
+        let psl_raw = raw
+            .senses
+            .first()
+            .filter(|_| raw.senses.len() == 1)
+            .and_then(|s| s.glosses.first())
+            .and_then(|g| g.strip_prefix("alternative reconstruction of *"))
+            .and_then(|rest| rest.split_whitespace().next())
+            .unwrap_or(raw.word.trim());
         let psl_norm = normalize_psl(psl_raw);
+        let psl_display = psl_identity(psl_raw, raw.etymology_number);
         let pos = canonical_pos(&raw.pos).to_owned();
         let is_verb = pos == "verb";
 
@@ -556,7 +576,13 @@ pub fn run_layer1(
         }
 
         // PIE / PBS ancestry from Layer 0
-        let pie_anc = layer0.psl_to_pie.get(&psl_norm).cloned();
+        // Layer 0 descendant lists lack etymology numbers. Do not copy a
+        // single spelling-based ancestry onto two separate reconstructions.
+        let pie_anc = layer0
+            .psl_to_pie
+            .get(&psl_norm)
+            .filter(|_| raw.etymology_number.is_none())
+            .cloned();
         let pie_root = pie_anc
             .as_ref()
             .filter(|a| !a.pie_root.is_empty())
@@ -594,6 +620,7 @@ pub fn run_layer1(
                 let mut source_langs = BTreeSet::new();
                 source_langs.insert("sla-pro".to_owned());
                 senses.push(CompiledSense {
+                    sections: BTreeMap::new(),
                     glosses,
                     source_langs,
                     english_lemmas: BTreeSet::new(),
@@ -654,18 +681,20 @@ pub fn run_layer1(
         }
 
         // Register PSl etymon lookup & known root stems
-        out.psl_etymon_index
-            .entry(psl_norm.clone())
-            .or_insert_with(|| (qru.clone(), pos.clone()));
+        let key = (qru.clone(), pos.clone(), psl_display.clone());
+        let keys = out.psl_etymon_index.entry(psl_norm).or_default();
+        if !keys.contains(&key) {
+            keys.push(key.clone());
+        }
         insert_known_stems(&qru, &pos, &mut out.known_roots);
 
-        // Insert/merge Layer 1 entry
-        let key = (qru.clone(), pos.clone());
         out.grammatical_hints
             .entry(key.clone())
             .or_default()
             .merge(&psl_hints);
         let entry = out.entries.entry(key).or_insert_with(|| CompiledEntry {
+            h: None,
+            hidden_stem: crate::paradigm::hidden_stem(&raw, &qru),
             word: qru.clone(),
             pos: pos.clone(),
             provenance: Provenance {
@@ -708,7 +737,7 @@ pub fn run_layer1(
         // Emit §2.6a OCS learned doublet entry if eligible
         if let Some(d) = doublet {
             out.commuting_report.ocs_doublets_generated += 1;
-            let doublet_key = (d.learned.clone(), pos.clone());
+            let doublet_key = (d.learned.clone(), pos.clone(), psl_display.clone());
             out.grammatical_hints
                 .entry(doublet_key.clone())
                 .or_default()
@@ -725,6 +754,8 @@ pub fn run_layer1(
                 .entries
                 .entry(doublet_key)
                 .or_insert_with(|| CompiledEntry {
+                    h: None,
+                    hidden_stem: crate::paradigm::hidden_stem(&raw, &qru),
                     word: d.learned.clone(),
                     pos: pos.clone(),
                     provenance: Provenance {

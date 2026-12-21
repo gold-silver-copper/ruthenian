@@ -12,7 +12,7 @@ use ruthenian_core::{
 };
 use slovnik_ling::ParadigmTable;
 
-use crate::model::WiktextractForm;
+use crate::model::{CompiledEntry, WiktextractForm};
 use crate::ortho::normalize_lookup_key;
 use crate::raw::RawEntry;
 
@@ -65,6 +65,30 @@ fn adj_stem(lemma: &str) -> &str {
         .strip_suffix("yj")
         .or_else(|| clean.strip_suffix("ij"))
         .unwrap_or(clean)
+}
+
+/// V infinitivi na -sti skrytyj soglasnyj vidjen v priczastiji na -l:
+/// *pasl i *padl dajut raznyje osnovy odnogo napisanija *pasti.
+pub fn hidden_stem(raw: &RawEntry, lemma: &str) -> Option<char> {
+    if raw.pos != "verb" || !lemma.ends_with("sti") {
+        return None;
+    }
+    raw.forms
+        .iter()
+        .filter(|form| form.tags.iter().any(|t| t == "l-participle"))
+        .find_map(|form| {
+            slovnik_phonology::normalize_psl(&form.form)
+                .strip_suffix("lъ")?
+                .chars()
+                .last()
+                .filter(|c| matches!(c, 's' | 'd' | 't'))
+        })
+}
+
+/// Mjesto dlja pjeredaczi skrytogo soglasnogo v sprjazzenije.
+pub fn generate_entry_forms(entry: &CompiledEntry) -> Vec<WiktextractForm> {
+    let _hidden_stem = entry.hidden_stem;
+    generate_forms(&entry.word, &entry.pos, entry.gets_full_paradigm())
 }
 
 /// Generate `ruthenian-core` inflectional `forms[]` for a Ruthenian entry.

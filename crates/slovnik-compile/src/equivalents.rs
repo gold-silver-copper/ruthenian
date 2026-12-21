@@ -118,7 +118,7 @@ impl TranslationEvidence {
 
     /// The senses of every entry (one per concept, its gloss the comma-separated
     /// equivalents) and the headword that best renders each English word.
-    pub fn define_all(&self, entries: &BTreeMap<(String, String), CompiledEntry>) -> Definitions {
+    pub fn define_all<K>(&self, entries: &BTreeMap<K, CompiledEntry>) -> Definitions {
         let list: Vec<&CompiledEntry> = entries.values().collect();
         let ranks: Vec<EntryRankKey> = list.iter().map(|e| e.rank_key()).collect();
         // Rule 6, read from the source dictionaries' own words for such forms.
@@ -159,12 +159,21 @@ impl TranslationEvidence {
             ) else {
                 continue;
             };
-            let best = index
+            let candidates = index
                 .get(&(*bit, norm.clone()))
                 .into_iter()
                 .flatten()
-                .filter(|i| list.get(**i).is_some_and(|e| e.pos == concept.pos))
-                .min_by_key(|i| ranks.get(**i));
+                .filter(|i| list.get(**i).is_some_and(|e| e.pos == concept.pos));
+            let ambiguous = candidates.clone().nth(1).is_some();
+            let best = candidates.min_by_key(|i| {
+                let support = if ambiguous {
+                    list.get(**i)
+                        .map_or(0, |e| e.gloss_support(&concept.english))
+                } else {
+                    0
+                };
+                (std::cmp::Reverse(support), ranks.get(**i))
+            });
             if let Some(best) = best {
                 *slot.entry(*best).or_default() |= bit;
             }
@@ -209,12 +218,11 @@ impl TranslationEvidence {
             })
             .collect();
 
-        Definitions {
-            senses: (0..list.len())
-                .map(|head| self.define(head, &list, &ranks, &marked_form, &members, &concepts_of))
-                .collect(),
-            english,
-        }
+        let mut senses: Vec<_> = (0..list.len())
+            .map(|head| self.define(head, &list, &ranks, &marked_form, &members, &concepts_of))
+            .collect();
+        shared_glosses(&list, &mut senses);
+        Definitions { senses, english }
     }
 
     fn define(
@@ -327,6 +335,7 @@ impl TranslationEvidence {
                     .then_with(|| ranks.get(*a).cmp(&ranks.get(*b)))
             });
             let mut words: Vec<&str> = Vec::new();
+            let mut sections = BTreeMap::new();
             let mut skeletons: BTreeSet<String> = BTreeSet::new();
             for member in found {
                 let Some(other) = list.get(member) else {
@@ -339,6 +348,9 @@ impl TranslationEvidence {
                     continue;
                 }
                 words.push(&other.word);
+                if let Some(n) = other.h {
+                    sections.insert(other.word.clone(), n);
+                }
                 if words.len() == MAX_EQUIVALENTS_PER_SENSE {
                     break;
                 }
@@ -349,6 +361,7 @@ impl TranslationEvidence {
             used.extend(words.iter().map(|w| citation_key(w)));
             let mask = mask_in(*concept, head);
             senses.push(CompiledSense {
+                sections,
                 glosses: vec![words.join(", ")],
                 source_langs: LANGS
                     .iter()
@@ -369,6 +382,69 @@ impl TranslationEvidence {
             }
         }
         senses
+    }
+}
+
+// If every East Slavic translation resolves to the same inherited word,
+// look for a second lemma independently glossed by the same *pair* of
+// equivalents in one donor sense. A single polysemous gloss is insufficient.
+fn shared_glosses(list: &[&CompiledEntry], definitions: &mut [Vec<CompiledSense>]) {
+    let mut index = BTreeMap::new();
+    for (i, entry) in list.iter().enumerate() {
+        for sense in &entry.senses {
+            if !sense
+                .source_langs
+                .iter()
+                .any(|l| lang_bit(l).is_some_and(|b| b & EAST_SLAVIC != 0))
+            {
+                continue;
+            }
+            for gloss in &sense.glosses {
+                if !gloss.contains(',') {
+                    continue;
+                }
+                let alts = slovnik_ling::gloss_alternatives(gloss);
+                if let [a, b, ..] = alts.as_slice()
+                    && a != b
+                {
+                    index
+                        .entry((&entry.pos, a.clone(), b.clone()))
+                        .or_insert_with(Vec::new)
+                        .push((i, sense));
+                }
+            }
+        }
+    }
+    for group in index.values() {
+        for &(head, own) in group {
+            let Some(entry) = list.get(head) else {
+                continue;
+            };
+            let Some(slot) = definitions.get_mut(head) else {
+                continue;
+            };
+            if !slot.is_empty() || entry.provenance.layer != Layer::Layer1ProtoSlavic {
+                continue;
+            }
+            let best = group
+                .iter()
+                .filter_map(|(i, _)| list.get(*i))
+                .filter(|e| skeleton(&e.word) != skeleton(&entry.word) && !e.word.contains(' '))
+                .min_by_key(|e| e.rank_key());
+            if let Some(other) = best {
+                slot.push(CompiledSense {
+                    sections: other
+                        .h
+                        .map(|n| (other.word.clone(), n))
+                        .into_iter()
+                        .collect(),
+                    glosses: vec![other.word.clone()],
+                    source_langs: own.source_langs.clone(),
+                    english_lemmas: BTreeSet::new(),
+                    tags: BTreeSet::new(),
+                });
+            }
+        }
     }
 }
 
@@ -400,6 +476,7 @@ mod tests {
 
     fn glossed(mut e: CompiledEntry, gloss: &str) -> CompiledEntry {
         e.senses.push(CompiledSense {
+            sections: BTreeMap::new(),
             glosses: vec![gloss.to_owned()],
             source_langs: BTreeSet::new(),
             english_lemmas: BTreeSet::new(),
@@ -422,6 +499,8 @@ mod tests {
                 .push((*w).to_owned());
         }
         CompiledEntry {
+            h: None,
+            hidden_stem: None,
             word: word.to_owned(),
             pos: "noun".to_owned(),
             provenance: Provenance {

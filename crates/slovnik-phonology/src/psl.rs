@@ -144,6 +144,10 @@ pub fn sound_law_label(rule: &str) -> &'static str {
         "Soczetanija *stj / *zdj"
     } else if starts(&["velar_infinitive", "infinitive_", "render_inf"]) {
         "Infinitiv na -tj"
+    } else if rule == "go_stem_id" {
+        "Osnova id- v infinitivi"
+    } else if rule == "go_prefix" {
+        "Forma pristavki pjerjed idti"
     } else if starts(&["init_ji"]) {
         "Naczaljnoje *ji v i"
     } else if starts(&["init_"]) {
@@ -237,18 +241,6 @@ const PSL_OVERRIDES: &[PslOverride] = &[
         ruthenian: "svjetcza",
         russian_yat_form: "svjetcza",
         reason: "Zapisj etimonogo v slovarji; ustanovlenaja forma jest svjetcza (§2.6, §2.6a).",
-    },
-    PslOverride {
-        normalized_proto: "jьti",
-        ruthenian: "idti",
-        russian_yat_form: "idti",
-        reason: "Infinitiv vyrovnjan po osnovi id- (idu, idjesz), kak russkoje idti: citatnaja forma pokazyvajet osnovu, i glagol sja sprjagajet po pravilu bjez tablicy (§7.3).",
-    },
-    PslOverride {
-        normalized_proto: "iti",
-        ruthenian: "idti",
-        russian_yat_form: "idti",
-        reason: "Zapisj etimona bjez naczaljna j; ustanovlenaja forma jest idti (§7.3).",
     },
     PslOverride {
         normalized_proto: "pьsati",
@@ -369,6 +361,12 @@ pub fn normalize_psl(proto: &str) -> String {
 /// - `ᵂ` / `ᵽ` = slabyj tvjerdyj / mjagkij jer (zakon Gavlikogo)
 /// - `ᵴ` = mjagkij znak infinitivogo na `-czj`; zakon Gavlikogo sczitajet jego
 ///   slabym jerom
+///
+/// Infinitiv `idti` hranit osnovu `id-` (`idu`, `idjesz`) i bjez pristavki,
+/// i po kazzdoj glagoljnoj pristavki (`naidti`, `priidti`, `voidti`). Pravilo
+/// `go_stem_id` czitajet ciluju cjepj pristavok, a nje odin konjec slovogo:
+/// `biti`, `piti`, `liti` nje jesut formy glagola `idti`. Pjerjed `idti`
+/// pristavka prinimajet polnuju formu (`vo-`, `obo-`, `pjerje-`).
 ///
 /// Klassy zvukov: `C` — soglasnyje; `C_NO_J` — soglasnyje bjez `j`;
 /// `C_NOT_HUSH` — njeszipjaszczije soglasnyje; `HUSH` — szipjaszczije;
@@ -531,6 +529,14 @@ pub const PSL_LAWS: RuleSet<'static> = sound_laws! {
         HUSH_OR_J = ["č", "š", "ž", "ŝ", "ć", "đ", "Ž", "j"];
         HUSH_OR_C = ["č", "š", "ž", "ŝ", "ć", "đ", "Ž", "c", "j"];
         LABIAL = ["p", "b", "v", "m"];
+        GO_PREFIX = [
+            "do", "za", "na", "po", "pri", "pro", "vy", "u", "o", "pere", "vo", "so",
+            "obo", "oto", "podo", "nado", "izo", "razo", "vozo", "nizo"
+        ];
+        GO_SHORT = [
+            "per", "vъ", "vъn", "sъ", "obъ", "otъ", "podъ", "nadъ", "izъ",
+            "ob(o)", "niz(o)", "vъz(o)"
+        ];
         LIQUID = ["l", "r"];
         SOFT_SON = ["ľ", "ň", "ř", "ś"];
         V_FULL = ["a", "e", "i", "o", "u", "y", "ě", "ǫ", "ę", "Ä"];
@@ -561,6 +567,11 @@ pub const PSL_LAWS: RuleSet<'static> = sound_laws! {
         ];
     }
     maps {
+        GO_FULL = [
+            "per" => "pere", "vъ" => "vo", "vъn" => "vo", "sъ" => "so",
+            "obъ" => "obo", "otъ" => "oto", "podъ" => "podo", "nadъ" => "nado", "izъ" => "izo",
+            "ob(o)" => "obo", "niz(o)" => "nizo", "vъz(o)" => "vozo"
+        ];
         SOFT_BASE = [
             "ľ" => "l",
             "ň" => "n",
@@ -613,6 +624,9 @@ pub const PSL_LAWS: RuleSet<'static> = sound_laws! {
         kv_front: "kv" => "cv" / "" _ "{V_FRONT}";
         gv_front: "gv" => "zv" / "" _ "{V_FRONT}";
         dz_to_z: "dz" => "z";
+
+        go_stem_id: "{[jьti|iti]}" => "idti" / "^{GO_PREFIX|GO_SHORT*}" _ "$";
+        go_prefix: "{p:GO_SHORT}" => "{p|GO_FULL}" / "" _ "idti$";
 
         // 3. Consonant-cluster iotation & velar infinitives (before *tj/*dj)
         cluster_stj: "{[stj|skj|sť|šč]}" => "ŝ";
@@ -874,4 +888,38 @@ pub fn derive_psl(proto: &str) -> DerivationTrace {
         trace.override_reason = Some(ov.reason.to_owned());
     }
     trace
+}
+
+#[cfg(test)]
+mod tests {
+    use super::derive_psl;
+
+    #[test]
+    fn go_stem_survives_prefixation() {
+        for (proto, expected) in [
+            ("*jьti", "idti"),
+            ("*iti", "idti"),
+            ("*najьti", "naidti"),
+            ("*prijьti", "priidti"),
+            ("*pojьti", "poidti"),
+            ("*vъniti", "voidti"),
+            ("*vъjьti", "voidti"),
+            ("*ob(о)jьti", "oboidti"),
+            ("*niz(о)jьti", "nizoidti"),
+            ("*vъz(o)jьti", "vozoidti"),
+            ("*perjьti", "pjerjeidti"),
+            ("*popriiti", "popriidti"),
+        ] {
+            let trace = derive_psl(proto);
+            assert_eq!(trace.output, expected, "{proto}");
+            assert_eq!(trace.russian_yat_form, expected, "{proto}");
+            assert!(trace.override_reason.is_none());
+            assert!(trace.steps.iter().any(|step| step.rule == "go_stem_id"));
+        }
+        for proto in [
+            "*biti", "*piti", "*liti", "*napiti", "*sъniti", "*dojiti", "*pojiti",
+        ] {
+            assert!(!derive_psl(proto).output.ends_with("idti"), "{proto}");
+        }
+    }
 }
