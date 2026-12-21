@@ -82,10 +82,10 @@ fn derivation(form: &str) -> Option<fn(&str) -> String> {
     Some(match form {
         "comparative" => comparative,
         "superlative" => superlative,
-        "present_active" => present_active_participle,
-        "past_active" => past_active_participle,
-        "present_passive" => present_passive_participle,
-        "past_passive" => past_passive_participle,
+        "present_active" => |word| present_active_participle(word),
+        "past_active" => |word| past_active_participle(word),
+        "present_passive" => |word| present_passive_participle(word),
+        "past_passive" => |word| past_passive_participle(word),
         _ => return None,
     })
 }

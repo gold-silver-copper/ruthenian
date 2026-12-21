@@ -1,6 +1,6 @@
 # ruthenian-core conformance corpus
 # the paradigm cells the grammar states; edit a cell only with the rule that produces it
-# rows	700
+# rows	707
 pos	lemma	features	form	section
 noun	dom	Nominative.Singular	dom	3.3
 noun	dom	Vocative.Singular	domje	3.3
@@ -594,6 +594,13 @@ bytj	-	Third.Dual	jestje	7.9
 bytj	-	First.Plural	jesmy	7.9
 bytj	-	Second.Plural	jestje	7.9
 bytj	-	Third.Plural	jesut	7.9
+perfect	czitatj	First.Singular.Masculine	jesm czital	7.7
+pluperfect	czitatj	First.Singular.Masculine	jesm byl czital	7.7
+pluperfect	czitatj	Second.Singular.Feminine	jesi byla czitala	7.7
+pluperfect	czitatj	Third.Dual.Neuter	jestje byla czitala	7.7
+future	pisatj'	First.Singular	budu pisatj	7.8
+future	bytj	Third.Plural	budut	7.9
+conditional	czitatj	Masculine.Singular	czital by	7.10
 l_participle	czitatj	Masculine.Singular	czital	7.7
 l_participle	czitatj	Feminine.Singular	czitala	7.7
 l_participle	czitatj	Neuter.Singular	czitalo	7.7

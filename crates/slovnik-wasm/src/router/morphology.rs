@@ -87,17 +87,15 @@ pub(super) fn verb_table(lemma: &str) -> Response {
             past.push(json!({"gender":label(g),"number":label(n),"form":l_participle(lemma,g,n)}));
         }
     }
-    let copula = bytj(Person::First, Number::Singular);
-    let l = l_participle(lemma, Gender::Masculine, Number::Singular);
-    let future = future_auxiliary(Person::First, Number::Singular);
+    let (p, n, g) = (Person::First, Number::Singular, Gender::Masculine);
     Ok(
         json!({"lemma":lemma,"infinitive":inf,"non_past":present,"imperative":commands,"l_participle":past,
         "participles":{
             "present_active":present_active_participle(lemma),"past_active":past_active_participle(lemma),
             "present_passive":present_passive_participle(lemma),"past_passive":past_passive_participle(lemma),
             "present_gerund":present_gerund(lemma),"past_gerund":past_gerund(lemma)},
-        "examples":{"perfect":format!("{copula} {l}"),"pluperfect":format!("{copula} byl {l}"),
-            "future":format!("{future} {inf}"),"conditional":format!("{l} by")}}),
+        "examples":{"perfect":perfect(lemma, p, n, g),"pluperfect":pluperfect(lemma, p, n, g),
+            "future":future(lemma, p, n),"conditional":conditional(lemma, g, n)}}),
     )
 }
 

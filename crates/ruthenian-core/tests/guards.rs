@@ -58,12 +58,12 @@ fn corpus_row_count() {
     // long has no vocative, so six fewer). §5: 88 personal, 14 clitics, 6 + 2
     // reflexive, 23 pronominal, 7 `tot`, 7 + 7 interrogative, 12 relative.
     // §6: 63 cardinals, 15 ordinals. §7: 12 non-past, 9 for the copula, 9 future, 6 imperative, 9 `l`-participle, 1 infinitive, and 8
-    // derivations from §7.12.
+    // derivations from §7.12, plus 7 periphrastic cells.
     let want = 13 * 24 // §3 & §12.3
         + 48 + 42 // §4
         + 88 + 14 + 6 + 2 + 23 + 7 + 7 + 7 + 12 // §5
         + 63 + 15 // §6
-        + 12 + 9 + 9 + 6 + 9 + 1 + 8; // §7
+        + 12 + 9 + 9 + 6 + 9 + 1 + 8 + 7; // §7
     assert_eq!(recorded, want, "the corpus lost or gained a paradigm");
     let nouns = corpus().iter().filter(|r| r.pos == "noun").count();
     assert_eq!(nouns % 24, 0, "a nominal paradigm is 8 cases × 3 numbers");

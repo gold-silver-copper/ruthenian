@@ -60,10 +60,16 @@ pub fn comparative(word: &str) -> String;    // "dobr" -> "dobrjejsz"
 pub fn superlative(word: &str) -> String;    // "dobr" -> "najdobrjejsz"
 
 // ---- verbs -----------------------------------------------------------------
+// Here and in the participles and gerunds below, `word: &str` abbreviates
+// `word: impl Into<VerbLemma<'a>>`: either the citation or its explicit reading.
 pub fn verb(word: &str, person: Person, number: Number) -> String;
 pub fn imperative(word: &str, person: Person, number: Number) -> String;
 pub fn infinitive(word: &str) -> String;
 pub fn l_participle(word: &str, gender: Gender, number: Number) -> String;
+pub fn perfect(word: &str, person: Person, number: Number, gender: Gender) -> String;
+pub fn pluperfect(word: &str, person: Person, number: Number, gender: Gender) -> String;
+pub fn future(word: &str, person: Person, number: Number) -> String;
+pub fn conditional(word: &str, gender: Gender, number: Number) -> String;
 
 // `bytj` is suppletive (§7.9) and belongs to no class, so it gets its own
 // function rather than an irregular-class escape hatch that every other call
@@ -240,24 +246,21 @@ is real: a caller cannot ask *why* a form came out as it did. If a consumer ever
 needs that, it is added as a second function (`noun_traced`) beside the simple
 one — never by complicating the simple one.
 
-### The periphrastic tenses are out of scope
+### Periphrastic forms are part of the engine
 
-The language has six tenses (§7.1); three are synthetic and three are built from
-a participle plus a copula. This crate returns **words**, so it provides the
-parts and the caller composes:
+There is one synthetic tense (§7.1). Fixed auxiliary order and agreement
+within a compound form belong to the engine, not to each consumer. Both
+participles of the pluperfect agree. The conditional has no copula and no
+person argument: the invariable `by` follows the participle in isolation;
+clause-level placement is syntax (§10.1a). `future` builds the imperfective
+future; for a perfective use `verb` (§7.8). An unreadable lemma returns `?`
+for the whole form, never a partial phrase.
 
 ```rust
-// perfect: jesm czital
-format!("{} {}", bytj(First, Singular),
-                 l_participle("czitatj", Masculine, Singular));
-
-// pluperfect: jesm byl czital — the copula's own participle between them
-format!("{} {} {}", bytj(First, Singular),
-                    l_participle("bytj", Masculine, Singular),
-                    l_participle("czitatj", Masculine, Singular));
-
-// imperfective future: budu czitatj
-format!("{} {}", future_auxiliary(First, Singular), infinitive("czitatj"));
+assert_eq!(perfect("czitatj", First, Singular, Masculine), "jesm czital");
+assert_eq!(pluperfect("czitatj", First, Singular, Feminine), "jesm byla czitala");
+assert_eq!(future("czitatj", First, Singular), "budu czitatj");
+assert_eq!(conditional("czitatj", Masculine, Singular), "czital by");
 ```
 
 `bytj` returns the present (`jesm`), not a present/future blend: the future uses
@@ -317,9 +320,6 @@ function name. Either is defensible, and `bǫd-` being a different root from
 `jes-` is the tiebreaker: the two are suppletively unified, not one stem inflected
 two ways, so naming them separately reflects what they are.
 
-Doing the composition here would mean doing agreement and word order, which is
-syntax, and the return value would stop being a word.
-
 ## The grammar types
 
 The whole vocabulary of the language, and the only thing other crates would ever
@@ -335,9 +335,9 @@ pub enum Gender { Masculine, Feminine, Neuter }
 pub enum Animacy { Animate, Inanimate }
 pub enum Person { First, Second, Third }
 
-// The three SYNTHETIC tenses. NonPast is present for an imperfective and future
+// The one synthetic tense: NonPast is present for an imperfective and future
 // for a perfective (§7.8). The perfect, pluperfect and imperfective future are
-// periphrastic and are composed by the caller.
+// periphrastic and have their own functions.
 ```
 
 **Five types, and every one is a dimension of a paradigm.** Each is exhaustive
@@ -370,8 +370,16 @@ and the list is short:
 | Supplied | Why it cannot be derived |
 |---|---|
 | **gender, animacy** (adjectives, numerals) | They agree with a **head noun**, so these come from elsewhere in the sentence rather than from the word being inflected. A noun's own gender and animacy are in its lemma. |
+| **hidden consonant of `-sti`** (homographs) | `s`, `d` and `t` merge before `-ti`. `pasti` can mean graze (`pas-`) or fall (`pad-`). |
 
-**Nothing about a verb is on that list.** The conjugation class used to be, but
+Pass `VerbLemma::Sti(lemma, consonant)` to any verb function when the
+etymon provides `Sti::S`, `Sti::D` or `Sti::T`. A non-`-sti` citation with
+this annotation is unreadable. For plain strings, §7.3 supplies the default
+consonants (`vjesti` → `vjed-`, `mjesti` → `mjet-`, otherwise `s` outside
+the listed roots). In particular `verb("pasti", First, Singular)` is `pasu`;
+`verb(VerbLemma::Sti("pasti", Sti::D), First, Singular)` is `padu`.
+
+**The conjugation class is not on that list.** It used to be, but
 §7.3 now derives it from the citation form: every ending decides its own class,
 and `-atj` — the one genuinely ambiguous ending — is disambiguated by the
 word-final `'` that marks a class-6 lemma (§2.1). `pisatj'` carries its class in
@@ -407,16 +415,15 @@ Everything else **is** derived, and storing any of it would be a bug:
 
 ## What this crate is not
 
-- **Not a dictionary.** No lemma lists, no exception tables, no word data of any
-  kind. A fact about one word rather than a class of words does not belong here;
-  it is an argument.
+- **Not a dictionary.** The engine knows §7.3's hidden stems, but does not
+  choose between etymons. The caller supplies the reading when it matters.
 - **Not an analyser.** Generation only: grammar → form. Form → grammar is a
   different problem and is out of scope.
 - **Not a corpus tool.** Nothing here reads Wiktionary, or any file. The two
   stored classes the language does have — inherently perfective verbs and
   determinate/indeterminate motion pairs (§7.2, §7.2a) — arrive as arguments.
-- **Not a text engine.** No agreement across words, no sentences, no
-  tokenization. One word at a time.
+- **Not a text engine.** No sentence-level agreement, no tokenization.
+  One form at a time, even when a form contains several words.
 
 ### One thing it is not yet, and should be
 
