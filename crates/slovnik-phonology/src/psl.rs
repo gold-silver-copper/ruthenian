@@ -35,7 +35,7 @@
 //!
 //! Sji sootvitstvija jesut vzjaty iz sravnitjeljnoj litjeratury, a nje
 //! izmirjeny: istoriczeskije zvukovyje zakony njeljzja sosczitatj po
-//! sovrjemjennomu korpusu. Izmirjenoje jest opisano v `COMPARATIVE_GRAMMAR.md`.
+//! sovrjemjennomu korpusu. Izmirjenoje jest opisano v `ruthenian_core::design`.
 //!
 //! # Vnutrjennaja zapisj
 //!

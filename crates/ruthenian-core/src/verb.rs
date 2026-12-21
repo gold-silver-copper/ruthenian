@@ -64,7 +64,7 @@
 //!
 //! *V §7.5 i §7.6 jestje byla aorist i impjerfjekt. Tje nomjera jesut sohranjeny
 //! pustymi, a nje ustranjeny, cztoby vsjakaja ssylka na §7.7 i dalje — tu, v
-//! `COMPARATIVE_GRAMMAR.md` i v cilom kodi — pokazyvala tuda zze, kuda i
+//! `ruthenian_core::design` i v cilom kodi — pokazyvala tuda zze, kuda i
 //! prjezzdje.*
 //!
 //! # §7.3 Klassy sprjazzenijego

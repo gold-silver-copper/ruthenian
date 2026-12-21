@@ -110,7 +110,7 @@ crate::dsl::letters! {
     /// Czeredovanije sja primjenjajet **po klassu**, nikogda po vidu osnovy: glagol
     /// klassogo 1 s osnovoj na gubnyj sovsjem nje prinimajet czeredovanijego. To
     /// jest provjerjeno na 1 977 russkih glagolah bjez iskljuczenijego
-    /// (`COMPARATIVE_GRAMMAR.md`, `Method`). Pravilo s kljuczem *konczajet sja na
+    /// (`ruthenian_core::design`). Pravilo s kljuczem *konczajet sja na
     /// gubnyj* by isportilo kazzdyj iz 1 977, i potomu [`mutate_present_stem`] sja
     /// vyzyvajet toljko dlja klassov, kotoryje czeredujut.
     ///

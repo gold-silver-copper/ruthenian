@@ -64,7 +64,7 @@
 //! Kazzdaja vosstanovljenaja czerta jest zasvidjetjeljstvovana v sjemji
 //! jazykov, i kazzdoje uporjadoczenije imit obrazjec v rodstvjennom jazyci ili
 //! v mjezzduslavjanskom jazyci. Niczto tu nje jest pridumano; novo jest toljko
-//! soczetanije. Svidjetjeljstva stojat v `COMPARATIVE_GRAMMAR.md`; oni jesut
+//! soczetanije. Svidjetjeljstva stojat v [`design`]; oni jesut
 //! izmjerjeny na polnyh korpusah praindojevropjejskogo jazykogo, sanskritogo,
 //! starocjerkovnoslavjanskogo, russkogo, ukrainskogo i bjelorusskogo jazykogo.
 //! To, czto jeszcze nje jest napisano, stojit nizze pod `Jeszcze nje v kodi`.
@@ -146,8 +146,11 @@
 //!
 //! ## Vjeliczina paradigm (§11)
 //!
-//! Razlicznyje **formy na pisjmi**, po sinkretizmi — 24 imjennyje jaczejki
+//! Razlicznyje **formy na pisjmi**, otdjeljno v kazzdom czisli — 24 imjennyje jaczejki
 //! (8 padjezzov × 3 czisla) nikogda nje davajut 24 formy:
+//!
+//! Summa po czislam sczitajet `doma` dvazzdy. Bjez povtorjenijev mjezzdu
+//! czislami smotri [`design::PARADIGMS`].
 //!
 //! | Klass slov | Jedinstvjennoje | Dvojstvjennoje | Mnozzestvjennoje | Itogo |
 //! |---|---:|---:|---:|---:|
@@ -262,6 +265,7 @@
 #![cfg_attr(not(test), deny(missing_docs, clippy::missing_docs_in_private_items))]
 
 pub mod adjective;
+pub mod design;
 pub(crate) mod dsl;
 pub mod fallback;
 pub mod grammar;

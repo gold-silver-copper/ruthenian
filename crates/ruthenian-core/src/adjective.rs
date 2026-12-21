@@ -134,7 +134,7 @@ fn stem(word: &str) -> Option<String> {
 /// §4.1 jesut okonczanija suszczestvitjeljnogo, a vinitjeljnyj padjezz
 /// oduszevljennyh jest sovpadjenije *imjennogo sklonjenijego*, a nje svojstvo
 /// suszczestvitjeljnyh kak czasti rjeczi. Potomu vsje, czto imit imjennoje
-/// sklonjenije, jego nasljedujet. `COMPARATIVE_GRAMMAR.md` §2 zapisyvajet, czto
+/// sklonjenije, jego nasljedujet. `ruthenian_core::design` §2 zapisyvajet, czto
 /// starocjerkovnoslavjanskoje kratkoje prilagatjeljnoje imit sklonjenije
 /// suszczestvitjeljnogo, i to jest to zze utvjerzzdjenije.
 ///
