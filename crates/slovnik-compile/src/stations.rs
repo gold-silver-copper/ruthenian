@@ -31,8 +31,8 @@ use crate::model::{CompiledEntry, Layer};
 use crate::ortho::{ru_to_ruthenian, slavic_ortho_to_ruthenian};
 use crate::paradigm::{ruthenian_noun_pcfp_12, ruthenian_noun_pcfp_24};
 use crate::qru_site::{
-    PureProvenanceOut, PureSynonymOut, failure_category_to_ruthenian, pure_provenance,
-    sanitize_etymon_ascii, translate_cell_name, translate_concept_key, translate_derivation_step,
+    PureProvenanceOut, failure_category_to_ruthenian, pure_provenance, sanitize_etymon_ascii,
+    short_layer_qru, translate_cell_name, translate_derivation_step,
 };
 use crate::raw::pos_to_ling;
 
@@ -884,22 +884,83 @@ struct ColexificationPair {
     weight: usize,
 }
 
-#[derive(Debug, Serialize)]
-struct SynonymLayerShowcase {
-    concept: String,
-    candidates: Vec<PureSynonymOut>,
+/// Slovo i nomjer razdjela, kak v slovarji.
+#[derive(Debug, Serialize, Eq, PartialEq, Ord, PartialOrd)]
+struct LayerLink<'a> {
+    word: &'a str,
+    h: Option<usize>,
+    layer: &'static str,
+}
+
+impl<'a> From<&'a CompiledEntry> for LayerLink<'a> {
+    fn from(e: &'a CompiledEntry) -> Self {
+        Self {
+            word: &e.word,
+            h: e.h,
+            layer: short_layer_qru(e.provenance.layer),
+        }
+    }
+}
+
+/// Odin rjad na odino znaczenije. Omonimy nje diljat sinonimov.
+#[derive(Debug, Serialize, Eq, PartialEq, Ord, PartialOrd)]
+struct SynonymLayerShowcase<'a> {
+    head: LayerLink<'a>,
+    candidates: Vec<LayerLink<'a>>,
+}
+
+/// Sinonimy iz togo zze oprjedjeljenijego, kak v statji, po slojam §12.4.
+fn synonym_layers(lexicon: &CompiledLexicon) -> Vec<SynonymLayerShowcase<'_>> {
+    let mut rows = Vec::new();
+    for entry in lexicon.entries.values() {
+        for sense in &entry.senses {
+            let mut peers = sense
+                .glosses
+                .iter()
+                .flat_map(|g| g.split(", "))
+                .filter_map(|word| {
+                    let section = sense.sections.get(word).copied();
+                    lexicon
+                        .entries
+                        .range((word.to_owned(), String::new(), String::new())..)
+                        .take_while(|((w, ..), _)| w == word)
+                        .map(|(_, e)| e)
+                        .find(|e| e.h == section && e.word != entry.word)
+                })
+                .collect::<Vec<_>>();
+            if peers.is_empty() {
+                continue;
+            }
+            peers.sort_by_cached_key(|e| e.rank_key());
+            let candidates = peers.into_iter().map(LayerLink::from).collect::<Vec<_>>();
+            let head = LayerLink::from(entry);
+            let layers = candidates
+                .iter()
+                .chain([&head])
+                .map(|e| e.layer)
+                .collect::<BTreeSet<_>>();
+            rows.push((
+                Reverse((layers.len(), candidates.len())),
+                SynonymLayerShowcase { head, candidates },
+            ));
+        }
+    }
+    rows.sort_unstable();
+    rows.into_iter().take(80).map(|(_, row)| row).collect()
 }
 
 #[derive(Debug, Serialize)]
-struct ColexificationReport {
+struct ColexificationReport<'a> {
     total_concepts: usize,
     polysemous_qru_headwords: usize,
     colexification_pairs: Vec<ColexificationPair>,
-    synonym_layer_showcase: Vec<SynonymLayerShowcase>,
+    synonym_layer_showcase: Vec<SynonymLayerShowcase<'a>>,
 }
 
-fn emit_colexification(stations_dir: &Path, lexicon: &CompiledLexicon) -> Result<(), CompileError> {
-    let en_lex = &lexicon.en_qru_lexicon;
+pub(crate) fn emit_colexification(
+    stations_dir: &Path,
+    lexicon: &CompiledLexicon,
+) -> Result<(), CompileError> {
     let mut headword_concepts: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for (concept, qru_keys) in &lexicon.concept_map {
         // A concept is named by the headword of its leading sense.
@@ -918,7 +979,7 @@ fn emit_colexification(stations_dir: &Path, lexicon: &CompiledLexicon) -> Result
         else {
             continue;
         };
-        for (qru_w, _) in qru_keys {
+        for (qru_w, _, _) in qru_keys {
             let list = headword_concepts.entry(qru_w.clone()).or_default();
             if list.len() < 12 && !list.iter().any(|c| c == &qru_concept) {
                 list.push(qru_concept.clone());
@@ -966,51 +1027,11 @@ fn emit_colexification(stations_dir: &Path, lexicon: &CompiledLexicon) -> Result
     });
     pairs.truncate(150);
 
-    let mut showcase: Vec<(usize, SynonymLayerShowcase)> = Vec::new();
-    for (concept, qru_keys) in &lexicon.concept_map {
-        if qru_keys.len() < 2 {
-            continue;
-        }
-        let mut cands: Vec<(crate::model::EntryRankKey, &CompiledEntry)> = qru_keys
-            .iter()
-            .filter_map(|k| lexicon.entries.get(k).map(|e| (e.rank_key(), e)))
-            .collect();
-        cands.sort_by(|a, b| a.0.cmp(&b.0));
-        let distinct_layers: BTreeSet<Layer> =
-            cands.iter().map(|(_, e)| e.provenance.layer).collect();
-        if distinct_layers.len() >= 2 || cands.len() >= 3 {
-            let qru_concept = translate_concept_key(concept, en_lex);
-            let ranked: Vec<PureSynonymOut> = cands
-                .into_iter()
-                .take(8)
-                .map(|((score, _, _, _, _), e)| PureSynonymOut {
-                    word: e.word.clone(),
-                    pos: e.pos.clone(),
-                    pos_qru: pos_to_ruthenian(&e.pos),
-                    layer: e.provenance.layer.as_str().to_owned(),
-                    layer_qru: layer_to_ruthenian(e.provenance.layer.as_str()),
-                    tier_qru: crate::qru_site::tier_to_ruthenian(e.provenance.tier),
-                    rank_score: score,
-                    shared_concept: qru_concept.clone(),
-                })
-                .collect();
-            showcase.push((
-                distinct_layers.len() * 10 + ranked.len(),
-                SynonymLayerShowcase {
-                    concept: qru_concept,
-                    candidates: ranked,
-                },
-            ));
-        }
-    }
-    showcase.sort_by(|a, b| (Reverse(a.0), &a.1.concept).cmp(&(Reverse(b.0), &b.1.concept)));
-    let synonym_layer_showcase = showcase.into_iter().take(80).map(|(_, s)| s).collect();
-
     let report = ColexificationReport {
         total_concepts: lexicon.concept_map.len(),
         polysemous_qru_headwords: polysemous_count,
         colexification_pairs: pairs,
-        synonym_layer_showcase,
+        synonym_layer_showcase: synonym_layers(lexicon),
     };
     write_station_json(stations_dir, "colexification.json", &report)
 }
@@ -1143,10 +1164,9 @@ fn emit_word_families(stations_dir: &Path, lexicon: &CompiledLexicon) -> Result<
     let mut families = Vec::new();
     for (_, root, kids) in ranked_roots.into_iter().take(100) {
         let root_entry = lexicon
-            .entries
-            .get(&(root.clone(), "noun".to_owned()))
-            .or_else(|| lexicon.entries.get(&(root.clone(), "verb".to_owned())))
-            .or_else(|| lexicon.entries.get(&(root.clone(), "adj".to_owned())));
+            .first(root, "noun")
+            .or_else(|| lexicon.first(root, "verb"))
+            .or_else(|| lexicon.first(root, "adj"));
         let root_pos = root_entry.map_or("noun", |e| e.pos.as_str()).to_owned();
         let root_gloss = root_entry
             .map(CompiledEntry::first_gloss)
@@ -1418,11 +1438,10 @@ fn emit_featured_entries(
                 .unwrap_or_default()
         };
         let found = lexicon
-            .entries
-            .get(&(target.to_owned(), "noun".to_owned()))
-            .or_else(|| lexicon.entries.get(&(capitalized, "noun".to_owned())))
-            .or_else(|| lexicon.entries.get(&(target.to_owned(), "verb".to_owned())))
-            .or_else(|| lexicon.entries.get(&(target.to_owned(), "adj".to_owned())))
+            .first(target, "noun")
+            .or_else(|| lexicon.first(&capitalized, "noun"))
+            .or_else(|| lexicon.first(target, "verb"))
+            .or_else(|| lexicon.first(target, "adj"))
             .or_else(|| {
                 lexicon
                     .entries

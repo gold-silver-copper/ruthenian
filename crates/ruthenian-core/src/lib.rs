@@ -281,11 +281,13 @@ pub use grammar::{Animacy, Case, Gender, Number, Person};
 pub use noun::{Noun, Reading, noun};
 pub use numeral::{numeral, ordinal};
 pub use pronoun::{
-    clitic_pronoun, clitic_reflexive, pronominal, pronoun, pronoun_paradigm, reflexive, relative,
-    that, this, what, who,
+    clitic_pronoun, clitic_reflexive, possessive, pronominal, pronoun, pronoun_paradigm, reflexive,
+    reflexive_possessive, relative, short_possessive, short_reflexive_possessive, that, this, what,
+    what_kind, which, who, whose,
 };
 pub use verb::{
-    bytj, future_auxiliary, imperative, infinitive, l_participle, past_active_participle,
-    past_gerund, past_passive_participle, present_active_participle, present_gerund,
-    present_passive_participle, verb, verb_paradigm,
+    Sti, VerbLemma, bytj, conditional, future, future_auxiliary, imperative, infinitive,
+    l_participle, past_active_participle, past_gerund, past_passive_participle, perfect,
+    pluperfect, present_active_participle, present_gerund, present_passive_participle, verb,
+    verb_paradigm,
 };

@@ -1,14 +1,18 @@
-// Slovnik — Prilozzjenije:Grammatika
+// Slovnik — Grammar appendix
 // The grammar as the code states it. Everything shown here is read from
 // ./grammatika/grammatika.json, which `cargo run -p ruthenian-grammar` writes
-// from the doc comments and declarations of the language crates. This file
-// only lays that out: it holds no rule, example or explanation of its own.
+// from the doc comments and declarations of the language crates.
 
-const KIND = {
-  fn: 'funkcija', const: 'konstanta', static: 'konstanta', struct: 'struktura', enum: 'pjerjeczisljenije',
-  variant: 'znaczenije', field: 'polje', rule: 'pravilo', type: 'tip', trait: 'svojstvo', mod: 'modulj',
-  macro: 'makros', impl: 'rjealizacija',
-};
+import { appendixHash, t } from './strings.js';
+
+const KIND_KEYS = [
+  'fn', 'const', 'static', 'struct', 'enum', 'variant', 'field', 'rule',
+  'type', 'trait', 'mod', 'macro', 'impl',
+];
+
+function kindLabel(kind) {
+  return KIND_KEYS.includes(kind) ? t(`grammar.kind.${kind}`) : kind;
+}
 
 let grammarPromise = null;
 function loadGrammar() {
@@ -95,8 +99,8 @@ function renderEntry(e, esc) {
     : `<pre class="gram-code">${esc(e.code)}</pre>`;
   return `
     <section class="gram-entry depth-${e.depth}" id="g-${esc(e.name)}-${e.line}">
-      <h3 class="gram-name"><span class="dim">${esc(KIND[e.kind] || e.kind)}</span> <code>${esc(e.name)}</code></h3>
-      ${e.doc ? `<div class="gram-doc">${renderDoc(e.doc, esc)}</div>` : '<p class="copper">Bjez kommjentarija.</p>'}
+      <h3 class="gram-name"><span class="dim">${esc(kindLabel(e.kind))}</span> <code>${esc(e.name)}</code></h3>
+      ${e.doc ? `<div class="gram-doc">${renderDoc(e.doc, esc)}</div>` : `<p class="copper">${esc(t('grammar.no_comment'))}</p>`}
       ${code}
     </section>`;
 }
@@ -104,21 +108,23 @@ function renderEntry(e, esc) {
 /// The index of the grammar, or one module of it.
 export async function renderGrammar(container, ctx, param) {
   const { esc, fmtNum } = ctx;
+  const gramBase = appendixHash('grammatika');
+  const gramTitle = t('route.title.grammatika');
   let modules;
   try {
     modules = await loadGrammar();
   } catch {
-    container.innerHTML = `<h1 class="article-title"><span>Prilozzjenije:Grammatika</span></h1><div class="err-box">Grammatika nje zagruzzena.</div>`;
+    container.innerHTML = `<h1 class="article-title"><span>${esc(gramTitle)}</span></h1><div class="err-box">${esc(t('grammar.load_failed'))}</div>`;
     return;
   }
   const chosen = param ? modules.find((m) => moduleId(m) === param) : null;
 
   if (chosen) {
     const at = modules.indexOf(chosen);
-    const link = (m, label) => (m ? `<a href="#/Prilozzjenije:Grammatika/${esc(moduleId(m))}">${label} ${esc(moduleId(m))}</a>` : '');
+    const link = (m, label) => (m ? `<a href="${gramBase}/${esc(moduleId(m))}">${label} ${esc(moduleId(m))}</a>` : '');
     container.innerHTML = `
       <h1 class="article-title"><span>${esc(moduleId(chosen))}</span><span class="layer-tag">${fmtNum(chosen.entries.length)}</span></h1>
-      <div class="article-sub"><a href="#/Prilozzjenije:Grammatika">Grammatika</a> · <code>crates/${esc(chosen.krate)}/src/${esc(chosen.file)}</code></div>
+      <div class="article-sub"><a href="${gramBase}">${esc(t('rail.grammar'))}</a> · <code>crates/${esc(chosen.krate)}/src/${esc(chosen.file)}</code></div>
       <div class="gram-doc gram-module">${renderDoc(chosen.doc, esc)}</div>
       ${chosen.entries.map((e) => renderEntry(e, esc)).join('')}
       <p class="gram-nav">${link(modules[at - 1], '←')} ${link(modules[at + 1], '→')}</p>`;
@@ -128,18 +134,18 @@ export async function renderGrammar(container, ctx, param) {
   const crates = [...new Set(modules.map((m) => m.krate))];
   const total = modules.reduce((n, m) => n + m.entries.length, 0);
   container.innerHTML = `
-    <h1 class="article-title"><span>Prilozzjenije:Grammatika</span><span class="layer-tag">${fmtNum(total)}</span></h1>
+    <h1 class="article-title"><span>${esc(gramTitle)}</span><span class="layer-tag">${fmtNum(total)}</span></h1>
     <div class="article-sub">${esc(firstLine(modules.find((m) => m.krate === 'ruthenian-core' && m.file === 'lib.rs')?.doc) || '')}</div>
     ${crates.map((k) => {
       const own = modules.filter((m) => m.krate === k);
       const lib = own.find((m) => m.file === 'lib.rs');
       return `
         <h2 class="wiki-h2"><code>${esc(k)}</code></h2>
-        ${lib ? `<p>${inline(firstLine(lib.doc), esc)} <a href="#/Prilozzjenije:Grammatika/${esc(moduleId(lib))}">→</a></p>` : ''}
+        ${lib ? `<p>${inline(firstLine(lib.doc), esc)} <a href="${gramBase}/${esc(moduleId(lib))}">→</a></p>` : ''}
         <div class="scroll-x"><table class="wikitable">
           <tbody>${own.filter((m) => m !== lib).map((m) => `
             <tr>
-              <th><a class="wikilink" href="#/Prilozzjenije:Grammatika/${esc(moduleId(m))}">${esc(m.file.replace(/\.rs$/, ''))}</a></th>
+              <th><a class="wikilink" href="${gramBase}/${esc(moduleId(m))}">${esc(m.file.replace(/\.rs$/, ''))}</a></th>
               <td>${inline(firstLine(m.doc), esc)}</td>
               <td class="dim">${fmtNum(m.entries.length)}</td>
             </tr>`).join('')}

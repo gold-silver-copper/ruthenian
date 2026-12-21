@@ -12,7 +12,7 @@ use ruthenian_core::{
 };
 use slovnik_ling::ParadigmTable;
 
-use crate::model::WiktextractForm;
+use crate::model::{CompiledEntry, WiktextractForm};
 use crate::ortho::normalize_lookup_key;
 use crate::raw::RawEntry;
 
@@ -67,6 +67,34 @@ fn adj_stem(lemma: &str) -> &str {
         .unwrap_or(clean)
 }
 
+/// V infinitivi na -sti skrytyj soglasnyj vidjen v priczastiji na -l:
+/// *pasl i *padl dajut raznyje osnovy odnogo napisanija *pasti.
+pub fn hidden_stem(raw: &RawEntry, lemma: &str) -> Option<char> {
+    if raw.pos != "verb" || !lemma.ends_with("sti") {
+        return None;
+    }
+    raw.forms
+        .iter()
+        .filter(|form| form.tags.iter().any(|t| t == "l-participle"))
+        .find_map(|form| {
+            slovnik_phonology::normalize_psl(&form.form)
+                .strip_suffix("lъ")?
+                .chars()
+                .last()
+                .filter(|c| matches!(c, 's' | 'd' | 't'))
+        })
+}
+
+/// Skrytyj soglasnyj iz priczastijego oprjedjeljajet vsju paradigmu.
+pub fn generate_entry_forms(entry: &CompiledEntry) -> Vec<WiktextractForm> {
+    forms(
+        &entry.word,
+        &entry.pos,
+        entry.gets_full_paradigm(),
+        entry.hidden_stem,
+    )
+}
+
 /// Generate `ruthenian-core` inflectional `forms[]` for a Ruthenian entry.
 ///
 /// When `full` is `true` (all Slavic-attested, Layer 1–3, Layer 5, and
@@ -77,6 +105,10 @@ fn adj_stem(lemma: &str) -> &str {
 /// diagnostic forms to keep `slovnik-qru.jsonl` lean while every entry still
 /// carries inflected forms.
 pub fn generate_forms(lemma: &str, pos: &str, full: bool) -> Vec<WiktextractForm> {
+    forms(lemma, pos, full, None)
+}
+
+fn forms(lemma: &str, pos: &str, full: bool, hidden: Option<char>) -> Vec<WiktextractForm> {
     if lemma.is_empty() || lemma.contains(' ') || lemma.starts_with('-') || lemma.ends_with('-') {
         return Vec::new();
     }
@@ -115,6 +147,12 @@ pub fn generate_forms(lemma: &str, pos: &str, full: bool) -> Vec<WiktextractForm
             }
         }
         "verb" => {
+            use ruthenian_core::{Sti, VerbLemma};
+            let lemma = match hidden.map(Sti::try_from) {
+                None => VerbLemma::Citation(lemma),
+                Some(Ok(c)) => VerbLemma::Sti(lemma, c),
+                Some(Err(_)) => return Vec::new(),
+            };
             push_if_valid(&mut out, infinitive(lemma), vec!["infinitive".to_owned()]);
             if full {
                 for n in Number::ALL {

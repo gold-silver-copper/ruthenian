@@ -56,6 +56,7 @@ fn invalid_input_is_an_error_envelope() {
         ("unknown", "{}"),
         ("inflect_noun", "{}"),
         ("inflect_verb", r#"{"lemma":"!"}"#),
+        ("inflect_verb", r#"{"lemma":"najti"}"#),
         ("inflect_pronoun", r#"{"kind":"who","number":"bogus"}"#),
         (
             "generate_nonce",
@@ -109,6 +110,17 @@ fn paradigms_cover_their_axes() {
         assert_eq!(verb[key].as_array().unwrap().len(), 9);
     }
     assert_eq!(verb["participles"].as_object().unwrap().len(), 6);
+    assert_eq!(
+        verb["examples"],
+        json!({"perfect":"jesm czital","pluperfect":"jesm byl czital","future":"budu czitatj","conditional":"czital by"})
+    );
+    for (stem, present, past) in [("s", "pasu", "pasl by"), ("d", "padu", "pal by")] {
+        let data = call("inflect_verb", json!({"lemma":"pasti", "hidden_stem":stem}));
+        assert_eq!(data["non_past"][0]["form"], present);
+        assert_eq!(data["examples"]["conditional"], past);
+    }
+    let copula = call("inflect_verb", json!({"lemma":"bytj"}));
+    assert_eq!(copula["examples"]["future"], "budu");
     for kind in [
         "personal",
         "clitic",

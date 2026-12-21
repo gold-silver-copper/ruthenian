@@ -15,5 +15,6 @@ ruthenian-orthography = { path = "../ruthenian-orthography" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"
+slovnik-interface = { path = "../slovnik-interface" }
 slovnik-ling = { path = "../slovnik-ling" }
 slovnik-phonology = { path = "../slovnik-phonology" }

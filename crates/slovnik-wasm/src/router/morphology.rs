@@ -63,10 +63,17 @@ pub(super) fn adj_table(lemma: &str) -> Response {
     )
 }
 
-pub(super) fn verb_table(lemma: &str) -> Response {
+pub(super) fn verb_table(word: &str, hidden: Option<char>) -> Response {
+    let lemma = match hidden {
+        None => VerbLemma::Citation(word),
+        Some(c) => VerbLemma::Sti(
+            word,
+            Sti::try_from(c).map_err(|c| format!("invalid hidden stem: {c}"))?,
+        ),
+    };
     let inf = infinitive(lemma);
     if fallback::is_unreadable(&inf) {
-        return Err(format!("expected a verb infinitive: {lemma}"));
+        return Err(format!("expected a verb infinitive: {word}"));
     }
     let mut present = Vec::new();
     let mut commands = Vec::new();
@@ -87,17 +94,15 @@ pub(super) fn verb_table(lemma: &str) -> Response {
             past.push(json!({"gender":label(g),"number":label(n),"form":l_participle(lemma,g,n)}));
         }
     }
-    let copula = bytj(Person::First, Number::Singular);
-    let l = l_participle(lemma, Gender::Masculine, Number::Singular);
-    let future = future_auxiliary(Person::First, Number::Singular);
+    let (p, n, g) = (Person::First, Number::Singular, Gender::Masculine);
     Ok(
-        json!({"lemma":lemma,"infinitive":inf,"non_past":present,"imperative":commands,"l_participle":past,
+        json!({"lemma":word,"infinitive":inf,"non_past":present,"imperative":commands,"l_participle":past,
         "participles":{
             "present_active":present_active_participle(lemma),"past_active":past_active_participle(lemma),
             "present_passive":present_passive_participle(lemma),"past_passive":past_passive_participle(lemma),
             "present_gerund":present_gerund(lemma),"past_gerund":past_gerund(lemma)},
-        "examples":{"perfect":format!("{copula} {l}"),"pluperfect":format!("{copula} byl {l}"),
-            "future":format!("{future} {inf}"),"conditional":format!("{l} by")}}),
+        "examples":{"perfect":perfect(lemma, p, n, g),"pluperfect":pluperfect(lemma, p, n, g),
+            "future":future(lemma, p, n),"conditional":conditional(lemma, g, n)}}),
     )
 }
 
@@ -148,12 +153,61 @@ pub(super) fn pronouns(
             "clitic" => clitic_pronoun(p, n, g, c),
             "reflexive" => reflexive(c),
             "clitic_reflexive" => clitic_reflexive(c),
-            "this" | "that" => {
+            "this"
+            | "that"
+            | "possessive"
+            | "short_possessive"
+            | "reflexive_possessive"
+            | "short_reflexive_possessive"
+            | "moj"
+            | "tvoj"
+            | "svoj"
+            | "nasz"
+            | "vasz"
+            | "whose"
+            | "which"
+            | "what_kind" => {
                 for a in Animacy::ALL {
-                    let form = if kind == "this" {
-                        this(c, n, g, a)
-                    } else {
-                        that(c, n, g, a)
+                    let form = match kind {
+                        "this" => this(c, n, g, a),
+                        "that" => that(c, n, g, a),
+                        "possessive" => possessive(p, Number::Singular, g, c, n, g, a),
+                        "short_possessive" => short_possessive(p, Number::Singular, g, c, n, g, a),
+                        "reflexive_possessive" | "svoj" => reflexive_possessive(c, n, g, a),
+                        "short_reflexive_possessive" => short_reflexive_possessive(c, n, g, a),
+                        "moj" => possessive(
+                            Person::First,
+                            Number::Singular,
+                            Gender::Masculine,
+                            c,
+                            n,
+                            g,
+                            a,
+                        ),
+                        "tvoj" => possessive(
+                            Person::Second,
+                            Number::Singular,
+                            Gender::Masculine,
+                            c,
+                            n,
+                            g,
+                            a,
+                        ),
+                        "nasz" => {
+                            possessive(Person::First, Number::Plural, Gender::Masculine, c, n, g, a)
+                        }
+                        "vasz" => possessive(
+                            Person::Second,
+                            Number::Plural,
+                            Gender::Masculine,
+                            c,
+                            n,
+                            g,
+                            a,
+                        ),
+                        "whose" => whose(c, n, g, a),
+                        "which" => which(c, n, g, a),
+                        _ => what_kind(c, n, g, a),
                     };
                     paradigm.push(json!({"case":label(c),"animacy":label(a),"form":form}));
                 }
@@ -181,4 +235,36 @@ pub(super) fn numerals(value: u64) -> Value {
         }
     }
     json!({"value":value,"cardinal":numeral(value,Case::Nominative,Gender::Masculine,Animacy::Inanimate),"ordinal":ordinal(value),"paradigm":paradigm})
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn possessive_and_interrogative_pronoun_kinds_work() {
+        for kind in [
+            "possessive",
+            "short_possessive",
+            "reflexive_possessive",
+            "short_reflexive_possessive",
+            "moj",
+            "tvoj",
+            "svoj",
+            "nasz",
+            "vasz",
+            "whose",
+            "which",
+            "what_kind",
+        ] {
+            let res = pronouns(
+                kind,
+                Some(json!("First")),
+                Some("sg".into()),
+                Some("m".into()),
+            )
+            .expect(kind);
+            assert_eq!(res["paradigm"].as_array().unwrap().len(), 16, "{kind}");
+        }
+    }
 }

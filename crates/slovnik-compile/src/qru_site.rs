@@ -28,7 +28,9 @@ use crate::raw::pos_to_ling;
 /// evidence that only comes from the English dump (3).
 ///
 /// Definitions do not use this table: see `equivalents`.
-pub fn build_en_qru_lexicon(entries: &BTreeMap<(String, String), CompiledEntry>) -> EnQruLexicon {
+pub fn build_en_qru_lexicon(
+    entries: &BTreeMap<crate::model::EntryKey, CompiledEntry>,
+) -> EnQruLexicon {
     type Ranked = (u8, crate::model::EntryRankKey);
 
     fn lexicon_key(en_raw: &str, entry: &CompiledEntry) -> Option<String> {
@@ -352,6 +354,11 @@ pub fn sanitize_etymon_ascii(etymon: &str) -> String {
     if trimmed.is_empty() {
         return String::new();
     }
+    if let Some((root, n)) = trimmed.rsplit_once('#')
+        && n.parse::<u32>().is_ok()
+    {
+        return format!("{} ({n})", sanitize_etymon_ascii(root));
+    }
     if let Some((prefix, rest)) = trimmed.split_once(':') {
         let p_low = prefix.trim().to_ascii_lowercase();
         let is_code = matches!(
@@ -554,6 +561,8 @@ pub struct SiteProvenanceOut {
 /// Compact sense of an entry shard: source languages are codes.
 #[derive(Debug, Clone, Serialize)]
 pub struct SiteSenseOut {
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub sections: BTreeMap<String, usize>,
     pub glosses: Vec<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub source_langs: Vec<String>,
@@ -592,6 +601,7 @@ pub fn site_senses(senses: &[CompiledSense], en_lex: &EnQruLexicon) -> Vec<SiteS
         .into_iter()
         .zip(senses)
         .map(|(pure, sense)| SiteSenseOut {
+            sections: sense.sections.clone(),
             glosses: pure.glosses,
             source_langs: sense.source_langs.iter().cloned().collect(),
             tags: pure.tags,
@@ -710,144 +720,12 @@ pub fn source_file_to_ruthenian(filename: &str) -> String {
 }
 
 /// Procedurally generated website UI catalog (`site-data/ui_qru.json`).
-#[derive(Debug, Serialize)]
-pub struct UiQruCatalog {
-    pub lang: &'static str,
-    pub lang_code: &'static str,
-    pub pos: BTreeMap<String, String>,
-    pub layers: BTreeMap<String, String>,
-    pub layer_short: BTreeMap<String, String>,
-    /// Source tier labels, indexed by `provenance.tier` of the entry shards.
-    pub tiers: Vec<&'static str>,
-    /// Confidence labels, indexed by `provenance.confidence` of the entry shards.
-    pub confidence: Vec<&'static str>,
-    pub cases: BTreeMap<String, String>,
-    pub numbers: BTreeMap<String, String>,
-    pub genders: BTreeMap<String, String>,
-    pub languages: BTreeMap<String, String>,
-}
+pub use slovnik_interface::UiQruCatalog;
 
-/// Emit `site-data/ui_qru.json`: the labels the pages look up by code. Every
-/// label is fixed normative Ruthenian; nothing in it is translated by machine.
+/// Emit `site-data/ui_qru.json`: the labels the pages look up by code, built
+/// by rule in `slovnik-interface`.
 pub fn emit_ui_qru_catalog(site_data_dir: &Path) -> Result<(), CompileError> {
-    let mut pos: BTreeMap<String, String> = BTreeMap::new();
-    for p in [
-        "noun",
-        "verb",
-        "adj",
-        "adjective",
-        "adv",
-        "adverb",
-        "pron",
-        "prep",
-        "conj",
-        "num",
-        "particle",
-        "intj",
-        "det",
-        "name",
-        "affix",
-        "phrase",
-        "other",
-    ] {
-        pos.insert(p.to_owned(), pos_to_ruthenian(p).to_owned());
-    }
-
-    let mut layers: BTreeMap<String, String> = BTreeMap::new();
-    let mut layer_short: BTreeMap<String, String> = BTreeMap::new();
-    for l in [
-        Layer::Layer1ProtoSlavic,
-        Layer::Layer1OcsDoublet,
-        Layer::Layer2DerivationReplay,
-        Layer::Layer2MorphSegmentation,
-        Layer::Layer3LearnedLoan,
-        Layer::Layer4ModernIpaLoan,
-        Layer::Layer4ModernSpellingLoan,
-        Layer::Layer5FallbackAligned,
-        Layer::Layer5FallbackOrtho,
-    ] {
-        layers.insert(
-            l.as_str().to_owned(),
-            layer_to_ruthenian(l.as_str()).to_owned(),
-        );
-        layer_short.insert(l.as_str().to_owned(), short_layer_qru(l).to_owned());
-        layer_short.insert(
-            short_layer_qru(l).to_owned(),
-            layer_to_ruthenian(l.as_str()).to_owned(),
-        );
-    }
-
-    let cases: BTreeMap<String, String> = [
-        ("Nominative", "Imjenitjeljnyj"),
-        ("Vocative", "Zvatjeljnyj"),
-        ("Accusative", "Vinitjeljnyj"),
-        ("Genitive", "Roditjeljnyj"),
-        ("Ablative", "Otlozznyj"),
-        ("Dative", "Datjeljnyj"),
-        ("Instrumental", "Tvoritjeljnyj"),
-        ("Locative", "Mistnyj"),
-    ]
-    .into_iter()
-    .map(|(k, v)| (k.to_owned(), v.to_owned()))
-    .collect();
-
-    let numbers: BTreeMap<String, String> = [
-        ("Singular", "Jedinstvjennoje"),
-        ("Dual", "Dvojstvjennoje"),
-        ("Plural", "Mnozzestvjennoje"),
-    ]
-    .into_iter()
-    .map(|(k, v)| (k.to_owned(), v.to_owned()))
-    .collect();
-
-    let genders: BTreeMap<String, String> = [
-        ("Masculine", "Muzzskoj"),
-        ("Feminine", "Zzjenskij"),
-        ("Neuter", "Srjednij"),
-    ]
-    .into_iter()
-    .map(|(k, v)| (k.to_owned(), v.to_owned()))
-    .collect();
-
-    let languages: BTreeMap<String, String> = [
-        "qru",
-        "ru",
-        "uk",
-        "be",
-        "pl",
-        "en",
-        "cu",
-        "orv",
-        "cs",
-        "sh",
-        "bg",
-        "la",
-        "grc",
-        "sa",
-        "sla-pro",
-        "ine-bsl-pro",
-        "ine-pro",
-    ]
-    .into_iter()
-    .map(|code| (code.to_owned(), lang_name_to_ruthenian(code).to_owned()))
-    .collect();
-
-    let catalog = UiQruCatalog {
-        lang: "Rusinskij",
-        lang_code: "qru",
-        pos,
-        layers,
-        layer_short,
-        tiers: SITE_TIERS.iter().map(|t| tier_to_ruthenian(*t)).collect(),
-        confidence: SITE_CONFIDENCES
-            .iter()
-            .map(|c| confidence_to_ruthenian(*c))
-            .collect(),
-        cases,
-        numbers,
-        genders,
-        languages,
-    };
+    let catalog = slovnik_interface::build_ui_qru_catalog();
 
     fs::create_dir_all(site_data_dir).map_err(|e| CompileError::Io {
         path: site_data_dir.display().to_string(),

@@ -6,11 +6,11 @@
 //! purpose, in the corpus and the engine together, or not at all.
 
 use ruthenian_core::{
-    Animacy, Case, Gender, Number, Person, adjective, bytj, clitic_pronoun, clitic_reflexive,
-    future_auxiliary, imperative, infinitive, l_participle, noun, numeral, ordinal,
-    past_active_participle, past_gerund, past_passive_participle, present_active_participle,
-    present_gerund, present_passive_participle, pronominal, pronoun, reflexive, relative,
-    short_adjective, that, verb, what, who,
+    Animacy, Case, Gender, Number, Person, Sti, VerbLemma, adjective, bytj, clitic_pronoun,
+    clitic_reflexive, conditional, future, future_auxiliary, imperative, infinitive, l_participle,
+    noun, numeral, ordinal, past_active_participle, past_gerund, past_passive_participle, perfect,
+    pluperfect, present_active_participle, present_gerund, present_passive_participle, pronominal,
+    pronoun, reflexive, relative, short_adjective, that, verb, what, who,
 };
 
 mod support;
@@ -158,6 +158,23 @@ fn conformance() {
                     "verb" => verb(lemma, p, n),
                     _ => bytj(p, n),
                 }
+            }
+            "perfect" | "pluperfect" => {
+                let f: Vec<_> = features.split('.').collect();
+                let (p, n, g) = (person_of(f[0]), number_of(f[1]), gender_of(f[2]));
+                if pos == "perfect" {
+                    perfect(lemma, p, n, g)
+                } else {
+                    pluperfect(lemma, p, n, g)
+                }
+            }
+            "future" => {
+                let f: Vec<_> = features.split('.').collect();
+                future(lemma, person_of(f[0]), number_of(f[1]))
+            }
+            "conditional" => {
+                let f: Vec<_> = features.split('.').collect();
+                conditional(lemma, gender_of(f[0]), number_of(f[1]))
             }
             // Person.Number.Future — §7.8's auxiliary has no tense parameter.
             "future_auxiliary" => {
@@ -373,4 +390,89 @@ fn listed_consonants() {
     assert_eq!(l_participle("jisti", Gender::Masculine, Singular), "jil");
     assert_eq!(verb("idti", First, Singular), "idu");
     assert_eq!(verb("poidti", Third, Singular), "poidjet");
+}
+
+/// Pristavka stojit pjerjed ciloj osnovoj `id-`, a nje pjerjed `j-`.
+#[test]
+fn prefixed_go() {
+    use Number::Singular;
+    use Person::{First, Third};
+    for prefix in [
+        "na", "pri", "po", "vo", "oto", "obo", "podo", "izo", "proizo", "vyna", "zna", "so",
+        "vozo", "nizo",
+    ] {
+        let lemma = format!("{prefix}idti");
+        assert_eq!(infinitive(&lemma), lemma);
+        assert_eq!(verb(&lemma, First, Singular), format!("{prefix}idu"));
+        assert_eq!(verb(&lemma, Third, Singular), format!("{prefix}idjet"));
+        assert_eq!(
+            l_participle(&lemma, Gender::Masculine, Singular),
+            format!("{prefix}il")
+        );
+    }
+}
+
+/// `-jti` nje jest rusinskoje okonczanije.
+#[test]
+fn j_is_not_a_consonant_stem_before_ti() {
+    use ruthenian_core::fallback::UNREADABLE;
+    for lemma in ["najti", "prijti", "pojti", "dajti", "najtj"] {
+        assert_eq!(infinitive(lemma), UNREADABLE, "{lemma}");
+        assert_eq!(verb(lemma, Person::First, Number::Singular), UNREADABLE);
+    }
+}
+
+/// Skrytyj soglasnyj stojit v oboju osnovu; `d` i `t` otpadajut pjerjed `l`.
+#[test]
+fn hidden_dental_is_a_lexical_input() {
+    use Gender::Masculine;
+    use Number::Singular;
+    use Person::{First, Second};
+    let fall = VerbLemma::Sti("pasti", Sti::D);
+    assert_eq!(infinitive(fall), "pasti");
+    assert_eq!(verb(fall, First, Singular), "padu");
+    assert_eq!(imperative(fall, Second, Singular), "padi");
+    assert_eq!(l_participle(fall, Masculine, Singular), "pal");
+    assert_eq!(l_participle("pasti", Masculine, Singular), "pasl");
+    assert_eq!(perfect(fall, First, Singular, Masculine), "jesm pal");
+    assert_eq!(pluperfect(fall, First, Singular, Masculine), "jesm byl pal");
+    assert_eq!(future(fall, First, Singular), "budu pasti");
+    assert_eq!(conditional(fall, Masculine, Singular), "pal by");
+    assert_eq!(present_active_participle(fall), "paduszcz");
+    assert_eq!(present_passive_participle(fall), "padjem");
+    assert_eq!(past_active_participle(fall), "padvsz");
+    assert_eq!(past_passive_participle(fall), "padjen");
+    assert_eq!(present_gerund(fall), "padja");
+    assert_eq!(past_gerund(fall), "padv");
+    assert_eq!(
+        verb(VerbLemma::Sti("napasti", Sti::D), First, Singular),
+        "napadu"
+    );
+    assert_eq!(
+        verb(VerbLemma::Sti("vjesti", Sti::S), First, Singular),
+        "vjesu"
+    );
+    assert_eq!(
+        verb(VerbLemma::Sti("pasti", Sti::T), First, Singular),
+        "patu"
+    );
+    for (lemma, c) in [("pasti", Sti::S), ("privjesti", Sti::D), ("mjesti", Sti::T)] {
+        assert_eq!(
+            ruthenian_core::verb_paradigm(VerbLemma::Sti(lemma, c)),
+            ruthenian_core::verb_paradigm(lemma)
+        );
+    }
+}
+
+/// Jesli infinitiv njeljzja proczitatj, zamina jest `?` dlja ciloj formy.
+#[test]
+fn unreadable_compounds() {
+    use ruthenian_core::fallback::UNREADABLE;
+    let (p, n, g) = (Person::First, Number::Singular, Gender::Masculine);
+    for invalid in [VerbLemma::Citation("najti"), VerbLemma::Sti("bytj", Sti::D)] {
+        assert_eq!(perfect(invalid, p, n, g), UNREADABLE);
+        assert_eq!(pluperfect(invalid, p, n, g), UNREADABLE);
+        assert_eq!(conditional(invalid, g, n), UNREADABLE);
+        assert_eq!(future(invalid, p, n), UNREADABLE);
+    }
 }

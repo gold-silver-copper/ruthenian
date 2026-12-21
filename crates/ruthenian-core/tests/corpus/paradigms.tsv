@@ -1,6 +1,6 @@
 # ruthenian-core conformance corpus
 # the paradigm cells the grammar states; edit a cell only with the rule that produces it
-# rows	700
+# rows	787
 pos	lemma	features	form	section
 noun	dom	Nominative.Singular	dom	3.3
 noun	dom	Vocative.Singular	domje	3.3
@@ -508,6 +508,50 @@ reflexive	-	Locative	sjebje	5.2
 reflexive	-	Instrumental	soboj	5.2
 clitic_reflexive	-	Accusative	sja	5.2
 clitic_reflexive	-	Dative	si	5.2
+adjective	moj	Nominative.Singular.Masculine	mojyj	5.3
+adjective	moj	Accusative.Singular.Masculine	mojyj	5.3
+adjective	moj	Accusative.Singular.Masculine.Animate	moja	5.3
+adjective	moj	Genitive.Singular.Masculine	mojego	5.3
+adjective	moj	Ablative.Singular.Masculine	moja	5.3
+adjective	moj	Dative.Singular.Masculine	mojemu	5.3
+adjective	moj	Instrumental.Singular.Masculine	mojym	5.3
+adjective	moj	Locative.Singular.Masculine	mojem	5.3
+adjective	moj	Nominative.Singular.Neuter	mojeje	5.3
+adjective	moj	Nominative.Singular.Feminine	mojaja	5.3
+adjective	moj	Accusative.Singular.Feminine	mojuju	5.3
+adjective	moj	Genitive.Singular.Feminine	mojej	5.3
+adjective	moj	Nominative.Dual.Masculine	mojaja	5.3
+adjective	moj	Genitive.Dual.Masculine	mojeju	5.3
+adjective	moj	Nominative.Plural.Masculine	mojyje	5.3
+adjective	moj	Genitive.Plural.Masculine	mojyh	5.3
+adjective	moj	Accusative.Plural.Masculine.Animate	mojyh	5.3
+short_adjective	moj	Nominative.Singular.Masculine	moj	5.3
+short_adjective	moj	Vocative.Singular.Masculine	moje	5.3
+short_adjective	moj	Accusative.Singular.Masculine	moj	5.3
+short_adjective	moj	Accusative.Singular.Masculine.Animate	moja	5.3
+short_adjective	moj	Genitive.Singular.Masculine	mojego	5.3
+short_adjective	moj	Ablative.Singular.Masculine	moja	5.3
+short_adjective	moj	Dative.Singular.Masculine	moju	5.3
+short_adjective	moj	Instrumental.Singular.Masculine	mojem	5.3
+short_adjective	moj	Locative.Singular.Masculine	moji	5.3
+short_adjective	moj	Nominative.Singular.Neuter	moje	5.3
+short_adjective	moj	Nominative.Singular.Feminine	moja	5.3
+short_adjective	moj	Accusative.Singular.Feminine	moju	5.3
+short_adjective	moj	Genitive.Singular.Feminine	mojy	5.3
+short_adjective	moj	Instrumental.Singular.Feminine	mojej	5.3
+short_adjective	svoj	Nominative.Singular.Masculine	svoj	5.3
+short_adjective	svoj	Nominative.Singular.Neuter	svoje	5.3
+short_adjective	svoj	Nominative.Singular.Feminine	svoja	5.3
+short_adjective	svoj	Accusative.Singular.Feminine	svoju	5.3
+adjective	nasz	Nominative.Singular.Masculine	naszij	5.3
+adjective	nasz	Genitive.Singular.Masculine	naszogo	5.3
+adjective	nasz	Instrumental.Singular.Masculine	naszim	5.3
+adjective	nasz	Nominative.Singular.Neuter	naszoje	5.3
+adjective	nasz	Nominative.Singular.Feminine	naszaja	5.3
+adjective	nasz	Nominative.Plural.Masculine	naszije	5.3
+short_adjective	nasz	Nominative.Singular.Masculine	nasz	5.3
+short_adjective	nasz	Vocative.Singular.Masculine	nasze	5.3
+short_adjective	nasz	Nominative.Singular.Feminine	nasza	5.3
 pronominal	t	Nominative.Singular.Masculine	toj	5.4
 pronominal	t	Accusative.Singular.Masculine	toj	5.4
 pronominal	t	Genitive.Singular.Masculine	togo	5.4
@@ -564,6 +608,42 @@ relative	-	Nominative.Plural.Neuter	jazze	5.5
 relative	-	Accusative.Singular.Masculine	jegozze	5.5
 relative	-	Genitive.Singular.Masculine	jegozze	5.5
 relative	-	Dative.Singular.Masculine	jemuzze	5.5
+adjective	czij	Nominative.Singular.Masculine	czijyj	5.5
+adjective	czij	Accusative.Singular.Masculine.Animate	czija	5.5
+adjective	czij	Genitive.Singular.Masculine	czijego	5.5
+adjective	czij	Ablative.Singular.Masculine	czija	5.5
+adjective	czij	Dative.Singular.Masculine	czijemu	5.5
+adjective	czij	Instrumental.Singular.Masculine	czijym	5.5
+adjective	czij	Locative.Singular.Masculine	czijem	5.5
+adjective	czij	Nominative.Singular.Neuter	czijeje	5.5
+adjective	czij	Nominative.Singular.Feminine	czijaja	5.5
+adjective	czij	Accusative.Singular.Feminine	czijuju	5.5
+adjective	czij	Genitive.Singular.Feminine	czijej	5.5
+adjective	czij	Nominative.Plural.Masculine	czijyje	5.5
+adjective	czij	Genitive.Plural.Masculine	czijyh	5.5
+short_adjective	czij	Nominative.Singular.Masculine	czij	5.5
+short_adjective	czij	Nominative.Singular.Neuter	czije	5.5
+short_adjective	czij	Nominative.Singular.Feminine	czija	5.5
+short_adjective	czij	Accusative.Singular.Feminine	cziju	5.5
+adjective	kotor	Nominative.Singular.Masculine	kotoryj	5.5
+adjective	kotor	Genitive.Singular.Masculine	kotorogo	5.5
+adjective	kotor	Ablative.Singular.Masculine	kotora	5.5
+adjective	kotor	Nominative.Singular.Neuter	kotoroje	5.5
+adjective	kotor	Nominative.Singular.Feminine	kotoraja	5.5
+adjective	kotor	Nominative.Plural.Masculine	kotoryje	5.5
+adjective	jak	Nominative.Singular.Masculine	jakyj	5.5
+adjective	jak	Accusative.Singular.Masculine.Animate	jaka	5.5
+adjective	jak	Genitive.Singular.Masculine	jakogo	5.5
+adjective	jak	Ablative.Singular.Masculine	jaka	5.5
+adjective	jak	Dative.Singular.Masculine	jakomu	5.5
+adjective	jak	Instrumental.Singular.Masculine	jakim	5.5
+adjective	jak	Locative.Singular.Masculine	jakom	5.5
+adjective	jak	Nominative.Singular.Neuter	jakoje	5.5
+adjective	jak	Nominative.Singular.Feminine	jakaja	5.5
+adjective	jak	Accusative.Singular.Feminine	jakuju	5.5
+adjective	jak	Genitive.Singular.Feminine	jakoj	5.5
+adjective	jak	Nominative.Plural.Masculine	jakije	5.5
+adjective	jak	Genitive.Plural.Masculine	jakih	5.5
 verb	czitatj	First.Singular	czitaju	7.4
 verb	czitatj	Second.Singular	czitajesz	7.4
 verb	czitatj	Third.Singular	czitajet	7.4
@@ -594,6 +674,13 @@ bytj	-	Third.Dual	jestje	7.9
 bytj	-	First.Plural	jesmy	7.9
 bytj	-	Second.Plural	jestje	7.9
 bytj	-	Third.Plural	jesut	7.9
+perfect	czitatj	First.Singular.Masculine	jesm czital	7.7
+pluperfect	czitatj	First.Singular.Masculine	jesm byl czital	7.7
+pluperfect	czitatj	Second.Singular.Feminine	jesi byla czitala	7.7
+pluperfect	czitatj	Third.Dual.Neuter	jestje byla czitala	7.7
+future	pisatj'	First.Singular	budu pisatj	7.8
+future	bytj	Third.Plural	budut	7.9
+conditional	czitatj	Masculine.Singular	czital by	7.10
 l_participle	czitatj	Masculine.Singular	czital	7.7
 l_participle	czitatj	Feminine.Singular	czitala	7.7
 l_participle	czitatj	Neuter.Singular	czitalo	7.7

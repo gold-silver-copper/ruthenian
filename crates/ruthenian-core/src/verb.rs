@@ -1,10 +1,11 @@
 //! Glagoly (§7): szestj klassov, dva sprjazzeniji, odino sintjeticzeskoje vrjemja.
 //!
-//! **Glagol nje trjebujet niczego, kromje citatnoj formy.** Klass sja vyczisljajet
+//! **Klass nje trjebujet niczego, kromje citatnoj formy.** Klass sja vyczisljajet
 //! iz citatnoj formy (§7.3): kazzdoje okonczanije samo oprjedjeljajet klass, a
 //! `-atj`, jedinstvjennoje dvuznacznoje okonczanije, jest razliczeno znakom citaty
 //! `'` v konjeci slovogo; tot znak oboznaczajet szestyj klass. Slovo `pisatj'`
-//! nosit svoj klass v pisjmi.
+//! nosit svoj klass v pisjmi. Skrytyj soglasnyj pjerjed `-ti` mozzno ukazatj
+//! osobno ([`VerbLemma`]).
 //!
 //! Vid takozze nje jest paramjetr. On mjenjajet smysl formy, no nikogda nje
 //! mjenjajet samoj formy: okonczanija oboju vidu jesut odinakova, i vid riszajet
@@ -26,7 +27,7 @@
 //!
 //! | Vrjemja | Smysl | Postrojenije |
 //! |---|---|---|
-//! | **pjerfjekt** | proszedszeje | priczastije na `-l` + svjazka — `jesm czital` |
+//! | **pjerfjekt** | proszedszeje | svjazka + priczastije na `-l` — `jesm czital` |
 //! | **pljuskvampjerfjekt** | proszedszeje pjerjed proszedszim | svjazka + `byl` + priczastije na `-l` |
 //!
 //! Starocjerkovnoslavjanskij jazyk jest imil tri sintjeticzeskije proszedszije
@@ -167,12 +168,6 @@
 //! Citatnaja forma nje pokazyvajet ni vidovoj pary, ni pjerjehodnosti.
 //! Slidujuszczije pravila jazykogo jesut tu toliko opisany.
 //!
-//! ## §7.3 Odina citatnaja forma dvuh glagolov
-//!
-//! U `pasti` jestje dvje osnovi: `pas-` (`pasti stado`) i `pad-` (`padatj`).
-//! Citatnaja forma odina, i iz jeje njeljzja uznatj, kotoraja osnova nuzzna.
-//! Kod davajet praviljnoje `pas-`; vybratj `pad-` njeljzja.
-//!
 //! ## §7.2 Vid: vyczisljen, s dvoma zapisanyma klassoma
 //!
 //! Vid sja czitajet iz formy glagologo, kogda to jest vozmozzno, i jest zapisan v
@@ -248,7 +243,7 @@
 //! starocjerkovnoslavjanskom jazyci i nosit smysl, kotoryj niczto inoje nje
 //! vyrazzajet.
 //!
-//! ## §7.10 Trjetoje lico povjelitjeljnogo naklonjenijego i uslovnoje naklonjenije
+//! ## §7.10 Trjetoje lico povjelitjeljnogo naklonjenijego
 //!
 //! **Trjetoje lico: czastica + izjavitjeljnoje naklonjenije nastojaszczego
 //! vrjemjy.** Ni odin slavjanskij jazyk nje strojit sintjeticzeskogo trjetogo
@@ -267,10 +262,6 @@
 //! riszajet kontjekst, toczno jako v starocjerkovnoslavjanskom jazyci.
 //! [`imperative`] vozvraszczajet toliko formu glagologo; czasticu stavit
 //! vyzyvajuszczij kod.
-//!
-//! Uslovnoje naklonjenije: priczastije na `-l` + njeizminjajemaja czastica `by` —
-//! `czital by`. Jego slagajet vyzyvajuszczij kod iz [`l_participle`]; funkcijy dlja
-//! jego tu nje jest.
 //!
 //! ## §7.12 Suszczestvovanije priczastijev
 //!
@@ -342,6 +333,62 @@ impl Class {
     }
 }
 
+/// Poslidnyj soglasnyj osnovy pjerjed `-ti` v infinitivi na `-sti` (§7.3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Sti {
+    /// `pas-` → `pasti stado`.
+    S,
+    /// `pad-` → `pasti` (`padatj`).
+    D,
+    /// `mjet-` → `mjesti`.
+    T,
+}
+
+impl TryFrom<char> for Sti {
+    /// Bukva, kotoraja nje jest soglasnyj skrytoj osnovy.
+    type Error = char;
+
+    /// Czitajet poslidnij soglasnyj osnovy iz zapisi slovarjego (§7.3).
+    fn try_from(c: char) -> Result<Self, Self::Error> {
+        match c {
+            's' => Ok(Self::S),
+            'd' => Ok(Self::D),
+            't' => Ok(Self::T),
+            _ => Err(c),
+        }
+    }
+}
+
+/// §7.3. Citatnaja forma glagologo, sama ili so skrytym soglasnym.
+///
+/// `-sti` jest jedinstvjennoje misto, gdje odina citatnaja forma davajet dvje
+/// paradigmi: pjerjed `-ti` i `s`, i `d`, i `t` davajut `s`. U `pasti` jestje
+/// dvje osnovi: `pas-` (`pasti stado`) i `pad-` (`padatj`). Iz samoj citatnoj
+/// formy njeljzja uznatj, kotoraja osnova nuzzna. Bjez ukazanija soglasnogo
+/// kod davajet `pas-`. Pri inom okonczaniji `Sti` davajet `UNREADABLE`.
+///
+/// ```
+/// use ruthenian_core::{VerbLemma, Sti, verb, l_participle, Person::First, Gender::Masculine, Number::Singular};
+/// let fall = VerbLemma::Sti("pasti", Sti::D);
+/// assert_eq!(verb("pasti", First, Singular), "pasu");
+/// assert_eq!(verb(fall, First, Singular), "padu");
+/// assert_eq!(l_participle(fall, Masculine, Singular), "pal");
+/// ```
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum VerbLemma<'a> {
+    /// Citatnaja forma bjez ukazanija soglasnogo.
+    Citation(&'a str),
+    /// Citatnaja forma na `-sti` i poslidnyj soglasnyj osnovy.
+    Sti(&'a str, Sti),
+}
+
+impl<'a, T: AsRef<str> + ?Sized> From<&'a T> for VerbLemma<'a> {
+    /// Citatnaja forma bjez ukazanija soglasnogo.
+    fn from(word: &'a T) -> Self {
+        Self::Citation(word.as_ref())
+    }
+}
+
 /// Proczitanaja citatnaja forma glagologo.
 struct Verb {
     /// Citatnaja forma bjez znakogo klassogo.
@@ -372,13 +419,20 @@ const PREFIXES: &[&str] = &[
 
 /// Osnova bjez pristavok. Poslidnyj glasnyj prinadljezzit osnovi, nje pristavci.
 /// `s` i `v` pjerjed glasnym ili `j` mogut sami naczatj korjenj (`vjesti`).
+/// Toljko `idti` hranit `d` pjerjed `-ti`. Potomu konjec `-idti` sam pokazujet
+/// granicu osnovy, i spisok pristavok dlja njego nje nuzzen (`proizoidti`).
 fn unprefixed(mut stem: &str) -> &str {
+    if stem.ends_with("id") {
+        return "id";
+    }
     let mut count = vowels(stem);
     while let Some(prefix) = PREFIXES.iter().find(|&&prefix| {
         stem.strip_prefix(prefix).is_some_and(|rest| {
             count > vowels(prefix)
-                && (!matches!(prefix, "s" | "v")
-                    || !rest.starts_with(['a', 'e', 'i', 'o', 'u', 'y', 'j']))
+                && match prefix {
+                    "s" | "v" => !rest.starts_with(['a', 'e', 'i', 'o', 'u', 'y', 'j']),
+                    _ => true,
+                }
         })
     }) {
         count -= vowels(prefix);
@@ -401,16 +455,21 @@ fn unprefixed(mut stem: &str) -> &str {
 const HIDDEN_STEMS: &[(&str, &str, &str)] = &[
     ("zzitj", "zzi", "zziv"),
     ("plytj", "ply", "plyv"),
-    ("vjesti", "vjed", "vjed"),
-    ("jisti", "jid", "jid"),
-    ("sisti", "sid", "sid"),
-    ("mjesti", "mjet", "mjet"),
-    ("klasti", "klad", "klad"),
-    ("pljesti", "pljet", "pljet"),
-    ("krasti", "krad", "krad"),
     ("moczj", "mog", "mog"),
     ("pjeczj", "pjek", "pjek"),
     ("tjeczj", "tjek", "tjek"),
+];
+
+/// Soglasnyj osnovy, kogda [`VerbLemma`] davajet toliko citatnuju formu.
+/// V inyh infinitivah na `-sti` ostajet sja `s`.
+const STI_DEFAULTS: &[(&str, Sti)] = &[
+    ("vjesti", Sti::D),
+    ("jisti", Sti::D),
+    ("sisti", Sti::D),
+    ("mjesti", Sti::T),
+    ("klasti", Sti::D),
+    ("pljesti", Sti::T),
+    ("krasti", Sti::D),
 ];
 
 /// Citatnyje formy glagolov so skrytym soglasnym osnovy (§7.3), bjez pristavok.
@@ -424,7 +483,11 @@ const HIDDEN_STEMS: &[(&str, &str, &str)] = &[
 /// assert!(!hidden_stem_verbs().contains(&"njesti"));
 /// ```
 pub fn hidden_stem_verbs() -> Vec<&'static str> {
-    HIDDEN_STEMS.iter().map(|&(lemma, ..)| lemma).collect()
+    HIDDEN_STEMS
+        .iter()
+        .map(|&(lemma, ..)| lemma)
+        .chain(STI_DEFAULTS.iter().map(|&(lemma, _)| lemma))
+        .collect()
 }
 
 impl Verb {
@@ -494,11 +557,15 @@ impl Verb {
     /// prinimajet sja i `-tj` po soglasnom. Osnova na soglasnyj nje poluczajet
     /// `j`: `idti` → `idu`, `idjesz`, `idi`; `njesti` → `njesu`. `-dti` i `-tti`
     /// nje jesut rusinskije okonczanija, kromje odinogo glagola: `idti` (i s
-    /// pristavkoj: `poidti`, `priidti`) hranit `d` osnovy v citatnoj formi,
-    /// cztoby osnova `id-` byla vidna i glagol nje sovpadal s `jisti`. Skrytyj
-    /// soglasnyj davajet `HIDDEN_STEMS`; bjez zapisanoj osnovy infinitiv na `-czj`
-    /// njeljzja proczitatj odnoznaczno.
-    fn read(word: &str) -> Option<Self> {
+    /// pristavkoj: `poidti`, `priidti`, `voidti`, `otoidti`) hranit `d` osnovy v citatnoj formi,
+    /// cztoby osnova `id-` byla vidna i glagol nje sovpadal s `jisti`. `-jti` nje jest
+    /// rusinskoje okonczanije. Skrytyj soglasnyj davajet [`VerbLemma`] ili slovarj;
+    /// bjez zapisanoj osnovy infinitiv na `-czj` njeljzja proczitatj odnoznaczno.
+    fn read<'a>(word: impl Into<VerbLemma<'a>>) -> Option<Self> {
+        let (word, consonant) = match word.into() {
+            VerbLemma::Citation(word) => (word, None),
+            VerbLemma::Sti(word, c) => (word, Some(c)),
+        };
         let parsed = ruthenian_orthography::Ruthenian::parse(word).ok()?;
         let marked = parsed.is_marked();
         let lower = parsed.word().to_lowercase();
@@ -523,14 +590,38 @@ impl Verb {
         let root = unprefixed(stem);
         let prefix = &stem[..stem.len() - root.len()];
         let mono = vowels(root) == 1;
-        if stem.ends_with(['d', 't']) && ending == "ti" && root != "id" {
+        if ending == "ti" && (stem.ends_with(['j', 't']) || (stem.ends_with('d') && root != "id")) {
             return None;
         }
         let citation = format!("{stem}{ending}");
-        if let Some(&(_, past, present)) = HIDDEN_STEMS
-            .iter()
-            .find(|row| row.0 == &citation[prefix.len()..])
-        {
+        let bare = &citation[prefix.len()..];
+        if let Some(base) = citation.strip_suffix("sti") {
+            let c = consonant
+                .or_else(|| {
+                    STI_DEFAULTS
+                        .iter()
+                        .find(|row| row.0 == bare)
+                        .map(|row| row.1)
+                })
+                .unwrap_or(Sti::S);
+            let last = match c {
+                Sti::S => 's',
+                Sti::D => 'd',
+                Sti::T => 't',
+            };
+            let infinitive = format!("{base}{last}");
+            return Some(Self {
+                citation,
+                present: infinitive.clone(),
+                infinitive,
+                mono,
+                class: Class::One,
+            });
+        }
+        if consonant.is_some() {
+            return None;
+        }
+        if let Some(&(_, past, present)) = HIDDEN_STEMS.iter().find(|row| row.0 == bare) {
             return Some(Self {
                 citation,
                 infinitive: format!("{prefix}{past}"),
@@ -600,14 +691,13 @@ impl Verb {
 /// **Vsjakoje proszedszeje vrjemja jest sostavno.** Pjerfjekt jest [`bytj`] i
 /// [`l_participle`], pljuskvampjerfjekt — to zze s `byl` mjezzdu jimi, a
 /// buduszczeje vrjemja njesovjerszennogo vidogo — [`future_auxiliary`] i
-/// [`infinitive`]. Vsje to slagajet vyzyvajuszczij kod: slagatj jih tu by znaczilo
-/// djelatj soglasovanije i porjadok slov, a to jest sintaksis.
+/// [`infinitive`]. Tje formy slagajut [`perfect`], [`pluperfect`] i [`future`].
 ///
 /// Jesli slovo njeljzja proczitatj jako glagol, funkcija vozvraszczajet
 /// `UNREADABLE`.
 ///
 /// ```
-/// use ruthenian_core::{verb, bytj, l_participle, Gender, Number::*, Person::*};
+/// use ruthenian_core::{verb, Number::*, Person::*};
 ///
 /// // §7.4, class 1: the theme vowel stays and `-j-` is added.
 /// assert_eq!(verb("czitatj", First, Singular), "czitaju");
@@ -621,16 +711,8 @@ impl Verb {
 /// assert_eq!(verb("pisatj'", Second, Singular), "piszesz");
 /// // Without the mark it is class 1 and a different verb.
 /// assert_eq!(verb("pisatj", First, Singular), "pisaju");
-///
-/// // The past is two words, and the caller joins them.
-/// let perfect = format!(
-///     "{} {}",
-///     bytj(First, Singular),
-///     l_participle("czitatj", Gender::Masculine, Singular)
-/// );
-/// assert_eq!(perfect, "jesm czital");
 /// ```
-pub fn verb(word: &str, person: Person, number: Number) -> String {
+pub fn verb<'a>(word: impl Into<VerbLemma<'a>>, person: Person, number: Number) -> String {
     match Verb::read(word) {
         Some(v) => present(&v, person, number),
         None => UNREADABLE.to_string(),
@@ -748,7 +830,7 @@ crate::dsl::table! {
 /// // The two cells the language builds with a particle instead.
 /// assert_eq!(imperative("czitatj", Third, Singular), verb("czitatj", Third, Singular));
 /// ```
-pub fn imperative(word: &str, person: Person, number: Number) -> String {
+pub fn imperative<'a>(word: impl Into<VerbLemma<'a>>, person: Person, number: Number) -> String {
     use Number::*;
     use Person::*;
     let Some(v) = Verb::read(word) else {
@@ -814,7 +896,7 @@ crate::dsl::table! {
 /// assert_eq!(infinitive("pisatj'"), "pisatj");
 /// assert_eq!(infinitive("Govoritj"), "govoritj");
 /// ```
-pub fn infinitive(word: &str) -> String {
+pub fn infinitive<'a>(word: impl Into<VerbLemma<'a>>) -> String {
     match Verb::read(word) {
         Some(v) => v.citation,
         None => UNREADABLE.to_string(),
@@ -830,8 +912,7 @@ pub fn infinitive(word: &str) -> String {
 /// Pjerjed `l` soglasnyje `d` i `t` otpadajut (`vjesti` → `vjel`, `vjela`).
 /// Inyje soglasnyje ostajut sja: `njesti` → `njesl`, `moczj` → `mogl`.
 ///
-/// To jest polovina pjerfjektogo i pljuskvampjerfjektogo, i oba slagajet
-/// vyzyvajuszczij kod:
+/// To jest polovina pjerfjektogo i pljuskvampjerfjektogo:
 ///
 /// - **pjerfjekt**: `jesm czital`
 /// - **pljuskvampjerfjekt**: `jesm byl czital`
@@ -858,7 +939,7 @@ pub fn infinitive(word: &str) -> String {
 /// assert_eq!(l_participle("czitatj", Masculine, Dual), "czitala");
 /// assert_eq!(l_participle("czitatj", Masculine, Plural), "czitali");
 /// ```
-pub fn l_participle(word: &str, gender: Gender, number: Number) -> String {
+pub fn l_participle<'a>(word: impl Into<VerbLemma<'a>>, gender: Gender, number: Number) -> String {
     let Some(v) = Verb::read(word) else {
         return UNREADABLE.to_string();
     };
@@ -980,26 +1061,13 @@ pub fn l_participle(word: &str, gender: Gender, number: Number) -> String {
 /// suppletivnyj glagol jest maljejszaja cina.
 ///
 /// ```
-/// use ruthenian_core::{bytj, l_participle, Gender::Masculine, Number::*, Person::*};
+/// use ruthenian_core::{bytj, Number::*, Person::*};
 ///
 /// assert_eq!(bytj(First, Singular), "jesm");
 /// assert_eq!(bytj(Second, Singular), "jesi");
 /// assert_eq!(bytj(Third, Singular), "jest");
 /// assert_eq!(bytj(First, Dual), "jesvje");
 /// assert_eq!(bytj(Third, Plural), "jesut");
-///
-/// // perfect: the copula and the verb's participle
-/// let perfect = format!("{} {}", bytj(First, Singular), l_participle("czitatj", Masculine, Singular));
-/// assert_eq!(perfect, "jesm czital");
-///
-/// // pluperfect: this verb's own participle stands between them
-/// let pluperfect = format!(
-///     "{} {} {}",
-///     bytj(First, Singular),
-///     l_participle("bytj", Masculine, Singular),
-///     l_participle("czitatj", Masculine, Singular),
-/// );
-/// assert_eq!(pluperfect, "jesm byl czital");
 /// ```
 pub fn bytj(person: Person, number: Number) -> String {
     use Number::*;
@@ -1036,15 +1104,11 @@ pub fn bytj(person: Person, number: Number) -> String {
 /// trjebujet osobogo mistogo.
 ///
 /// ```
-/// use ruthenian_core::{future_auxiliary, infinitive, Number::*, Person::*};
+/// use ruthenian_core::{future_auxiliary, Number::*, Person::*};
 ///
 /// assert_eq!(future_auxiliary(First, Singular), "budu");
 /// assert_eq!(future_auxiliary(Second, Singular), "budjesz");
 /// assert_eq!(future_auxiliary(Third, Plural), "budut");
-///
-/// // The imperfective future is two words, and the caller joins them.
-/// let f = format!("{} {}", future_auxiliary(First, Singular), infinitive("czitatj"));
-/// assert_eq!(f, "budu czitatj");
 /// ```
 pub fn future_auxiliary(person: Person, number: Number) -> String {
     use Number::*;
@@ -1063,6 +1127,82 @@ pub fn future_auxiliary(person: Person, number: Number) -> String {
     .to_string()
 }
 
+/// §7.7. Pjerfjekt: svjazka i priczastije na `-l`. Svjazka nje otpadajet.
+///
+/// ```
+/// use ruthenian_core::{perfect, Gender::Masculine, Number::Singular, Person::First};
+/// assert_eq!(perfect("czitatj", First, Singular, Masculine), "jesm czital");
+/// ```
+pub fn perfect<'a>(
+    word: impl Into<VerbLemma<'a>>,
+    person: Person,
+    number: Number,
+    gender: Gender,
+) -> String {
+    let past = l_participle(word, gender, number);
+    if past == UNREADABLE {
+        return past;
+    }
+    format!("{} {past}", bytj(person, number))
+}
+
+/// §7.7. Pljuskvampjerfjekt: mjezzdu svjazkoj i priczastijem stojit priczastije
+/// glagologo `bytj`. Oba priczastija sja soglasujetje v rodi i czisli.
+///
+/// ```
+/// use ruthenian_core::{pluperfect, Gender::Feminine, Number::Singular, Person::First};
+/// assert_eq!(pluperfect("czitatj", First, Singular, Feminine), "jesm byla czitala");
+/// ```
+pub fn pluperfect<'a>(
+    word: impl Into<VerbLemma<'a>>,
+    person: Person,
+    number: Number,
+    gender: Gender,
+) -> String {
+    let past = l_participle(word, gender, number);
+    if past == UNREADABLE {
+        return past;
+    }
+    format!(
+        "{} {} {past}",
+        bytj(person, number),
+        l_participle("bytj", gender, number)
+    )
+}
+
+/// §7.8. Buduszczeje vrjemja njesovjerszennogo vidogo: `budu` i infinitiv.
+/// Pri `bytj` infinitiv otpadajet (§7.9). Dlja sovjerszennogo vidogo sluzzit [`verb`].
+///
+/// ```
+/// use ruthenian_core::{future, Number::Singular, Person::First};
+/// assert_eq!(future("czitatj", First, Singular), "budu czitatj");
+/// assert_eq!(future("bytj", First, Singular), "budu");
+/// ```
+pub fn future<'a>(word: impl Into<VerbLemma<'a>>, person: Person, number: Number) -> String {
+    let inf = infinitive(word);
+    match inf.as_str() {
+        UNREADABLE => inf,
+        "bytj" => future_auxiliary(person, number),
+        _ => format!("{} {inf}", future_auxiliary(person, number)),
+    }
+}
+
+/// §7.10. Uslovnoje naklonjenije: priczastije na `-l` i njeizminjajemaja
+/// czastica `by`, bjez svjazki. V prjedlozzeniji `by` stojit na vtorom misti,
+/// po `li` i pjerjed mistoimjenijami (§10.1a).
+///
+/// ```
+/// use ruthenian_core::{conditional, Gender::Masculine, Number::Singular};
+/// assert_eq!(conditional("czitatj", Masculine, Singular), "czital by");
+/// ```
+pub fn conditional<'a>(word: impl Into<VerbLemma<'a>>, gender: Gender, number: Number) -> String {
+    let past = l_participle(word, gender, number);
+    if past == UNREADABLE {
+        return past;
+    }
+    format!("{past} by")
+}
+
 /// Vsjakaja sintjeticzeskaja jaczejka odinogo glagologo: 3 lica × 3 czisla.
 ///
 /// Zakon 2 — ta funkcija vyzyvajet [`verb`] i sama niczego nje vyczisljajet.
@@ -1071,7 +1211,8 @@ pub fn future_auxiliary(person: Person, number: Number) -> String {
 /// use ruthenian_core::verb_paradigm;
 /// assert_eq!(verb_paradigm("czitatj").len(), 9);
 /// ```
-pub fn verb_paradigm(word: &str) -> Vec<(Person, Number, String)> {
+pub fn verb_paradigm<'a>(word: impl Into<VerbLemma<'a>>) -> Vec<(Person, Number, String)> {
+    let word = word.into();
     let mut out = Vec::with_capacity(9);
     for number in Number::ALL {
         for person in Person::ALL {
@@ -1087,7 +1228,10 @@ pub fn verb_paradigm(word: &str) -> Vec<(Person, Number, String)> {
 /// stradatjeljnogo zalogogo. Dlja tjeh formov zamina jest [`ABSENT`].
 /// Dlja inyh glagolov citatnaja forma nje pokazyvajet ni pjerjehodnosti,
 /// ni vidogo; funkcija strojit formu, no nje provirjajet jeje suszczestvovanijego.
-fn present_or_passive(word: &str, derive: impl FnOnce(Verb) -> String) -> String {
+fn present_or_passive<'a>(
+    word: impl Into<VerbLemma<'a>>,
+    derive: impl FnOnce(Verb) -> String,
+) -> String {
     match Verb::read(word) {
         Some(v) if v.citation == "bytj" => ABSENT.to_string(),
         Some(v) => derive(v),
@@ -1115,7 +1259,7 @@ fn present_or_passive(word: &str, derive: impl FnOnce(Verb) -> String) -> String
 ///                      Gender::Masculine, Inanimate);
 /// assert_eq!(long, "czitajuszczij");
 /// ```
-pub fn present_active_participle(word: &str) -> String {
+pub fn present_active_participle<'a>(word: impl Into<VerbLemma<'a>>) -> String {
     present_or_passive(word, |v| {
         v.join_present(if v.class.second_conjugation() {
             "jaszcz"
@@ -1137,7 +1281,7 @@ pub fn present_active_participle(word: &str) -> String {
 ///                      Gender::Masculine, Inanimate);
 /// assert_eq!(long, "czitavszij");
 /// ```
-pub fn past_active_participle(word: &str) -> String {
+pub fn past_active_participle<'a>(word: impl Into<VerbLemma<'a>>) -> String {
     match Verb::read(word) {
         Some(v) => join(&v.infinitive, "vsz"),
         None => UNREADABLE.to_string(),
@@ -1158,7 +1302,7 @@ pub fn past_active_participle(word: &str) -> String {
 ///                      Gender::Masculine, Inanimate);
 /// assert_eq!(long, "czitajemyj");
 /// ```
-pub fn present_passive_participle(word: &str) -> String {
+pub fn present_passive_participle<'a>(word: impl Into<VerbLemma<'a>>) -> String {
     present_or_passive(word, |v| {
         v.join_present(if v.class.second_conjugation() {
             "im"
@@ -1220,7 +1364,7 @@ pub fn present_passive_participle(word: &str) -> String {
 /// let short = short_adjective(&s, Case::Nominative, Number::Singular, Gender::Masculine, Inanimate);
 /// assert_eq!((long.as_str(), short.as_str()), ("poczitanyj", "poczitan"));
 /// ```
-pub fn past_passive_participle(word: &str) -> String {
+pub fn past_passive_participle<'a>(word: impl Into<VerbLemma<'a>>) -> String {
     present_or_passive(word, |v| match v.class {
         Class::Four | Class::Five if v.present.ends_with(['p', 'b', 'm', 'v']) => {
             join(&mutate_present_stem(&v.present), "jen")
@@ -1246,7 +1390,7 @@ pub fn past_passive_participle(word: &str) -> String {
 /// assert_eq!(present_gerund("czitatj"), "czitaja");
 /// assert_eq!(present_gerund("govoritj"), "govorja");
 /// ```
-pub fn present_gerund(word: &str) -> String {
+pub fn present_gerund<'a>(word: impl Into<VerbLemma<'a>>) -> String {
     present_or_passive(word, |v| v.join_present("ja"))
 }
 
@@ -1258,7 +1402,7 @@ pub fn present_gerund(word: &str) -> String {
 /// assert_eq!(past_gerund("czitatj"), "czitav");
 /// assert_eq!(past_gerund("govoritj"), "govoriv");
 /// ```
-pub fn past_gerund(word: &str) -> String {
+pub fn past_gerund<'a>(word: impl Into<VerbLemma<'a>>) -> String {
     match Verb::read(word) {
         Some(v) => join(&v.infinitive, "v"),
         None => UNREADABLE.to_string(),

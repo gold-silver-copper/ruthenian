@@ -77,6 +77,8 @@
 //! roditjeljnyj padjezz, a sanskrit imit sam otlozznyj. [`comparative`] strojit
 //! toljko osnovu i padjezzogo sosjednogo slovogo nje provirjajet.
 
+use std::borrow::Cow;
+
 use crate::fallback::UNREADABLE;
 use crate::grammar::{Animacy, Case, Gender, Number};
 use crate::spelling::{Palatal, join, palatalize};
@@ -178,7 +180,22 @@ pub fn short_adjective(
     let Some((ending, palatal)) = crate::noun::nominal(gender, case, number, animacy) else {
         return crate::fallback::UNREADABLE.to_string();
     };
-    join(&palatalize(&s, palatal), ending)
+    let stem = palatalize(&s, palatal);
+    let ending = soften_after_j(&stem, ending);
+    join(&stem, &ending)
+}
+
+/// Mjagkoje sootvjetstvije okonczanijego poslje osnovy na `j` (§3.2):
+/// `o` v naczali okonczanijego sja piszet `e` (`mojego`, `mojemu`, `mojej`,
+/// `moje`, `czijego`, `czijej`), a ostaljnyje okonczanija sja ostavajut
+/// bjez izminjenijego (`mojyj`, `mojym`, `mojaja`, `mojuju`).
+fn soften_after_j<'a>(stem: &str, ending: &'a str) -> Cow<'a, str> {
+    if stem.ends_with('j')
+        && let Some(rest) = ending.strip_prefix('o')
+    {
+        return format!("e{rest}").into();
+    }
+    ending.into()
 }
 
 /// **Polnoje**, oprjedjeljennoje prilagatjeljnoje — mistoimjennoje sklonjenije
@@ -238,7 +255,11 @@ pub fn adjective(
     let Some(ending) = pronominal(case, number, gender, animacy) else {
         return crate::fallback::UNREADABLE.to_string();
     };
-    join(&s, ending)
+    if ending == "yj" && matches!(s.as_str(), "jak" | "nijak" | "njejak") {
+        return format!("{s}{ending}");
+    }
+    let ending = soften_after_j(&s, ending);
+    join(&s, &ending)
 }
 
 crate::dsl::table! {
@@ -565,7 +586,9 @@ mod tests {
         use Gender::*;
         use Number::*;
 
-        for s in ["dobr", "dorog", "tih", "vjelik", "horosz"] {
+        for s in [
+            "dobr", "dorog", "tih", "vjelik", "horosz", "moj", "czij", "nasz", "jak",
+        ] {
             for number in Number::ALL {
                 for gender in Gender::ALL {
                     for animacy in Animacy::ALL {

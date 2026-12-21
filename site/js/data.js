@@ -1,4 +1,6 @@
-// Slovnik zagruzcik staticzeskih dannyh (iskljuczitjeljno rusinskij korpus)
+// Slovnik static data loader (qru corpus).
+
+import { ROUTES, t } from './strings.js';
 
 const LAYER_ORDER = {
   S1: 1,
@@ -17,18 +19,21 @@ const POS_ORDER = { noun: 1, verb: 2, adj: 3, adv: 4, pron: 5, num: 6, prep: 7, 
 
 const COMBINING_STRIP = /[\u0300\u0301\u0302\u0304\u0306\u0308\u030F\u0311]/g;
 
+// The hash belongs to the router, so section links must include the article.
+export function articleHash(word, h, tab = ROUTES.sub.statja) {
+  const base = `#/${ROUTES.slovo}/${encodeURIComponent(word)}`;
+  return h ? `${base}/${tab}/${h}` : tab === ROUTES.sub.statja ? base : `${base}/${tab}`;
+}
+
+export function articleLabel(word, h) {
+  return h ? `${word} (${h})` : word;
+}
+
 export function normalizeLookupKey(word) {
   if (!word) return '';
   const s = String(word).trim().replace(COMBINING_STRIP, '');
-  let out = '';
-  for (const ch of s) {
-    if (ch === '’' || ch === '\u02BC') {
-      out += "'";
-    } else {
-      out += ch.toLowerCase();
-    }
-  }
-  return out;
+  // Case belongs to the headword (Lis vs lis), not to the shard name.
+  return s.replace(/[’\u02BC]/g, "'");
 }
 
 export function shardPrefix(str, len) {
@@ -76,7 +81,7 @@ export function createDataClient(baseUrl = './data') {
 
     const promise = fetch(url).then(async (res) => {
       if (!res.ok) {
-        throw new Error(`Oszibka zagruzki dannyh: HTTP ${res.status} (${url})`);
+        throw new Error(t('data.err_http', { status: res.status, url }));
       }
       return res.json();
     }).catch((err) => {
@@ -138,7 +143,7 @@ export function createDataClient(baseUrl = './data') {
   }
 
   function langName(ui, code) {
-    return ui.languages?.[code] || 'Inoj jazyk';
+    return ui.languages?.[code] || t('data.other_lang');
   }
 
   function inflateEntry(raw, { ui, layerOfShort }) {
@@ -152,7 +157,7 @@ export function createDataClient(baseUrl = './data') {
     const sortedCounts = Object.fromEntries(Object.entries(counts).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
     return {
       ...raw,
-      pos_qru: ui.pos?.[raw.pos] || 'slovo',
+      pos_qru: ui.pos?.[raw.pos] || t('common.word_lower'),
       senses: (raw.senses || []).map((s) => ({
         ...s,
         source_langs: [...new Set((s.source_langs || []).map((c) => langName(ui, c)))].sort(),
@@ -170,8 +175,8 @@ export function createDataClient(baseUrl = './data') {
   }
 
   /**
-   * Poisk po rusinskim zaglavnym slovam (`search/qru/`).
-   * Poddjerzzivajet search(query, limit) i search('qru', query, limit).
+   * Search across qru headwords (`search/qru/`).
+   * Supports search(query, limit) and search('qru', query, limit).
    */
   async function search(arg1, arg2, arg3) {
     let query;
@@ -254,17 +259,7 @@ export function createDataClient(baseUrl = './data') {
 
     const raw = await fetchJson(`entries/${encodeURIComponent(shardKey)}.json`);
     if (!Array.isArray(raw)) return [];
-    const bucket = raw.map((e) => inflateEntry(e, legend));
-
-    const exact = bucket.filter((e) => e.word === trimmed);
-    if (exact.length > 0) return exact;
-
-    const lower = trimmed.toLowerCase();
-    const ci = bucket.filter((e) => (e.word || '').toLowerCase() === lower);
-    if (ci.length > 0) return ci;
-
-    const bare = lower.replace(/'$/, '');
-    return bucket.filter((e) => (e.word || '').toLowerCase().replace(/'$/, '') === bare);
+    return raw.filter((e) => e.word === trimmed).map((e) => inflateEntry(e, legend));
   }
 
   return {
