@@ -503,7 +503,7 @@ pub fn pronoun_paradigm(person: Person, number: Number, gender: Gender) -> Vec<(
 /// §2.5 trjebujet ot kazzda slova. Russkij jazyk piszet tam `с-` v `сим` i `сии`,
 /// no sje by ukorotilo osnovu, kotoruju sjej jazyk hranit cjeloj.
 ///
-/// Imjenitjeljnyj padjezz mnozzestvjennogo czislogo jest `tje`, a nje `ti`:
+/// Imjenitjeljnyj padjezz mnozzestvjennogo czislogo jest `tje`:
 /// ostaljnoje mnozzestvjennoje czislo jest postrojeno na `tje-` (`tjeh`, `tjem`,
 /// `tjemi`), i imjenitjeljnyj padjezz jest byl jedinstvjennaja jaczejka, kotoraja
 /// jest byla inaja. Starocjerkovnoslavjanskij jazyk jest imjel tam `ти`, i russkij
@@ -797,6 +797,11 @@ pub fn what(case: Case) -> String {
     .to_string()
 }
 
+/// Staryje formy imjenitjeljnogo padjezzogo pjerjed `-zze` (§5.5).
+/// Stroki po [`Number::ALL`], stolbjeci po [`Gender::ALL`].
+const RELATIVE_BASES: [[&str; Gender::ALL.len()]; Number::ALL.len()] =
+    [["i", "ja", "je"], ["ja", "i", "i"], ["i", "ja", "ja"]];
+
 /// `izze` (§5.5), **ograniczitjeljnoje** otnositjeljnoje mistoimjenije:
 /// starocjerkovnoslavjanskoje `иже`, kotoroje russkij jazyk jest utratil i
 /// zamjenil slovom `который`. Sjej jazyk hranit oba: `izze` dlja
@@ -812,9 +817,19 @@ pub fn what(case: Case) -> String {
 /// czelovjek, izze czitajet…        the man who reads…       (nom in its clause)
 /// ```
 ///
-/// §5.5 dajet toljko imjenitjeljnyj padjezz `izze`, bjez rjadogo po rodu i czislu.
-/// Potomu funkcija vozvraszczajet `izze` dlja kazzdogo rodogo i czislogo, a
-/// kosvjennyje padjezzi jesut formy licznogo mistoimjenijego s czasticoj.
+/// V imjenitjeljnom padjezzi jest sohranjen staryj rjad `*jь` pjerjed `-zze`,
+/// a nje novyj rjad `on`, `ona`, `ono`. Istocznik: starocjerkovnoslavjanskoje
+/// [`иже`](https://en.wiktionary.org/wiki/иже#Old_Church_Slavonic).
+/// `ѩже` (`jęže`) dajet `jazze`: po `j` nosovoj `*ę` dajet `a` (§2.6).
+///
+/// | | muzz. | zzen. | srjedn. |
+/// |---|---|---|---|
+/// | jedinstvjennoje | `izze` | `jazze` | `jezze` |
+/// | dvojstvjennoje | `jazze` | `izze` | `izze` |
+/// | mnozzestvjennoje | `izze` | `jazze` | `jazze` |
+///
+/// Zvatjeljnyj padjezz jest ravnyj imjenitjeljnomu. V kosvjennyh padjezzah
+/// k formi trjetogo licogo (§5.1) sja pribavljajet `-zze`.
 ///
 /// ```
 /// use ruthenian_core::{relative, Case, Gender, Number};
@@ -826,10 +841,11 @@ pub fn what(case: Case) -> String {
 /// assert_eq!(relative(Case::Dative, Number::Singular, M), "jemuzze");
 /// ```
 pub fn relative(case: Case, number: Number, gender: Gender) -> String {
-    // §5.5 gives only the nominative `izze`, without a gender or number series
-    // for it; the obliques are the pronoun's own forms plus the particle.
-    match case {
-        Case::Nominative | Case::Vocative => "izze".to_string(),
-        _ => format!("{}zze", pronoun(Person::Third, number, gender, case)),
-    }
+    let base = match case {
+        Case::Nominative | Case::Vocative => {
+            RELATIVE_BASES[number as usize][gender as usize].to_string()
+        }
+        _ => pronoun(Person::Third, number, gender, case),
+    };
+    format!("{base}zze")
 }

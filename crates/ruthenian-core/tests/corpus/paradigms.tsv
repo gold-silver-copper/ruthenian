@@ -1,6 +1,6 @@
 # ruthenian-core conformance corpus
 # the paradigm cells the grammar states; edit a cell only with the rule that produces it
-# rows	637
+# rows	652
 pos	lemma	features	form	section
 noun	dom	Nominative.Singular	dom	3.3
 noun	dom	Vocative.Singular	domje	3.3
@@ -505,6 +505,14 @@ what	-	Dative	czemu	5.5
 what	-	Instrumental	czem	5.5
 what	-	Locative	czem	5.5
 relative	-	Nominative.Singular.Masculine	izze	5.5
+relative	-	Nominative.Singular.Feminine	jazze	5.5
+relative	-	Nominative.Singular.Neuter	jezze	5.5
+relative	-	Nominative.Dual.Masculine	jazze	5.5
+relative	-	Nominative.Dual.Feminine	izze	5.5
+relative	-	Nominative.Dual.Neuter	izze	5.5
+relative	-	Nominative.Plural.Masculine	izze	5.5
+relative	-	Nominative.Plural.Feminine	jazze	5.5
+relative	-	Nominative.Plural.Neuter	jazze	5.5
 relative	-	Accusative.Singular.Masculine	jegozze	5.5
 relative	-	Genitive.Singular.Masculine	jegozze	5.5
 relative	-	Dative.Singular.Masculine	jemuzze	5.5
@@ -603,6 +611,10 @@ numeral	1000	Nominative	tysjacza	6.3
 numeral	1000000	Nominative	miljon	6.3
 numeral	1000000000	Nominative	biljon	6.3
 numeral	132	Nominative	sto tridjesjat dva	6.3
+numeral	25	Genitive	dvadjesjat pjati	6.3
+numeral	132	Genitive	sto tridjesjat dvu	6.3
+numeral	2000	Instrumental	dvje tysjaczama	6.3
+numeral	2005	Instrumental	dvje tysjaczi pjatjju	6.3
 numeral	2	Genitive	dvu	6.4
 numeral	2	Locative	dvu	6.4
 numeral	2	Dative	dvoma	6.4
@@ -621,6 +633,7 @@ numeral	5	Accusative	pjatj	6.4
 numeral	5	Instrumental	pjatjju	6.4
 numeral	5	Locative	pjati	6.4
 numeral	1	Genitive	odinogo	6.4
+ordinal	0	Nominative.Singular.Masculine	noljevyj	6.5
 ordinal	1	Nominative.Singular.Masculine	pjervyj	6.5
 ordinal	2	Nominative.Singular.Masculine	vtoryj	6.5
 ordinal	3	Nominative.Singular.Masculine	trjetyj	6.5
@@ -631,7 +644,9 @@ ordinal	7	Nominative.Singular.Masculine	sjedmyj	6.5
 ordinal	8	Nominative.Singular.Masculine	osmyj	6.5
 ordinal	9	Nominative.Singular.Masculine	djevjatyj	6.5
 ordinal	10	Nominative.Singular.Masculine	djesjatyj	6.5
+ordinal	11	Nominative.Singular.Masculine	odinnadjesjatyj	6.5
 ordinal	100	Nominative.Singular.Masculine	sotyj	6.5
+ordinal	200	Nominative.Singular.Masculine	dvjesotyj	6.5
 ordinal	1000	Nominative.Singular.Masculine	tysjacznyj	6.5
 adjective	czitajuszcz	Nominative.Singular.Masculine	czitajuszczij	7.12
 adjective	czitavsz	Nominative.Singular.Masculine	czitavszij	7.12
