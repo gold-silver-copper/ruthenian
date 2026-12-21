@@ -2,12 +2,12 @@
 <html lang="qru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <meta name="theme-color" content="#050404" />
   <title>SLOVNIK</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23050404'/%3E%3Crect x='2' y='2' width='28' height='28' fill='none' stroke='%23cfb53b' stroke-width='2'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-size='20' fill='%23e8e2d2'%3E%E2%95%AC%3C/text%3E%3C/svg%3E" />
   <meta name="description" content="" />
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=thread" />
 </head>
 <body>
   <canvas id="fx" aria-hidden="true"></canvas>
@@ -16,10 +16,19 @@
     <form class="wiki-search" id="wiki-search-form" role="search" autocomplete="off">
       <input type="search" enterkeyhint="search" id="wiki-search-input" data-i18n-placeholder="topbar.search_placeholder"
         data-i18n-aria="topbar.search_aria" spellcheck="false" autocapitalize="off" maxlength="512" />
-      <button type="submit" data-i18n-aria="topbar.find">↵</button>
+      <button type="submit" data-i18n-aria="topbar.find">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/>
+        </svg>
+      </button>
       <div class="search-drop" id="wiki-search-drop" hidden></div>
     </form>
-    <a class="shuffle" href="#/" data-route-spec="special:random" data-i18n-aria="rail.random_article">⚄</a>
+    <a class="shuffle" href="#/" data-route-spec="special:random" data-i18n-aria="rail.random_article">
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.7" transform="rotate(12)">
+        <rect x="3" y="3" width="18" height="18" rx="4"/>
+        <path stroke-linecap="round" stroke-width="3" d="M8 8h0m8 0h0m-4 4h0m-4 4h0m8 0h0"/>
+      </svg>
+    </a>
   </header>
   <div class="keys" aria-hidden="true"><kbd>/</kbd> <span data-i18n="route.special.poisk"></span>　 <kbd>↑ ↓ ← →</kbd>　 <kbd>↵</kbd>　 <kbd>Esc</kbd></div>
   <main id="wiki-content" tabindex="-1"><div class="dim" data-i18n="main.boot"></div></main>
@@ -44,6 +53,6 @@
   </footer>
 
   <script type="module" src="./js/strings.js"></script>
-  <script type="module" src="./js/app.js"></script>
+  <script type="module" src="./js/app.js?v=thread"></script>
 </body>
 </html>

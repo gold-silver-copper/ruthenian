@@ -196,6 +196,12 @@ async function renderCurrentRoute() {
   }
   if (seq !== renderSeq) return;
   document.title = route.word ? t('site.title_page', { page: route.word }) : t('site.title');
+  const title = paper.querySelector(':scope > h1.article-title');
+  if (title && (route.kind === 'slovo' || route.kind === 'glavnaja')) {
+    const word = title.firstChild?.textContent || '';
+    if (word.length > 10) title.style.setProperty('--word-size', `${180 / word.length}vw`);
+    if (paper.querySelector(':scope > section[data-word]')) title.after(stitch(word));
+  }
   document.getElementById('wiki-content').replaceWith(paper);
   paper.addEventListener('click', (event) => inspectClick(event, ctx));
   document.getElementById('wiki-search-drop').hidden = true;
@@ -207,11 +213,50 @@ async function renderCurrentRoute() {
   else window.scrollTo(0, 0);
 }
 
+// Reflect a quarter pattern across both axes. The spelling picks the
+// stitches between the diamond outline and its small satellite motifs.
+function stitch(word) {
+  let seed = 1;
+  for (const letter of word) seed = Math.imul(seed, 31) + letter.codePointAt(0);
+  seed = Math.imul(seed ^ (seed >>> 16), 0x45d9f3b);
+  let thread = '';
+  for (let x = -15; x <= 15; x++) {
+    for (let y = -4; y <= 4; y++) {
+      const i = Math.abs(x), j = Math.abs(y);
+      const radius = Math.abs(i - (i <= 5 ? 0 : i <= 11 ? 8 : 14)) + j;
+      const edge = i <= 5 ? 4 : i <= 11 ? 2 : 1;
+      if (radius === edge || (radius < edge && (seed >>> (i * 2 + j) & 1))) {
+        thread += `M${4*x-1.5} ${4*y-1.5}l3 3m0 -3l-3 3`;
+      }
+    }
+  }
+  const seam = document.createElement('div');
+  seam.className = 'seam';
+  seam.setAttribute('aria-hidden', 'true');
+  seam.innerHTML = `<svg viewBox="-64 -18 128 36" width="128" height="36"><path stroke="currentColor" stroke-width="1.4" d="${thread}"/></svg>`;
+  return seam;
+}
+
 function initSearchBox() {
   const form = document.getElementById('wiki-search-form');
   const inp = document.getElementById('wiki-search-input');
   const drop = document.getElementById('wiki-search-drop');
   if (!form || !inp || !drop) return;
+
+  // Safari pans the visual viewport instead of resizing the layout viewport.
+  const viewport = window.visualViewport;
+  if (viewport) {
+    const fitSearch = () => {
+      const inset = form.matches(':focus-within') && viewport.scale === 1
+        ? Math.max(0, innerHeight - viewport.height - viewport.offsetTop) : 0;
+      document.documentElement.style.setProperty('--keyboard', `${inset}px`);
+      form.style.setProperty('--available', `${viewport.height}px`);
+    };
+    viewport.addEventListener('resize', fitSearch);
+    viewport.addEventListener('scroll', fitSearch);
+    form.addEventListener('focusin', fitSearch);
+    form.addEventListener('focusout', () => requestAnimationFrame(fitSearch));
+  }
 
   // Reveal query syntax only when the empty search field is in use.
   function suggestions() {
@@ -224,6 +269,7 @@ function initSearchBox() {
       `<a class="search-row" href="${articleHash(word)}"><b>${esc(word)}</b><span></span><span class="dim s-gloss">${esc(label)}</span></a>`
     ).join('');
     drop.hidden = false;
+    drop.scrollTop = 0;
   }
   inp.addEventListener('focus', () => {
     if (inp.value) inp.select();
@@ -252,6 +298,7 @@ function initSearchBox() {
         ).join('');
       }
       drop.hidden = false;
+      drop.scrollTop = 0;
     }, 90);
   });
 
@@ -328,7 +375,8 @@ function moveFocus(paper, current, key) {
   const step = key === 'ArrowUp' || key === 'ArrowLeft' ? -1 : 1;
   let next = items[index + step];
   if (index < 0) {
-    next = items.find(el => el.getBoundingClientRect().top >= 80) || items.at(-1);
+    const top = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+    next = items.find(el => el.getBoundingClientRect().top >= top) || items.at(-1);
   } else if (key === 'ArrowUp' || key === 'ArrowDown') {
     const box = current.getBoundingClientRect();
     const x = box.left + box.width / 2;
@@ -365,8 +413,9 @@ function initTouch() {
     if (Math.abs(dx) < Math.max(60, Math.abs(dy) * 2)) return;
     const sections = [...document.querySelectorAll('main h1, main details.wiki-box > summary')]
       .filter(visible);
-    const next = dx < 0 ? sections.find(el => el.matches('summary') && el.getBoundingClientRect().top > 115)
-      : sections.findLast(el => el.getBoundingClientRect().top < 85);
+    const top = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+    const next = dx < 0 ? sections.find(el => el.matches('summary') && el.getBoundingClientRect().top > top + 15)
+      : sections.findLast(el => el.getBoundingClientRect().top < top - 15);
     if (!next) return;
     if (!next.matches('summary')) { window.scrollTo(0, 0); return; }
     next.parentElement.open = true;
