@@ -264,88 +264,72 @@ pub fn translate_tag(tag: &str, en_lex: &EnQruLexicon) -> String {
 /// Translate morphological cell names (e.g. `nom_sg`, `Nom.Sg`, `l_part_m_sg`, `1sg`)
 /// into concise pure-ASCII Ruthenian labels.
 pub fn translate_cell_name(cell: &str) -> String {
-    let raw = cell.trim();
-    let lower = raw.to_ascii_lowercase().replace(['.', '-'], "_");
-    match lower.as_str() {
-        "citation" => return "Citatnaja".to_owned(),
-        "nom_sg" => return "Im.Jed".to_owned(),
-        "voc_sg" => return "Zv.Jed".to_owned(),
-        "acc_sg" => return "Vin.Jed".to_owned(),
-        "gen_sg" => return "Rod.Jed".to_owned(),
-        "abl_sg" => return "Otl.Jed".to_owned(),
-        "dat_sg" => return "Dat.Jed".to_owned(),
-        "ins_sg" => return "Tv.Jed".to_owned(),
-        "loc_sg" | "prep_sg" => return "Mist.Jed".to_owned(),
-        "nom_du" | "nom_dual" => return "Im.Dv".to_owned(),
-        "voc_du" | "voc_dual" => return "Zv.Dv".to_owned(),
-        "acc_du" | "acc_dual" => return "Vin.Dv".to_owned(),
-        "gen_du" | "gen_dual" => return "Rod.Dv".to_owned(),
-        "abl_du" | "abl_dual" => return "Otl.Dv".to_owned(),
-        "dat_du" | "dat_dual" => return "Dat.Dv".to_owned(),
-        "ins_du" | "ins_dual" => return "Tv.Dv".to_owned(),
-        "loc_du" | "loc_dual" => return "Mist.Dv".to_owned(),
-        "nom_pl" => return "Im.Mn".to_owned(),
-        "voc_pl" => return "Zv.Mn".to_owned(),
-        "acc_pl" => return "Vin.Mn".to_owned(),
-        "gen_pl" => return "Rod.Mn".to_owned(),
-        "abl_pl" => return "Otl.Mn".to_owned(),
-        "dat_pl" => return "Dat.Mn".to_owned(),
-        "ins_pl" => return "Tv.Mn".to_owned(),
-        "loc_pl" | "prep_pl" => return "Mist.Mn".to_owned(),
-        "1sg" | "pres_1sg" | "nonpast_1sg" => return "1-je.Jed".to_owned(),
-        "2sg" | "pres_2sg" | "nonpast_2sg" => return "2-je.Jed".to_owned(),
-        "3sg" | "pres_3sg" | "nonpast_3sg" => return "3-je.Jed".to_owned(),
-        "1du" | "pres_1du" | "nonpast_1du" => return "1-je.Dv".to_owned(),
-        "2du" | "pres_2du" | "nonpast_2du" => return "2-je.Dv".to_owned(),
-        "3du" | "pres_3du" | "nonpast_3du" => return "3-je.Dv".to_owned(),
-        "1pl" | "pres_1pl" | "nonpast_1pl" => return "1-je.Mn".to_owned(),
-        "2pl" | "pres_2pl" | "nonpast_2pl" => return "2-je.Mn".to_owned(),
-        "3pl" | "pres_3pl" | "nonpast_3pl" => return "3-je.Mn".to_owned(),
-        "imp_2sg" => return "Pov.2.Jed".to_owned(),
-        "imp_2du" => return "Pov.2.Dv".to_owned(),
-        "imp_1pl" => return "Pov.1.Mn".to_owned(),
-        "imp_2pl" => return "Pov.2.Mn".to_owned(),
-        "past_m_sg" | "l_part_m_sg" => return "Prosz.M.Jed".to_owned(),
-        "past_f_sg" | "l_part_f_sg" => return "Prosz.Zz.Jed".to_owned(),
-        "past_n_sg" | "l_part_n_sg" => return "Prosz.Sr.Jed".to_owned(),
-        "past_pl" | "l_part_pl" => return "Prosz.Mn".to_owned(),
-        "past_du" | "l_part_du" => return "Prosz.Dv".to_owned(),
-        _ => {}
+    let lower = cell.trim().to_ascii_lowercase().replace(['.', '-'], "_");
+    if lower == "citation" {
+        return "Citatnaja".to_owned();
     }
+    let norm = lower.replace("l_part_", "past_");
+    let norm = norm
+        .strip_prefix("pres_")
+        .or_else(|| norm.strip_prefix("nonpast_"))
+        .filter(|rest| {
+            matches!(
+                *rest,
+                "1sg" | "2sg" | "3sg" | "1du" | "2du" | "3du" | "1pl" | "2pl" | "3pl"
+            )
+        })
+        .unwrap_or(&norm);
 
-    // Compositional token-by-token translation for compound adjective/verb cells
-    let parts: Vec<String> = lower
+    let parts: Vec<String> = norm
         .split('_')
         .filter(|p| !p.is_empty())
-        .map(|p| match p {
-            "nom" => "Im".to_owned(),
-            "voc" => "Zv".to_owned(),
-            "acc" => "Vin".to_owned(),
-            "gen" => "Rod".to_owned(),
-            "abl" => "Otl".to_owned(),
-            "dat" => "Dat".to_owned(),
-            "ins" => "Tv".to_owned(),
-            "loc" | "prep" => "Mist".to_owned(),
-            "sg" | "singular" => "Jed".to_owned(),
-            "du" | "dual" => "Dv".to_owned(),
-            "pl" | "plural" => "Mn".to_owned(),
-            "m" | "masc" | "masculine" => "M".to_owned(),
-            "f" | "fem" | "feminine" => "Zz".to_owned(),
-            "n" | "neut" | "neuter" => "Sr".to_owned(),
-            "anim" | "animate" => "Od".to_owned(),
-            "inan" | "inanimate" => "Njeod".to_owned(),
-            "short" => "Kr".to_owned(),
-            "long" => "Poln".to_owned(),
-            "comp" | "comparative" => "Sravn".to_owned(),
-            "sup" | "superlative" => "Prjev".to_owned(),
-            "imp" | "imperative" => "Pov".to_owned(),
-            "past" | "lpart" => "Prosz".to_owned(),
-            "pres" | "nonpast" => "Nast".to_owned(),
-            "part" | "participle" => "Pricz".to_owned(),
-            "act" | "active" => "Djej".to_owned(),
-            "pass" | "passive" => "Strad".to_owned(),
-            "ger" | "gerund" => "Djepr".to_owned(),
-            other => sanitize_ruthenian_ascii(other),
+        .map(|p| {
+            if let Some(rest) = p
+                .strip_prefix(['1', '2', '3'])
+                .filter(|r| matches!(*r, "sg" | "du" | "pl"))
+            {
+                let person = p.chars().next().unwrap_or('1');
+                let num = match rest {
+                    "sg" => "Jed",
+                    "du" => "Dv",
+                    _ => "Mn",
+                };
+                return if norm.starts_with("imp_") {
+                    format!("{person}.{num}")
+                } else {
+                    format!("{person}-je.{num}")
+                };
+            }
+            match p {
+                "nom" => "Im".to_owned(),
+                "voc" => "Zv".to_owned(),
+                "acc" => "Vin".to_owned(),
+                "gen" => "Rod".to_owned(),
+                "abl" => "Otl".to_owned(),
+                "dat" => "Dat".to_owned(),
+                "ins" => "Tv".to_owned(),
+                "loc" | "prep" => "Mist".to_owned(),
+                "sg" | "singular" => "Jed".to_owned(),
+                "du" | "dual" => "Dv".to_owned(),
+                "pl" | "plural" => "Mn".to_owned(),
+                "m" | "masc" | "masculine" => "M".to_owned(),
+                "f" | "fem" | "feminine" => "Zz".to_owned(),
+                "n" | "neut" | "neuter" => "Sr".to_owned(),
+                "anim" | "animate" => "Od".to_owned(),
+                "inan" | "inanimate" => "Njeod".to_owned(),
+                "short" => "Kr".to_owned(),
+                "long" => "Poln".to_owned(),
+                "comp" | "comparative" => "Sravn".to_owned(),
+                "sup" | "superlative" => "Prjev".to_owned(),
+                "imp" | "imperative" => "Pov".to_owned(),
+                "past" | "lpart" => "Prosz".to_owned(),
+                "pres" | "nonpast" => "Nast".to_owned(),
+                "part" | "participle" => "Pricz".to_owned(),
+                "act" | "active" => "Djej".to_owned(),
+                "pass" | "passive" => "Strad".to_owned(),
+                "ger" | "gerund" => "Djepr".to_owned(),
+                other => sanitize_ruthenian_ascii(other),
+            }
         })
         .collect();
     parts.join(".")
