@@ -5,7 +5,7 @@
 import { wikilinkText } from './article.js';
 import { articleHash, articleLabel } from './data.js';
 import { renderGrammar } from './grammar.js';
-import { appendixKey, t } from './strings.js';
+import { appendixHash, appendixKey, t } from './strings.js';
 
 function svgSparkline(points, width = 560, height = 160, xLabel = '', yLabel = '') {
   if (!points.length) return '';
@@ -66,6 +66,14 @@ export async function renderAppendix(container, ctx, name, param) {
   const activeKey = ['grammatika', 'tipologija', 'biblija', 'sravnjenije', 'kolofon'].includes(name)
     ? name
     : appendixKey(name);
+
+  ctx.setTabs?.([
+    { label: t('route.appendix.grammatika'), hash: appendixHash('grammatika'), active: activeKey === 'grammatika' },
+    { label: t('route.appendix.tipologija'), hash: appendixHash('tipologija'), active: activeKey === 'tipologija' },
+    { label: t('route.appendix.biblija'), hash: appendixHash('biblija'), active: activeKey === 'biblija' },
+    { label: t('route.appendix.sravnjenije'), hash: appendixHash('sravnjenije'), active: activeKey === 'sravnjenije' },
+    { label: t('route.appendix.kolofon'), hash: appendixHash('kolofon'), active: activeKey === 'kolofon' },
+  ]);
 
   if (activeKey === 'grammatika') await renderGrammar(container, ctx, param);
   else if (activeKey === 'tipologija') await renderTypologyAppendix(container, ctx);

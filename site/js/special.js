@@ -4,7 +4,7 @@
 
 import { buildLiveParadigmHtml, layerBadgeClass } from './article.js';
 import { articleHash, articleLabel } from './data.js';
-import { specialKey, t } from './strings.js';
+import { specialHash, specialKey, t } from './strings.js';
 
 const GRAM_KEY = {
   Noun: 'gram.pos.Noun',
@@ -89,6 +89,13 @@ export async function renderSpecial(container, ctx, tool, param) {
   const activeKey = ['poisk', 'sklonjenije', 'fonologija', 'sintaksis'].includes(tool)
     ? tool
     : specialKey(tool);
+
+  ctx.setTabs?.([
+    { label: t('route.special.poisk'), hash: specialHash('poisk'), active: activeKey === 'poisk' },
+    { label: t('route.special.sklonjenije'), hash: specialHash('sklonjenije'), active: activeKey === 'sklonjenije' },
+    { label: t('route.special.fonologija'), hash: specialHash('fonologija'), active: activeKey === 'fonologija' },
+    { label: t('route.special.sintaksis'), hash: specialHash('sintaksis'), active: activeKey === 'sintaksis' },
+  ]);
 
   if (activeKey === 'poisk') {
     await renderSearchSpecial(container, ctx, param);
