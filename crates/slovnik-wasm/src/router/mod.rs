@@ -86,8 +86,22 @@ routes! {
     "derive_psl" { proto: String } => {
         let trace = ph::derive_psl(&proto);
         let word = &trace.output;
+        // The laws that fired, named in Ruthenian, with the forms in ASCII; a
+        // step whose forms read the same is not shown.
+        let steps: Vec<Value> = trace
+            .steps
+            .iter()
+            .filter_map(|step| {
+                let before = ling::sanitize_ruthenian_ascii(&step.before).to_ascii_lowercase();
+                let after = ling::sanitize_ruthenian_ascii(&step.after).to_ascii_lowercase();
+                (!before.eq_ignore_ascii_case(&after)).then(|| {
+                    json!({"law": ph::sound_law_label(&step.rule), "before": before, "after": after})
+                })
+            })
+            .collect();
         Ok(json!({
             "trace": trace,
+            "steps": steps,
             "russian": ph::project_trace_to_russian(&trace),
             "ukrainian": ph::project_trace_to_ukrainian(&trace, word.ends_with("tj")),
             "polish": ph::project_to_polish_approx(word),

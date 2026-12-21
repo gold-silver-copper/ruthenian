@@ -34,10 +34,6 @@ enum AdjDegree {
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct EnQruLexicon {
     entries: BTreeMap<String, (String, Pos)>,
-    /// Ranked Ruthenian citations (best first) per `(part of speech, English word)`;
-    /// build-time only (used for strict gloss projection), never serialized.
-    #[serde(skip)]
-    by_pos: BTreeMap<(u8, String), Vec<String>>,
 }
 
 impl EnQruLexicon {
@@ -51,26 +47,6 @@ impl EnQruLexicon {
             self.entries
                 .insert(key, (ruthenian_citation.trim().to_owned(), pos));
         }
-    }
-
-    /// Append the next-best Ruthenian citation for an English word *as a given
-    /// part of speech* (call in rank order, best first; duplicates are ignored).
-    pub fn insert_for_pos(&mut self, english: &str, ruthenian_citation: &str, pos: Pos) {
-        let key = english.trim().to_ascii_lowercase();
-        let cit = ruthenian_citation.trim();
-        if !key.is_empty() && !cit.is_empty() {
-            let slot = self.by_pos.entry((pos as u8, key)).or_default();
-            if !slot.iter().any(|c| c == cit) {
-                slot.push(cit.to_owned());
-            }
-        }
-    }
-
-    /// Ranked citations (best first) for an English word as a given part of speech.
-    pub fn get_for_pos(&self, english: &str, pos: Pos) -> &[String] {
-        self.by_pos
-            .get(&(pos as u8, english.to_owned()))
-            .map_or(&[], Vec::as_slice)
     }
 
     pub fn get(&self, english: &str) -> Option<(&str, Pos)> {
@@ -2296,88 +2272,6 @@ pub fn gloss_alternatives(gloss: &str) -> Vec<String> {
     out
 }
 
-/// Ranked Ruthenian citations of an English word *as the given part of speech*,
-/// when (and only when) the curated kernel or the compiled lexicon attests it.
-/// Never falls back to spelling adaptation.
-fn lexical_citations(lower: &str, pos: Pos, lexicon: &EnQruLexicon) -> Vec<String> {
-    let mut out: Vec<String> = match (lookup_closed(lower), pos) {
-        (Some(ClosedKind::Noun(n)), Pos::Noun) => vec![n.to_owned()],
-        (Some(ClosedKind::Adj(a)), Pos::Adjective) => vec![a.to_owned()],
-        (Some(ClosedKind::Verb(v)), Pos::Verb) => vec![v.to_owned()],
-        _ => Vec::new(),
-    };
-    for cit in lexicon.get_for_pos(lower, pos) {
-        if !out.contains(cit) {
-            out.push(cit.clone());
-        }
-    }
-    out
-}
-
-/// Strict lexical projection of one English gloss onto Ruthenian headwords.
-///
-/// Returns the Ruthenian equivalents of those alternatives whose every word is
-/// an attested lexicon entry of the right part of speech (a single word of the
-/// headword's own class; phrases are never assembled). Anything else is
-/// dropped rather than transliterated, and the headword never glosses itself.
-pub fn project_gloss_lexical(
-    gloss: &str,
-    pos: Pos,
-    headword: &str,
-    lexicon: &EnQruLexicon,
-) -> Vec<String> {
-    let head = strip_citation_marks(headword).to_ascii_lowercase();
-    let mut out: Vec<String> = Vec::new();
-    for alt in gloss_alternatives(gloss) {
-        let words: Vec<&str> = alt.split(' ').collect();
-        let projected = match words.as_slice() {
-            // The best-ranked equivalent that is not the headword itself.
-            [w] => lexical_citations(w, pos, lexicon)
-                .iter()
-                .map(|cit| strip_citation_marks(cit))
-                .find(|cit| !cit.eq_ignore_ascii_case(&head)),
-            _ => None,
-        };
-        let Some(qru) = projected else {
-            continue;
-        };
-        let qru = sanitize_ruthenian_ascii(&qru);
-        let qru = qru.trim();
-        if qru.is_empty()
-            || qru.split(' ').count() != words.len()
-            || !qru
-                .chars()
-                .all(|c| c.is_ascii_alphabetic() || c == ' ' || c == '\'')
-            || qru
-                .split(' ')
-                .any(|w| w.trim_matches('\'').eq_ignore_ascii_case(&head))
-        {
-            continue;
-        }
-        let qru = qru.to_owned();
-        if !out.contains(&qru) {
-            out.push(qru);
-        }
-    }
-    out
-}
-
-/// Strict lexical projection of a gloss whose part of speech is unknown or mixed
-/// (roots, reconstructions): each alternative is tried as verb, noun, adjective
-/// and adverb, in that order. Returns a comma-separated list, possibly empty.
-pub fn project_gloss_any_pos(gloss: &str, headword: &str, lexicon: &EnQruLexicon) -> String {
-    let mut out: Vec<String> = Vec::new();
-    for pos in [Pos::Verb, Pos::Noun, Pos::Adjective, Pos::Adverb] {
-        for alt in project_gloss_lexical(gloss, pos, headword, lexicon) {
-            if !out.contains(&alt) {
-                out.push(alt);
-            }
-        }
-    }
-    out.truncate(4);
-    out.join(", ")
-}
-
 /// Procedurally translate a single canonical POS tag into normative Ruthenian.
 pub fn pos_to_ruthenian(pos: &str) -> &'static str {
     match pos {
@@ -2487,67 +2381,5 @@ mod tests {
         assert!(!s.contains('q'));
         assert!(!s.contains('w'));
         assert!(!s.contains('x'));
-    }
-
-    #[test]
-    fn gloss_projection_is_strictly_lexical_and_never_circular() {
-        let mut lex = EnQruLexicon::new();
-        for (en, qru, pos) in [
-            ("head", "golova", Pos::Noun),
-            ("chief", "vozzdj", Pos::Noun),
-            ("chapter", "glava", Pos::Noun),
-            ("light", "svit", Pos::Noun),
-            ("light", "ljegkij", Pos::Adjective),
-            ("lead", "vjesti", Pos::Verb),
-        ] {
-            lex.insert(en, qru, pos);
-            lex.insert_for_pos(en, qru, pos);
-        }
-
-        lex.insert_for_pos("head", "glava", Pos::Noun);
-
-        // Parentheticals go; category labels with an indefinite article are skipped;
-        // the headword never defines itself but its next-best equivalent may.
-        assert_eq!(
-            project_gloss_lexical(
-                "the head (body part); a chief, chapter",
-                Pos::Noun,
-                "golova",
-                &lex
-            ),
-            vec!["glava".to_owned()]
-        );
-        assert_eq!(
-            project_gloss_lexical("head; chief", Pos::Noun, "glava", &lex),
-            vec!["golova".to_owned(), "vozzdj".to_owned()]
-        );
-        // Part of speech decides between homographs.
-        assert_eq!(
-            project_gloss_lexical("light", Pos::Adjective, "x", &lex),
-            vec!["ljegkij"]
-        );
-        assert_eq!(
-            project_gloss_lexical("light", Pos::Noun, "x", &lex),
-            vec!["svit"]
-        );
-        assert_eq!(
-            project_gloss_lexical("to lead", Pos::Verb, "x", &lex),
-            vec!["vjesti"]
-        );
-        // Unknown words, wrong classes and sentences are dropped, never transliterated.
-        assert!(project_gloss_lexical("sparking plug", Pos::Noun, "x", &lex).is_empty());
-        assert!(project_gloss_lexical("lead", Pos::Noun, "x", &lex).is_empty());
-        assert!(
-            project_gloss_lexical(
-                "A light source consisting of a wick embedded in wax.",
-                Pos::Noun,
-                "x",
-                &lex
-            )
-            .is_empty()
-        );
-        assert!(
-            project_gloss_lexical("genitive singular of вода", Pos::Noun, "x", &lex).is_empty()
-        );
     }
 }

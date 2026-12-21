@@ -14,6 +14,9 @@ const GRAM_TAG = {
   First: '1-je', Second: '2-je', Third: '3-je',
 };
 
+// Inherited layers first; 6 and above are English words respelled.
+const LAYER_RANK = { S1: 1, S1a: 2, S2: 3, S2m: 4, S3: 5, S5v: 5, S5o: 5, S4f: 6, S4o: 7 };
+
 function fmtFeature(v) {
   if (!v) return '';
   const s = String(v);
@@ -146,7 +149,7 @@ async function renderMorphologySpecial(container, ctx, param) {
   const presets = {
     noun: ['dom', 'Drug', 'drug', "noczj'", 'noczj', "sluga'", 'zzena', 'okno', 'polje', 'konj', 'golova'],
     adj: ['dobryj', 'novyj', 'svjetlyj', 'sladkij'],
-    verb: ["pisatj'", 'pisatj', 'czitatj', 'bytj', 'idti'],
+    verb: ["pisatj'", 'pisatj', 'czitatj', 'govoritj', 'vidjetj', 'bytj'],
     pronoun: ['personal', 'clitic', 'reflexive', 'this', 'that', 'who', 'what', 'relative'],
     numeral: ['1', '2', '3', '4', '5', '11', '21', '1988'],
   };
@@ -205,7 +208,8 @@ async function renderMorphologySpecial(container, ctx, param) {
         animacy: ctrl.querySelector('#m-anim')?.value,
         flash,
       });
-      out.innerHTML = html || `<div class="err-box">Nje udalosj postrojitj paradigmu dlja <code>${esc(val)}</code>.</div>`;
+      const hint = { noun: 'Nuzzno suszczestvitjeljnoje v imjenitjeljnom padjezzje.', adj: 'Nuzzna polnaja forma na -yj ili -ij.', verb: 'Nuzzen infinitiv na -tj.', numeral: 'Nuzzno cjeloje czislo.' }[pos] || '';
+      out.innerHTML = html || `<div class="err-box">Nje udalosj postrojitj paradigmu dlja <code>${esc(val)}</code>. ${hint}</div>`;
     }
     ctrl.querySelector('#m-run').onclick = () => run(true);
     ctrl.querySelector('#m-pre')?.addEventListener('click', (e) => {
@@ -234,21 +238,37 @@ async function renderMorphologySpecial(container, ctx, param) {
         anaOut.innerHTML = `<p class="dim">Razborov nje najdjeno.</p>`;
         return;
       }
-      // The engine proposes every formally possible lemma; keep those the
-      // dictionary attests with the same part of speech (all of them if none is).
+      // The engine proposes every formally possible lemma. Those the dictionary
+      // has with the same part of speech are kept (all of them if it has none),
+      // one row per lemma, the inherited words first.
+      // Only a headword spelled exactly so counts: the lookup itself forgives
+      // case and the citation mark, which here would invent `Dom` and `kniga'`.
       const lemmas = [...new Set(all.map((r) => r.lemma))];
       const known = new Map(await Promise.all(lemmas.map(async (l) =>
-        [l, await ctx.data.loadEntry(l).catch(() => [])])));
+        [l, (await ctx.data.loadEntry(l).catch(() => [])).filter((e) => e.word === l)])));
       const posKey = (p) => (p === 'adjective' ? 'adj' : p);
-      const attested = all.filter((r) => (known.get(r.lemma) || []).some((e) => e.pos === posKey(r.pos)));
-      const list = attested.length ? attested : all;
+      const rankOf = (r) => Math.min(99, ...(known.get(r.lemma) || [])
+        .filter((e) => e.pos === posKey(r.pos))
+        .map((e) => LAYER_RANK[e.provenance?.layer_short] ?? 50));
+      const groups = new Map();
+      for (const r of all) {
+        const key = `${r.lemma}|${r.pos}`;
+        if (!groups.has(key)) groups.set(key, { lemma: r.lemma, pos: r.pos, rank: rankOf(r), feats: [] });
+        const feat = [r.case, r.number, r.gender, r.person].map(fmtFeature).filter(Boolean).join(' ');
+        if (feat && !groups.get(key).feats.includes(feat)) groups.get(key).feats.push(feat);
+      }
+      const ranked = [...groups.values()].sort((x, y) => x.rank - y.rank);
+      const best = ranked.length ? ranked[0].rank : 99;
+      // Respelled English words (layer 4) are dropped when a real word fits.
+      const attested = ranked.filter((g) => g.rank < 99 && (best >= 6 || g.rank < 6));
+      const list = attested.length ? attested : ranked;
       anaOut.innerHTML = `${attested.length ? '' : '<p class="dim">V slovarje takoj osnovy njet; pokazany vsje formaljno vozmozznyje razbory.</p>'}<div class="scroll-x"><table class="wikitable">
-        <thead><tr><th>Osnova</th><th>Czastj rjeczi</th><th>Priznaki</th></tr></thead>
-        <tbody>${list.slice(0, 18).map((r) => `
+        <thead><tr><th>Osnova</th><th>Czastj rjeczi</th><th>Formy</th></tr></thead>
+        <tbody>${list.slice(0, 8).map((g) => `
           <tr>
-            <td><a class="wikilink" href="#/slovo/${encodeURIComponent(r.lemma)}"><b>${esc(r.lemma)}</b></a></td>
-            <td>${esc(fmtFeature(r.pos))}</td>
-            <td class="dim">${[r.case, r.number, r.gender, r.person, r.animacy, r.definiteness].map(fmtFeature).filter(Boolean).join(' · ')}</td>
+            <td><a class="wikilink" href="#/slovo/${encodeURIComponent(g.lemma)}"><b>${esc(g.lemma)}</b></a></td>
+            <td>${esc(fmtFeature(g.pos))}</td>
+            <td class="dim">${esc(g.feats.slice(0, 6).join(' · '))}${g.feats.length > 6 ? ' …' : ''}</td>
           </tr>`).join('')}
         </tbody>
       </table></div>`;
@@ -262,15 +282,16 @@ async function renderMorphologySpecial(container, ctx, param) {
 
 async function renderPhonologySpecial(container, ctx, param) {
   const { esc } = ctx;
+  // Each preset is named by the Ruthenian word the reconstruction yields.
   const pslPresets = [
-    { label: '*golva', psl: '*golvà' },
-    { label: '*gord', psl: '*gordъ' },
-    { label: '*djn', psl: '*dьnь' },
-    { label: '*svit', psl: '*světъ' },
-    { label: '*svjetcza', psl: '*svěťa' },
-    { label: '*mjedzza', psl: '*medja' },
-    { label: '*noczj', psl: '*noťь' },
-    { label: '*moloko', psl: '*melko' },
+    { label: 'golova', psl: '*golvà' },
+    { label: 'gorod', psl: '*gordъ' },
+    { label: 'djenj', psl: '*dьnь' },
+    { label: 'svit', psl: '*světъ' },
+    { label: 'svjetcza', psl: '*svěťa' },
+    { label: 'mjedzza', psl: '*medja' },
+    { label: 'noczj', psl: '*noťь' },
+    { label: 'moloko', psl: '*melko' },
   ];
 
   container.innerHTML = `
@@ -306,14 +327,9 @@ async function renderPhonologySpecial(container, ctx, param) {
     try {
       const res = await ctx.wasm.call('derive_psl', { proto });
       const outW = res.trace?.output || '—';
-      const ocs = res.ocs_doublet || null;
-      const rawSteps = res.trace?.steps || [];
-      const stepsQru = await Promise.all(rawSteps.map(async (st) => {
-        const name = await ctx.wasm.translateEnToQru(String(st.rule || '').replace(/_/g, ' '));
-        const cleanBefore = await ctx.wasm.translateEnToQru(String(st.before || ''));
-        const cleanAfter = await ctx.wasm.translateEnToQru(String(st.after || ''));
-        return `${name || 'Zakon'}: ${cleanBefore} → ${cleanAfter}`;
-      }));
+      const ocs = res.doublet?.learned && res.doublet.learned !== outW ? res.doublet.learned : null;
+      // The engine names each law in Ruthenian and leaves out steps that change nothing.
+      const stepsQru = (res.steps || []).map((st) => `${st.law}: ${st.before} → ${st.after}`);
       pslOut.innerHTML = `
         <div class="said-box">
           Rusinskij: <a class="wikilink" href="#/slovo/${encodeURIComponent(outW)}">${esc(outW)}</a>
@@ -340,14 +356,16 @@ async function renderPhonologySpecial(container, ctx, param) {
     const text = ortIn.value.trim();
     const v = validateRuthenianAscii(text);
     const graphemes = segmentRuthenianGraphemes(text);
+    // Every word is divided into syllables, not just the first.
     let phonHtml = '';
-    const firstWord = text.split(/\s+/)[0]?.replace(/[^A-Za-z']/g, '') || '';
-    if (firstWord && v.valid) {
+    const words = text.split(/\s+/).map((w) => w.replace(/[^A-Za-z']/g, '')).filter(Boolean).slice(0, 16);
+    if (words.length && v.valid) {
       try {
-        const ph = await ctx.wasm.call('syllabify', { word: firstWord });
+        const parts = await Promise.all(words.map((w) => ctx.wasm.call('syllabify', { word: w })));
+        const ok = parts.every((ph) => ph.phonotactics?.valid);
         phonHtml = `<div class="meta-strip">
-          <span>Slogi: <b>${esc((ph.syllables || []).join('·') || '—')}</b></span>
-          <span>Fonotaktika: <b>${ph.phonotactics?.valid ? 'Vierno' : 'Naruszjenije'}</b></span>
+          <span>Slogi: <b>${esc(parts.map((ph) => (ph.syllables || []).join('·')).join(' ') || '—')}</b></span>
+          <span>Fonotaktika: <b>${ok ? 'vjerno' : 'naruszjenije'}</b></span>
         </div>`;
       } catch {
         phonHtml = '';
@@ -407,6 +425,11 @@ async function renderSyntaxSpecial(container, ctx, param) {
         word: tokens[it.index] || '',
         text: SYNTAX_ISSUE[it.code] || 'Naruszjenije sintaksisa.',
       }));
+      const misspelt = tokens.filter((tk) => !validateRuthenianAscii(tk).valid);
+      if (misspelt.length) {
+        sxOut.innerHTML = `<div class="err-box">✗ ${misspelt.map((tk) => `<b>${esc(tk)}</b>`).join(', ')}: nje normativnoje napisanije §2; provjerka sintaksisa njevozmozzna.</div>`;
+        return;
+      }
       sxOut.innerHTML = `
         <p>${tokens.map((tk, i) => (bad.has(i)
           ? `<b class="copper">${esc(tk)}</b>`

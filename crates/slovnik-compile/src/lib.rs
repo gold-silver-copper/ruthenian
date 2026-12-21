@@ -79,7 +79,7 @@ pub fn run_full_build(config: &CompileConfig) -> Result<CompiledLexicon, Compile
     let lexicon = compile_lexicon(config)?;
     let site_data_dir = config.out_dir.join("site-data");
     emit_jsonl(&config.out_dir, &lexicon)?;
-    emit_ui_qru_catalog(&site_data_dir, &lexicon.en_qru_lexicon)?;
+    emit_ui_qru_catalog(&site_data_dir)?;
     emit_colophon(&site_data_dir, &lexicon)?;
     emit_search_and_entry_shards(&site_data_dir, &lexicon)?;
     emit_all_stations(&site_data_dir, &config.bibles_dir, &lexicon)?;
@@ -449,22 +449,19 @@ mod tests {
         assert!(out_dir.join("site-data/search/manifest.json").exists());
         assert!(out_dir.join("site-data/entries/manifest.json").exists());
         for station in [
-            "commuting_square.json",
-            "bible_parallel.json",
-            "corpus_stats.json",
-            "dialectometry.json",
-            "colexification.json",
-            "pcfp_comparison.json",
-            "word_families.json",
-            "pie_roots.json",
-            "phoneme_census.json",
-            "typology.json",
-            "featured_entries.json",
+            "site-data/stations/bible_parallel.json",
+            "site-data/stations/corpus_stats.json",
+            "site-data/stations/dialectometry.json",
+            "site-data/stations/colexification.json",
+            "site-data/stations/pcfp_comparison.json",
+            "site-data/stations/pie_roots.json",
+            "site-data/stations/typology.json",
+            "site-data/stations/featured_entries.json",
+            "analysis/commuting_square.json",
+            "analysis/word_families.json",
+            "analysis/phoneme_census.json",
         ] {
-            assert!(
-                out_dir.join("site-data/stations").join(station).exists(),
-                "missing station file {station}"
-            );
+            assert!(out_dir.join(station).exists(), "missing dataset {station}");
         }
 
         let _ = fs::remove_dir_all(&work);

@@ -1,16 +1,9 @@
-//! Precomputed Pure-Ruthenian Computational Linguistics Station datasets
-//! (`out/site-data/stations/`):
-//! 1. `commuting_square.json`
-//! 2. `bible_parallel.json`
-//! 3. `corpus_stats.json`
-//! 4. `dialectometry.json`
-//! 5. `colexification.json`
-//! 6. `pcfp_comparison.json`
-//! 7. `word_families.json`
-//! 8. `pie_roots.json`
-//! 9. `phoneme_census.json`
-//! 10. `typology.json`
-//! 11. `featured_entries.json`
+//! Precomputed datasets the appendix pages read (`out/site-data/stations/`):
+//! `bible_parallel.json`, `corpus_stats.json`, `dialectometry.json`,
+//! `colexification.json`, `pcfp_comparison.json`, `pie_roots.json`,
+//! `typology.json`, `featured_entries.json`; and analyses no page reads
+//! (`out/analysis/`): `commuting_square.json`, `word_families.json`,
+//! `phoneme_census.json`.
 //!
 //! Every emitted string is procedurally generated in normative §2 ASCII
 //! Ruthenian with zero English, zero Polish, zero Ukrainian, and zero Cyrillic.
@@ -25,8 +18,8 @@ use serde::Serialize;
 use slovnik_ling::{
     CorpusStats, FstComplexityReport, MdsPoint, NjTree, ParadigmTable, PcfpReport, TypologyTable,
     analyze_corpus, analyze_morph_complexity, classical_mds, compute_pcfp, distance_matrix,
-    generate_word_family, lang_name_to_ruthenian, layer_to_ruthenian, neighbor_joining,
-    pos_to_ruthenian, project_gloss_any_pos, sanitize_ruthenian_ascii, translate_en_to_qru,
+    generate_word_family, gloss_alternatives, lang_name_to_ruthenian, layer_to_ruthenian,
+    neighbor_joining, pos_to_ruthenian, sanitize_ruthenian_ascii, translate_en_to_qru,
     typology_profile,
 };
 use slovnik_phonology::{PhonemeStats, phoneme_stats, uk_to_ruthenian};
@@ -42,6 +35,27 @@ use crate::qru_site::{
     sanitize_etymon_ascii, translate_cell_name, translate_concept_key, translate_derivation_step,
 };
 use crate::raw::pos_to_ling;
+
+/// The Ruthenian words for an English gloss: for each one-word alternative, the
+/// headword of its leading sense as a verb, noun, adjective or adverb. A word
+/// with no East Slavic rendering is left out rather than spelled over.
+fn gloss_in_ruthenian(gloss: &str, lexicon: &CompiledLexicon) -> String {
+    let mut out: Vec<&str> = Vec::new();
+    for alt in gloss_alternatives(gloss) {
+        for pos in ["verb", "noun", "adj", "adv"] {
+            if let Some(word) = lexicon
+                .english_headwords
+                .get(&(alt.clone(), pos.to_owned()))
+                && !out.contains(&word.as_str())
+            {
+                out.push(word);
+                break;
+            }
+        }
+    }
+    out.truncate(4);
+    out.join(", ")
+}
 
 fn write_station_json<T: Serialize>(
     stations_dir: &Path,
@@ -156,7 +170,7 @@ fn emit_commuting_square(
             psl: sanitize_ruthenian_ascii(&ex.psl),
             pos: ex.pos.clone(),
             pos_qru: pos_to_ruthenian(&ex.pos),
-            gloss: project_gloss_any_pos(&ex.gloss, &ex.ruthenian, en_lex),
+            gloss: gloss_in_ruthenian(&ex.gloss, lexicon),
             ruthenian: ex.ruthenian.clone(),
             ocs_doublet: ex.ocs_doublet.clone(),
             ru_dist: ex.ru_dist,
@@ -505,11 +519,10 @@ fn emit_bible_and_corpus_stations(
     let gen1_ru = extract_ru_chapter(&ru_lines, "Бытие", 1);
     let gen1_uk = extract_uk_chapter(&uk_lines, "Буття", 1, 900);
 
-    let ps23_ru = extract_ru_chapter(&ru_lines, "Псалтирь", 22);
-    let mut ps23_uk = extract_uk_chapter(&uk_lines, "Псалми", 23, 25_000);
-    if ps23_uk.is_empty() {
-        ps23_uk = extract_uk_chapter(&uk_lines, "Псалми", 22, 25_000);
-    }
+    // The Ukrainian source has no Psalter text, so the second Old Testament
+    // passage is taken from the Sermon on the Mount instead.
+    let mat5_ru = extract_ru_chapter(&ru_lines, "От Матфея", 5);
+    let mat5_uk = extract_uk_chapter(&uk_lines, "Матвія", 5, 48_000);
 
     let mat6_ru = extract_ru_chapter(&ru_lines, "От Матфея", 6);
     let mat6_uk = extract_uk_chapter(&uk_lines, "Матвія", 6, 48_000);
@@ -517,7 +530,7 @@ fn emit_bible_and_corpus_stations(
     let john1_ru = extract_ru_chapter(&ru_lines, "От Иоанна", 1);
     let john1_uk = extract_uk_chapter(&uk_lines, "Івана", 1, 55_000);
 
-    let passages = vec![
+    let mut passages = vec![
         build_passage(
             "genesis-1",
             "Bytije 1 (Sotvorjenije mira)",
@@ -527,12 +540,12 @@ fn emit_bible_and_corpus_stations(
             1..=10,
         ),
         build_passage(
-            "psalm-23",
-            "Psalom 23 (Pastyrj)",
-            "Ps. 23:1–6",
-            &ps23_ru,
-            &ps23_uk,
-            1..=6,
+            "matthew-5",
+            "Matfjej 5 (Blazzenstva)",
+            "Mf. 5:3–12",
+            &mat5_ru,
+            &mat5_uk,
+            3..=12,
         ),
         build_passage(
             "matthew-6",
@@ -551,6 +564,12 @@ fn emit_bible_and_corpus_stations(
             1..=14,
         ),
     ];
+
+    // A parallel reading needs both columns.
+    passages.retain(|p| {
+        p.verses.iter().any(|v| !v.ruthenian_from_ru.is_empty())
+            && p.verses.iter().any(|v| !v.ruthenian_from_uk.is_empty())
+    });
 
     let stats_obj: CorpusStats = analyze_corpus(&qru_corpus);
 
@@ -883,14 +902,22 @@ fn emit_colexification(stations_dir: &Path, lexicon: &CompiledLexicon) -> Result
     let en_lex = &lexicon.en_qru_lexicon;
     let mut headword_concepts: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for (concept, qru_keys) in &lexicon.concept_map {
-        let clean_concept = concept.split(" (").next().unwrap_or(concept);
+        // A concept is named by the headword of its leading sense.
+        let Some((clean_concept, pos)) =
+            concept.strip_suffix(')').and_then(|c| c.rsplit_once(" ("))
+        else {
+            continue;
+        };
         if clean_concept.contains(' ') || clean_concept.len() < 2 {
             continue;
         }
-        let qru_concept = translate_en_to_qru(clean_concept, en_lex);
-        if qru_concept.is_empty() {
+        let Some(qru_concept) = lexicon
+            .english_headwords
+            .get(&(clean_concept.to_owned(), pos.to_owned()))
+            .cloned()
+        else {
             continue;
-        }
+        };
         for (qru_w, _) in qru_keys {
             let list = headword_concepts.entry(qru_w.clone()).or_default();
             if list.len() < 12 && !list.iter().any(|c| c == &qru_concept) {
@@ -1149,7 +1176,7 @@ fn emit_word_families(stations_dir: &Path, lexicon: &CompiledLexicon) -> Result<
             .map(|d| {
                 let p_str = format!("{:?}", d.pos).to_ascii_lowercase();
                 PureDerivedWord {
-                    gloss: project_gloss_any_pos(&d.gloss, &d.word, en_lex),
+                    gloss: gloss_in_ruthenian(&d.gloss, lexicon),
                     word: d.word,
                     pos_qru: pos_to_ruthenian(&p_str),
                     rule: translate_en_to_qru(&d.rule, en_lex),
@@ -1188,7 +1215,6 @@ struct PieRootShowcase {
 }
 
 fn emit_pie_roots(stations_dir: &Path, lexicon: &CompiledLexicon) -> Result<(), CompileError> {
-    let en_lex = &lexicon.en_qru_lexicon;
     let mut ranked: Vec<(usize, &crate::layer0::PieRootRecord)> = lexicon
         .layer0
         .pie_catalog
@@ -1222,7 +1248,7 @@ fn emit_pie_roots(stations_dir: &Path, lexicon: &CompiledLexicon) -> Result<(), 
             }
             PieRootShowcase {
                 pie_root: sanitize_ruthenian_ascii(&r.pie_root),
-                gloss: project_gloss_any_pos(&r.gloss, "", en_lex),
+                gloss: gloss_in_ruthenian(&r.gloss, lexicon),
                 pbs_forms: r
                     .pbs_forms
                     .iter()
@@ -1465,15 +1491,21 @@ pub fn emit_all_stations(
     lexicon: &CompiledLexicon,
 ) -> Result<(), CompileError> {
     let stations_dir = site_data_dir.join("stations");
-    emit_commuting_square(&stations_dir, lexicon)?;
     emit_bible_and_corpus_stations(bibles_dir, &stations_dir)?;
     emit_dialectometry(&stations_dir, lexicon)?;
     emit_colexification(&stations_dir, lexicon)?;
     emit_pcfp_comparison(&stations_dir, lexicon)?;
-    emit_word_families(&stations_dir, lexicon)?;
     emit_pie_roots(&stations_dir, lexicon)?;
-    emit_phoneme_census(&stations_dir, lexicon)?;
     emit_typology(&stations_dir, lexicon)?;
     emit_featured_entries(&stations_dir, lexicon)?;
+
+    // Analyses no page reads are kept beside the site data, not shipped in it.
+    let analysis_dir = site_data_dir
+        .parent()
+        .unwrap_or(site_data_dir)
+        .join("analysis");
+    emit_commuting_square(&analysis_dir, lexicon)?;
+    emit_word_families(&analysis_dir, lexicon)?;
+    emit_phoneme_census(&analysis_dir, lexicon)?;
     Ok(())
 }

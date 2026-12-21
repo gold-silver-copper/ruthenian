@@ -12,6 +12,9 @@ const LAYER_ORDER = {
   S5o: 9,
 };
 
+const LAYER_GROUP = { S1: 0, S1a: 0, S2: 1, S2m: 1, S3: 1, S5v: 2, S5o: 2, S4f: 3, S4o: 3 };
+const POS_ORDER = { noun: 1, verb: 2, adj: 3, adv: 4, pron: 5, num: 6, prep: 7, conj: 8, particle: 9 };
+
 const COMBINING_STRIP = /[\u0300\u0301\u0302\u0304\u0306\u0308\u030F\u0311]/g;
 
 export function normalizeLookupKey(word) {
@@ -217,12 +220,24 @@ export function createDataClient(baseUrl = './data') {
       }
     }
 
+    // An exact match first; then inherited words before derived and learned
+    // ones, those before words of one Slavic language, respelled English last;
+    // within a group, words with a definition, then the shorter.
     matches.sort((a, b) => {
       if (a.score !== b.score) return a.score - b.score;
+      const ga = LAYER_GROUP[a.row.l] ?? 9;
+      const gb = LAYER_GROUP[b.row.l] ?? 9;
+      if (ga !== gb) return ga - gb;
+      const da = a.row.g ? 0 : 1;
+      const db = b.row.g ? 0 : 1;
+      if (da !== db) return da - db;
       if (a.rqLen !== b.rqLen) return a.rqLen - b.rqLen;
       const la = LAYER_ORDER[a.row.l] ?? 99;
       const lb = LAYER_ORDER[b.row.l] ?? 99;
       if (la !== lb) return la - lb;
+      const pa = POS_ORDER[a.row.p] ?? 50;
+      const pb = POS_ORDER[b.row.p] ?? 50;
+      if (pa !== pb) return pa - pb;
       return (a.row.w || '').localeCompare(b.row.w || '');
     });
 

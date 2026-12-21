@@ -47,10 +47,23 @@ function svgMdsScatter(points, width = 560, height = 220) {
       const cy = sy(p.y).toFixed(1);
       const label = p.name || p.label || '';
       const isQru = label === 'Rusinskij';
+      const left = Number(cx) > width * 0.7;
       return `<circle cx="${cx}" cy="${cy}" r="${isQru ? 5 : 3.5}" fill="${isQru ? '#cfb53b' : '#e8e2d2'}"/>
-              <text x="${(Number(cx) + 7).toFixed(1)}" y="${(Number(cy) + 3).toFixed(1)}" fill="${isQru ? '#cfb53b' : '#b8b0a0'}" font-size="10.5">${label}</text>`;
+              <text x="${(Number(cx) + (left ? -7 : 7)).toFixed(1)}" y="${(Number(cy) + 3).toFixed(1)}" text-anchor="${left ? 'end' : 'start'}" fill="${isQru ? '#cfb53b' : '#b8b0a0'}" font-size="10.5">${label}</text>`;
     }).join('')}
   </svg></div>`;
+}
+
+// A verse with every occurrence of the keyword set in bold.
+function markKeyword(verse, keyword, esc) {
+  const low = verse.toLowerCase();
+  let out = '';
+  let at = 0;
+  for (let hit = low.indexOf(keyword); hit !== -1; hit = low.indexOf(keyword, at)) {
+    out += `${esc(verse.slice(at, hit))}<b class="gold">${esc(verse.slice(hit, hit + keyword.length))}</b>`;
+    at = hit + keyword.length;
+  }
+  return out + esc(verse.slice(at));
 }
 
 export async function renderAppendix(container, ctx, name) {
@@ -113,10 +126,11 @@ async function renderGrammarAppendix(container, ctx) {
       <tbody>
         <tr class="row-accent"><th>Rusinskije suszczestvitjeljnyje</th><td>${fmtNum(fst.ruthenian_nouns?.states)}</td><td>${fmtNum(fst.ruthenian_nouns?.transitions)}</td><td>${fmtNum(fst.ruthenian_nouns?.classes)}</td></tr>
         <tr class="row-accent"><th>Rusinskije glagoly</th><td>${fmtNum(fst.ruthenian_verbs?.states)}</td><td>${fmtNum(fst.ruthenian_verbs?.transitions)}</td><td>${fmtNum(fst.ruthenian_verbs?.classes)}</td></tr>
-        <tr><th>Russkije suszczestvitjeljnyje</th><td>${fmtNum(fst.russian_nouns?.states)}</td><td>${fmtNum(fst.russian_nouns?.transitions)}</td><td>${fmtNum(fst.russian_nouns?.classes)}</td></tr>
-        <tr><th>Russkije glagoly</th><td>${fmtNum(fst.russian_verbs?.states)}</td><td>${fmtNum(fst.russian_verbs?.transitions)}</td><td>${fmtNum(fst.russian_verbs?.classes)}</td></tr>
+        <tr><th>Russkije suszczestvitjeljnyje</th><td>—</td><td>—</td><td>${fmtNum(fst.russian_nouns?.classes)}</td></tr>
+        <tr><th>Russkije glagoly</th><td>—</td><td>—</td><td>${fmtNum(fst.russian_verbs?.classes)}</td></tr>
       </tbody>
     </table></div>
+    <p class="dim">Rusinskij avtomat czitajet citatnuju formu i nahodit klass slovoizmjenjenija. Russkij klass po napisaniju nje oprjedjeljajetsja, poetomu dlja russkogo dano toljko czislo klassov.</p>
   `;
 }
 
@@ -201,7 +215,7 @@ async function renderBibleAppendix(container, ctx) {
     if (!q) { kwicOut.innerHTML = ''; return; }
     const hits = verses.filter((v) => v.toLowerCase().includes(q)).slice(0, 15);
     kwicOut.innerHTML = hits.length
-      ? `<ol class="def-list">${hits.map((h) => `<li>${esc(h)}</li>`).join('')}</ol>`
+      ? `<ol class="def-list">${hits.map((h) => `<li>${markKeyword(h, q, esc)}</li>`).join('')}</ol>`
       : `<p class="dim">Sovpadjenij nje najdjeno.</p>`;
   }
   container.querySelector('#kwic-go').onclick = runKwic;
@@ -302,13 +316,15 @@ async function renderComparativeAppendix(container, ctx) {
 
 async function renderColophonAppendix(container, ctx) {
   const { esc, fmtNum, fmtPct } = ctx;
-  const [col, pcfp, flex] = await Promise.all([
+  const [col, pcfp] = await Promise.all([
     ctx.data.loadColophon(),
     ctx.data.loadStation('pcfp_comparison').catch(() => null),
-    ctx.data.loadStation('flexion_eval').catch(() => null),
   ]);
   const audit = col.superset_audit || {};
-  const layers = Object.entries(audit.layer_counts || {});
+  // In the order of the layers, not of their names.
+  const layerOrder = ['S1', 'S1a', 'S2', 'S2m', 'S3', 'S4f', 'S4o', 'S5v', 'S5o'].map((code) => ctx.ui?.layer_short?.[code]);
+  const layers = Object.entries(audit.layer_counts || {})
+    .sort(([a], [b]) => (layerOrder.indexOf(a) + 1 || 99) - (layerOrder.indexOf(b) + 1 || 99));
   const sources = audit.sources || [];
   const files = col.manifest?.files || [];
 
@@ -317,7 +333,7 @@ async function renderColophonAppendix(container, ctx) {
     <div class="article-sub">${esc(col.compiler || 'slovnik-kompiljator')} · shjema ${esc(col.schema_version || '2.0')} · djetjerminirovannaja sborka</div>
 
     <div class="kpi-strip">
-      <div class="kpi-cell"><div class="kpi-val">${fmtNum(audit.total_qru_entries)}</div><div class="kpi-lbl">Statjej v slovarikje</div></div>
+      <div class="kpi-cell"><div class="kpi-val">${fmtNum(audit.total_qru_entries)}</div><div class="kpi-lbl">Statjej v slovarje</div></div>
       <div class="kpi-cell"><div class="kpi-val">${fmtNum(audit.total_qru_unique_headwords)}</div><div class="kpi-lbl">Unikaljnyh slov</div></div>
       <div class="kpi-cell"><div class="kpi-val">${audit.totality_verified ? 'Da (100%)' : 'Njet'}</div><div class="kpi-lbl">Polnota ohvata</div></div>
       <div class="kpi-cell"><div class="kpi-val">${col.manifest?.verified ? 'Da' : 'Njet'}</div><div class="kpi-lbl">Hjeszy SHA-256</div></div>
@@ -329,23 +345,18 @@ async function renderColophonAppendix(container, ctx) {
       <tbody>${layers.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${fmtNum(v)}</td></tr>`).join('')}</tbody>
     </table></div>
 
-    ${pcfp || flex ? `
-      <h2 class="wiki-h2">Entropija paradigmy (PCFP) i rjeguljarnostj slovoizmjenjenija</h2>
+    ${pcfp ? `
+      <h2 class="wiki-h2">Entropija paradigmy (PCFP)</h2>
       <div class="scroll-x"><table class="wikitable">
-        <thead><tr><th>Korpus / Czastj rjeczi</th><th>Entropija / Tocznostj</th><th>Prjedskazujemostj / Vse kletki</th></tr></thead>
+        <thead><tr><th>Korpus</th><th>Entropija</th><th>Prjedskazujemostj</th></tr></thead>
         <tbody>
-          ${pcfp?.ruthenian_12cell ? `<tr class="row-accent"><th>Rusinskij (12 kljetok)</th><td>${Number(pcfp.ruthenian_12cell.paradigm_entropy).toFixed(3)} bit</td><td>${fmtPct(pcfp.ruthenian_12cell.average_predictability)}</td></tr>` : ''}
-          ${pcfp?.ruthenian_24cell ? `<tr class="row-accent"><th>Rusinskij (24 kljetki)</th><td>${Number(pcfp.ruthenian_24cell.paradigm_entropy).toFixed(3)} bit</td><td>${fmtPct(pcfp.ruthenian_24cell.average_predictability)}</td></tr>` : ''}
-          ${pcfp?.russian_wiktionary_12cell ? `<tr><th>Russkij (12 kljetok)</th><td>${Number(pcfp.russian_wiktionary_12cell.paradigm_entropy).toFixed(3)} bit</td><td>${fmtPct(pcfp.russian_wiktionary_12cell.average_predictability)}</td></tr>` : ''}
-          ${flex?.results ? Object.entries(flex.results).map(([pos, c]) => `
-            <tr class="row-accent">
-              <th>Kontrolj · ${esc(ctx.posLabel(pos))}</th>
-              <td>${fmtPct(c.citation_marked?.top1_accuracy, 2)} (bjez znakov: ${fmtPct(c.bare_surface?.top1_accuracy, 2)})</td>
-              <td>${fmtPct(c.citation_marked?.all_cells_right_rate, 2)}</td>
-            </tr>`).join('') : ''}
+          ${pcfp.ruthenian_12cell ? `<tr class="row-accent"><th>Rusinskij (12 kljetok)</th><td>${Number(pcfp.ruthenian_12cell.paradigm_entropy).toFixed(3)} bit</td><td>${fmtPct(pcfp.ruthenian_12cell.average_predictability)}</td></tr>` : ''}
+          ${pcfp.ruthenian_24cell ? `<tr class="row-accent"><th>Rusinskij (24 kljetki)</th><td>${Number(pcfp.ruthenian_24cell.paradigm_entropy).toFixed(3)} bit</td><td>${fmtPct(pcfp.ruthenian_24cell.average_predictability)}</td></tr>` : ''}
+          ${pcfp.russian_wiktionary_12cell ? `<tr><th>Russkij (12 kljetok)</th><td>${Number(pcfp.russian_wiktionary_12cell.paradigm_entropy).toFixed(3)} bit</td><td>${fmtPct(pcfp.russian_wiktionary_12cell.average_predictability)}</td></tr>` : ''}
+          ${pcfp.ukrainian_wiktionary_12cell ? `<tr><th>Ukrainskij (12 kljetok)</th><td>${Number(pcfp.ukrainian_wiktionary_12cell.paradigm_entropy).toFixed(3)} bit</td><td>${fmtPct(pcfp.ukrainian_wiktionary_12cell.average_predictability)}</td></tr>` : ''}
+          ${pcfp.polish_wiktionary_12cell ? `<tr><th>Poljskij (12 kljetok)</th><td>${Number(pcfp.polish_wiktionary_12cell.paradigm_entropy).toFixed(3)} bit</td><td>${fmtPct(pcfp.polish_wiktionary_12cell.average_predictability)}</td></tr>` : ''}
         </tbody>
       </table></div>
-      ${flex?.method ? `<p class="dim">${esc(flex.method)}</p>` : ''}
     ` : ''}
 
     <details class="wiki-box">

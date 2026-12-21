@@ -21,24 +21,15 @@ use crate::CompileError;
 use crate::model::{CompiledEntry, CompiledSense, Confidence, Layer, Provenance, SourceTier};
 use crate::raw::pos_to_ling;
 
-/// Build the full §12.4-ranked `en -> qru` bilingual lexicon from the compiled
-/// Ruthenian dictionary so every English gloss, concept, and UI prompt is
-/// translated using the best inherited/derived Ruthenian vocabulary.
+/// Build the §12.4-ranked `en -> qru` lexicon the prose translator uses for
+/// station text. Candidates are ordered by *support class* first and §12.4 rank
+/// second: a headword whose own sense is glossed by the English word in three
+/// or more source languages (class 0) beats two (1), one (2), and finally
+/// evidence that only comes from the English dump (3).
 ///
-/// The general table (used for prose) orders candidates by *support class*
-/// first and §12.4 rank second: a headword whose own sense is glossed by the
-/// English word in three or more source languages (class 0) beats two (1), one
-/// (2), and finally evidence that only comes from the English dump (3).
-///
-/// The per-part-of-speech table (used for strict gloss projection) is stricter:
-/// only the two leading *Slavic-attested* senses of a headword may claim an
-/// English word, ordered by `(support class, sense position, alternative
-/// position, §12.4 rank)`, and the few best headwords are kept so that the
-/// primary word for a concept can still be glossed by its runner-up.
+/// Definitions do not use this table: see `equivalents`.
 pub fn build_en_qru_lexicon(entries: &BTreeMap<(String, String), CompiledEntry>) -> EnQruLexicon {
     type Ranked = (u8, crate::model::EntryRankKey);
-    type Precise = (u8, usize, usize, crate::model::EntryRankKey);
-    const KEPT_PER_POS: usize = 8;
 
     fn lexicon_key(en_raw: &str, entry: &CompiledEntry) -> Option<String> {
         let key = en_raw.trim().to_ascii_lowercase();
@@ -52,9 +43,6 @@ pub fn build_en_qru_lexicon(entries: &BTreeMap<(String, String), CompiledEntry>)
     }
 
     let mut best: BTreeMap<String, (Ranked, String, slovnik_ling::Pos)> = BTreeMap::new();
-    type Candidates = (slovnik_ling::Pos, Vec<(Precise, String)>);
-    let mut by_pos: BTreeMap<(u8, String), Candidates> = BTreeMap::new();
-
     let mut consider = |en_raw: &str, entry: &CompiledEntry, class: u8| {
         let Some(key) = lexicon_key(en_raw, entry) else {
             return;
@@ -74,7 +62,6 @@ pub fn build_en_qru_lexicon(entries: &BTreeMap<(String, String), CompiledEntry>)
                 consider(w, entry, 3);
             }
         }
-        let pos = pos_to_ling(&entry.pos);
         let mut slavic_idx = 0usize;
         for sense in &entry.senses {
             for w in &sense.english_lemmas {
@@ -88,34 +75,18 @@ pub fn build_en_qru_lexicon(entries: &BTreeMap<(String, String), CompiledEntry>)
             if support == 0 {
                 continue;
             }
-            let base: u8 = match support {
-                1 => 2,
-                2 => 1,
-                _ => 0,
-            };
             // Only a headword's leading senses may claim an English word outright;
             // later (rarer, figurative) senses rank below every primary candidate.
-            let class = base + if slavic_idx >= 2 { 4 } else { 0 };
-            let mut alt_idx = 0usize;
+            let class = match support {
+                1 => 2u8,
+                2 => 1,
+                _ => 0,
+            } + if slavic_idx >= 2 { 4 } else { 0 };
             for gloss in &sense.glosses {
                 for alt in gloss_alternatives(gloss) {
-                    if alt.contains(' ') {
-                        continue;
+                    if !alt.contains(' ') {
+                        consider(&alt, entry, class);
                     }
-                    consider(&alt, entry, class);
-                    if slavic_idx < 2
-                        && let Some(key) = lexicon_key(&alt, entry)
-                    {
-                        by_pos
-                            .entry((pos as u8, key))
-                            .or_insert_with(|| (pos, Vec::new()))
-                            .1
-                            .push((
-                                (base, slavic_idx, alt_idx, entry.rank_key()),
-                                entry.word.clone(),
-                            ));
-                    }
-                    alt_idx += 1;
                 }
             }
             slavic_idx += 1;
@@ -125,12 +96,6 @@ pub fn build_en_qru_lexicon(entries: &BTreeMap<(String, String), CompiledEntry>)
     let mut lex = EnQruLexicon::new();
     for (en, (_, qru_word, pos)) in best {
         lex.insert(&en, &qru_word, pos);
-    }
-    for ((_, en), (pos, mut candidates)) in by_pos {
-        candidates.sort();
-        for (_, qru_word) in candidates.into_iter().take(KEPT_PER_POS) {
-            lex.insert_for_pos(&en, &qru_word, pos);
-        }
     }
     lex
 }
@@ -412,74 +377,88 @@ pub fn sanitize_etymon_ascii(etymon: &str) -> String {
         if is_code {
             let lang_qru = lang_name_to_ruthenian(&p_low);
             let form_qru = sanitize_ruthenian_ascii(rest.trim());
+            // A Greek or Devanagari etymon leaves nothing in ASCII: name the language alone.
+            if form_qru.trim().is_empty() {
+                return lang_qru.to_owned();
+            }
             return format!("{lang_qru}: {form_qru}");
         }
     }
     sanitize_ruthenian_ascii(trimmed)
 }
 
-/// Procedurally translate a compiler / sound-law derivation trace step into pure ASCII Ruthenian.
-pub fn translate_derivation_step(step: &str, en_lex: &EnQruLexicon) -> String {
-    let trimmed = step.trim();
-    if trimmed.is_empty() {
+/// Render one compiler or sound-law trace step in Ruthenian: the name of the
+/// law and the forms before and after it. A step that changes nothing that can
+/// be shown, and prose that is not a pair of forms, yield nothing.
+pub fn translate_derivation_step(step: &str, _en_lex: &EnQruLexicon) -> String {
+    let Some((head, tail)) = step.trim().split_once(':') else {
+        return String::new();
+    };
+    // `adapt_latin(1/2/3 Latin -tio -> -cija)`: the rule is named before the bracket.
+    let rule = head.split('(').next().unwrap_or(head).trim();
+    // The letter-by-letter rules of a respelled English word repeat its summary
+    // step, and those that read the source's pronunciation have no ASCII form.
+    if ["mo_", "ipa_", "modern_"]
+        .iter()
+        .any(|p| rule.starts_with(p))
+    {
         return String::new();
     }
-    if let Some((head, tail)) = trimmed.split_once(':') {
-        let head_clean = head.trim();
-        let tail_clean = tail.trim();
-        let label = match head_clean {
-            "havlik" => Some("Zakon Gavlika"),
-            "strong_soft_jer" => Some("Siljnyj mjagkij jer"),
-            "strong_hard_jer" => Some("Siljnyj tvjerdyj jer"),
-            "weak_soft_jer" | "weak_soft_jer_final" => Some("Slabyj mjagkij jer"),
-            "weak_hard_jer" | "weak_hard_jer_final" => Some("Slabyj tvjerdyj jer"),
-            "yat_to_i" => Some("Jatj v i"),
-            "pleophony" => Some("Polnoglasije"),
-            "liquid_metathesis" => Some("Mjetatjeza plavnyh"),
-            "nasal_denasalization" => Some("Djenazalizacija nosovyh"),
-            "additive_tj" | "additive_tj_dj" => Some("Additivnyj refljeks *tj/*dj"),
-            "first_palatalization" => Some("Pjervaja palatalizacija"),
-            "second_palatalization" => Some("Vtoraja palatalizacija"),
-            "render_je" => Some("Zapisj mjagkogo je"),
-            "render_hush_and_x" => Some("Zapisj szipjaszczih i h"),
-            "ocs_doublet" => Some("Knizznyj dubljet (§2.6a)"),
-            "override" => Some("Normativnoje pravilo (§2.6)"),
-            "citation_norm(§2.1)" => Some("Citatnaja norma (§2.1)"),
-            "compound(§8.6)" => Some("Slozzjenije (§8.6)"),
-            "morph_seg" | "morph_segmentation" => Some("Morfjemnyj razbor (§8)"),
-            "cognate_aligned" => Some("Vyravnivanije rodstvjennyh slov"),
-            "ortho_fallback" => Some("Orfograficzeskij pjerjevod"),
-            "latin_loan" => Some("Latinskoje zaimstvovanije (§12.3)"),
-            "greek_loan" => Some("Grjeczeskoje zaimstvovanije (§12.3)"),
-            "sanskrit_loan" => Some("Sanskritskoje zaimstvovanije (§12.3)"),
-            _ => None,
-        };
-        if let Some(qru_head) = label {
-            // If tail looks like a transform `a -> b`, keep clean ASCII; else translate prose
-            let qru_tail = if tail_clean.contains("->") {
-                sanitize_etymon_ascii(tail_clean)
-            } else {
-                translate_en_to_qru(tail_clean, en_lex)
-            };
-            return format!("{qru_head}: {qru_tail}");
+    let label = match rule {
+        "s_voicing_zdorov" => "Ozvonczenije *s pjerjed zvonkim",
+        "psl_direct" => "Praslavjanskaja forma",
+        "upward_psl" => "Praslavjanskij korjenj slova",
+        "ocs_doublet" => "Knizznyj dubljet (§2.6a)",
+        "citation_norm" => "Citatnaja norma (§2.1)",
+        "compound" => "Slozzjenije (§8.6)",
+        "suffix" => "Suffiks (§8)",
+        "prefix" => "Pristavka (§8.5)",
+        "etym_template" => "Slovoobrazovatjeljnyj szablon",
+        "morph_seg" | "morph_segment" | "morph_segmentation" => "Morfjemnyj razbor (§8)",
+        "cognate_align" | "cognate_aligned" => "Vyravnivanije rodstvjennyh slov",
+        "ortho" | "ortho_fallback" => "Orfograficzeskij pjerjevod",
+        r if r.starts_with("adapt_latin") || r.starts_with("lat") => {
+            "Latinskoje zaimstvovanije (§12.3)"
         }
-        if head_clean.starts_with("etym_template") {
-            let qru_tail = sanitize_etymon_ascii(tail_clean);
-            return format!("Slovoobrazovatjeljnyj szablon: {qru_tail}");
+        r if r.starts_with("adapt_greek") || r.starts_with("gk") || r.starts_with("greek") => {
+            "Grjeczeskoje zaimstvovanije (§12.3)"
         }
-        if head_clean.starts_with("adapt_modern") {
-            let qru_tail = sanitize_etymon_ascii(tail_clean);
-            return format!("Sovrjemjennaja adaptacija: {qru_tail}");
+        r if r.starts_with("adapt_sanskrit") || r.starts_with("sa_") || r.starts_with("skt") => {
+            "Sanskritskoje zaimstvovanije (§12.3)"
         }
-        let qru_head = translate_en_to_qru(head_clean, en_lex);
-        let qru_tail = if tail_clean.contains("->") {
-            sanitize_etymon_ascii(tail_clean)
-        } else {
-            translate_en_to_qru(tail_clean, en_lex)
-        };
-        return format!("{qru_head}: {qru_tail}");
+        r if r.starts_with("adapt_modern") || r.starts_with("ipa_") || r.starts_with("en_") => {
+            "Sovrjemjennaja adaptacija"
+        }
+        r => slovnik_phonology::sound_law_label(r),
+    };
+    // Sound-law traces write some intermediate sounds as capitals (`otJc`).
+    let sound_law = label == slovnik_phonology::sound_law_label(rule);
+    let Some((before, after)) = tail.rsplit_once("->") else {
+        return String::new();
+    };
+    let after = after.trim();
+    // `natio (gen=nationis)`: the genitive only chose the rule.
+    let before = before.split(" (gen=").next().unwrap_or(before);
+    let (before, after) = (
+        sanitize_etymon_ascii(before.trim()),
+        match after.strip_prefix("root=") {
+            Some(root) => format!("korjenj {}", sanitize_etymon_ascii(root)),
+            None => sanitize_etymon_ascii(after),
+        },
+    );
+    if after.is_empty() || before.eq_ignore_ascii_case(&after) {
+        return String::new();
     }
-    translate_en_to_qru(trimmed, en_lex)
+    let (before, after) = if sound_law {
+        (before.to_ascii_lowercase(), after.to_ascii_lowercase())
+    } else {
+        (before, after)
+    };
+    if before.is_empty() {
+        format!("{label}: {after}")
+    } else {
+        format!("{label}: {before} -> {after}")
+    }
 }
 
 /// Pure-Ruthenian site provenance object (zero raw foreign words, zero Cyrillic/diacritics).
@@ -735,9 +714,6 @@ pub fn source_file_to_ruthenian(filename: &str) -> String {
 pub struct UiQruCatalog {
     pub lang: &'static str,
     pub lang_code: &'static str,
-    pub strings: BTreeMap<String, String>,
-    pub nav_groups: BTreeMap<String, String>,
-    pub stations: BTreeMap<String, StationMetaQru>,
     pub pos: BTreeMap<String, String>,
     pub layers: BTreeMap<String, String>,
     pub layer_short: BTreeMap<String, String>,
@@ -751,292 +727,9 @@ pub struct UiQruCatalog {
     pub languages: BTreeMap<String, String>,
 }
 
-#[derive(Debug, Serialize)]
-pub struct StationMetaQru {
-    pub num: &'static str,
-    pub title: String,
-    pub subtitle: String,
-}
-
-/// Emit `site-data/ui_qru.json`, procedurally generating every UI string through
-/// `translate_en_to_qru` backed by the compiled Ruthenian lexicon.
-pub fn emit_ui_qru_catalog(
-    site_data_dir: &Path,
-    en_lex: &EnQruLexicon,
-) -> Result<(), CompileError> {
-    let t = |src: &str| -> String { translate_en_to_qru(src, en_lex) };
-
-    let mut strings: BTreeMap<String, String> = BTreeMap::new();
-    let ui_prompts: &[(&str, &str)] = &[
-        (
-            "site_title",
-            "Slovnik · Ruthenian computational linguistics instrument",
-        ),
-        ("brand_subtitle", "Ruthenian language instrument"),
-        ("wasm_loading", "Loading runtime"),
-        ("wasm_ready", "Runtime ready"),
-        ("wasm_error", "Runtime unavailable"),
-        ("ops_unit", "operations"),
-        ("entries_label", "Entries"),
-        ("headwords_label", "Headwords"),
-        ("superset_verified", "Completeness verified"),
-        ("loading_station", "Loading station"),
-        ("error_title", "Error"),
-        ("search_placeholder", "Search Ruthenian headwords"),
-        (
-            "search_hint",
-            "Type a Ruthenian word or choose a featured entry",
-        ),
-        ("no_results", "No results found"),
-        ("featured_entries", "Featured entries across five layers"),
-        ("definitions", "Definitions"),
-        ("synonyms", "Ranked synonyms"),
-        ("derivation_proof", "Derivation proof"),
-        ("paradigm", "Full inflectional paradigm"),
-        ("word_family", "Word family"),
-        ("derived_words", "Derived words"),
-        ("syllables", "Syllables"),
-        ("source_counts", "Attested sources"),
-        ("etymon", "Source root"),
-        ("pie_root", "Proto-Indo-European root"),
-        ("pbs_root", "Proto-Balto-Slavic root"),
-        ("doublet_of", "Book doublet of"),
-        ("ocs_doublet", "Old Church Slavonic doublet"),
-        ("tier", "Source tier"),
-        ("confidence", "Derivation status"),
-        ("layer", "Layer"),
-        ("pos_label", "Part of speech"),
-        ("word_label", "Word"),
-        ("gloss_label", "Definition"),
-        ("count_label", "Count"),
-        ("ratio_label", "Ratio"),
-        ("distance_label", "Distance"),
-        ("entropy_label", "Entropy"),
-        ("accuracy_label", "Accuracy"),
-        ("run_action", "Compute"),
-        ("derive_action", "Derive"),
-        ("inflect_action", "Inflect"),
-        ("analyze_action", "Analyze"),
-        ("transcribe_action", "Transcribe"),
-        ("validate_action", "Validate"),
-        ("convert_action", "Convert"),
-        ("check_action", "Check"),
-        ("trace_action", "Trace"),
-        ("filter_placeholder", "Filter"),
-        ("all_filter", "All"),
-        ("clear_action", "Clear"),
-        ("honest_audit_title", "Empirical verification audit"),
-        (
-            "honest_audit_desc",
-            "Every Ruthenian word carries its exact derivation layer, proof chain, and attested source counts.",
-        ),
-        ("proto_slavic_input", "Proto-Slavic root"),
-        ("sound_law_steps", "Sound law steps"),
-        ("commuting_square", "Historical sound law verification"),
-        ("failure_categories", "Divergence categories"),
-        ("noun_paradigm", "Noun declension (24 cells)"),
-        ("adjective_paradigm", "Adjective declension"),
-        ("verb_paradigm", "Verb conjugation"),
-        ("citation_mark_demo", "Dictionary citation marks"),
-        ("animate_label", "Animate"),
-        ("inanimate_label", "Inanimate"),
-        ("definite_label", "Definite"),
-        ("indefinite_label", "Indefinite"),
-        ("short_form", "Short form"),
-        ("long_form", "Long form"),
-        ("comparative", "Comparative"),
-        ("superlative", "Superlative"),
-        ("non_past", "Non-past"),
-        ("past_tense", "Past tense"),
-        ("imperative", "Imperative"),
-        ("participles", "Participles"),
-        ("root_input", "Ruthenian root"),
-        ("prefix_label", "Prefix"),
-        ("suffix_label", "Suffix"),
-        ("compound_label", "Compound"),
-        ("phoneme_census", "Phoneme census"),
-        ("vowel_consonant", "Vowels and consonants"),
-        ("onset_clusters", "Initial clusters"),
-        ("ortho_validator", "Normative spelling validator"),
-        ("ortho_valid", "Valid Ruthenian spelling"),
-        ("ortho_invalid", "Invalid symbols found"),
-        ("ortho_rules_title", "Normative alphabet and rules"),
-        ("ortho_separator_demo", "Separator and digraph analysis"),
-        ("digraph_tokens", "Grapheme segmentation"),
-        ("bible_parallel", "Ruthenian Bible parallel reader"),
-        ("literary_ruthenian", "Literary Ruthenian"),
-        ("verse_label", "Verse"),
-        ("passage_label", "Passage"),
-        ("syntax_input", "Ruthenian sentence"),
-        ("syntax_clean", "No agreement or case errors found"),
-        ("syntax_errors", "Grammatical diagnostics"),
-        ("morphology_gloss", "Interlinear morphological gloss"),
-        ("clitic_order", "Clitic ordering"),
-        ("corpus_tokens", "Total tokens"),
-        ("corpus_types", "Unique words"),
-        ("zipf_law", "Zipf frequency law"),
-        ("heaps_law", "Heaps vocabulary growth"),
-        ("hapax_legomena", "Single-occurrence words"),
-        ("kwic_search", "Context concordance search"),
-        ("top_frequencies", "Most frequent words"),
-        ("pcfp_title", "Paradigm cell filling entropy"),
-        ("flexion_title", "Held-out inflection regularity"),
-        ("marked_citation", "With citation marks"),
-        ("bare_surface", "Without citation marks"),
-        ("baseline_compare", "Cross-linguistic reference"),
-        ("distance_matrix", "Lexical distance matrix"),
-        ("phylogenetic_tree", "Slavic phylogenetic tree"),
-        ("mds_map", "Two-dimensional dialect map"),
-        ("isogloss_table", "Comparative isogloss matrix"),
-        ("cognate_table", "Slavic cognate table"),
-        ("colexification_graph", "Concept colexification network"),
-        ("synonym_ranking", "Layered synonym competition"),
-        ("typology_matrix", "Typological feature profile"),
-        ("syncretism_table", "Case syncretism summary"),
-        ("fst_states", "Automaton states"),
-        ("fst_transitions", "Automaton transitions"),
-        ("fst_classes", "Inflectional classes"),
-        ("fst_trace", "Reversed citation automaton trace"),
-        ("pie_table", "Indo-European root index"),
-        ("manifest_proof", "Verified input hashes"),
-        ("superset_proof", "Total vocabulary coverage audit"),
-        (
-            "layer_distribution",
-            "Distribution across compilation layers",
-        ),
-        ("fallback_samples", "Orthographic fallback examples"),
-        ("loan_samples", "Modern adaptation examples"),
-        ("deterministic_proof", "Deterministic build guarantee"),
-        ("keyboard_hint", "Press / to search, Esc to close"),
-        ("back_to_top", "Top"),
-    ];
-
-    for &(k, en) in ui_prompts {
-        strings.insert(k.to_owned(), t(en));
-    }
-
-    let mut nav_groups: BTreeMap<String, String> = BTreeMap::new();
-    for &(k, en) in &[
-        ("dictionary", "Dictionary"),
-        ("phonology", "Phonology and script"),
-        ("morphology", "Morphology and derivation"),
-        ("syntax", "Syntax and corpus"),
-        ("comparative", "Comparative and proof"),
-    ] {
-        nav_groups.insert(k.to_owned(), t(en));
-    }
-
-    let mut stations: BTreeMap<String, StationMetaQru> = BTreeMap::new();
-    let station_specs: &[(&str, &str, &str, &str)] = &[
-        (
-            "lexicography",
-            "01",
-            "Slovnik · Ruthenian dictionary",
-            "Five-layer computational dictionary with sharded search, derivation proofs, ranked synonyms, and live paradigms.",
-        ),
-        (
-            "historical",
-            "02",
-            "Historical phonology",
-            "Proto-Slavic sound laws, book doublets, and quantitative historical verification.",
-        ),
-        (
-            "morphology",
-            "03",
-            "Inflectional morphology",
-            "Complete Ruthenian declension and conjugation tables generated live from dictionary citations.",
-        ),
-        (
-            "derivation",
-            "04",
-            "Derivational morphology",
-            "Productive Ruthenian prefixes, suffixes, compounds, and attested word families.",
-        ),
-        (
-            "phonetics",
-            "05",
-            "Phonology and phonetics",
-            "Phonetic transcription, syllabification, palatalization, and corpus phoneme census.",
-        ),
-        (
-            "orthography",
-            "06",
-            "Normative orthography",
-            "Pure ASCII 32-letter alphabet validator, digraph segmentation, and citation mark rules.",
-        ),
-        (
-            "mt",
-            "07",
-            "Diglossia and Bible reader",
-            "Parallel Ruthenian Bible passages.",
-        ),
-        (
-            "syntax",
-            "08",
-            "Syntax and clitics",
-            "Live agreement checker, preposition case government, interlinear glossing, and clitic order.",
-        ),
-        (
-            "corpus",
-            "09",
-            "Corpus and frequency laws",
-            "Full Ruthenian Bible corpus metrics, Zipf law, Heaps growth, and context concordance.",
-        ),
-        (
-            "infotheory",
-            "10",
-            "Information-theoretic morphology",
-            "Paradigm cell conditional entropy and held-out inflection regularity measurements.",
-        ),
-        (
-            "dialectometry",
-            "11",
-            "Lexicostatistics and dialectometry",
-            "Quantitative Slavic distance matrices, neighbor-joining trees, dialect maps, and isoglosses.",
-        ),
-        (
-            "semantics",
-            "12",
-            "Lexical semantics",
-            "Concept colexification networks and layered synonym competition across the lexicon.",
-        ),
-        (
-            "typology",
-            "13",
-            "Linguistic typology",
-            "Cross-linguistic grammatical comparison and Ruthenian case syncretism profiles.",
-        ),
-        (
-            "fst",
-            "15",
-            "Finite-state morphology",
-            "Minimal deterministic classification automata over reversed Ruthenian citations.",
-        ),
-        (
-            "pie",
-            "16",
-            "Indo-European roots",
-            "Ancestral Proto-Indo-European and Proto-Balto-Slavic roots traced to Ruthenian descendants.",
-        ),
-        (
-            "colophon",
-            "17",
-            "Colophon and proof",
-            "Cryptographic input verification, total coverage audit, and deterministic build proof.",
-        ),
-    ];
-
-    for &(id, num, title, subtitle) in station_specs {
-        stations.insert(
-            id.to_owned(),
-            StationMetaQru {
-                num,
-                title: t(title),
-                subtitle: t(subtitle),
-            },
-        );
-    }
-
+/// Emit `site-data/ui_qru.json`: the labels the pages look up by code. Every
+/// label is fixed normative Ruthenian; nothing in it is translated by machine.
+pub fn emit_ui_qru_catalog(site_data_dir: &Path) -> Result<(), CompileError> {
     let mut pos: BTreeMap<String, String> = BTreeMap::new();
     for p in [
         "noun",
@@ -1142,9 +835,6 @@ pub fn emit_ui_qru_catalog(
     let catalog = UiQruCatalog {
         lang: "Rusinskij",
         lang_code: "qru",
-        strings,
-        nav_groups,
-        stations,
         pos,
         layers,
         layer_short,
