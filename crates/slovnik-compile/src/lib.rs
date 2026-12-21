@@ -374,6 +374,18 @@ mod tests {
         assert_eq!(know.first_gloss(), "znatj");
         assert!(see.senses.is_empty());
         assert_eq!(lex.first("znatj", "verb").unwrap().synonyms[0].h, know.h);
+        stations::emit_colexification(&work, &lex).unwrap();
+        let report: serde_json::Value =
+            serde_json::from_slice(&fs::read(work.join("colexification.json")).unwrap()).unwrap();
+        let rows = report["synonym_layer_showcase"].as_array().unwrap();
+        let row = rows.iter().find(|r| r["head"]["word"] == "znatj").unwrap();
+        assert_eq!(row["candidates"][0]["word"], "vidjetj");
+        assert_eq!(row["candidates"][0]["h"], know.h.unwrap());
+        assert!(
+            !rows
+                .iter()
+                .any(|r| r["head"]["word"] == "vidjetj" && r["head"]["h"] == see.h.unwrap())
+        );
         let graze = lookup("pasti", "verb", "*pasti#1");
         let fall = lookup("pasti", "verb", "*pasti#2");
         assert_eq!(
