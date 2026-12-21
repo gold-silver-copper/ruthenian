@@ -61,6 +61,89 @@ impl Conj {
         }
     }
 }
+/// Podczinitjeljnyj sojuz.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum SubConj {
+    /// `czto`.
+    Czto,
+    /// `da`.
+    Da,
+    /// `kogda`.
+    Kogda,
+    /// `jesli`.
+    Jesli,
+    /// `ibo`.
+    Ibo,
+    /// `hotja`.
+    Hotja,
+    /// `poka`.
+    Poka,
+    /// `jako`.
+    Jako,
+}
+impl SubConj {
+    /// Forma podczinitjeljnogo sojuzogo.
+    pub const fn word(self) -> &'static str {
+        match self {
+            Self::Czto => "czto",
+            Self::Da => "da",
+            Self::Kogda => "kogda",
+            Self::Jesli => "jesli",
+            Self::Ibo => "ibo",
+            Self::Hotja => "hotja",
+            Self::Poka => "poka",
+            Self::Jako => "jako",
+        }
+    }
+}
+/// Vid priczastijego (§7.12).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ParticipleKind {
+    /// Djejstvitjeljnoje nastojaszczego vrjemjy.
+    PresentActive,
+    /// Djejstvitjeljnoje proszedszego vrjemjy.
+    PastActive,
+    /// Stradatjeljnoje nastojaszczego vrjemjy.
+    PresentPassive,
+    /// Stradatjeljnoje proszedszego vrjemjy.
+    PastPassive,
+}
+/// Priczastije pri imjeni.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(bound(deserialize = "L: Deserialize<'de>"))]
+pub struct ParticipleMod<L> {
+    /// Glagol.
+    pub verb: L,
+    /// Vid priczastijego.
+    pub kind: ParticipleKind,
+    /// Forma.
+    #[serde(default)]
+    pub style: AdjStyle,
+}
+/// Otnositjeljnoje mistoimjenije (§5.5).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub enum RelPron {
+    /// `izze`.
+    #[default]
+    Izze,
+    /// `kotoryj`.
+    Kotoryj,
+}
+/// Otnositjeljnoje pridatocznoje prjedlozzenije pri imjennoj gruppi.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(bound(deserialize = "L: Deserialize<'de>"))]
+pub struct RelClause<L> {
+    /// Otnositjeljnoje mistoimjenije.
+    #[serde(default)]
+    pub pron: RelPron,
+    /// Rolj mistoimjenijego v pridatocznom prjedlozzeniji.
+    pub role: Role,
+    /// Prjedlog pri mistoimjeniji, jesli jest.
+    #[serde(default)]
+    pub prep: Option<Prep>,
+    /// Pridatocznoje prjedlozzenije.
+    pub clause: Box<Clause<L>>,
+}
 /// Forma prilagatjeljnogo.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Default, Copy)]
 pub enum AdjStyle {
@@ -186,6 +269,9 @@ pub struct Np<L> {
     /// Prilagatjeljnyje.
     #[serde(default)]
     pub adjs: Vec<AdjMod<L>>,
+    /// Priczastija pri imjeni.
+    #[serde(default)]
+    pub participles: Vec<ParticipleMod<L>>,
     /// Glavnoje slovo.
     pub head: Head<L>,
     /// Czislo.
@@ -197,6 +283,9 @@ pub struct Np<L> {
     /// Prjedlozznyje gruppy.
     #[serde(default)]
     pub pp_mods: Vec<Pp<L>>,
+    /// Otnositjeljnoje pridatocznoje prjedlozzenije.
+    #[serde(default)]
+    pub rel_clause: Option<RelClause<L>>,
     /// Soczinjennyje gruppy.
     #[serde(default)]
     pub coord: Vec<(Conj, Np<L>)>,
@@ -353,6 +442,12 @@ pub struct Clause<L> {
     /// Porjadok slovov.
     #[serde(default)]
     pub order: ClauseOrder,
+    /// Podczinitjeljnyj sojuz v naczali prjedlozzenijego.
+    #[serde(default)]
+    pub subordinator: Option<SubConj>,
+    /// Pridatocznyje prjedlozzenija.
+    #[serde(default)]
+    pub subordinate: Vec<Clause<L>>,
 }
 /// Konjecznyj znak.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Default, Copy)]
@@ -391,8 +486,10 @@ impl<L> Np<L> {
             det: None,
             numeral: None,
             adjs: vec![],
+            participles: vec![],
             genitive_mod: None,
             pp_mods: vec![],
+            rel_clause: None,
             coord: vec![],
         }
     }
@@ -419,6 +516,20 @@ impl<L> Np<L> {
             lemma,
             style: AdjStyle::Auto,
         });
+        self
+    }
+    /// Dobavljajet priczastije pri imjeni.
+    pub fn with_participle(mut self, verb: L, kind: ParticipleKind) -> Self {
+        self.participles.push(ParticipleMod {
+            verb,
+            kind,
+            style: AdjStyle::Auto,
+        });
+        self
+    }
+    /// Zadajet otnositjeljnoje pridatocznoje prjedlozzenije.
+    pub fn with_relative(mut self, rel: RelClause<L>) -> Self {
+        self.rel_clause = Some(rel);
         self
     }
     /// Zadajet czislitjeljnoje.
@@ -453,7 +564,19 @@ impl<L> Clause<L> {
             args: vec![],
             vocative: None,
             order: ClauseOrder::Default,
+            subordinator: None,
+            subordinate: vec![],
         }
+    }
+    /// Zadajet podczinitjeljnyj sojuz.
+    pub fn with_subordinator(mut self, s: SubConj) -> Self {
+        self.subordinator = Some(s);
+        self
+    }
+    /// Dobavljajet pridatocznoje prjedlozzenije.
+    pub fn with_subordinate(mut self, c: Self) -> Self {
+        self.subordinate.push(c);
+        self
     }
     /// Vsje czasti v njejtraljnom porjadoci.
     pub fn slots(&self) -> Vec<Slot> {

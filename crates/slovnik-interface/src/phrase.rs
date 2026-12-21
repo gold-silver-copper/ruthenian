@@ -399,10 +399,12 @@ fn render_np(np: Np) -> Vec<String> {
                 style: ast_style(a.style),
             })
             .collect(),
+        participles: Vec::new(),
         head,
         number: np.number,
         genitive_mod: None,
         pp_mods: Vec::new(),
+        rel_clause: None,
         coord: Vec::new(),
     };
     let realized = realize_np(

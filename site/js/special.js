@@ -594,6 +594,38 @@ async function renderSyntaxSpecial(container, ctx, param) {
         <div id="sx-ast-out"></div>
       </div>
     </details>
+
+    <details class="wiki-box" id="sx-reader-box" open>
+      <summary>${esc(t('rail.grammar'))} · ${esc(t('rail.bible_corpus'))} (AST)</summary>
+      <div class="box-body">
+        <div class="chips" id="sx-rd-works"></div>
+        <div class="form-row">
+          <select id="sx-rd-reg" style="max-width:100%" aria-label="${esc(t('article.tab_law'))}">
+            <option value="Plain">${esc(t('ui.layer.Layer1ProtoSlavic'))}</option>
+            <option value="Liturgical">${esc(t('ui.layer.Layer1OcsDoublet'))}</option>
+          </select>
+          <select id="sx-rd-scr" style="max-width:100%" aria-label="${esc(t('appendix.typo.col_lang'))}">
+            <option value="Latin">${esc(t('ui.lang.qru'))} (ASCII)</option>
+            <option value="Cyrillic">${esc(t('ui.lang.cu'))}</option>
+          </select>
+          <select id="sx-rd-foot" aria-label="${esc(t('appendix.typo.col_stress'))}">
+            <option value="">—</option>
+            <option value="Iamb">˘ /</option>
+            <option value="Trochee">/ ˘</option>
+            <option value="Dactyl">/ ˘ ˘</option>
+            <option value="Amphibrach">˘ / ˘</option>
+            <option value="Anapest">˘ ˘ /</option>
+          </select>
+          <select id="sx-rd-rhyme" aria-label="${esc(t('appendix.typo.col_stress'))}">
+            <option value="None">—</option>
+            <option value="Couplet">AABB</option>
+            <option value="Alternate">ABAB</option>
+            <option value="Enclosed">ABBA</option>
+          </select>
+        </div>
+        <div id="sx-rd-out"></div>
+      </div>
+    </details>
   `;
 
   const sxIn = container.querySelector('#sx-in');
@@ -849,4 +881,131 @@ async function renderSyntaxSpecial(container, ctx, param) {
   astScr.onchange = runAst;
   astFoot.onchange = runAst;
   await runAst();
+
+  const rdWorks = container.querySelector('#sx-rd-works');
+  const rdReg = container.querySelector('#sx-rd-reg');
+  const rdScr = container.querySelector('#sx-rd-scr');
+  const rdFoot = container.querySelector('#sx-rd-foot');
+  const rdRhyme = container.querySelector('#sx-rd-rhyme');
+  const rdOut = container.querySelector('#sx-rd-out');
+  let rdIdx = 0;
+  let rdRuleIdx = -1;
+  let rdSel = null;
+
+  async function runReader() {
+    const register = rdReg.value;
+    const script = rdScr.value;
+    const foot = rdFoot.value;
+    const rhyme = rdRhyme.value;
+    try {
+      const works = await ctx.wasm.call('ast_reader', { register, script });
+      if (!Array.isArray(works) || !works.length) { rdOut.innerHTML = ''; return; }
+      if (rdIdx >= works.length) rdIdx = 0;
+      rdWorks.innerHTML = works.map((w, i) => `<button type="button" data-idx="${i}" data-on="${i === rdIdx ? 1 : 0}">${esc(w.title_qru)}</button>`).join('');
+      const work = works[rdIdx];
+      let verses = work.verses || [];
+      let stanzaMeta = '';
+      if (foot && verses.length) {
+        const st = await ctx.wasm.call('optimize_stanza', {
+          clauses: verses.map((v) => v.clause),
+          foot,
+          feet: 5,
+          rhyme,
+          register,
+          script,
+        });
+        verses = (st.lines || []).map((ln, i) => ({
+          ref_label: verses[i]?.ref_label || String(i + 1),
+          clause: verses[i]?.clause,
+          realized: ln.realized,
+          scansion: ln.scansion,
+        }));
+        stanzaMeta = `<div class="dim mono">${esc(t('appendix.typo.col_stress'))}: ${st.total_cost}${st.total_rhyme_pairs ? ` · ${st.matched_rhyme_pairs}/${st.total_rhyme_pairs}` : ''}</div>`;
+      }
+
+      const rules = work.rules || [];
+      if (rdRuleIdx >= rules.length) rdRuleIdx = -1;
+      const activeRule = rdRuleIdx >= 0 ? rules[rdRuleIdx] : null;
+      const hiSet = new Set((activeRule?.witnesses || []).map((w) => `${w.sentence}|${w.ast_path}`));
+
+      function renderVerseTokens(v, vi) {
+        const toks = v.realized?.tokens || [];
+        const surfaceWords = (script === 'Cyrillic' ? v.realized.cyrillic : v.realized.latin).split(/\s+/);
+        return toks.map((tk, ti) => {
+          const shown = surfaceWords[ti] || tk.surface;
+          const isHi = hiSet.has(`${v.realized.surface}|${tk.ast_path}`);
+          const isSel = rdSel && rdSel.vi === vi && rdSel.ti === ti;
+          return `<button type="button" class="mini-btn ast-tok" data-vi="${vi}" data-ti="${ti}" data-hi="${isHi ? 1 : 0}" data-sel="${isSel ? 1 : 0}">${esc(shown)}</button>`;
+        }).join(' ');
+      }
+
+      const selVerse = rdSel && verses[rdSel.vi] ? verses[rdSel.vi] : verses[0];
+      const selTok = rdSel && selVerse?.realized?.tokens?.[rdSel.ti]
+        ? selVerse.realized.tokens[rdSel.ti]
+        : selVerse?.realized?.tokens?.[0];
+
+      const glossHtml = selTok ? (() => {
+        const feats = [selTok.pos, selTok.case, selTok.number, selTok.gender, selTok.person].filter(Boolean).map(fmtFeature).join(' · ');
+        const syl = (selTok.syllables || []).map((s, si) => (si === selTok.stress_syllable && !selTok.is_clitic ? `<b>${esc(s)}</b>` : esc(s))).join('·');
+        return `<div class="said-box" id="sx-rd-gloss" style="overflow-wrap:anywhere">
+          <div>
+            <a class="wikilink" href="${articleHash(selTok.surface)}"><b>${esc(selTok.surface)}</b></a>
+            → <a class="wikilink" href="${articleHash(selTok.lemma)}">${esc(selTok.lemma)}</a>
+            <button type="button" class="mini-btn speak-btn" data-speak="${esc(selTok.surface)}" aria-pressed="false" aria-label="${esc(selTok.surface)}">♪</button>
+          </div>
+          <div class="dim">${esc(feats)}${selTok.role ? ` · <code>${esc(selTok.role)}</code>` : ''} · <code>${esc(selTok.ast_path)}</code>${syl ? ` · <span class="mono">${syl}</span>` : ''}</div>
+        </div>`;
+      })() : '';
+
+      const rulesHtml = rules.length ? `
+        <div class="chips" id="sx-rd-rules">${rules.map((r, ri) => `<button type="button" data-ridx="${ri}" data-on="${ri === rdRuleIdx ? 1 : 0}">${esc(r.title_qru)} (${r.witnesses.length})</button>`).join('')}</div>
+        ${activeRule ? `<div class="said-box dim" style="overflow-wrap:anywhere">${activeRule.witnesses.map((w) => `<code>${esc(w.ast_path)}</code> → <b>${esc(w.surface)}</b>`).join(' · ')}</div>` : ''}
+      ` : '';
+
+      rdOut.innerHTML = `
+        <div class="dim" style="margin:6px 0">${esc(work.subtitle_qru)}</div>
+        ${stanzaMeta}
+        <div class="said-box" style="display:flex;flex-direction:column;gap:8px">
+          ${verses.map((v, vi) => `
+            <div style="overflow-wrap:anywhere">
+              <span class="mono dim">${esc(v.ref_label)}</span>
+              ${renderVerseTokens(v, vi)}
+              <button type="button" class="mini-btn speak-btn" data-speak="${esc(v.realized.latin)}" aria-pressed="false" aria-label="${esc(v.realized.latin)}">♪</button>
+              ${foot ? `<div class="mono dim" style="font-size:0.85em">${esc(v.scansion)}</div>` : ''}
+            </div>`).join('')}
+        </div>
+        ${glossHtml}
+        ${rulesHtml}
+      `;
+
+      rdOut.querySelectorAll('.ast-tok').forEach((btn) => {
+        btn.onclick = () => {
+          rdSel = { vi: Number(btn.dataset.vi), ti: Number(btn.dataset.ti) };
+          runReader();
+        };
+      });
+      const rulesBox = rdOut.querySelector('#sx-rd-rules');
+      if (rulesBox) {
+        rulesBox.onclick = (e) => {
+          const ri = e.target.dataset?.ridx;
+          if (ri !== undefined) {
+            const n = Number(ri);
+            rdRuleIdx = rdRuleIdx === n ? -1 : n;
+            runReader();
+          }
+        };
+      }
+    } catch {
+      rdOut.innerHTML = `<div class="err-box">${esc(t('syntax.err'))}</div>`;
+    }
+  }
+  rdWorks.onclick = (e) => {
+    const i = e.target.dataset?.idx;
+    if (i !== undefined) { rdIdx = Number(i); rdRuleIdx = -1; rdSel = null; runReader(); }
+  };
+  rdReg.onchange = runReader;
+  rdScr.onchange = runReader;
+  rdFoot.onchange = runReader;
+  rdRhyme.onchange = runReader;
+  await runReader();
 }

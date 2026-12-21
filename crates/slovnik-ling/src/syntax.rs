@@ -113,20 +113,21 @@ use serde::{Deserialize, Serialize};
 /// otlozznyj) protiv `s domom` (`with the house`, tvoritjeljnyj). Russkij jazyk
 /// slivajet pjervoje s roditjeljnym padjezzom i tirjajet simmjetriju.
 ///
-/// Kod takzze prinimajet knizznyje dubljety `czrjez` i `prjed`. Kod nje razliczajet
+/// Kod takzze prinimajet knizznyje dubljety `czrjez` i `prjed` i blagozvucznyje
+/// formy `vo`, `so`, `ko`, `izo`, `oto`, `podo`, `nado`. Kod nje razliczajet
 /// vjelikih i malyh bukvov. Dlja njeizvistnogo slovogo funkcija vozvraszczajet
 /// pustyj spisok.
 pub fn governed_cases(preposition: &str) -> &'static [Case] {
     match preposition.to_ascii_lowercase().as_str() {
-        "iz" | "ot" | "do" => &[Ablative],
-        "s" => &[Ablative, Instrumental],
+        "iz" | "izo" | "ot" | "oto" | "do" => &[Ablative],
+        "s" | "so" => &[Ablative, Instrumental],
         "u" | "bjez" | "dlja" | "okolo" | "protiv" | "vmjesto" | "kromje" | "radi" => &[Genitive],
-        "k" | "blagodarja" => &[Dative],
+        "k" | "ko" | "blagodarja" => &[Dative],
         "po" => &[Dative, Locative],
-        "v" | "na" => &[Accusative, Locative],
-        "za" | "pod" => &[Accusative, Instrumental],
+        "v" | "vo" | "na" => &[Accusative, Locative],
+        "za" | "pod" | "podo" => &[Accusative, Instrumental],
         "czrjez" | "czerjez" | "pro" | "skvozj" => &[Accusative],
-        "nad" | "mjezzdu" | "prjed" | "pjerjed" => &[Instrumental],
+        "nad" | "nado" | "mjezzdu" | "prjed" | "pjerjed" => &[Instrumental],
         "o" | "pri" => &[Locative],
         _ => &[],
     }
@@ -359,11 +360,16 @@ impl<'a> Word<'a> {
             )
             || self.forms.iter().any(|m| {
                 known_adj(m)
-                    || m.pos == Pos::Adjective
+                    || (m.pos == Pos::Adjective
                         && m.form == "long"
                         && ["yj", "ij", "aja", "oje", "yje", "uju"]
                             .into_iter()
-                            .any(|s| self.text.ends_with(s))
+                            .any(|s| self.text.ends_with(s)))
+                    || (m.pos == Pos::Verb
+                        && matches!(
+                            m.form.as_str(),
+                            "present_active" | "past_active" | "present_passive" | "past_passive"
+                        ))
             })
     }
 }
@@ -522,16 +528,22 @@ fn agrees(w: &Word<'_>, head: &MorphAnalysis, long: bool) -> bool {
         return true;
     }
     w.forms.iter().any(|m| {
-        m.pos == Pos::Adjective
-            && m.case == Some(c)
+        m.case == Some(c)
             && m.number == Some(n)
             && m.gender == Some(g)
             && m.animacy.is_none_or(|v| v == a)
-            && if long {
-                matches!(m.form.as_str(), "long" | "comparative" | "superlative")
-            } else {
-                m.form == "short"
-            }
+            && ((m.pos == Pos::Adjective
+                && if long {
+                    matches!(m.form.as_str(), "long" | "comparative" | "superlative")
+                } else {
+                    m.form == "short"
+                })
+                || (long
+                    && m.pos == Pos::Verb
+                    && matches!(
+                        m.form.as_str(),
+                        "present_active" | "past_active" | "present_passive" | "past_passive"
+                    )))
     })
 }
 
@@ -805,13 +817,20 @@ fn check_clause(
                 .into_iter()
                 .any(|long| mods.iter().all(|(_, m)| agrees(m, h, long)))
         };
-        if cases.is_empty() && (i == mods.len() || saw_conj) {
+        let sub_offset = usize::from(words.first().is_some_and(|w| {
+            matches!(
+                w.text,
+                "czto" | "cztoby" | "da" | "kogda" | "jesli" | "ibo" | "hotja" | "poka" | "jako"
+            )
+        }));
+        if cases.is_empty() && (i == sub_offset + mods.len() || saw_conj) {
             let found: Vec<_> = w
                 .forms
                 .iter()
                 .filter(|m| {
                     m.case == Some(Nominative)
                         && (m.form == "personal"
+                            || m.form == "relative"
                             || known_noun(m)
                             || (saw_conj
                                 && m.pos == Pos::Noun

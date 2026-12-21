@@ -935,3 +935,10 @@ table.paradigm button[data-category]:hover {
 .gram-fn > summary { cursor: pointer; color: var(--dust); }
 .gram-fn > summary code { color: var(--silver); }
 .gram-nav { display: flex; justify-content: space-between; margin-top: 20px; }
+
+/* ── Interactive AST Interlinear Reader ──────────────────────────────── */
+
+.ast-tok { border-color: transparent; background: transparent; padding: 1px 3px; }
+.ast-tok[data-hi="1"] { border-color: var(--gold); color: var(--gold); font-weight: 600; }
+.ast-tok[data-sel="1"] { border-color: var(--gold); background: rgba(200, 150, 40, 0.18); }
+.chips button[data-on="1"] { border-color: var(--gold); color: var(--gold); }
