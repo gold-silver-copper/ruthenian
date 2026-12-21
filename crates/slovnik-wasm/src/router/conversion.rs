@@ -27,9 +27,9 @@ pub(super) fn loan(
         // The phonological engine returns stems, not infinitives. Use the
         // productive -ovatj class unless the result is already an infinitive.
         "verb" if !word.trim_end_matches('\'').ends_with("tj") => {
-            morphology::verb_table(&format!("{word}ovatj"))
+            morphology::verb_table(&format!("{word}ovatj"), None)
         }
-        "verb" => morphology::verb_table(word),
+        "verb" => morphology::verb_table(word, None),
         _ => return Err(format!("invalid loan pos: {pos}")),
     }?;
     Ok(json!({"adaptation":adaptation,"paradigm":paradigm}))

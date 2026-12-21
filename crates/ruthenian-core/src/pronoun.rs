@@ -71,8 +71,8 @@
 //!
 //! | pristavka | smysl | primjer |
 //! |---|---|---|
-//! | `ni-` | otricanije | `nikto`, `niczto`, `niczij`, `nijakij` |
-//! | `nje-` | njeoprjedjeljennoje, no izvjestnoje (`a certain`) | `njekto`, `njeczto`, `njejakij` |
+//! | `ni-` | otricanije | `nikto`, `niczto`, `niczij`, `nijakyj` |
+//! | `nje-` | njeoprjedjeljennoje, no izvjestnoje (`a certain`) | `njekto`, `njeczto`, `njejakyj` |
 //! | `-libo` | njeoprjedjeljennoje, ljuboje (`any`) | `kto-libo`, `czto-libo` |
 //! | `vjesj-` | obszczeje | `vsjakij` (`every`) |
 //!
@@ -84,7 +84,7 @@
 //! otdjeljajet, jak v starocjerkovnoslavjanskom i v russkom jazyci: `ni u kogo`
 //! (`at nobody's`). Funkcijy [`who`], [`what`], [`whose`] i [`what_kind`]
 //! pokazyvajut toljko prostoje slozzenije pristavkoj (`nikogo`, `niczijego`,
-//! `nijakij`).
+//! `nijakyj`).
 //!
 //! **Misto klitikov (§5.1a).** Pravila o vtorom misti i o porjadoci klitikov
 //! jesut opisana pri [`clitic_pronoun`]. Oni jesut sintaksis, i sjej modulj jih nje
@@ -1080,13 +1080,13 @@ pub fn which(case: Case, number: Number, gender: Gender, animacy: Animacy) -> St
     crate::adjective::adjective("kotor", case, number, gender, animacy)
 }
 
-/// `jakij` (`what kind of`, §5.5), voprositjeljnoje prilagatjeljnoje na osnovi
+/// `jakyj` (`what kind of`, §5.5), voprositjeljnoje prilagatjeljnoje na osnovi
 /// `jak-`.
 ///
 /// Korjenj jest `jak-` (a nje `kak-`), ot kotorogo takzze idut narjeczije `jak`
-/// (`how`) i rjad §5.6 (`nijakij`, `njejakij`). Sklonjajet osnovu `jak` czerjez
+/// (`how`) i rjad §5.6 (`nijakyj`, `njejakyj`). Sklonjajet osnovu `jak` czerjez
 /// [`crate::adjective`]; po pravilu 1 iz §3.8 bukva `y` poslje zadnjejazycznogo
-/// `k` sja piszet `i` (`jakij`, `jakim`, `jakije`, `jakih`, kak `vjelikij` i
+/// `k` sja piszet `i` (`jakyj`, `jakim`, `jakije`, `jakih`, kak `vjelikij` i
 /// `sladkij`).
 ///
 /// ```
@@ -1095,7 +1095,7 @@ pub fn which(case: Case, number: Number, gender: Gender, animacy: Animacy) -> St
 /// use Gender::{Feminine as F, Masculine as M, Neuter as N};
 /// use Number::{Plural, Singular};
 ///
-/// assert_eq!(what_kind(Case::Nominative, Singular, M, In), "jakij");
+/// assert_eq!(what_kind(Case::Nominative, Singular, M, In), "jakyj");
 /// assert_eq!(what_kind(Case::Accusative, Singular, M, Animacy::Animate), "jaka");
 /// assert_eq!(what_kind(Case::Genitive, Singular, M, In), "jakogo");
 /// assert_eq!(what_kind(Case::Ablative, Singular, M, In), "jaka");
@@ -1109,8 +1109,8 @@ pub fn which(case: Case, number: Number, gender: Gender, animacy: Animacy) -> St
 /// assert_eq!(what_kind(Case::Genitive, Plural, M, In), "jakih");
 ///
 /// // §5.6 negative and indefinite series by prefix composition.
-/// assert_eq!(format!("ni{}", what_kind(Case::Nominative, Singular, M, In)), "nijakij");
-/// assert_eq!(format!("nje{}", what_kind(Case::Nominative, Singular, M, In)), "njejakij");
+/// assert_eq!(format!("ni{}", what_kind(Case::Nominative, Singular, M, In)), "nijakyj");
+/// assert_eq!(format!("nje{}", what_kind(Case::Nominative, Singular, M, In)), "njejakyj");
 /// ```
 pub fn what_kind(case: Case, number: Number, gender: Gender, animacy: Animacy) -> String {
     crate::adjective::adjective("jak", case, number, gender, animacy)

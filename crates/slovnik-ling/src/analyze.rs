@@ -893,10 +893,10 @@ mod tests {
             ("czijej", "czij", "long"),
             ("niczijego", "niczij", "long"),
             ("kotoryj", "kotor", "long"),
-            ("jakij", "jak", "long"),
+            ("jakyj", "jak", "long"),
             ("jak", "jak", "short"),
-            ("nijakij", "nijak", "long"),
-            ("njejakij", "njejak", "long"),
+            ("nijakyj", "nijak", "long"),
+            ("njejakyj", "njejak", "long"),
             ("dvoje", "dvoje", "invariant"),
             ("drugyj", "drug", "pronominal"),
         ] {

@@ -85,10 +85,14 @@ pub fn hidden_stem(raw: &RawEntry, lemma: &str) -> Option<char> {
         })
 }
 
-/// Mjesto dlja pjeredaczi skrytogo soglasnogo v sprjazzenije.
+/// Skrytyj soglasnyj iz priczastijego oprjedjeljajet vsju paradigmu.
 pub fn generate_entry_forms(entry: &CompiledEntry) -> Vec<WiktextractForm> {
-    let _hidden_stem = entry.hidden_stem;
-    generate_forms(&entry.word, &entry.pos, entry.gets_full_paradigm())
+    forms(
+        &entry.word,
+        &entry.pos,
+        entry.gets_full_paradigm(),
+        entry.hidden_stem,
+    )
 }
 
 /// Generate `ruthenian-core` inflectional `forms[]` for a Ruthenian entry.
@@ -101,6 +105,10 @@ pub fn generate_entry_forms(entry: &CompiledEntry) -> Vec<WiktextractForm> {
 /// diagnostic forms to keep `slovnik-qru.jsonl` lean while every entry still
 /// carries inflected forms.
 pub fn generate_forms(lemma: &str, pos: &str, full: bool) -> Vec<WiktextractForm> {
+    forms(lemma, pos, full, None)
+}
+
+fn forms(lemma: &str, pos: &str, full: bool, hidden: Option<char>) -> Vec<WiktextractForm> {
     if lemma.is_empty() || lemma.contains(' ') || lemma.starts_with('-') || lemma.ends_with('-') {
         return Vec::new();
     }
@@ -139,6 +147,12 @@ pub fn generate_forms(lemma: &str, pos: &str, full: bool) -> Vec<WiktextractForm
             }
         }
         "verb" => {
+            use ruthenian_core::{Sti, VerbLemma};
+            let lemma = match hidden.map(Sti::try_from) {
+                None => VerbLemma::Citation(lemma),
+                Some(Ok(c)) => VerbLemma::Sti(lemma, c),
+                Some(Err(_)) => return Vec::new(),
+            };
             push_if_valid(&mut out, infinitive(lemma), vec!["infinitive".to_owned()]);
             if full {
                 for n in Number::ALL {

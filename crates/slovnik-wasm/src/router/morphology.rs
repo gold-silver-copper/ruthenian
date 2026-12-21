@@ -63,10 +63,17 @@ pub(super) fn adj_table(lemma: &str) -> Response {
     )
 }
 
-pub(super) fn verb_table(lemma: &str) -> Response {
+pub(super) fn verb_table(word: &str, hidden: Option<char>) -> Response {
+    let lemma = match hidden {
+        None => VerbLemma::Citation(word),
+        Some(c) => VerbLemma::Sti(
+            word,
+            Sti::try_from(c).map_err(|c| format!("invalid hidden stem: {c}"))?,
+        ),
+    };
     let inf = infinitive(lemma);
     if fallback::is_unreadable(&inf) {
-        return Err(format!("expected a verb infinitive: {lemma}"));
+        return Err(format!("expected a verb infinitive: {word}"));
     }
     let mut present = Vec::new();
     let mut commands = Vec::new();
@@ -89,7 +96,7 @@ pub(super) fn verb_table(lemma: &str) -> Response {
     }
     let (p, n, g) = (Person::First, Number::Singular, Gender::Masculine);
     Ok(
-        json!({"lemma":lemma,"infinitive":inf,"non_past":present,"imperative":commands,"l_participle":past,
+        json!({"lemma":word,"infinitive":inf,"non_past":present,"imperative":commands,"l_participle":past,
         "participles":{
             "present_active":present_active_participle(lemma),"past_active":past_active_participle(lemma),
             "present_passive":present_passive_participle(lemma),"past_passive":past_passive_participle(lemma),
