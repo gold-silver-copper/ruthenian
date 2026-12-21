@@ -397,7 +397,10 @@ fn listed_consonants() {
 fn prefixed_go() {
     use Number::Singular;
     use Person::{First, Third};
-    for prefix in ["na", "pri", "po", "vo", "oto"] {
+    for prefix in [
+        "na", "pri", "po", "vo", "oto", "obo", "podo", "izo", "proizo", "vyna", "zna", "so",
+        "vozo", "nizo",
+    ] {
         let lemma = format!("{prefix}idti");
         assert_eq!(infinitive(&lemma), lemma);
         assert_eq!(verb(&lemma, First, Singular), format!("{prefix}idu"));

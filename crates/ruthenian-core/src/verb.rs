@@ -419,17 +419,18 @@ const PREFIXES: &[&str] = &[
 
 /// Osnova bjez pristavok. Poslidnyj glasnyj prinadljezzit osnovi, nje pristavci.
 /// `s` i `v` pjerjed glasnym ili `j` mogut sami naczatj korjenj (`vjesti`).
-/// Pjerjed `id-` pristavki `v-` i `ot-` imjat i formy `vo-` i `oto-`.
+/// Toljko `idti` hranit `d` pjerjed `-ti`. Potomu konjec `-idti` sam pokazujet
+/// granicu osnovy, i spisok pristavok dlja njego nje nuzzen (`proizoidti`).
 fn unprefixed(mut stem: &str) -> &str {
+    if stem.ends_with("id") {
+        return "id";
+    }
     let mut count = vowels(stem);
-    while let Some(prefix) = ["vo", "oto"].iter().chain(PREFIXES).find(|&&prefix| {
+    while let Some(prefix) = PREFIXES.iter().find(|&&prefix| {
         stem.strip_prefix(prefix).is_some_and(|rest| {
             count > vowels(prefix)
                 && match prefix {
-                    "vo" | "oto" => rest == "id",
-                    "s" | "v" => {
-                        rest == "id" || !rest.starts_with(['a', 'e', 'i', 'o', 'u', 'y', 'j'])
-                    }
+                    "s" | "v" => !rest.starts_with(['a', 'e', 'i', 'o', 'u', 'y', 'j']),
                     _ => true,
                 }
         })
