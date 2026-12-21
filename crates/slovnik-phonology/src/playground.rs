@@ -1,8 +1,12 @@
-//! Live user sound-law playground: safely parses a compact declarative rule
-//! language into [`sound_law::RuleSet`] / [`sound_law::Program`] and executes
-//! with step-by-step traces under strict WASM-safe DoS bounds.
+//! Zzivaja pisocznica zvukovyh zakonov poljzovatjeljego. Modulj bjezopasno
+//! razbirajet kratkij opisatjeljnyj jazyk pravilov v [`sound_law::RuleSet`] /
+//! [`sound_law::Program`] i vypolnjajet pravila s poszagovym slidom. Strogije
+//! granicy zaszcziszczajut `WASM` ot pjerjegruzki (`DoS`).
 //!
-//! Supported syntax (one declaration per line; `#` or `//` starts a comment):
+//! Sintaksis (odino objavljenije v stroczci; `#` ili `//` naczinajet
+//! kommjentarij). Po porjadku: klass zvukov, otobrazzenije, pravilo bjez
+//! kontjekstogo, pravilo s kontjekstom, pravilo s opcijami i s zaprjeszczenym
+//! kontjekstom:
 //! - `class V = a, e, i, o, u`
 //! - `map PAL = k => cz, g => zz, h => sz`
 //! - `name: target => replacement`
@@ -14,53 +18,89 @@ use sound_law::{Class, Map, Program, Rule, RuleSet};
 
 use crate::psl::DerivationStep;
 
+/// Najboljszeje czislo klassov v odinoj programmi.
 const MAX_CLASSES: usize = 32;
+/// Najboljszeje czislo otobrazzenijev v odinoj programmi.
 const MAX_MAPS: usize = 16;
+/// Najboljszeje czislo czljenov odinogo klassogo.
 const MAX_CLASS_MEMBERS: usize = 64;
+/// Najboljszeje czislo pravilov v odinoj programmi.
 const MAX_RULES: usize = 64;
+/// Najboljszeje czislo vhodnyh slovov v odinom zaprosi.
 const MAX_WORDS: usize = 256;
+/// Najboljszaja dlina vhodnogo slovogo v bajtah.
 const MAX_WORD_LEN: usize = 128;
+/// Najboljszaja dlina odinoj stroczki pravilov v bajtah.
 const MAX_LINE_LEN: usize = 512;
+/// Najboljszaja dlina promjezzutocznoj formy v bajtah. Jesli pravilo rastit
+/// slovo daljsze sjej granicy, vypolnjenije sja ostanavlivajet s oszibkoj.
 const MAX_INTERMEDIATE_LEN: usize = 256;
 
-/// Trace for one input word in the playground.
+/// Slid dlja odinogo vhodnogo slovogo v pisocznici.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PlaygroundWordResult {
+    /// Vhodnoje slovo.
     pub input: String,
+    /// Slovo po vsjeh pravilah.
     pub output: String,
+    /// Srabotavszije pravila po porjadoku.
     pub steps: Vec<DerivationStep>,
 }
 
-/// Complete output from running a user sound-law program in the playground.
+/// Polnyj rjezuljtat vypolnjenijego programmy poljzovatjeljego v pisocznici.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PlaygroundOutput {
+    /// Czislo klassov v programmi.
     pub class_count: usize,
+    /// Czislo pravilov v programmi.
     pub rule_count: usize,
+    /// Slidy, po odinomu na kazzdoje vhodnoje slovo, v porjadoci vhodogo.
     pub results: Vec<PlaygroundWordResult>,
 }
 
+/// Klass zvukov iz stroczki `class`. Struktura hranit sobstvjennyje stroki, na
+/// kotoryje potom ssylajet sja `sound_law::Class`.
 struct OwnedClass {
+    /// Nazvanije klassogo.
     name: String,
+    /// Czljeny klassogo.
     members: Vec<String>,
 }
 
+/// Otobrazzenije iz stroczki `map`. Struktura hranit sobstvjennyje stroki, na
+/// kotoryje potom ssylajet sja `sound_law::Map`.
 struct OwnedMap {
+    /// Nazvanije otobrazzenijego.
     name: String,
+    /// Pary "czto → vo czto".
     entries: Vec<(String, String)>,
 }
 
+/// Pravilo, razobranoje iz odinoj stroczki. Struktura hranit sobstvjennyje
+/// stroki, na kotoryje potom ssylajet sja `sound_law::Rule`.
 struct OwnedRule {
+    /// Nazvanije pravilogo; ono popadajet v slid.
     name: String,
+    /// Cilj: to, czto pravilo zaminjajet.
     target: String,
+    /// Zamina: to, czto pravilo stavit vmjesto ciljego.
     replacement: String,
+    /// Kontjekst sliva ot cilja. Pustaja stroka znaczit ljuboj kontjekst.
     left: String,
+    /// Kontjekst sprava ot cilja. Pustaja stroka znaczit ljuboj kontjekst.
     right: String,
+    /// Zaprjeszczenyj kontjekst po slovi `unless`: para "sliva, sprava".
     excluded: Option<(String, String)>,
+    /// Opcija `rtl`: pravilo prohodit slovo sprava nalivo.
     rtl: bool,
+    /// Opcija `once`: pravilo srabatyvajet toljko odin raz.
     once: bool,
+    /// Opcija `iterative`: pravilo sja priminjajet povtorno.
     iterative: bool,
 }
 
+/// Ubirajet probjely i dvojnyje kavyczki v naczali i v konjeci znaczenijego.
+/// Znaki `0` i `∅` znaczat pustuju stroku.
 fn unquote(s: &str) -> String {
     let t = s.trim();
     if t.len() >= 2 && t.starts_with('"') && t.ends_with('"') {
@@ -72,6 +112,10 @@ fn unquote(s: &str) -> String {
     }
 }
 
+/// Ubirajet kommjentarij iz stroczki. Stroczka, kotoraja sja naczinajet znakom
+/// `#`, cilikom jest kommjentarij. Vnutri pravilogo znak `#` sja sohranjajet,
+/// potomu czto tam on znaczit granicu slovogo. Znaki `//` naczinajut
+/// kommjentarij v ljubom misti stroczki.
 fn strip_comment(line: &str) -> &str {
     // Strip `//` comments; keep `#` when used as a word-boundary metacharacter inside a rule,
     // and treat leading `#` lines as comments.
@@ -85,6 +129,9 @@ fn strip_comment(line: &str) -> &str {
     }
 }
 
+/// Zaszczita ot katastroficzeska pjerjebora v obrazjecah iz njenadjezzna
+/// vhoda `WASM`: v odinoj czasti obrazjecogo jest dopuszczen toljko odin
+/// njeograniczenyj kvantifikator (`*` ili `+`). Znak po `\` sja nje sczitajet.
 fn check_pattern_complexity(rule_name: &str, pat: &str) -> Result<(), String> {
     // Guard against catastrophic backtracking in untrusted WASM inputs by
     // limiting unbounded quantifiers (`*`, `+`) per pattern segment to at most 1.
@@ -111,6 +158,9 @@ fn check_pattern_complexity(rule_name: &str, pat: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// Razbirajet okruzzenije `sliva _ sprava` v paru strokov. Misto ciljego jest
+/// odinokij znak `_` vni skobkov `{...}`. Funkcija trjebujet rovno odin takij
+/// znak; inacze ona vozvraszczajet oszibku s nazvanijem pravilogo `rule_name`.
 fn parse_context_pair(ctx: &str, rule_name: &str) -> Result<(String, String), String> {
     // Find the standalone `_` slot outside `{...}` class/capture braces.
     let mut depth = 0usize;
@@ -138,6 +188,11 @@ fn parse_context_pair(ctx: &str, rule_name: &str) -> Result<(String, String), St
     Ok((unquote(&ctx[..pos]), unquote(&ctx[(pos + 1)..])))
 }
 
+/// Razbirajet odinu stroczku pravilogo:
+/// `nazvanije[opcijy]: cilj => zamina / sliva _ sprava unless sliva _ sprava`.
+/// Opcijy jesut `rtl`, `once` i `iterative`. Vmjesto `=>` mozzno pisatj `->`.
+/// Kazzdyj obrazjec prohodit provirku [`check_pattern_complexity`]. Nomjer
+/// stroczki `line_no` popadajet v tjekst oszibki.
 fn parse_rule_line(line: &str, line_no: usize) -> Result<OwnedRule, String> {
     let Some((header, body)) = line.split_once(':') else {
         return Err(format!(
@@ -221,8 +276,15 @@ fn parse_rule_line(line: &str, line_no: usize) -> Result<OwnedRule, String> {
     })
 }
 
-/// Parse user-supplied declarative sound laws into a `sound-law` [`Program`]
-/// and run them on `words` with step-by-step traces.
+/// Razbirajet zvukovyje zakony poljzovatjeljego v programmu [`Program`]
+/// pakjetogo `sound-law` i vypolnjajet jih na slovah `words` s poszagovym
+/// slidom.
+///
+/// Snaczala funkcija provirjajet granicy vhodogo. Potom ona razbirajet
+/// stroczki `class`, `map` i pravila. Ona kompilirujet vjesj nabor, cztoby
+/// proviritj jego cilostj, i jeszcze kazzdoje pravilo otdiljno, cztoby zapisatj
+/// slid po szagom. Jesli granica jest naruszena ili stroczka sja nje razbirajet,
+/// funkcija vozvraszczajet tjekst oszibki.
 pub fn run_custom_rules(rules_text: &str, words: &[&str]) -> Result<PlaygroundOutput, String> {
     if words.len() > MAX_WORDS {
         return Err(format!(

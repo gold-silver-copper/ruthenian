@@ -19,11 +19,10 @@ Everything is computed from rules. **No dictionary, no data files, no lookup
 tables of word facts, no network, no I/O.** A word the crate has never seen
 inflects exactly as well as one it has.
 
-The language is [`docs/RUTHENIAN.md`](../../docs/RUTHENIAN.md), whose **prose**
-is normative; its paradigm **tables** run the other way — they sit between
-`<!-- render:ID -->` markers and are generated from this crate by
-`cargo run -p ruthenian-core --example render_spec`, so the spec and the engine
-cannot drift on anything tabular. The crate's design is
+The language is this code: each rule is a declaration and its doc comment is the
+explanation, written in Ruthenian and rendered at
+<https://grift.rs/ruthenian/#/Prilozzjenije:Grammatika>. There is no separate
+specification. The crate's design is
 [`DIRECTION.md`](../../DIRECTION.md); the grammar itself is written in
 `src/dsl.rs`'s notation — SPE rewrite rules (`"y" => "i" / [k g h] _ ;`) and
 declension tables laid out exactly as the spec prints them. Section references
@@ -83,7 +82,6 @@ stale and is deleted, not left in place looking reassuring.
 | # | Guard | Witness |
 |---|---|---|
 | 1 | `conformance` — every corpus cell reproduced exactly | change one ending in `noun.rs` |
-| 2 | `spec_currency` — the corpus was generated from this spec | change one byte of `docs/RUTHENIAN.md` |
 | 3 | `corpus_row_count` | delete a row from `paradigms.tsv` |
 | 4 | `no_option_no_result` | make one public signature return `Option<String>` |
 | 5 | `every_fallback_exercised` | declare a sixth fallback with no test |
@@ -105,33 +103,15 @@ contain a vowel.
 
 ## Why the corpus is a committed artifact
 
-The crate is measured against **the specification**, because there is no other
-authority: Ruthenian is specified, not attested, and no corpus of it exists or
-ever will.
-
-Extraction is deliberately a separate step from assertion.
-`tools/extract_paradigms.py` **transcribes** the paradigms and then verifies that
-every form it emits occurs in the specification; it does not parse the tables.
-Parsing was tried in an earlier attempt and failed *silently* — a heading match
-found `noczj` in §3.2's declension summary rather than §3.6's paradigm, compared
-`dom`'s forms against it, and reported a clean run.
-
-The script's own first draft reproduced that class of bug: it scanned the whole
-file for backticked spans, so a single unbalanced backtick flipped the parity of
-every span after it and the scan silently read the *gaps* between spans instead.
-The paradigm tables fell out of the vocabulary and all 107 checks failed at once
-— loudly, which is the only reason it was caught. Splitting per line confines an
-imbalance to its own line, and reports it.
-
-Both directions of drift are now covered: the specification cannot move away
-from the corpus (guard 2's checksum), and the corpus cannot claim a form the
-specification does not contain (the script's verification).
+The crate is measured against its own recorded paradigm tables,
+`tests/corpus/paradigms.tsv`: Ruthenian is specified, not attested, and the code
+is the specification. A form changes only when the corpus and the engine are
+changed together, on purpose.
 
 ## Running it
 
 ```bash
 cargo test -p ruthenian-core                  # 70 tests (97 across the workspace)
 cargo clippy -p ruthenian-core --all-targets  # clean
-cargo run -p ruthenian-core --example render_spec  # republish the spec's tables
-python3 tools/extract_paradigms.py            # regenerate the corpus after a spec edit
+cargo run -p ruthenian-grammar                # republish the grammar page from the code
 ```

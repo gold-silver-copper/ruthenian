@@ -18,15 +18,6 @@ pub fn crate_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
 }
 
-/// The repository root — two levels up from `crates/ruthenian-core`.
-pub fn repo_root() -> PathBuf {
-    crate_dir()
-        .parent()
-        .and_then(|p| p.parent())
-        .expect("the crate sits at crates/<name> inside the repository")
-        .to_path_buf()
-}
-
 fn corpus_path() -> PathBuf {
     crate_dir().join("tests/corpus/paradigms.tsv")
 }
@@ -66,17 +57,4 @@ pub fn corpus() -> Vec<Row> {
             }
         })
         .collect()
-}
-
-/// FNV-1a over the bytes, matching `tools/extract_paradigms.py`.
-///
-/// Hand-rolled because the crate has no dependencies and this is the whole of
-/// what a currency check needs: a value that changes when the file does.
-pub fn fnv1a64(data: &[u8]) -> u64 {
-    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
-    for b in data {
-        h ^= u64::from(*b);
-        h = h.wrapping_mul(0x0000_0100_0000_01b3);
-    }
-    h
 }

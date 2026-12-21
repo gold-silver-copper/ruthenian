@@ -1,75 +1,108 @@
-//! Synchronic Ruthenian phonology: syllabification
-//! (Maximal Onset + Sonority Sequencing within §2.5 `CCCVCC`), phonotactic
-//! validation, deterministic nonce-word generation, and corpus phoneme statistics.
+//! Sinhronnaja rusinskaja fonologija: djeljenije slovogo na slogi (pravilo najdolzzejszogo
+//! naczalogo slogogo i porjadok zvucznosti v prjedjelah `CCCVCC`, §2.5), provjerka fonotaktiki,
+//! povtorimoje postrojenije pridumanyh slovov i statistika zvukov po spisoku slovov.
+//!
+//! Modulj czitajet toljko pisjmo: on nje davajet foneticzeskoj zapisi.
 
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-/// Detailed phonotactic validation report for a Ruthenian word.
+/// Podrobnyj otczet o provjerci fonotaktiki odinogo rusinskogo slovogo.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PhonotacticReport {
+    /// Jest li slovo dopustimo: `true`, jesli spisok naruszenijev jest pust.
     pub valid: bool,
+    /// Slovo v tom vidi, v kotorom ono jest poluczeno.
     pub word: String,
+    /// Slogi slovogo.
     pub syllables: Vec<String>,
+    /// Spisok naruszenijev; on jest pust, jesli slovo jest dopustimo.
     pub issues: Vec<String>,
 }
 
-/// A phonotactically valid, deterministically generated Ruthenian nonce word.
+/// Pridumanoje rusinskoje slovo: ono jest dopustimo po fonotaktici i postrojeno povtorimo.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct NonceWord {
+    /// Pridumanoje slovo.
     pub word: String,
+    /// Slogi slovogo.
     pub syllables: Vec<String>,
 }
 
-/// Deterministic corpus-level phonological statistics.
+/// Povtorimaja statistika zvukov po spisoku slovov.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PhonemeStats {
+    /// Czislo slovov.
     pub word_count: usize,
+    /// Czislo zvukov.
     pub total_phonemes: usize,
+    /// Czislo slogov.
     pub total_syllables: usize,
+    /// Czislo soglasnyh; `j` pjerjed glasnym v naczali slogogo sja sczitajet kak soglasnyj.
     pub consonant_count: usize,
+    /// Czislo glasnyh.
     pub vowel_count: usize,
+    /// Otnoszenije czislogo soglasnyh k czislu glasnyh; `0.0`, jesli glasnyh nje jest.
     pub cv_ratio: f64,
+    /// Srjednjeje czislo slogov na slovo; `0.0`, jesli slovov nje jest.
     pub mean_syllables_per_word: f64,
+    /// Czastota kazzdogo zvukogo. Mjagkij soglasnyj sja zapisyvajet s `j` (`nj`).
     pub phoneme_frequencies: BTreeMap<String, usize>,
+    /// Czastota kazzdogo naczalogo slogogo: soglasnyje pjerjed glasnym.
     pub onset_clusters: BTreeMap<String, usize>,
+    /// Czastota kazzdogo konjecogo slogogo: soglasnyje za glasnym.
     pub coda_clusters: BTreeMap<String, usize>,
 }
 
+/// Vid otrjezoka slovogo.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum SegKind {
+    /// Glasnyj, prostoj ili s `j` pjerjed soboj.
     Vowel,
+    /// Soglasnyj.
     Consonant,
+    /// Razdjelitjelj `'`.
     Separator,
 }
 
+/// Odin fonologiczeskij otrjezok slovogo: zvuk ili razdjelitjelj.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Segment {
+    /// Bukvy otrjezoka tak, kak oni stojat v slovi.
     text: String,
+    /// Vid otrjezoka.
     kind: SegKind,
-    /// For consonants: whether palatalized (`ʲ`) or inherently palatal.
+    /// Dlja soglasnogo: jest li on mjagkij (smjagczen ili vsjegda mjagkij).
     soft: bool,
-    /// For iotated vowels (`ja`/`je`/`ji`/`jo`/`ju`/`jy`) after vowel/boundary/`'`.
+    /// Dlja glasnogo s `j` (`ja`/`je`/`ji`/`jo`/`ju`/`jy`) po glasnom, v naczali slovogo ili po
+    /// `'`: zdjesj `j` jest otdjeljnyj zvuk.
     iotated: bool,
-    /// Base vowel symbol (`a`, `e`, `i`, `o`, `u`, `y`) when `kind == Vowel`.
+    /// Osnovnoj glasnyj (`a`, `e`, `i`, `o`, `u`, `y`), kogda `kind == Vowel`.
     vowel: Option<char>,
-    /// Sonority rank (0..=5).
+    /// Stupjenj zvucznosti (`0..=5`).
     sonority: u8,
 }
 
+/// Jest li bukva glasnaja: `a`, `e`, `i`, `o`, `u`, `y` (§2.3).
 fn is_vowel_char(c: char) -> bool {
     matches!(c, 'a' | 'e' | 'i' | 'o' | 'u' | 'y')
 }
 
+/// Jest li soglasnyj szipjaszczij (`cz`, `szcz`, `zz`, `sz`) ili `j`. Sji pjatj soglasnyh nje
+/// imjat pary «tvjerdyj i mjagkij» (§2.2).
 fn is_hushing_or_j(c: &str) -> bool {
     matches!(c, "cz" | "szcz" | "zz" | "sz" | "j")
 }
 
+/// Imit li soglasnyj mjagkuju paru. Kod iskljuczajet szipjaszczije soglasnyje, `j`, a takzze `c`
+/// i `dzz`.
 fn is_palatalizable(c: &str) -> bool {
     !is_hushing_or_j(c) && c != "c" && c != "dzz"
 }
 
+/// Stupjenj zvucznosti soglasnogo: smycznyje soglasnyje i affrikaty 0, szczelevyje 1, nosovyje
+/// 2, plavnyje 3, `j` 4. Glasnyj imit 5. Njeizvjestnyj soglasnyj poluczajet 1.
 fn consonant_sonority(c: &str) -> u8 {
     match c {
         "p" | "b" | "t" | "d" | "k" | "g" | "c" | "cz" | "dzz" => 0,
@@ -81,9 +114,12 @@ fn consonant_sonority(c: &str) -> u8 {
     }
 }
 
-/// Tokenize a lowercase Ruthenian word (without trailing class mark `'`) into
-/// phonological segments, binding palatalization `j` to consonants and decoding
-/// iotated vowels (`ja`/`je`/`ji`/`jo`/`ju`/`jy`).
+/// Razbivajet rusinskoje slovo (strocznymi bukvami, bjez konjecznogo znakogo citaty `'`) na
+/// fonologiczeskije otrjezoki. `j` smjagczenijego sja svjazyvajet s soglasnym; glasnyj s `j`
+/// (`ja`/`je`/`ji`/`jo`/`ju`/`jy`) sja czitajet kak odin otrjezok.
+///
+/// Dolgije soglasnyje sja czitajut pjervymi: `szcz`, `dzz`, potom `cz`, `sz`, `zz`. Prostoje `i`
+/// smjagczajet soglasnyj pjerjed soboj (§2.2).
 fn tokenize_word(qru: &str) -> Vec<Segment> {
     let clean = qru.trim().trim_end_matches('\'').to_ascii_lowercase();
     let mut segs: Vec<Segment> = Vec::new();
@@ -244,6 +280,7 @@ fn tokenize_word(qru: &str) -> Vec<Segment> {
     segs
 }
 
+/// Soglasnyj bjez `j` smjagczenijego; sam `j` ostavajet `j`.
 fn base_consonant(s: &str) -> &str {
     if s == "j" {
         "j"
@@ -252,9 +289,13 @@ fn base_consonant(s: &str) -> &str {
     }
 }
 
-/// Determine whether a consonant slice forms a legal Slavic syllable onset
-/// (≤ 3 consonant phonemes, obeying Sonority Sequencing or permissible `s/z/sz/v`
-/// extrametrical initial clusters).
+/// Rjeszajet, jest li rjad soglasnyh dopustimoje slavjanskoje naczalo slogogo: nje svjerh trjeh
+/// soglasnyh, i zvucznostj sja povyszajet k glasnomu, ili sje jest razrjeszeno soczetanije s
+/// naczaljnym `s`/`z`/`sz`/`v`.
+///
+/// V pari odinakovyje soglasnyje nje jesut dopustimy. Dopustimy jesut: `s`, `z`, `sz`, `zz`,
+/// `v`, `f` pjerjed szumnym ili nosovym soglasnym; pary smycznyh `pt`, `kt`, `tk`, `gd`; `kn`.
+/// V trojci: `s`, `z`, `sz` ili `v`, potom szumnyj soglasnyj, potom sonornyj.
 fn is_valid_onset(cluster: &[&Segment]) -> bool {
     match cluster.len() {
         0 | 1 => true,
@@ -301,8 +342,13 @@ fn is_valid_onset(cluster: &[&Segment]) -> bool {
     }
 }
 
-/// Syllabify a Ruthenian word using the Maximal Onset Principle + Sonority
-/// Sequencing Principle within §2.5's `CCCVCC` ceiling.
+/// Djelit rusinskoje slovo na slogi po pravilu najdolzzejszogo naczalogo slogogo i po porjadku
+/// zvucznosti, v prjedjelah `CCCVCC` (§2.5).
+///
+/// Mjezzdu dvoma glasnyma naczalo sljedujuszczogo slogogo poluczajet samyj dolgij dopustimyj
+/// rjad soglasnyh, no nje svjerh trjeh. Konjec slogogo pri sjem hranit nje svjerh dvu
+/// soglasnyh, jesli sje jest vozmozzno. Dva glasnaja rjadom sja djelitje mjezzdu soboj. Slovo
+/// bjez glasnogo jest odin slog.
 pub fn syllabify(qru: &str) -> Vec<String> {
     let segs = tokenize_word(qru);
     let vowel_positions: Vec<usize> = segs
@@ -393,7 +439,14 @@ pub fn syllabify(qru: &str) -> Vec<String> {
     out
 }
 
-/// Validate a Ruthenian word against the §2.1–§2.5 orthography and phonotactic rules.
+/// Provjerjajet rusinskoje slovo po pravilom pisjmogo i fonotaktiki §2.1–§2.5.
+///
+/// 1. Toljko rusinskije bukvy `ASCII`: nje `q`, `w`, `x`.
+/// 2. `j` nje stoit mjezzdu szipjaszczim i glasnym (§2.2; §3.8, pravilo 2). `jjj` nje jest
+///    dopustimo; `jj` jest dopustimo kak mjagkij znak i glasnyj s `j` (`noczjju`, `bjeljje`).
+/// 3. Tri odinakovyje bukvy podrjad nje jesut dopustimy.
+/// 4. Kazzdyj slog stoit v prjedjelah `CCCVCC` (§2.5). Slovo imit glasnyj; iskljuczenije jesut
+///    toljko prjedlogi `v`, `s`, `k`.
 pub fn validate_phonotactics(qru: &str) -> PhonotacticReport {
     let trimmed = qru.trim();
     let mut issues = Vec::new();
@@ -488,14 +541,17 @@ pub fn validate_phonotactics(qru: &str) -> PhonotacticReport {
     }
 }
 
-/// Deterministic SplitMix64 PRNG (zero external dependencies, identical across platforms/WASM).
+/// Povtorimyj generator sluczajnyh czislov `SplitMix64`: bjez vnjesznih zavisimostjev, odinakov
+/// na kazzdoj platformi i v `WASM`.
 struct SplitMix64(u64);
 
 impl SplitMix64 {
+    /// Sozdavajet generator iz zjerna.
     fn new(seed: u64) -> Self {
         Self(seed)
     }
 
+    /// Davajet sljedujuszczeje czislo.
     fn next_u64(&mut self) -> u64 {
         self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
         let mut z = self.0;
@@ -504,6 +560,7 @@ impl SplitMix64 {
         z ^ (z >> 31)
     }
 
+    /// Vybirajet odin element spisokogo; dlja pustogo spisokogo davajet pustuju stroku.
     fn pick<'a>(&mut self, items: &'a [&'a str]) -> &'a str {
         if items.is_empty() {
             return "";
@@ -512,6 +569,7 @@ impl SplitMix64 {
         items.get(idx).copied().unwrap_or("")
     }
 
+    /// Davajet czislo ot `lo` po `hi` vkljuczitjeljno; jesli `hi <= lo`, davajet `lo`.
     fn range_inclusive(&mut self, lo: usize, hi: usize) -> usize {
         if hi <= lo {
             return lo;
@@ -520,24 +578,41 @@ impl SplitMix64 {
     }
 }
 
+/// Prostyje naczala slogogo dlja pridumanyh slovov: odin soglasnyj.
 const SINGLE_ONSETS: &[&str] = &[
     "b", "v", "g", "d", "z", "k", "l", "m", "n", "p", "r", "s", "t", "c", "cz", "sz", "zz", "h",
 ];
 
+/// Naczala slogogo s soczetanijem soglasnyh.
 const CLUSTER_ONSETS: &[&str] = &[
     "pr", "tr", "kr", "br", "dr", "gr", "pl", "kl", "bl", "gl", "sl", "sv", "st", "sk", "sp", "sn",
     "sm", "vr", "vl", "zv", "zn", "ml", "kn", "str", "skr", "spr", "zdr",
 ];
 
+/// Prostyje glasnyje. `a`, `o`, `i` stojat po dva raza: tak generator jih vybirajet dvazzdy
+/// tak czasto.
 const PLAIN_VOWELS: &[&str] = &["a", "o", "u", "i", "y", "a", "o", "i"];
+/// Glasnyje s `j`; `je` stoit dvazzdy.
 const IOTATED_VOWELS: &[&str] = &["je", "ja", "ju", "je"];
+/// Glasnyje po szipjaszczom soglasnom: bjez `j` i bjez `y` (§2.2; §3.8, pravila 1 i 2).
 const HUSH_VOWELS: &[&str] = &["a", "e", "i", "o", "u"];
+/// Konjecy slogogo: odin soglasnyj ili odin szipjaszczij.
 const CODAS: &[&str] = &[
     "n", "r", "l", "m", "s", "t", "k", "d", "v", "z", "p", "b", "cz", "sz",
 ];
+/// Mjagkije konjecy slogogo; oni stojat toljko v konjeci slovogo.
 const FINAL_SOFT_CODAS: &[&str] = &["nj", "lj", "rj", "tj", "sj", "dj", "vj"];
 
-/// Generate `count` deterministic, phonotactically valid Ruthenian nonce words.
+/// Stroit `count` pridumanyh rusinskih slovov, dopustimyh po fonotaktici. Odino i to zze zjerno
+/// vsjegda dajet odin i tot zze spisok.
+///
+/// Czislo slogov: ot `min_syllables` (no hotja by 1) po `max_syllables` (no nje svjerh 6).
+/// Kazzdoje slovo prohodit `validate_phonotactics`; njedopustimoje slovo sja otbrasyvajet. Czislo
+/// popytokov jest ograniczeno, potomu spisok nje vsjegda imit `count` slovov.
+///
+/// Po szipjaszczom soglasnom generator nje stavit `j` (§2.2). Po `k`, `g`, `h` i v naczali slovogo
+/// on piszet `i`, a nje `y` (§3.8, pravilo 1). Na granici slogov on stavit `'`, jesli bukvy by
+/// sja czitali kak digraf.
 pub fn generate_nonce_words(
     seed: u64,
     count: usize,
@@ -641,8 +716,8 @@ pub fn generate_nonce_words(
     results
 }
 
-/// Compute deterministic phoneme, syllable, CV-ratio, and onset/coda cluster
-/// statistics over a slice of Ruthenian words.
+/// Sczitajet povtorimuju statistiku po spisoku rusinskih slovov: zvuki, slogi, otnoszenije
+/// soglasnyh k glasnym, naczala i konjecy slogov.
 pub fn phoneme_stats(words: &[&str]) -> PhonemeStats {
     let mut phoneme_frequencies: BTreeMap<String, usize> = BTreeMap::new();
     let mut onset_clusters: BTreeMap<String, usize> = BTreeMap::new();

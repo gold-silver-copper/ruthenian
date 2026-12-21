@@ -1,26 +1,93 @@
-//! Adjectives: §4's two declensions, and §4.3's degrees.
+//! Prilagatjeljnyje: dva sklonjeniji iz §4 i stjepjeni iz §4.3.
 //!
-//! **Two paradigms, so two functions** (`DIRECTION.md`). The long form is
-//! definite and declines pronominally; the short form is indefinite and declines
-//! as a noun. They are different tables, not two cells of one.
+//! **Dvje paradigmi, potomu dvje funkciji** (`DIRECTION.md`). Polnaja forma jest
+//! oprjedjeljennaja i imit mistoimjennoje sklonjenije; kratkaja forma jest
+//! njeoprjedjeljennaja i imit imjennoje sklonjenije. To jestje dvje raznaja
+//! tablici, a nje dvje jaczejci odinoj tablicy.
 //!
-//! The opposition is **definiteness**, the only one Ruthenian has — there is no
-//! article. Unlike Russian, the short form is not restricted to the predicate:
-//! `on jest dobr` "he is good" against `on jest dobryj` "he is the good one".
+//! Protivopostavljenije jest **oprjedjeljennostj**, jedinstvjennoje v rusinskom
+//! jazyci: artikljego nje jest. Inacze, czem v russkom jazyci, kratkaja forma
+//! stojajet nje toljko v skazujemom: `on jest dobr` (`he is good`) protiv
+//! `on jest dobryj` (`he is the good one`).
 //!
-//! The word passed in is the **stem**, which is also the short masculine
-//! nominative — `dobr`. That is the same convention as nouns, where §2.5 makes
-//! the citation form the stem.
+//! Funkcijy prinimajut **osnovu**, kotoraja jest i imjenitjeljnyj padjezz
+//! muzzskogo rodogo kratkoj formy — `dobr`. To jest to zze soglaszenije, czto u
+//! suszczestvitjeljnyh, gdje §2.5 dilajet citatnuju formu osnovoj.
+//!
+//! # Polnaja i kratkaja forma (§4)
+//!
+//! Rusinskij jazyk hranit **starocjerkovnoslavjanskoje protivopostavljenije
+//! polnoj i kratkoj formy**. To jest razliczije po oprjedjeljennosti,
+//! jedinstvjennoje v jazyci. Artikljego nje jest.
+//!
+//! | | Forma | Znaczenije | Sklonjenije |
+//! |---|---|---|---|
+//! | **kratkaja** | `dobr muzz` | `a good man` — njeoprjedjeljennoje | kak **suszczestvitjeljnoje** |
+//! | **polnaja** | `dobryj muzz` | `the good man` — oprjedjeljennoje | **mistoimjennoje** |
+//!
+//! Polnaja forma *jest* kratkaja forma i anaforiczeskoje mistoimjenije `j-`:
+//! starocjerkovnoslavjanskoje `dobrъ` + `jь` → `dobrъjь`. Ottuda jest i
+//! roditjeljnyj padjezz na `-ogo` (§3.1). Tak prilagatjeljnoje jest istocznik
+//! novogo roditjeljnogo padjezzogo suszczestvitjeljnyh, i oba sklonjeniji jestje
+//! topjerj vidimo odina sistjema.
+//!
+//! Inacze, czem v russkom jazyci, kratkaja forma **nje** jest ograniczena
+//! skazujemym. Ona jest njeoprjedjeljennoje prilagatjeljnoje i imit polnoje
+//! sklonjenije: [`short_adjective`] davajet vsje padjezzi i vsje czisla.
+//!
+//! # Jeszcze nje v kodi
+//!
+//! Tot modulj strojit formy. On nje provirjajet, gdje forma stojajet v
+//! prjedlozzeniji. Potomu sljedujuszczije pravila iz §4 jesut tu toljko
+//! opisana.
+//!
+//! ## Skazujemoje prinimajet obje formi, i razliczije jest sohranjeno
+//!
+//! Protivopostavljenije jest oprjedjeljennostj, a nje misto v prjedlozzeniji.
+//! Potomu obje formi jestje pravilni poslje svjazki, i ona znaczitje raznoje:
+//!
+//! ```text
+//! on jest dobr        he is good            (indefinite predication)
+//! on jest dobryj      he is the good one    (definite, identifying)
+//! ```
+//!
+//! Starocjerkovnoslavjanskij jazyk stavit kratkuju formu v skazujemoje, a
+//! russkij jazyk ograniczivajet ju skazujemym; no oba opisyvajetje pravilo
+//! *mistogo*. Rusinskij jazyk jest sdilal razliczije smyslovym. Zaprjet odinoj
+//! formy v odinom misti by ubral razliczije, kotoroje sistjema uzze imit.
+//! Skazujemoje jest prosto jeszcze odino misto, gdje jazyk vyrazzajet
+//! oprjedjeljennostj.
+//!
+//! Svjazka sja soglasujet po rodu i czislu, kak obyczno. Prilagatjeljnoje v
+//! skazujemom sja soglasujet s podljezzaszczim v **imjenitjeljnom** padjezzi v
+//! oboju formu: tvoritjeljnogo padjezzogo v skazujemom nje jest (§10.2).
+//!
+//! ## Soglasovanije s suszczestvitjeljnym
+//!
+//! Prilagatjeljnoje sja soglasujet s glavnym slovom v padjezzi, czisli, rodi i
+//! oduszevljennosti. Funkcijy togo moduljego prinimajut tje znaczenija ot
+//! vyzyvajuszcza koda i jih nje provirjajut: soglasovanije jest dilo inyh
+//! moduljev.
+//!
+//! ## Upravljenije sravnitjeljnoj stjepjeni
+//!
+//! Sravnitjeljnaja stjepjenj upravljajet **otlozznym** padjezzom prjedmjetogo
+//! sravnjenijego: `dobrjejszij brata` (`better than the brother`). To jest
+//! nasljedovannyj otlozznyj padjezz sravnjenijego. Russkij jazyk tu imit
+//! roditjeljnyj padjezz, a sanskrit imit sam otlozznyj. [`comparative`] strojit
+//! toljko osnovu i padjezzogo sosjednogo slovogo nje provirjajet.
 
 use crate::fallback::UNREADABLE;
 use crate::grammar::{Animacy, Case, Gender, Number};
 use crate::spelling::{Palatal, join, palatalize};
 
-/// Is this a usable adjective stem?
+/// Jest li to godnaja osnova prilagatjeljnogo?
 ///
-/// Adjectives take no word-final mark and no animacy capital of their own — they
-/// agree with a head noun, so both facts come from elsewhere — but the stem must
-/// still be a word (§2.1's alphabet, and a vowel).
+/// Prilagatjeljnyje nje imjat ni znakogo na konjeci slovogo, ni svojej boljszoj
+/// bukvy oduszevljennosti. Oni sja soglasujut s glavnym suszczestvitjeljnym, i
+/// oba fakta prihoditje ot jego. No osnova i tak jest slovo: ona imit toljko
+/// bukvy alfavitogo iz §2.1 i imit glasnyj. Funkcija vozvraszczajet osnovu malymi
+/// bukvami ili `None`.
 fn stem(word: &str) -> Option<String> {
     let parsed = ruthenian_orthography::Ruthenian::parse(word).ok()?;
     let bare = parsed.word().to_lowercase();
@@ -30,11 +97,52 @@ fn stem(word: &str) -> Option<String> {
     ok.then_some(bare)
 }
 
-/// The **short**, indefinite adjective — the nominal declension (§4.1).
+/// **Kratkoje**, njeoprjedjeljennoje prilagatjeljnoje — imjennoje sklonjenije
+/// (§4.1).
 ///
-/// Its endings are the noun's exactly, so this restates nothing: it calls the
-/// same table `noun` does, including the animate accusative, which belongs to
-/// the nominal declension rather than to nouns as a word class.
+/// Jego okonczanija jesut **toczno** okonczanija suszczestvitjeljnogo, potomu
+/// funkcija niczego nje povtorjajet. Ona vyzyvajet tu zze tablicu, czto i
+/// `noun`, i s vinitjeljnym padjezzom oduszevljennyh, kotoryj prinadljezzit
+/// imjennomu sklonjeniju, a nje suszczestvitjeljnym kak czasti rjeczi.
+///
+/// `dobr` (`good`):
+///
+/// | Padjezz | Muzz. rod, jed. cz. | Srjed. rod, jed. cz. | Zzen. rod, jed. cz. | Dvojstvjennoje | Mnozzestvjennoje |
+/// |---|---|---|---|---|---|
+/// | imjenitjeljnyj | `dobr` | `dobro` | `dobra` | `dobra` | `dobry` |
+/// | zvatjeljnyj | `dobrje` | `dobro` | `dobro` | `dobra` | `dobry` |
+/// | vinitjeljnyj | `dobr` / `dobra` `¹` | `dobro` | `dobru` | `dobra` | `dobry` / `dobrov` `¹` |
+/// | roditjeljnyj | `dobrogo` | `dobrogo` | `dobry` | `dobru` | `dobrov` |
+/// | **otlozznyj** | `dobra` | `dobra` | `dobry` | `dobroma` | `dobrom` |
+/// | datjeljnyj | `dobru` | `dobru` | `dobri` | `dobroma` | `dobrom` |
+/// | tvoritjeljnyj | `dobrom` | `dobrom` | `dobroj` | `dobroma` | `dobrami` |
+/// | mistnyj | `dobri` | `dobri` | `dobri` | `dobru` | `dobrah` |
+///
+/// `¹` oduszevljennoje (§3.7).
+///
+/// **Stolbjec dvojstvjennogo czislogo i stolbjec mnozzestvjennogo pokazyvajetje
+/// muzzskoj rod.** Tablica davajet odin stolbjec tam, gdje sklonjenije trjebujet
+/// tri stolbjecy, i ostaljnoje riszajet pravilo §4.1: okonczanija jesut
+/// okonczanija suszczestvitjeljnogo. Potomu dvojstvjennoje czislo zzenskogo
+/// rodogo jest `dobrama` protiv muzzskogo `dobroma` (`zzenama` iz §3.5 protiv
+/// `domoma` iz §3.3), a imjenitjeljnyj padjezz mnozzestvjennogo czislogo
+/// srjednogo rodogo jest `dobra` protiv `dobry`. Polnoje sklonjenije imit odino
+/// dvojstvjennoje i odino mnozzestvjennoje czislo dlja vsjeh rodov, kak `toj`
+/// (§5.4).
+///
+/// **Kratkaja forma takzze oznaczajet oduszevljennostj** (§4.2). Okonczanija
+/// §4.1 jesut okonczanija suszczestvitjeljnogo, a vinitjeljnyj padjezz
+/// oduszevljennyh jest sovpadjenije *imjennogo sklonjenijego*, a nje svojstvo
+/// suszczestvitjeljnyh kak czasti rjeczi. Potomu vsje, czto imit imjennoje
+/// sklonjenije, jego nasljedujet. `COMPARATIVE_GRAMMAR.md` §2 zapisyvajet, czto
+/// starocjerkovnoslavjanskoje kratkoje prilagatjeljnoje imit sklonjenije
+/// suszczestvitjeljnogo, i to jest to zze utvjerzzdjenije.
+///
+/// ```text
+/// vizzu dobr dom          I see the good house      (inanimate: acc = nom)
+/// vizzu dobra druga       I see the good friend     (animate sg: acc = ABL)
+/// vizzu dobrov drugov     I see the good friends    (animate pl: acc = gen)
+/// ```
 ///
 /// ```
 /// use ruthenian_core::{short_adjective as short, Case, Number, Gender, Animacy};
@@ -73,7 +181,26 @@ pub fn short_adjective(
     join(&palatalize(&s, palatal), ending)
 }
 
-/// The **long**, definite adjective — the pronominal declension (§4.2).
+/// **Polnoje**, oprjedjeljennoje prilagatjeljnoje — mistoimjennoje sklonjenije
+/// (§4.2).
+///
+/// `dobryj`. Okonczanija sljedujut tipu mistoimjenijego `toj`; czto to znaczit,
+/// govorit [`LONG_ADJECTIVE`].
+///
+/// | Padjezz | Muzz. rod, jed. cz. | Srjed. rod, jed. cz. | Zzen. rod, jed. cz. | Dvojstvjennoje | Mnozzestvjennoje |
+/// |---|---|---|---|---|---|
+/// | imjenitjeljnyj | `dobryj` | `dobroje` | `dobraja` | `dobraja` | `dobryje` |
+/// | vinitjeljnyj | `dobryj` / `dobra` `¹` | `dobroje` | `dobruju` | `dobraja` | `dobryje` / `dobryh` `¹` |
+/// | roditjeljnyj | `dobrogo` | `dobrogo` | `dobroj` | `dobroju` | `dobryh` |
+/// | **otlozznyj** | `dobra` | `dobra` | `dobroj` | `dobryma` | `dobrym` |
+/// | datjeljnyj | `dobromu` | `dobromu` | `dobroj` | `dobryma` | `dobrym` |
+/// | tvoritjeljnyj | `dobrym` | `dobrym` | `dobroj` | `dobryma` | `dobrymi` |
+/// | mistnyj | `dobrom` | `dobrom` | `dobroj` | `dobroju` | `dobryh` |
+///
+/// `¹` oduszevljennoje (§3.7).
+///
+/// Polnyje prilagatjeljnyje **nje imjat zvatjeljnogo padjezzogo**: na jego
+/// misti stojajet imjenitjeljnyj, kak v kazzdom izmirjennom jazyci.
 ///
 /// ```
 /// use ruthenian_core::{adjective as long, Case, Number, Gender, Animacy};
@@ -115,18 +242,36 @@ pub fn adjective(
 }
 
 crate::dsl::table! {
-    /// §4.2's endings — a case row, five agreement columns.
+    /// Okonczanija iz §4.2 — rjad na padjezz, pjatj stolbjecov soglasovanijego.
     ///
-    /// The pronominal declension takes **no** palatalization: every ending
-    /// begins with a vowel that is not the yat-derived `-i`, so §3.8's rules 4
-    /// and 5 have no environment here. Gender is a distinction in the singular
-    /// only — §4.2 and §5.4 both give one dual column and one plural column.
+    /// Mistoimjennoje sklonjenije **nje** imit palatalizacijy: kazzdoje
+    /// okonczanije imit v naczali glasnyj, kotoryj nje jest `-i` iz jatja,
+    /// potomu pravila 4 i 5 iz §3.8 tu nje imitje mistogo. Rod jest razliczije
+    /// toljko jedinstvjennogo czislogo: §4.2 i §5.4 oba davajetje odin stolbjec
+    /// dvojstvjennogo czislogo i odin stolbjec mnozzestvjennogo.
     ///
-    /// The feminine oblique singular is one form, `-oj`, across five cases.
-    /// The dual genitive/locative is `-oju`, not the nominal `-u`: every
-    /// o-initial ending is shared with the pronominal declension, and this was
-    /// the one cell where the two disagreed — the nominal dual `domu`,
-    /// borrowed by mistake, until the corpus caught it.
+    /// Kosvjennyje padjezzi zzenskogo rodogo jedinstvjennogo czislogo imjat
+    /// odinu formu, `-oj`, v pjati padjezzah. Roditjeljnyj i mistnyj padjezz
+    /// dvojstvjennogo czislogo imitje `-oju`, a nje imjennoje `-u`: kazzdoje
+    /// okonczanije na `o-` sovpadajet s okonczanijem mistoimjenijego `toj`, i to
+    /// jest byla jedinstvjennaja jaczejka, gdje ta dvje tablici nje jestje
+    /// sovpadala. Tam jest stojalo imjennoje dvojstvjennoje `domu`, prinjatoje
+    /// po oszibci, poka korpus toj oszibki nje jest pokazal.
+    ///
+    /// **«Okonczanija mistoimjenijego `toj`» znaczit *tip* sklonjenijego, a nje
+    /// tje zze okonczanija.** 13 iz 17 okonczanijev jesut inyje, jako polnoje
+    /// prilagatjeljnoje jest stjanutaja forma «kratkaja forma + `jь`»: `dobryj`
+    /// protiv `toj`, `dobryje` protiv `tje`, `dobrym` protiv `tjem`. Sovpadajet
+    /// kazzdoje okonczanije, kotoroje imit v naczali `o`: roditjeljnoje `-ogo`,
+    /// datjeljnoje `-omu`, mistnoje `-om`, kosvjennoje zzenskoje `-oj` i
+    /// dvojstvjennoje `-oju`.
+    ///
+    /// Polnoje i kratkoje sklonjenije nje sovpadajetje v imjenitjeljnom,
+    /// vinitjeljnom, datjeljnom, tvoritjeljnom i mistnom padjezzi, a v
+    /// roditjeljnom i otlozznom (muzzskoj i srjednij rod) ona sovpadajetje. To
+    /// sovpadjenije jest nasljedovano: stjazzenije polnyh formov (`dobrajego` →
+    /// `dobrogo`) jest sdilalo jih odinakovymi toczno v tjeh jaczejkah v vsjeh
+    /// slavjanskih jazykah.
     pub const LONG_ADJECTIVE: [Case; 5] = [
         //                     m sg    n sg    f sg    dual    plural
         Case::Nominative   =>  "yj",   "oje",  "aja",  "aja",  "yje";
@@ -139,14 +284,38 @@ crate::dsl::table! {
     ];
 }
 
-/// Resolve §4.2's syncretisms, then look the cell up.
+/// Svodit sovpadjenija iz §4.2 i potom nahodit jaczejku.
 ///
-/// The long adjective has no vocative (the nominative is used), the ablative
-/// is distinct only in the singular, and the accusative is §3.7's: its own
-/// form only in the feminine singular (`-uju`), otherwise the nominative,
-/// ablative or genitive by number and animacy. §4.2's note: the animate
-/// masculine accusative `-a` is the one cell where long and short coincide,
-/// both giving `dobra`.
+/// Polnoje prilagatjeljnoje nje imit zvatjeljnogo padjezzogo (stojajet
+/// imjenitjeljnyj). Otlozznyj padjezz imit svoju formu toljko v jedinstvjennom
+/// czisli. Vinitjeljnyj padjezz jest po §3.7: svoja forma toljko v zzenskom
+/// rodi jedinstvjennogo czislogo (`-uju`), inacze imjenitjeljnyj, otlozznyj ili
+/// roditjeljnyj po czislu i oduszevljennosti. Zamitka §4.2: vinitjeljnyj padjezz
+/// oduszevljennyh muzzskogo rodogo na `-a` jest jedinstvjennaja jaczejka, gdje
+/// polnaja i kratkaja forma sovpadajetje: obje davajetje `dobra`.
+///
+/// # Obje formi oznaczajetje oduszevljennostj, i obje sja soglasujetje s suszczestvitjeljnym
+///
+/// Prilagatjeljnoje sja soglasujet s glavnym slovom v padjezzi. Tam, gdje §3.7
+/// stavit oduszevljennoje suszczestvitjeljnoje v **otlozznyj** padjezz v
+/// jedinstvjennom czisli i v **roditjeljnyj** v mnozzestvjennom, tuda idjet i
+/// prilagatjeljnoje — v ljuboj formi:
+///
+/// ```text
+/// vizzu dobr dom          I see the good house      (inanimate: acc = nom)
+/// vizzu dobra druga       I see the good friend     (animate sg: acc = ABL)
+/// vizzu dobrov drugov     I see the good friends    (animate pl: acc = gen)
+/// ```
+///
+/// Iz tablicam vyhoditje dva sljedstviji. Pjervoje — kratkaja forma takzze
+/// oznaczajet oduszevljennostj; to govorit [`short_adjective`]. Vtoroje jest tu.
+///
+/// **Dvje formi sovpadajetje v vinitjeljnom padjezzi jedinstvjennogo czislogo
+/// oduszevljennyh**: obje davajetje `dobra`, jako ona uzze sovpadajetje v
+/// otlozznom. Potomu `vizzu dobra druga` jest pravilno i s oprjedjeljennym, i s
+/// njeoprjedjeljennym prilagatjeljnym. Razliczije po oprjedjeljennosti jest
+/// snjato toczno v toj jaczejci. Tak dilajet vsjakaja sistjema padjezzov, i to
+/// nje jest oszibka.
 fn pronominal(
     case: Case,
     number: Number,
@@ -181,18 +350,33 @@ fn pronominal(
     crate::dsl::lookup(LONG_ADJECTIVE, case, column).map(|(e, _)| e)
 }
 
-/// The comparative stem (§4.3): `-jejsz-`, triggering the **first**
-/// palatalization.
+/// Osnova sravnitjeljnoj stjepjeni (§4.3): `-jejsz-`, s **pjervoj**
+/// palatalizacijej.
 ///
-/// A derivation rather than a cell, so the result is a stem that declines through
-/// [`adjective`] and [`short_adjective`] like any other. The long form comes out
-/// `dobrjejszij` rather than `*dobrjejszyj` because §3.8's first rule writes `y`
-/// as `i` after `sz`.
+/// Stjepjeni jesut pravilnyje, bjez suppljetivnyh formov:
 ///
-/// **On a velar stem the suffix loses its own glide.** `dorog` palatalizes to
-/// `dorozz`, and `zz` is hard (§2.2), so §3.8's rule 2 drops the `j` of
-/// `-jejsz-`: `dorozzejsz`, not `*dorozzjejsz`. §4.3 gives no velar example, so
-/// this is the rules deciding rather than the specification stating.
+/// | Stjepjenj | Obrazovanije | Primjer |
+/// |---|---|---|
+/// | polozzitjeljnaja | — | `dobr` / `dobryj` |
+/// | sravnitjeljnaja | `-jejsz-` | `dobrjejszij` |
+/// | prjevoshodnaja | `naj-` + sravnitjeljnaja | `najdobrjejszij` |
+///
+/// To jest slovoobrazovanije, a nje jaczejka. Potomu otvit jest osnova, kotoruju
+/// sklonjajetje [`adjective`] i [`short_adjective`], kak ljubuju inuju. Tak
+/// sravnitjeljnaja i prjevoshodnaja stjepjenj imitje i polnuju, i kratkuju
+/// formu. Polnaja forma jest `dobrjejszij`, a nje `*dobrjejszyj`, jako pjervoje
+/// pravilo §3.8 piszet `y` kak `i` poslje `sz`.
+///
+/// **Poslje osnovy na `k`, `g`, `h` suffiks tirjajet svoj `j`.** `dorog`
+/// prinimajet palatalizaciju i davajet `dorozz`; `zz` jest tvjerdyj soglasnyj
+/// (§2.2), potomu pravilo 2 iz §3.8 ubirajet `j` suffiksogo `-jejsz-`:
+/// `dorozzejsz`, a nje `*dorozzjejsz`.
+///
+/// ```text
+/// dobr   → dobrjejsz     dobrjejszij      (rule 1: y is written i after sz)
+/// dorog  → dorozzejsz    dorozzejszij     (first palatalization, then rule 2)
+/// tih    → tiszejsz      tiszejszij
+/// ```
 ///
 /// ```
 /// use ruthenian_core::{comparative, adjective, short_adjective};
@@ -222,10 +406,12 @@ pub fn comparative(word: &str) -> String {
     join(&palatalize(&s, Palatal::First), "jejsz")
 }
 
-/// The superlative stem (§4.3): `naj-` prefixed to the comparative.
+/// Osnova prjevoshodnoj stjepjeni (§4.3): pristavka `naj-` i sravnitjeljnaja
+/// stjepjenj.
 ///
-/// `naj-` follows OCS, Ukrainian, Belarusian, Polish and Interslavic against
-/// Russian's analytic `самый`.
+/// `naj-` sljedujet starocjerkovnoslavjanskomu, ukrainskomu, bjelorusskomu,
+/// poljskomu i mjezzduslavjanskomu jazyku protiv russkogo analiticzeskogo
+/// `самый`.
 ///
 /// ```
 /// use ruthenian_core::superlative;
@@ -240,9 +426,9 @@ pub fn superlative(word: &str) -> String {
     format!("naj{c}")
 }
 
-/// An adjective stem with its lexical facts bound.
+/// Osnova prilagatjeljnogo s svojimi slovarnymi faktami.
 ///
-/// Holds the stem and nothing else — law 3.
+/// Struktura hranit osnovu i niczto inoje — zakon 3.
 ///
 /// ```
 /// use ruthenian_core::{Adjective, Case, Number, Gender, Animacy::Inanimate};
@@ -254,11 +440,14 @@ pub fn superlative(word: &str) -> String {
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Adjective {
+    /// Osnova, kak ona jest dana: imjenitjeljnyj padjezz muzzskogo rodogo
+    /// kratkoj formy.
     stem: String,
 }
 
 impl Adjective {
-    /// Bind a stem — the short masculine nominative, `dobr`.
+    /// Prinimajet osnovu — imjenitjeljnyj padjezz muzzskogo rodogo kratkoj
+    /// formy, `dobr`.
     ///
     /// ```
     /// use ruthenian_core::Adjective;
@@ -270,7 +459,7 @@ impl Adjective {
         }
     }
 
-    /// The stem as given.
+    /// Osnova, kak ona jest dana.
     ///
     /// ```
     /// use ruthenian_core::Adjective;
@@ -280,7 +469,7 @@ impl Adjective {
         &self.stem
     }
 
-    /// One cell of the long, definite declension.
+    /// Odina jaczejka polnogo, oprjedjeljennogo sklonjenijego.
     ///
     /// ```
     /// use ruthenian_core::{Adjective, Case, Number, Gender, Animacy::Inanimate};
@@ -291,7 +480,7 @@ impl Adjective {
         adjective(&self.stem, case, number, gender, animacy)
     }
 
-    /// One cell of the short, indefinite declension.
+    /// Odina jaczejka kratkogo, njeoprjedjeljennogo sklonjenijego.
     ///
     /// ```
     /// use ruthenian_core::{Adjective, Case, Number, Gender, Animacy::Inanimate};
@@ -302,9 +491,10 @@ impl Adjective {
         short_adjective(&self.stem, case, number, gender, animacy)
     }
 
-    /// Every cell of the long declension: 8 cases × 3 numbers × 3 genders.
+    /// Kazzdaja jaczejka polnogo sklonjenijego: 8 padjezzov × 3 czisla × 3 rody.
     ///
-    /// Law 2 — this calls [`Adjective::long`] rather than computing anything.
+    /// Zakon 2 — funkcija vyzyvajet [`Adjective::long`] i sama niczego nje
+    /// vyczisljajet.
     ///
     /// ```
     /// use ruthenian_core::{Adjective, Animacy::Inanimate};
@@ -314,7 +504,7 @@ impl Adjective {
         self.walk(animacy, true)
     }
 
-    /// Every cell of the short declension.
+    /// Kazzdaja jaczejka kratkogo sklonjenijego: 8 padjezzov × 3 czisla × 3 rody.
     ///
     /// ```
     /// use ruthenian_core::{Adjective, Animacy::Inanimate};
@@ -324,6 +514,11 @@ impl Adjective {
         self.walk(animacy, false)
     }
 
+    /// Prohodit 72 jaczejci odinoj paradigmy: rod, potom czislo, potom
+    /// padjezz.
+    ///
+    /// `long` vybirajet polnoje ili kratkoje sklonjenije. Oba spiska strojit
+    /// odina funkcija, potomu porjadok jaczejkov v jeju jest vsjegda tot zze.
     fn walk(&self, animacy: Animacy, long: bool) -> Vec<(Case, Number, Gender, String)> {
         let mut out = Vec::with_capacity(72);
         for gender in Gender::ALL {

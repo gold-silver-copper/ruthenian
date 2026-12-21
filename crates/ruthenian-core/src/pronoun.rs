@@ -1,28 +1,144 @@
-//! Pronouns: §5.1's personal series, §5.1a's clitics, §5.2's reflexive.
+//! Mistoimjenija: licznyj rjad (§5.1), klitiki (§5.1a), vozvratnoje mistoimjenije
+//! (§5.2), ukazatjeljnyje (§5.4), voprositjeljnyje i otnositjeljnoje (§5.5).
 //!
-//! **A pronoun has no name.** It is exhausted by the features it agrees in, so
-//! there is no `Pronoun` enum — see `DIRECTION.md`, "A pronoun has no name". The
-//! mapping is exact: every pronoun §5.1 lists is one cell of person × number ×
-//! gender, and every cell is a pronoun.
+//! Mistoimjenija sja sklonjajut **po mistoimjennomu sklonjeniju**. Polnoje
+//! prilagatjeljnoje jest vzjalo sje sklonjenije ot mistoimjenija (§4.2). Kazzdoje
+//! mistoimjenije imit formy dvojstvjennogo czislogo.
 //!
-//! | | Singular | Dual | Plural |
+//! **Mistoimjenije nje imit nazvanijego.** Priznaki, po kotorym ono sja soglasujet,
+//! opisyvajut jego cjelikom. Potomu pjerjeczisljenijego `Pronoun` v kodi nje jest;
+//! smotri `DIRECTION.md`, `A pronoun has no name`. Sootvjetstvije jest tocznoje:
+//! kazzdoje mistoimjenije §5.1 jest odina jaczejka tablicy lico × czislo × rod, i
+//! kazzdaja jaczejka jest mistoimjenije.
+//!
+//! | | jedinstvjennoje | dvojstvjennoje | mnozzestvjennoje |
 //! |---|---|---|---|
-//! | **1st** | `ja` | `vje` | `my` |
-//! | **2nd** | `ty` | `va` | `vy` |
-//! | **3rd** | `on` / `ono` / `ona` by gender | `ona` | `oni` |
+//! | **1 lico** | `ja` | `vje` | `my` |
+//! | **2 lico** | `ty` | `va` | `vy` |
+//! | **3 lico** | `on` / `ono` / `ona` po rodu | `ona` | `oni` |
 //!
-//! **Gender is inert outside the third-person singular**, and that is the
-//! language rather than a wart: Ruthenian's first and second persons do not
-//! inflect for gender, and §5.1's third-person dual and plural do not either.
+//! **Rod niczego nje mjenjajet kromje trjetogo licogo jedinstvjennogo czislogo.**
+//! Sje jest svojstvo jazykogo, a nje njedostatok: pjervoje i vtoroje lico nje
+//! imitje rodogo, i trjetoje lico v dvojstvjennom i mnozzestvjennom czisli (§5.1)
+//! takzze jego nje imit.
 //!
-//! There is **no post-prepositional `n-`** (§5.1): a pronoun after a preposition
-//! is the plain form — `u jego`, not `*u njego`. Every Slavic language has that
-//! prefix, and it is a Slavic-internal reanalysis rather than an inheritance, so
-//! declining it is conservative in the same sense the ablative and the dual are.
+//! # Bjez pristavki `n-` po prjedlogi
+//!
+//! **Pristavki `n-` po prjedlogi nje jest** (§5.1). Mistoimjenije po prjedlogi jest
+//! prostaja forma: `u jego`, a nje `*u njego`.
+//!
+//! ```text
+//! u jego        at his          (not *u njego)
+//! s jim         with him        (not *s njim)
+//! k jej         to her          (not *k njej)
+//! o jih         about them      (not *o njih)
+//! ```
+//!
+//! Kazzdyj slavjanskij jazyk imit sju pristavku: starocjerkovnoslavjanskoje
+//! `u njego`, russkoje `у него`, i takzze ukrainskij, bjelorusskij, poljskij i
+//! mjezzduslavjanskij jazyk. Potomu otkaz ot jeje jest jedinstvjennoje zdjesj
+//! uporjadoczenije bjez slavjanskogo obrazjecogo. No ono imit gluboczejszij
+//! obrazjec.
+//!
+//! `n-` nje jest unasljedovano. Sje jest **pjerjerazlozzenije**: prjedlogi `vъn`,
+//! `sъn`, `kъn` jesut njekogda imjeli nosovoj soglasnyj na konjeci. Kogda sjej
+//! soglasnyj jest propal, govorjaszczije jesut ponjali granicu slovov njevirno, i
+//! `vъn jego` jest stalo `vъ njego`. Potomu pristavka jest sluczajnostj samih
+//! slavjanskih jazykov. Praindojevropjejskij jazyk i sanskrit, ot kotoryma sjej
+//! jazyk jest vzjal otlozznyj padjezz i dvojstvjennoje czislo, niczego podobnogo
+//! nje imitje.
+//!
+//! Ustranjenije pristavki jest konsjervativno v tom samom smysli, kak
+//! vosstanovljenije otlozznogo padjezzogo i dvojstvjennogo czislogo: ono
+//! vozvraszczajet mistoimjeniju formu, kotoruju ono jest imjelo do izmjenjenija,
+//! kotoroje jesut sdjelali toljko slavjanskije jazyki. Ono takzze ustranjajet
+//! allomorf i niczego nje stoit: formy s `nj-` nikogda nje jesut razliczali
+//! smyslogo, oni jesut zavisjeli toljko ot mista v prjedlozzeniji.
+//!
+//! # Jeszcze nje v kodi
+//!
+//! **Pritjazzatjeljnyje mistoimjenija (§5.3).** Oni jesut prilagatjeljnyje i
+//! sklonjajut sja kak prilagatjeljnyje, v polnoj i v kratkoj formi.
+//!
+//! | | jedinstvjennoje | dvojstvjennoje | mnozzestvjennoje |
+//! |---|---|---|---|
+//! | 1 lico | `moj` | `naju` | `nasz` |
+//! | 2 lico | `tvoj` | `vaju` | `vasz` |
+//! | vozvratnoje | `svoj` (`one's own`), dlja kazzdogo licogo | | |
+//!
+//! `svoj` jest objazatjeljno, kogda vladjeljec jest podljezzaszczeje:
+//! `on czitajet svoju knigu` (`he reads his own book`) protiv
+//! `on czitajet jego knigu` (`he reads someone else's`).
+//!
+//! Trjetoje lico **nje imit** pritjazzatjeljnogo prilagatjeljnogo. Vmjesto jego
+//! jest roditjeljnyj padjezz licznogo mistoimjenijego, i on sja nje sklonjajet:
+//! `jego dom`, `jeje dom`, `jih dom`.
+//!
+//! **Voprositjeljnyje prilagatjeljnyje (§5.5).** `czij` (`whose`), `kotoryj`
+//! (`which`), `kakyj` (`what kind of`) jesut prilagatjeljnyje. V sjem modulji jih
+//! nje jest.
+//!
+//! **Otricatjeljnyje i njeoprjedjeljennyje mistoimjenija (§5.6).** Oni sja strojat
+//! pristavkoj ot voprositjeljnym mistoimjenijem, cjelikom praviljno, bjez
+//! suppljetivizmogo:
+//!
+//! | pristavka | smysl | primjer |
+//! |---|---|---|
+//! | `ni-` | otricanije | `nikto`, `nicztozze`, `niczij`, `nikakyj` |
+//! | `nje-` | njeoprjedjeljennoje, no izvjestnoje (`a certain`) | `njekto`, `njeczto`, `njekyj` |
+//! | `-libo` | njeoprjedjeljennoje, ljuboje (`any`) | `kto-libo`, `czto-libo` |
+//! | `vjesj-` | obszczeje | `vsjakyj` (`every`) |
+//!
+//! Otricatjeljnyje mistoimjenija trjebujut **dvojnogo otricanijego**:
+//! `nikto nje czitajet` (`nobody reads`). Otricatjeljnaja czastica sja ostavajet pri glagoli.
+//! Sje pravilo jest obszczeslavjanskoje i objazatjeljnoje.
+//!
+//! Kogda mjezzdu pristavkoj i mistoimjenijem jest prjedlog, pristavka sja
+//! otdjeljajet, kak v starocjerkovnoslavjanskom i v russkom jazyci: `ni u kogo`
+//! (`at nobody's`). Funkcija [`who`] pokazyvajet toljko prostoje slozzenije:
+//! `nikogo` jest `ni` i roditjeljnyj padjezz `kogo`.
+//!
+//! **Misto klitikov (§5.1a).** Pravila o vtorom misti i o porjadoci klitikov
+//! jesut opisana pri [`clitic_pronoun`]. Oni jesut sintaksis, i sjej modulj jih nje
+//! provirjajet.
 
 use crate::grammar::{Animacy, Case, Gender, Number, Person};
 
-/// A personal pronoun, full series (§5.1).
+/// Licznoje mistoimjenije, polnyj rjad (§5.1).
+///
+/// | | 1 jed. | 2 jed. | **1 dv.** | **2 dv.** | 1 mn. | 2 mn. |
+/// |---|---|---|---|---|---|---|
+/// | imjenitjeljnyj | `ja` | `ty` | `vje` | `va` | `my` | `vy` |
+/// | vinitjeljnyj | `mjenja` | `tjebja` | `na` | `va` | `nas` | `vas` |
+/// | roditjeljnyj | `mjenjego` | `tjebjego` | `naju` | `vaju` | `nas` | `vas` |
+/// | **otlozznyj** | `mjenja` | `tjebja` | = dat. | = dat. | = dat. | = dat. |
+/// | datjeljnyj | `mnje` | `tjebje` | `nama` | `vama` | `nam` | `vam` |
+/// | tvoritjeljnyj | `mnoj` | `toboj` | `nama` | `vama` | `nami` | `vami` |
+/// | mistnyj | `mnje` | `tjebje` | `naju` | `vaju` | `nas` | `vas` |
+///
+/// `vje` (`we two`) i `va` (`you two`) jestje starocjerkovnoslavjanskaja formi
+/// dvojstvjennogo czislogo, vosstanovljeni.
+///
+/// Trjetoje lico:
+///
+/// | | muzz. jed. | srjedn. jed. | zzen. jed. | dvojstvjennoje | mnozzestvjennoje |
+/// |---|---|---|---|---|---|
+/// | imjenitjeljnyj | `on` | `ono` | `ona` | `ona` | `oni` |
+/// | vinitjeljnyj | `jego` | `jego` | `ju` | `ja` | `jih` |
+/// | roditjeljnyj | `jego` | `jego` | `jeje` | `jeju` | `jih` |
+/// | **otlozznyj** | `jego` | `jego` | `jeje` | = dat. | = dat. |
+/// | datjeljnyj | `jemu` | `jemu` | `jej` | `jima` | `jim` |
+/// | tvoritjeljnyj | `jim` | `jim` | `jeju` | `jima` | `jimi` |
+/// | mistnyj | `jem` | `jem` | `jej` | `jeju` | `jih` |
+///
+/// Trjetoje lico imit rod toljko v jedinstvjennom czisli. Dlja pjervogo i vtorogo
+/// licogo rod niczego nje mjenjajet. Pristavki `n-` po prjedlogi nje jest:
+/// `u jego`, `s jim`, `k jej`, `o jih`.
+///
+/// Tablica §5.1 nje imit zvatjeljnogo padjezzogo: vmjesto jego funkcija
+/// vozvraszczajet imjenitjeljnyj (§3.1). Otlozznyj padjezz jest otdjeljnaja forma
+/// toljko v jedinstvjennom czisli (§3.1). V dvojstvjennom i mnozzestvjennom czisli
+/// on sovpadajet s datjeljnym.
 ///
 /// ```
 /// use ruthenian_core::{pronoun, Case, Gender, Number, Person};
@@ -142,20 +258,48 @@ pub fn pronoun(person: Person, number: Number, gender: Gender, case: Case) -> St
     form.to_string()
 }
 
-/// A personal pronoun, **clitic** series (§5.1a).
+/// Licznoje mistoimjenije, **rjad klitikov** (§5.1a).
 ///
-/// Every personal pronoun has a short, unstressed form beside the full one, as in
-/// OCS and Sanskrit. Russian lost the opposition entirely; OCS, Czech, Polish and
-/// Interslavic keep it.
+/// Kazzdoje licznoje mistoimjenije imit kratkuju bjezudarnuju formu rjadom s
+/// polnoj, kak v starocjerkovnoslavjanskom jazyci i v sanskriti. Russkij jazyk
+/// jest utratil sje protivopostavljenije cjelikom; starocjerkovnoslavjanskij,
+/// czeszskij, poljskij i mjezzduslavjanskij jazyki jesut jego sohranili.
 ///
-/// §5.1a gives clitics for the **accusative and dative only**, and for the
-/// singular and plural only. Every other cell returns the full form — a declared
-/// fallback, listed in [`crate::fallback`] — because a clitic that does not
-/// exist has to be *something* and the full form is what a speaker would use.
+/// | | polnyj vin. | **klitika vin.** | polnyj dat. | **klitika dat.** |
+/// |---|---|---|---|---|
+/// | 1 jed. | `mjenja` | `mja` | `mnje` | `mi` |
+/// | 2 jed. | `tjebja` | `tja` | `tjebje` | `ti` |
+/// | vozvratnoje | `sjebja` | **`sja`** | `sjebje` | `si` |
+/// | 3 jed. muzz./srjedn. | `jego` | `go` | `jemu` | `mu` |
+/// | 3 jed. zzen. | `ju` | `ju` | `jej` | `ji` |
+/// | 1 mn. | `nas` | `ny` | `nam` | `ni` |
+/// | 2 mn. | `vas` | `vy` | `vam` | `vi` |
+/// | 3 mn. | `jih` | `jih` | `jim` | `jim` |
 ///
-/// Clitics stand in second position and cannot follow a preposition, be stressed,
-/// be focused, or stand alone as an answer. Each of those requires the full form,
-/// and none of it is this crate's business: placement is syntax.
+/// Stroka vozvratnogo mistoimjenijego jest v funkciji [`clitic_reflexive`].
+///
+/// §5.1a dajet klitiki toljko dlja **vinitjeljnogo i datjeljnogo padjezzogo** i
+/// toljko dlja jedinstvjennogo i mnozzestvjennogo czislogo; klitikov
+/// dvojstvjennogo czislogo §5.1a nje dajet. Kazzdaja drugaja jaczejka
+/// vozvraszczajet polnuju formu. Sje jest objavljennaja zamjena iz spiska
+/// [`crate::fallback`]: vmjesto klitiki, kotoroj nje jest, funkcija jest dolzzna
+/// czto-to vjernutj, i govorjaszczij by vzjal polnuju formu.
+///
+/// **Klitiki jesut bjezudarny i nahodjat sja na vtorom misti**, to jest po pjervoj
+/// udarnoj czasti prjedlozzenijego. Sje jest zakon `Wackernagel`, to samoje pravilo,
+/// kotoroje stavit voprositjeljnuju czasticu `li` (§10.4). Klitika nje imit
+/// udarjenijego. Ona nje byvajet v fokusi, nje byvajet odina otvjetom i nje
+/// byvajet po prjedlogi. Kazzdoje takoje misto trjebujet polnoj formy. Sjej pakjet
+/// sjego nje provirjajet: misto slovogo jest sintaksis.
+///
+/// ```text
+/// on mi go dal          he gave it to me        (clitics second, dat before acc)
+/// mnje on go dal        to ME he gave it        (focused: full form, fronted)
+/// u jego                at his                  (after a preposition: full form)
+/// ```
+///
+/// V gruppi klitikov porjadok jest **datjeljnyj pjerjed vinitjeljnym**, i
+/// vozvratnoje `sja` jest posljednoje.
 ///
 /// ```
 /// use ruthenian_core::{clitic_pronoun, pronoun, Case, Gender, Number, Person};
@@ -213,14 +357,23 @@ pub fn clitic_pronoun(person: Person, number: Number, gender: Gender, case: Case
     }
 }
 
-/// The reflexive, full series (§5.2).
+/// Vozvratnoje mistoimjenije, polnyj rjad (§5.2).
 ///
-/// No gender and no number: a reflexive takes its reference from the subject, not
-/// from its own shape.
+/// | | |
+/// |---|---|
+/// | vinitjeljnyj / otlozznyj | `sjebja` |
+/// | roditjeljnyj | `sjebjego` |
+/// | datjeljnyj / mistnyj | `sjebje` |
+/// | tvoritjeljnyj | `soboj` |
 ///
-/// **§5.2 gives it no nominative** — a reflexive cannot be a subject — so asking
-/// for one returns `sjebja`, the form the pronoun is cited by. That is a declared
-/// fallback, not a form of the language.
+/// Ono nje imit ni rodogo, ni czislogo: vozvratnoje mistoimjenije ukazyvajet na
+/// podljezzaszczeje, i jego sobstvjennaja forma sjego nje oprjedjeljajet.
+///
+/// **§5.2 nje dajet jemu imjenitjeljnogo padjezzogo.** Takoj jaczejki nje jest,
+/// potomu czto vozvratnoje mistoimjenije nje byvajet podljezzaszczim. Jesli kto
+/// prosit imjenitjeljnyj padjezz, funkcija vozvraszczajet `sjebja`, formu, po
+/// kotoroj sja sje mistoimjenije nazyvajet. Sje jest objavljennaja zamjena, a nje
+/// forma jazykogo.
 ///
 /// ```
 /// use ruthenian_core::{reflexive, Case};
@@ -246,13 +399,29 @@ pub fn reflexive(case: Case) -> String {
     .to_string()
 }
 
-/// The reflexive, **clitic** series (§5.2).
+/// Vozvratnoje mistoimjenije, **rjad klitikov** (§5.2): `sja` v vinitjeljnom
+/// padjezzi i `si` v datjeljnom.
 ///
-/// `sja` is a **free second-position clitic** like every other, not a bound
-/// verbal suffix: `on sja myjet`, `myjet li sja on?`. This follows OCS `sę`,
-/// Czech `se` and Polish `się`; Russian's written-attached `-sja` is a later
-/// fusion, and carrying it would give one morph two grammars — a suffix in the
-/// verb and a pronoun in the paradigm.
+/// `sja` jest **svobodnaja klitika vtorogo mistogo**, kak kazzdaja drugaja
+/// (§5.1a), a nje svjazannyj glagoljnyj suffiks:
+///
+/// ```text
+/// on sja myjet          he washes himself
+/// myjet li sja on?      does he wash himself?
+/// ```
+///
+/// Tak jest v starocjerkovnoslavjanskom `sę`, v czeszskom `se` i v poljskom `się`.
+/// Russkoje `-sja`, kotoroje sja piszet slitno s glagolom, jest pozdnjejszeje
+/// slijanije. Sjej jazyk jego nje prinimajet: inacze by odin morf imjel dvje
+/// grammatici, suffiks v glagoli i mistoimjenije v paradigmi, a on jest odina
+/// klitika s odinoj rabotoj.
+///
+/// **Otsjuda jest i russkij vozvratnyj suffiks.** `sja` nje jest glagoljnyj
+/// suffiks, pohozzij na mistoimjenije. Ono jest klitika vinitjeljnogo padjezzogo
+/// vozvratnogo mistoimjenijego. Russkij jazyk jest ju slil s glagolom, a sjej
+/// jazyk ju hranit svobodnoj.
+///
+/// V drugih padjezzah klitiki nje jest, i funkcija vozvraszczajet polnuju formu.
 ///
 /// ```
 /// use ruthenian_core::{clitic_reflexive, reflexive, Case};
@@ -271,9 +440,9 @@ pub fn clitic_reflexive(case: Case) -> String {
     }
 }
 
-/// Every case of one personal pronoun, in §3.1's order.
+/// Kazzdyj padjezz odinogo licznogo mistoimjenijego, v porjadoci §3.1.
 ///
-/// Law 2 — this calls [`pronoun`] rather than computing anything.
+/// Zakon 2: funkcija vyzyvajet [`pronoun`] i sama niczego nje vyczisljajet.
 ///
 /// ```
 /// use ruthenian_core::{pronoun_paradigm, Gender, Number, Person};
@@ -289,21 +458,66 @@ pub fn pronoun_paradigm(person: Person, number: Number, gender: Gender) -> Vec<(
         .collect()
 }
 
-/// The **pronominal declension** itself (§5.4), for any stem that takes it.
+/// Samo **mistoimjennoje sklonjenije** (§5.4), dlja kazzdoj osnovy, kotoraja jego
+/// prinimajet.
 ///
-/// `toj` "that" is `pronominal("t", ..)` and `sjej` "this" is
-/// `pronominal("sj", ..)`. Two degrees of deixis, as OCS had — Russian lost the
-/// near one and Ruthenian keeps it.
+/// `toj` (`that`, daljnoje ukazanije) jest `pronominal("t", ..)`, i `sjej`
+/// (`this`, blizkoje ukazanije) jest `pronominal("sj", ..)`. Ukazanije imit dvje
+/// stjepjeni, kak v starocjerkovnoslavjanskom jazyci. Russkij jazyk jest utratil
+/// blizkuju stjepjenj, a sjej jazyk ju hranit.
 ///
-/// **Hardness comes from the stem**, by §3.2's rule: a stem is soft exactly when
-/// it ends in `j`. The soft series is the hard one with an `o`-initial ending
-/// written `e` and a `je`-initial ending written `i`, since the stem's own `j`
-/// already carries the softness.
+/// `toj` jest obrazjec cjelogo mistoimjennogo sklonjenijego:
 ///
-/// This is *not* the long adjective's table. §4.2 says its endings are "the
-/// pronoun `toj`'s", but that names the declension type: thirteen of the
-/// seventeen endings differ, because the long adjective is the contracted
-/// `short + jь` form. What the two genuinely share is every `o`-initial ending.
+/// | | muzz. jed. | srjedn. jed. | zzen. jed. | dvojstvjennoje | mnozzestvjennoje |
+/// |---|---|---|---|---|---|
+/// | imjenitjeljnyj | `toj` | `to` | `ta` | `ta` | `tje` |
+/// | vinitjeljnyj | `toj` / `toga` (1) | `to` | `tu` | `ta` | `tje` / `tjeh` (1) |
+/// | roditjeljnyj | `togo` | `togo` | `toj` | `toju` | `tjeh` |
+/// | **otlozznyj** | `toga` | `toga` | `toj` | = dat. | = dat. |
+/// | datjeljnyj | `tomu` | `tomu` | `toj` | `tjema` | `tjem` |
+/// | tvoritjeljnyj | `tjem` | `tjem` | `toj` | `tjema` | `tjemi` |
+/// | mistnyj | `tom` | `tom` | `toj` | `toju` | `tjeh` |
+///
+/// (1) oduszevljennoje slovo (§3.7). Slovo `tot` imit v pjervoj jaczejci
+/// udvojennuju formu; smotri [`that`].
+///
+/// **Vinitjeljnyj padjezz oduszevljennogo slovogo jest otlozznyj `toga`, a nje
+/// roditjeljnyj `togo`.** §3.7 stavit vinitjeljnyj padjezz oduszevljennogo slovogo
+/// v jedinstvjennom czisli na otlozznyj, potomu czto forma na `-a`, kotoruju
+/// zdjesj imit kazzdyj slavjanskij jazyk, prodolzzajet praindojevropjejskoje
+/// `*-ōd`. `togo` zdjesj jest bylo ostatok sostojanijego do §3.1, kotoryj jest
+/// razdjelil roditjeljnyj i otlozznyj padjezz; `dobra` v §4.2 uzze jest bylo
+/// virno. V mnozzestvjennom czisli sjej vinitjeljnyj padjezz jest roditjeljnyj
+/// `tjeh`. Oduszevljennoje slovo srjednogo rodogo hranit vinitjeljnyj padjezz,
+/// ravnyj imjenitjeljnomu, i tak sja soglasujet s svojim suszczestvitjeljnym
+/// (§3.7).
+///
+/// **Tvjerdostj zavisit ot osnovy**, po pravilu §3.2: osnova jest mjagkaja toczno
+/// togda, kogda ona sja konczajet na `j`. Mjagkij rjad jest tvjerdyj rjad, v
+/// kotorom okonczanije s naczaljnym `o` jest napisano s `e`, a okonczanije s
+/// naczaljnym `je` jest napisano s `i`: `j` samoj osnovy uzze oznaczajet
+/// mjagkostj.
+///
+/// `sjej` sja sklonjajet takzze, na osnovi `sj-`: `sjego`, `sjemu`, `sjim`,
+/// `sjem`, `sji`, `sjih`, `sjimi`. Osnova jest njeizmjenna v cjeloj paradigmi, kak
+/// §2.5 trjebujet ot kazzda slova. Russkij jazyk piszet tam `с-` v `сим` i `сии`,
+/// no sje by ukorotilo osnovu, kotoruju sjej jazyk hranit cjeloj.
+///
+/// Imjenitjeljnyj padjezz mnozzestvjennogo czislogo jest `tje`, a nje `ti`:
+/// ostaljnoje mnozzestvjennoje czislo jest postrojeno na `tje-` (`tjeh`, `tjem`,
+/// `tjemi`), i imjenitjeljnyj padjezz jest byl jedinstvjennaja jaczejka, kotoraja
+/// jest byla inaja. Starocjerkovnoslavjanskij jazyk jest imjel tam `ти`, i russkij
+/// jazyk jest vyrovnjal jego v `те` po toj samoj priczini.
+///
+/// Sje **nje** jest tablica polnogo prilagatjeljnogo. §4.2 govorit, czto jego
+/// okonczanija jesut okonczanija mistoimjenijego `toj`, no sje nazyvajet tip
+/// sklonjenijego: 13 okonczanijev iz 17 jesut raznyje, potomu czto polnoje
+/// prilagatjeljnoje jest stjanutaja forma `short + jь`. Oba sklonjeniji imitje
+/// obszczim kazzdoje okonczanije s naczaljnym `o`.
+///
+/// Zvatjeljnyj padjezz jest ravnyj imjenitjeljnomu, i otlozznyj padjezz kromje
+/// jedinstvjennogo czislogo jest ravnyj datjeljnomu. Jesli osnovu nje jest mozzno
+/// proczitatj, funkcija vozvraszczajet [`crate::fallback::UNREADABLE`].
 ///
 /// ```
 /// use ruthenian_core::{pronominal, Case, Gender, Number, Animacy};
@@ -414,17 +628,24 @@ pub fn pronominal(
     crate::spelling::join(&s, &ending)
 }
 
-/// `tot` "that" (§5.4), the far demonstrative.
+/// `tot` (`that`, §5.4), daljnoje ukazatjeljnoje mistoimjenije.
 ///
-/// **Its nominative is reduplicated and everything else is regular.** The
-/// pronominal declension would give `toj` — and `toj` is what OCS `тъи` and
-/// Ukrainian `той` have — but Russian doubled `тъ` onto itself, and `tot` is the
-/// form a reader knows. The doubling reaches one cell only: the neuter is `to`
-/// and the feminine `ta`, not `*toto` or `*tota`, and `sjej` is untouched by it.
+/// **Jego imjenitjeljnyj padjezz muzzskogo rodogo jest udvojen, i ta odina
+/// jaczejka jest cjelaja njepraviljnostj.** Mistoimjennoje sklonjenije dajet
+/// `toj`; tak jest v starocjerkovnoslavjanskom (`тъи`) i v ukrainskom (`той`)
+/// jazyci. No russkij jazyk jest udvoil `тъ`, i `tot` jest forma, kotoruju
+/// czitatjelj znajet. Udvojenije dostigajet toljko odinoj jaczejki: srjednyj rod
+/// jest `to` i zzenskij `ta`, a nje `*toto` ili `*tota`. `sjej` jego nje imit,
+/// toczno kak russkoje `сей`. Potomu `sjej` jest cjelikom praviljno, a `tot` jest
+/// iskljuczenije v odinoj jaczejci, kak `kto` i `czto` v §5.5.
 ///
-/// So this is not a second declension; it is [`pronominal`] on the stem `t-`
-/// with one irregular cell, the same shape as [`who`] and [`what`], which are
-/// tabulated for the same reason.
+/// Vinitjeljnyj padjezz njeoduszevljennogo slovogo jest ravnyj imjenitjeljnomu,
+/// potomu on takzze jest `tot`. Vinitjeljnyj padjezz oduszevljennogo slovogo jest
+/// otlozznyj `toga` (§3.7) i nje jest udvojen.
+///
+/// Potomu sje nje jest vtoroje sklonjenije. Sje jest [`pronominal`] na osnovi `t-`
+/// s odinoj njepraviljnoj jaczejkoj. Takzze jest postrojena funkcija [`who`], i
+/// takzze [`what`]: po toj samoj priczini kazzdaja jest dana tablicoj.
 ///
 /// ```
 /// use ruthenian_core::{that, pronominal, Case, Gender, Number, Animacy};
@@ -461,11 +682,13 @@ pub fn that(case: Case, number: Number, gender: Gender, animacy: Animacy) -> Str
     }
 }
 
-/// `sjej` "this" (§5.4), the near demonstrative — the one Russian lost.
+/// `sjej` (`this`, §5.4), blizkoje ukazatjeljnoje mistoimjenije, kotoroje russkij
+/// jazyk jest utratil.
 ///
-/// Wholly regular, unlike [`that`]: it is [`pronominal`] on the soft stem `sj-`
-/// and nothing more. Two degrees of deixis is what OCS had, and keeping the near
-/// one is why §5.4 has two words where Russian has `этот` alone.
+/// Ono jest cjelikom praviljno, nje kak [`that`]: sje jest [`pronominal`] na
+/// mjagkoj osnovi `sj-` i niczto boljsze. Dvje stjepjeni ukazanijego jest imjel
+/// starocjerkovnoslavjanskij jazyk. Sjej jazyk hranit blizkuju stjepjenj, i potomu
+/// §5.4 imit dva slovi tam, gdje russkij jazyk imit toljko `этот`.
 ///
 /// ```
 /// use ruthenian_core::{this, Case, Gender, Number, Animacy::Inanimate};
@@ -479,12 +702,15 @@ pub fn this(case: Case, number: Number, gender: Gender, animacy: Animacy) -> Str
     pronominal("sj", case, number, gender, animacy)
 }
 
-/// A **bound** stem, as opposed to a lemma.
+/// **Svjazannaja** osnova, a nje citatnaja forma.
 ///
-/// `t-` and `sj-` are the demonstratives' stems and neither contains a vowel, so
-/// the vowel test a citation form must pass (see `lemma`) would reject both. A
-/// bound morpheme is not a word and is not required to look like one; it must
-/// only be spellable.
+/// `t-` i `sj-` jestje osnovi ukazatjeljnyh mistoimjenijev, i ni odina iz jima nje
+/// imit glasnogo. Potomu by provirka glasnogo, objazatjeljnaja dlja citatnoj formy
+/// (smotri `lemma`), otbrosila obje. Svjazannaja morfjema nje jest slovo i nje
+/// jest objazana bytj pohozza na slovo. Dostatoczno, czto ju jest mozzno napisatj.
+///
+/// Funkcija vozvraszczajet osnovu strocznymi bukvami, ili niczego, jesli stroku
+/// nje jest mozzno proczitatj.
 fn bound_stem(s: &str) -> Option<String> {
     let parsed = ruthenian_orthography::Ruthenian::parse(s).ok()?;
     let bare = parsed.word().to_lowercase();
@@ -492,11 +718,27 @@ fn bound_stem(s: &str) -> Option<String> {
     ok.then_some(bare)
 }
 
-/// `kto` "who" (§5.5) — animate, and so with an oblique accusative.
+/// `kto` (`who`, §5.5): oduszevljennoje, i potomu s kosvjennym vinitjeljnym
+/// padjezzom.
 ///
-/// A closed word with an irregular nominative, so it is tabulated rather than
-/// derived. Its accusative is the **ablative** `koga` and not the genitive
-/// `kogo`, by §3.7 — the same correction §5.4's `toga` needed.
+/// | | `kto` (`who`) | `czto` (`what`) |
+/// |---|---|---|
+/// | imjenitjeljnyj | `kto` | `czto` |
+/// | vinitjeljnyj | `koga` | `czto` |
+/// | roditjeljnyj | `kogo` | `czego` |
+/// | **otlozznyj** | `koga` | `czega` |
+/// | datjeljnyj | `komu` | `czemu` |
+/// | tvoritjeljnyj | `kjem` | `czem` |
+/// | mistnyj | `kom` | `czem` |
+///
+/// Sje jest zakrytoje slovo s njepraviljnym imjenitjeljnym padjezzom, potomu ono
+/// jest dano tablicoj, a nje vyczisljeno. `kto` jest oduszevljennoje i `czto`
+/// njeoduszevljennoje. Potomu `kto` imit kosvjennyj vinitjeljnyj padjezz, a `czto`
+/// jego nje imit. Sjej vinitjeljnyj padjezz jest **otlozznyj** `koga`, a nje
+/// roditjeljnyj `kogo`, po §3.7. Tu samuju popravku jest poluczilo `toga` v §5.4.
+///
+/// Otricatjeljnyj i njeoprjedjeljennyj rjad §5.6 sja stroit pristavkoj. Sje jest
+/// slozzenije, a nje sklonjenije: `nikto`, `njekto`, `kto-libo`.
 ///
 /// ```
 /// use ruthenian_core::{who, Case};
@@ -524,7 +766,13 @@ pub fn who(case: Case) -> String {
     .to_string()
 }
 
-/// `czto` "what" (§5.5) — inanimate, so the accusative is the nominative.
+/// `czto` (`what`, §5.5): njeoduszevljennoje, potomu vinitjeljnyj padjezz jest
+/// ravnyj imjenitjeljnomu. Tablica jest pri [`who`].
+///
+/// Tvoritjeljnyj i mistnyj padjezz imitje odinu formu, `czem`. Russkij jazyk
+/// piszet `чем` i `чём`, no `ё` jest udarnoje `е` (§2.3), i sjej jazyk nje piszet
+/// sjego sdvigogo. Potomu obje formi sovpadajetje. Tak jest bylo i do popravki,
+/// kotoraja jest ja razdjelila po razlicziju, kotorogo alfavit nje pjerjedavajet.
 ///
 /// ```
 /// use ruthenian_core::{what, Case};
@@ -549,13 +797,24 @@ pub fn what(case: Case) -> String {
     .to_string()
 }
 
-/// `izze` (§5.5), the **restrictive** relative — OCS `иже`, which Russian lost
-/// in favour of `который`. Ruthenian keeps both, `izze` for restrictive clauses
-/// and `kotoryj` (an ordinary adjective) for non-restrictive.
+/// `izze` (§5.5), **ograniczitjeljnoje** otnositjeljnoje mistoimjenije:
+/// starocjerkovnoslavjanskoje `иже`, kotoroje russkij jazyk jest utratil i
+/// zamjenil slovom `который`. Sjej jazyk hranit oba: `izze` dlja
+/// ograniczitjeljnyh prjedlozzenijev i `kotoryj` (obycznoje prilagatjeljnoje) dlja
+/// njeograniczitjeljnyh.
 ///
-/// It is the third-person pronoun plus the invariant `-zzje`, so it agrees with
-/// its antecedent in gender and number while taking its case from its own
-/// clause: `czjelovjek, jegozze vizzu` "the man whom I see".
+/// Sje jest mistoimjenije trjetogo licogo i njeizmjennoje `-zze`: `izze`,
+/// `jegozze`, `jemuzze`. Ono sja soglasujet v rodi i v czisli s slovom, k
+/// kotoromu sja otnosit, a padjezz jemu dajet jego sobstvjennoje prjedlozzenije:
+///
+/// ```text
+/// czelovjek, jegozze vizzu…        the man whom I see…      (acc in its clause)
+/// czelovjek, izze czitajet…        the man who reads…       (nom in its clause)
+/// ```
+///
+/// §5.5 dajet toljko imjenitjeljnyj padjezz `izze`, bjez rjadogo po rodu i czislu.
+/// Potomu funkcija vozvraszczajet `izze` dlja kazzdogo rodogo i czislogo, a
+/// kosvjennyje padjezzi jesut formy licznogo mistoimjenijego s czasticoj.
 ///
 /// ```
 /// use ruthenian_core::{relative, Case, Gender, Number};

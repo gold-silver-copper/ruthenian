@@ -1,39 +1,122 @@
-//! Numerals: §6, regularized to one rule per rank.
+//! Czislitjeljnyje (§6): odino pravilo na kazzdyj razrjad, bjez iskljuczenijev.
 //!
-//! **This is the one module that holds word data, and the laws allow it here.**
-//! "Not a dictionary" is about open classes — a fact about one noun does not
-//! belong in a crate that inflects every noun. The numerals are a *closed* class
-//! the specification enumerates in full, so the units below are the same kind of
-//! thing as the ending tables: a finite list the language itself fixes.
+//! **Toljko sjej modulj hranit slova, i zakony sje pozvoljajut.** Zakon
+//! `Not a dictionary` govorit o otkrytyh klassah: svjedjenije o odinom
+//! suszczestvitjeljnom nje jest na misti v pakjeti, kotoryj sklonjajet kazzdoje
+//! suszczestvitjeljnoje. Czislitjeljnyje jesut *zakrytyj* klass, i jazyk jih
+//! pjerjeczisljajet cjelikom. Potomu jedinicy nizze jesut to samoje, czto tablicy
+//! okonczanijev: konjecznyj spisok, kotoryj jest ustanovil sam jazyk.
 //!
-//! Everything above nine is built, not listed:
+//! Kazzdoje czislo po djevjati jest postrojeno, a nje vzjato iz spiska:
 //!
-//! | rank | rule | |
+//! | razrjad | pravilo | |
 //! |---|---|---|
-//! | teens | unit stem + `nadjesjat` | `pjatnadjesjat` |
-//! | tens | unit + `djesjat` | `pjatjdjesjat` |
-//! | hundreds | unit + `sto` | `pjatjsto` |
-//! | thousands up | a **noun**, governed by the count | `pjatj tysjaczov` |
+//! | vtoryj djesjatok | osnova jedinicy + `nadjesjat` | `pjatnadjesjat` |
+//! | djesjatoki | jedinica + `djesjat` | `pjatjdjesjat` |
+//! | sotnjy | jedinica + `sto` | `pjatjsto` |
+//! | tysjaczi i daljsze | **suszczestvitjeljnoje**, kotorym upravljajet koliczestvo | `pjatj tysjaczov` |
 //!
-//! Russian's `сорок` and `девяносто` are lexical oddities with no transparent
-//! structure, and `-дцать` is a second tens formation beside `-десят`; Ruthenian
-//! keeps neither.
+//! # Razrjady (§6.3)
+//!
+//! **Odino pravilo na razrjad, i ni v odinom razrjadi nje jest iskljuczenijev.**
+//!
+//! Vtoryj djesjatok jest `N` na djesjat, na osnovi jedinicy, to jest na
+//! koliczestvjennom czislitjeljnom bjez konjecznogo `j` ili `je`:
+//!
+//! `odinnadjesjat, dvanadjesjat, trinadjesjat, czetyrnadjesjat, pjatnadjesjat, szestnadjesjat, sjedmnadjesjat, osmnadjesjat, djevjatnadjesjat`
+//!
+//! Djesjatoki jesut `N` djesjat, na cjeloj jedinici:
+//!
+//! | | | | |
+//! |---|---|---|---|
+//! | 20 `dvadjesjat` | 30 `tridjesjat` | 40 `czetyrjedjesjat` | 50 `pjatjdjesjat` |
+//! | 60 `szestjdjesjat` | 70 `sjedmjdjesjat` | 80 `osmjdjesjat` | 90 `djevjatjdjesjat` |
+//!
+//! Sotnjy jesut `N` sto, takzze na cjeloj jedinici:
+//!
+//! `sto, dvjesto, tristo, czetyrjesto, pjatjsto, szestjsto, sjedmjsto, osmjsto, djevjatjsto`
+//!
+//! Russkij jazyk imit zdjesj czetyrje sposoby obrazovanijego, a sjej jazyk tri, po
+//! odinomu na razrjad. Ustranjeny jesut: `сорок` i `девяносто`, slova bjez
+//! prozracznogo strojenijego; `-дцать`, vtoroj sposob obrazovanijego djesjatokov
+//! rjadom s `-десят`; i kolebanije `-сти`/`-ста`/`-сот` v sotnjah. `dvjesto`
+//! hranit `dvje`, a nje `dva`, potomu czto `sto` jest tam bylo v dvojstvjennom
+//! czisli; russkoje `двести` i mjezzduslavjanskoje `dvěsto` takzze hranitje jego.
+//!
+//! Po sotnjah slova szkaly jesut **suszczestvitjeljnyje**, i szkala jest korotkaja,
+//! kak v anglijskom jazyci: kazzdyj szag umnozzajet na tysjaczu.
+//!
+//! | | | | |
+//! |---|---|---|---|
+//! | `10³` `tysjacza` (zzen. I) | `10⁶` `miljon` | `10⁹` `biljon` | `10¹²` `triljon` |
+//! | `10¹⁵` `kvadriljon` | `10¹⁸` `kvintiljon` |  |  |
+//!
+//! Slovogo `miljard` nje jest: ono jest iz dlinnoj szkaly, gdje by `biljon` bylo
+//! `10¹²`. `q` nje jest bukva (§2.1), potomu `quadrillion` jest `kvadriljon`.
+//!
+//! Sji slova jesut suszczestvitjeljnyje, potomu koliczestvo upravljajet jimi, kak
+//! kazzdym drugim suszczestvitjeljnym: `dvje tysjaczi` (dvojstvjennoje czislo),
+//! `pjatj tysjaczov` (roditjeljnyj padjezz mnozzestvjennogo czislogo),
+//! `tri miljony` (imjenitjeljnyj padjezz mnozzestvjennogo czislogo).
+//!
+//! Sostavnoje czislitjeljnoje sja piszet otdjeljnymi slovami, po odinomu na
+//! razrjad: `sto tridjesjat dva`, `djevjatjsto djevjatjdjesjat djevjatj`.
+//!
+//! # Jeszcze nje v kodi
+//!
+//! **Sklonjenije toljko posljednogo slovogo (§6.3).** Pravilo §6.3 jest: v
+//! sostavnom czislitjeljnom sja sklonjajet **toljko posljednoje slovo**. §6.1 uzze
+//! dajet upravljenije sostavnogo czislitjeljnogo jego posljednomu slovu, i
+//! sklonjenije sljedujet za jim: `dvadjesjat pjati`, a nje russkoje
+//! `двадцати пяти`, gdje sja sklonjajet kazzdaja czastj. Kod sjego jeszcze nje
+//! djelajet: [`numeral`] sklonjajet kazzdoje slovo i dajet `dvadjesjati pjati`.
+//!
+//! **Upravljenije obycznym suszczestvitjeljnym (§6.1).** Tablica upravljenijego
+//! jest pri `governs`. V sjem modulji ona sluzzit toljko slovam szkaly.
+//! Soglasovanije obycznogo suszczestvitjeljnogo s czislitjeljnym v kosvjennyh
+//! padjezzah (`s dvuma domoma`, `s pjatju domami`) v sjem modulji nje jest.
+//! Primjer §6.1 imit `dvuma`, a tablica §6.4 i kod dajut `dvoma`.
+//!
+//! **Porjadkovyje czislitjeljnyje po djesjati (§6.5).** §6.5 dajet `odinnadcatyj`
+//! i tak daljsze. [`ordinal`] stroit osnovu ot koliczestvjennogo czislitjeljnogo i
+//! dajet `odinnadjesjat-`, to jest `odinnadjesjatyj`.
+//!
+//! **Sobiratjeljnyje czislitjeljnyje i drobi (§6.6).** Sobiratjeljnyje
+//! czislitjeljnyje szczitajut gruppy i mnozzestva smjeszannogo rodogo. Oni
+//! upravljajut roditjeljnym padjezzom mnozzestvjennogo czislogo:
+//! `dvoje, troje, czetvjero, pjatjero, szestjero, sjedmjero`; `dvoje djetjej`
+//! (`two children`).
+//!
+//! Drobi: `polovina` (`1/2`), `trjetj` (`1/3`), `czetvjertj` (`1/4`), daljsze
+//! porjadkovoje czislitjeljnoje: `pjataja czastj` (`1/5`). `poltora`
+//! (`one and a half`) trjebujet dvojstvjennogo czislogo.
 
 use crate::fallback::UNREADABLE;
 use crate::grammar::{Animacy, Case, Gender, Number};
 use crate::noun::noun;
 
-/// 0–10. Everything else is composed from these.
+/// Czisla 0–10 (§6.2). Kazzdoje drugoje czislitjeljnoje jest sostavljeno iz sjim.
+///
+/// | | | | |
+/// |---|---|---|---|
+/// | 0 `nolj` | 1 `odin` | 2 `dva` | 3 `tri` |
+/// | 4 `czetyrje` | 5 `pjatj` | 6 `szestj` | 7 `sjedmj` |
+/// | 8 `osmj` | 9 `djevjatj` | 10 `djesjatj` |  |
+///
+/// `nolj` jest mjagkoje slovo muzzskogo rodogo sklonjenijego II i upravljajet
+/// roditjeljnym padjezzom mnozzestvjennogo czislogo: `nolj domov`.
 const UNITS: [&str; 11] = [
     "nolj", "odin", "dva", "tri", "czetyrje", "pjatj", "szestj", "sjedmj", "osmj", "djevjatj",
     "djesjatj",
 ];
 
-/// The scale nouns, largest first, with `u64`'s ceiling in view.
+/// Suszczestvitjeljnyje szkaly, ot najboljsza k najmjenjszemu; prjedjel jest
+/// najboljszeje znaczenije tipogo `u64`.
 ///
-/// **Short scale**, as English uses: each step is a thousand times the last, so
-/// `biljon` is 10⁹ and not 10¹². The long-scale `miljard` that §6.3 had is gone
-/// with it. `q` is not in the alphabet (§2.1), so *quadrillion* is `kvadriljon`.
+/// **Korotkaja szkala**, kak v anglijskom jazyci: kazzdyj szag umnozzajet na
+/// tysjaczu, potomu `biljon` jest `10⁹`, a nje `10¹²`. Slovo dlinnoj szkaly
+/// `miljard`, kotoroje jest ranjsze imjel §6.3, jest ustranjeno vmjesti s jeju.
+/// `q` nje jest v alfaviti (§2.1), potomu `quadrillion` jest `kvadriljon`.
 const SCALES: [(u64, &str); 6] = [
     (1_000_000_000_000_000_000, "kvintiljon"),
     (1_000_000_000_000_000, "kvadriljon"),
@@ -43,10 +126,12 @@ const SCALES: [(u64, &str); 6] = [
     (1_000, "tysjacza"),
 ];
 
-/// The combining stem of a unit: the cardinal less a final `j` or `je`.
+/// Sojedinitjeljnaja osnova jedinicy: koliczestvjennoje czislitjeljnoje bjez
+/// konjecznogo `j` ili `je`.
 ///
-/// Only the teens use it — `pjatj` + `nadjesjat` is `pjatnadjesjat` — because
-/// the tens and hundreds take the unit whole (`pjatjdjesjat`, `pjatjsto`).
+/// Ju ispoljzujet toljko vtoryj djesjatok: `pjatj` + `nadjesjat` jest
+/// `pjatnadjesjat`. Djesjatoki i sotnjy prinimajut jedinicu cjeloj
+/// (`pjatjdjesjat`, `pjatjsto`).
 fn unit_stem(n: u64) -> String {
     let u = UNITS[n as usize];
     u.strip_suffix("je")
@@ -55,7 +140,8 @@ fn unit_stem(n: u64) -> String {
         .to_string()
 }
 
-/// The nominative of a number below 1 000, as one or more words.
+/// Imjenitjeljnyj padjezz czislogo do 1 000 (bjez samoj tysjaczi), odino slovo
+/// ili njeskoljko slovov. `gender` jest rod posljednoj jedinicy.
 fn under_thousand(n: u64, gender: Gender) -> Vec<String> {
     let mut out = Vec::new();
     let (hundreds, rest) = (n / 100, n % 100);
@@ -82,7 +168,8 @@ fn under_thousand(n: u64, gender: Gender) -> Vec<String> {
     out
 }
 
-/// `odin` and `dva` are the only cardinals that agree in gender.
+/// Toljko `odin` i `dva` sja soglasujetje v rodi. Zdjesj funkcija dajet zzenskoje
+/// `dvje`; `odin` poluczajet svoj rod v [`decline`].
 fn gendered(n: u64, gender: Gender) -> String {
     match (n, gender) {
         (2, Gender::Feminine) => "dvje".to_string(),
@@ -90,7 +177,31 @@ fn gendered(n: u64, gender: Gender) -> String {
     }
 }
 
-/// Which case a count word puts its noun in (§6.1).
+/// Kakoj padjezz i kakoje czislo dajet slovo koliczestvogo svojemu
+/// suszczestvitjeljnomu (§6.1).
+///
+/// Russkij roditjeljnyj padjezz jedinstvjennogo czislogo po 2–4 jest okamjenjeloje
+/// soglasovanije v **dvojstvjennom** czisli. S nastojaszczim dvojstvjennym czislom
+/// pravilo sja nje uproszczajet: ono propadajet.
+///
+/// | czislitjeljnoje | upravljajet | primjer |
+/// |---|---|---|
+/// | `odin` | soglasujet sja, jedinstvjennoje czislo | `odin dom` |
+/// | **`dva`** | **dvojstvjennoje czislo** | `dva doma` |
+/// | `tri`, `czetyrje` | imjenitjeljnyj padjezz mnozzestvjennogo czislogo | `tri domy` |
+/// | `pjatj` i boljsze | roditjeljnyj padjezz mnozzestvjennogo czislogo | `pjatj domov` |
+///
+/// `dva doma` jest imjenitjeljnyj padjezz **dvojstvjennogo** czislogo, i tak jest
+/// bylo ot naczala. Iskljuczenijego 11–14 nje jest, i pravilogo posljednoj cifry
+/// nje jest: pjatj i boljsze vsjegda trjebujut roditjeljnogo padjezzogo
+/// mnozzestvjennogo czislogo, a kazzdoje czislo vtorogo djesjatokogo jest boljsze
+/// pjati. Sostavnym czislitjeljnym upravljajet jego **posljednoje slovo**:
+/// `dvadjesjat dva doma` (dvojstvjennoje czislo), `dvadjesjat pjatj domov`
+/// (roditjeljnyj padjezz mnozzestvjennogo czislogo).
+///
+/// V kosvjennyh padjezzah czislitjeljnoje i suszczestvitjeljnoje sja prosto
+/// soglasujetje: `s dvuma domoma` (`with two houses`), `s pjatju domami`
+/// (`with five houses`).
 fn governs(count: u64) -> (Case, Number) {
     match (count % 100, count % 10) {
         // The teens are not counted by their last digit — there is no 11–14
@@ -104,12 +215,23 @@ fn governs(count: u64) -> (Case, Number) {
     }
 }
 
-/// A cardinal numeral (§6).
+/// Koliczestvjennoje czislitjeljnoje (§6).
 ///
-/// **Every word of a compound inflects**, each by its own declension, so the
-/// genitive of `sto tridjesjat dva` is `stogo tridjesjati dvu`. What a word
-/// declines as is read off its shape the way §3.2 reads a noun's, so no part of
-/// a compound is a special case.
+/// **Kazzdoje slovo sostavnogo czislitjeljnogo sja sklonjajet**, kazzdoje po
+/// svojemu sklonjeniju. Potomu roditjeljnyj padjezz ot `sto tridjesjat dva` jest
+/// `stogo tridjesjati dvu`. Sklonjenije slovogo sja czitajet po jego formi, kak
+/// §3.2 czitajet sklonjenije suszczestvitjeljnogo. Potomu ni odina czastj
+/// sostavnogo czislitjeljnogo nje jest osobyj sluczaj.
+///
+/// Slova szkaly jesut suszczestvitjeljnyje. Koliczestvo upravljajet jimi (§6.1),
+/// a koliczestvo, ravnoje odinomu, sja nje piszet, kak pri `sto` i `tysjacza`. V
+/// prjamyh padjezzah padjezz slovogo szkaly dajet upravljenije. V kosvjennyh
+/// padjezzah czislitjeljnoje i suszczestvitjeljnoje sja prosto soglasujetje
+/// (§6.1): slovo szkaly prinimajet prosimyj padjezz i hranit czislo, kotoroje
+/// jest dalo koliczestvo.
+///
+/// Nolj jest slovo, a nje otsutstvije slovov: `nolj`. Ono sja sklonjajet kak
+/// mjagkoje slovo muzzskogo rodogo.
 ///
 /// ```
 /// use ruthenian_core::{numeral, Case, Gender::Masculine as M, Animacy::Inanimate as In};
@@ -184,7 +306,8 @@ pub fn numeral(value: u64, case: Case, gender: Gender, animacy: Animacy) -> Stri
     words.join(" ")
 }
 
-/// `tysjacza` is feminine, so a count of two before it is `dvje`.
+/// `tysjacza` jest zzenskogo rodogo, potomu dva pjerjed jeju jest `dvje`. Kazzdoje
+/// drugoje slovo szkaly jest muzzskogo rodogo.
 fn scale_gender(name: &str) -> Gender {
     match name {
         "tysjacza" => Gender::Feminine,
@@ -192,13 +315,51 @@ fn scale_gender(name: &str) -> Gender {
     }
 }
 
-/// Decline one numeral word.
+/// Sklonjajet odino slovo czislitjeljnogo (§6.4).
 ///
-/// **Every word of a compound inflects**, so `sto tridjesjat dva` has the
-/// genitive `stogo tridjesjati dvu`. Which declension each takes is read off its
-/// own shape, exactly as §3.2 reads a noun's: a word in `-o` is a neuter of
-/// declension II, and one ending in a consonant is a declension III numeral —
-/// which is what §6.4 says everything from five up is.
+/// **Kazzdoje slovo sostavnogo czislitjeljnogo sja sklonjajet**, potomu
+/// `sto tridjesjat dva` imit roditjeljnyj padjezz `stogo tridjesjati dvu`.
+/// Sklonjenije kazzdogo slovogo sja czitajet po jego sobstvjennoj formi, toczno
+/// kak §3.2 czitajet sklonjenije suszczestvitjeljnogo: slovo na `-o` jest slovo
+/// srjednogo rodogo sklonjenijego II, a slovo na soglasnyj jest czislitjeljnoje
+/// sklonjenijego III. Tak §6.4 govorit o kazzdom czislitjeljnom ot pjati.
+///
+/// **`odin`** sja sklonjajet **po mistoimjennomu sklonjeniju** i soglasujet sja v
+/// rodi, czisli i padjezzi: `odin dom`, `odina tysjacza`, `odinogo domogo`,
+/// `odinoj zzeny`. Jego imjenitjeljnyj padjezz muzzskogo rodogo jest golaja
+/// osnova, kak u `tot`.
+///
+/// Ranjsze §6.4 jest govoril: kak polnoje prilagatjeljnoje. No oba sklonjeniji
+/// sja razliczajetje v 13 okonczanijah iz 17 (§4.2), i obje formi primjerogo,
+/// `odinogo` i `odinoj`, jestje mjezzdu czetyrjmi obszczimi. Potomu primjer
+/// niczego nje jest rjeszal. Rjeszajet jaczejka imjenitjeljnogo padjezzogo
+/// zzenskogo rodogo: polnoje prilagatjeljnoje by dalo `odinaja`, mistoimjennoje
+/// sklonjenije dajet `odina`, i russkij jazyk imit `одна` (`odina tysjacza`).
+///
+/// Osnova jest vjezdje `odin-`, a nje `odn-`: §3.9 jest ustranil bjeglyj glasnyj
+/// v kazzdom slovi, i czislitjeljnoje nje jest iskljuczenije. Russkoje `одного`
+/// protiv `один` jest toczno to czerjedovanije, kotorogo `son`/`sona` uzze nje
+/// imit.
+///
+/// **`dva`** jest forma **dvojstvjennogo** czislogo i imit toljko okonczanija
+/// dvojstvjennogo czislogo, prostyje imjennyje. Ono sja sklonjajet toczno kak
+/// `dom` v dvojstvjennom czisli (`doma` / `domu` / `domoma`):
+///
+/// | | muzz./srjedn. | zzen. |
+/// |---|---|---|
+/// | imjenitjeljnyj / vinitjeljnyj | `dva` | `dvje` |
+/// | roditjeljnyj / mistnyj | `dvu` | `dvu` |
+/// | datjeljnyj / tvoritjeljnyj / otlozznyj | `dvoma` | `dvoma` |
+///
+/// Vinitjeljnyj padjezz oduszevljennogo slovogo jest `dvu`.
+///
+/// `tri` i `czetyrje` sja sklonjajetje kak slova mnozzestvjennogo czislogo;
+/// smotri [`plural_numeral`].
+///
+/// `sto` jest slovo srjednogo rodogo na `-o` i sja sklonjajet kak `okno`.
+///
+/// Kazzdoje drugoje slovo, to jest pjatj i boljsze, vtoryj djesjatok i djesjatoki,
+/// jest czislitjeljnoje sklonjenijego III (§6.4); smotri [`third_declension`].
 fn decline(word: &str, case: Case, gender: Gender, animacy: Animacy) -> String {
     use Case::*;
     match word {
@@ -237,7 +398,19 @@ fn decline(word: &str, case: Case, gender: Gender, animacy: Animacy) -> String {
     }
 }
 
-/// `tri` and `czetyrje` decline as plurals (§6.4).
+/// `tri` i `czetyrje` sja sklonjajetje kak slova mnozzestvjennogo czislogo (§6.4).
+///
+/// | | `tri` | `czetyrje` |
+/// |---|---|---|
+/// | imjenitjeljnyj | `tri` | `czetyrje` |
+/// | roditjeljnyj / mistnyj | `trjeh` | `czetyrjeh` |
+/// | datjeljnyj | `trjem` | `czetyrjem` |
+/// | tvoritjeljnyj | `trjemi` | `czetyrjmi` |
+///
+/// `nom` jest imjenitjeljnyj padjezz, `stem` jest osnova kosvjennyh padjezzov.
+/// Otlozznyj padjezz jest ravnyj datjeljnomu (§3.1). Vinitjeljnyj padjezz
+/// oduszevljennogo slovogo jest roditjeljnyj (§3.7). `czetyrjmi` protiv `trjemi`:
+/// osnovy sja razliczajut, kak v russkom `четырьмя` i `тремя`.
 fn plural_numeral(nom: &str, stem: &str, case: Case, animacy: Animacy) -> String {
     use Case::*;
     match case {
@@ -255,7 +428,13 @@ fn plural_numeral(nom: &str, stem: &str, case: Case, animacy: Animacy) -> String
     }
 }
 
-/// Declension III on a numeral's own stem (§6.4, §3.6).
+/// Sklonjenije III na sobstvjennoj osnovi czislitjeljnogo (§6.4, §3.6).
+///
+/// `pjatj` i boljsze sja sklonjajut kak suszczestvitjeljnyje **sklonjenijego III**
+/// (`noczj`): `pjatj`, `pjati`, `pjati`, `pjatj`, `pjatjju`, `pjati`. Sje jest
+/// unasljedovano: boljszije czislitjeljnyje jesut byli suszczestvitjeljnyje
+/// zzenskogo rodogo s osnovoj na `i` v starocjerkovnoslavjanskom jazyci, i oni
+/// sja jeszcze tak sklonjajut.
 fn third_declension(nom: &str, case: Case) -> String {
     use Case::*;
     let stem = nom.strip_suffix('j').unwrap_or(nom);
@@ -266,12 +445,19 @@ fn third_declension(nom: &str, case: Case) -> String {
     }
 }
 
-/// An ordinal's **adjective stem** (§6.5).
+/// **Osnova prilagatjeljnogo** dlja porjadkovogo czislitjeljnogo (§6.5).
 ///
-/// A derivation, like the participles: the result declines through
-/// [`crate::adjective`] and [`crate::short_adjective`], long or short as §6.5
-/// says. From five up it is the cardinal less its final `j`; one to four are
-/// suppletive and are listed, which is what a closed class allows.
+/// Porjadkovyje czislitjeljnyje jesut prilagatjeljnyje, polnyje ili kratkije:
+/// `pjervyj, vtoryj, trjetyj, czetvjertyj, pjatyj, szestyj, sjedmyj, osmyj, djevjatyj, djesjatyj`;
+/// `sotyj`, `tysjacznyj`.
+///
+/// Sje jest slovoobrazovanije, kak priczastija: rjezuljtat sja sklonjajet czerjez
+/// [`crate::adjective`] i [`crate::short_adjective`], v polnoj ili v kratkoj
+/// formi, kak govorit §6.5. Ot pjati osnova jest koliczestvjennoje czislitjeljnoje
+/// bjez konjecznogo `j`. Odin, dva, tri i czetyrje imjat suppljetivnyje osnovy.
+/// Oni jesut dany spiskom, kak i osnovy `sot-` i `tysjaczn-`, i zakrytyj klass
+/// sje pozvoljajet. V sostavnom
+/// czislitjeljnom osnovoj jest toljko posljednoje slovo.
 ///
 /// ```
 /// use ruthenian_core::{ordinal, adjective, Case, Number, Gender, Animacy::Inanimate};

@@ -1,30 +1,47 @@
-//! The reader: greedy longest match over the digraph table.
+//! Czitatjelj: zzadnoje najdlinnjejszeje sovpadjenije po tablici digrafov.
 //!
-//! This module is the single source of truth for how a Ruthenian string is
-//! *read*. The writer is defined in terms of it — it emits a separator exactly
-//! where running this reader over its own output would not reproduce the input —
-//! so the round-trip property holds by construction rather than by patching
-//! cases as they are discovered.
+//! Tot modulj jest jedinstvjennyj istocznik pravdy o tom, kak rusinskaja stroka
+//! sja *czitajet*. Pisatjelj jest opredjeljen czerjez jego: pisatjelj stavit
+//! razdjelitjelj toczno tam, kdje tot czitatjelj nje vosstanovil by vhod iz
+//! sobstvjenna vyhoda pisatjeljego. Potomu obratimostj sljedujet iz sama
+//! postrojenija, a nje iz poczinki sluczajev po mjeri togo, kak oni sja nahodjat.
+//!
+//! Czitatjelj ispolnjajet tri pravila iz §2.1 i §2.2:
+//!
+//! * digrafy `szcz sz cz zz ja je ju` sja czitajut zzadno, najdlinnjejszij
+//!   pjervym;
+//! * `'` jest tvjerdyj znak pjerjed `j` i `i`, a v drugih mistah czistyj
+//!   razdjelitjelj: «sljedujuszczij znak naczinajet novuju bukvu»;
+//! * odino `j` jest `ь` za soglasnym i `й` v drugih mistah; `e` za szipjaszczim
+//!   soglasnym jest `е`, a nje `э`.
 
 use crate::alphabet::{
     Class, DIGRAPHS, Letter, SEP, STRESS, find_cyrillic, is_hushing, is_neutral,
 };
 
-/// One unit of a read Ruthenian string.
+/// Odina jedinica proczitanoj rusinskoj stroki.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Grapheme {
+    /// Bukva alfavita.
     Letter {
+        /// Kirilliczeskaja bukva v svojem rjegistri.
         cyr: char,
+        /// Jest li bukva zaglavna? Rusinskoje napisanije jest zaglavno, jesli
+        /// jego pjervyj znak jest zaglavnyj.
         upper: bool,
+        /// Stojajet li za bukvoj znak udarjenijego ([`STRESS`])?
         stress: bool,
     },
-    /// A pure separator: it says "the next character starts a new letter" and
-    /// contributes nothing to the Cyrillic output.
+    /// Czistyj razdjelitjelj: on govorit «sljedujuszczij znak naczinajet novuju
+    /// bukvu» i niczego nje dobavljajet v kirilliczeskij vyhod.
     Separator,
-    /// Digits, punctuation, whitespace — passed through untouched.
+    /// Cifry, znaki prjepinanija, probily — prohodjat bjez izmjenjenijego.
     Neutral(char),
 }
 
+/// Naczinajet li `hay` s `needle`, jesli nje smotrjetj na rjegistr `ASCII`?
+/// `needle` jest napisan strocznymi bukvami. Tak digraf sja nahodit i v
+/// `Szcz`, i v `SZCZ`.
 fn starts_with_fold(hay: &str, needle: &str) -> bool {
     let mut h = hay.chars();
     for n in needle.chars() {
@@ -36,6 +53,10 @@ fn starts_with_fold(hay: &str, needle: &str) -> bool {
     true
 }
 
+/// Nahodit bukvu, rusinskoje napisanije kotoroj jest odin znak `c`.
+///
+/// Mjagkij znak jest iskljuczen: i `ь`, i `й` sja piszetje `j`, i vybor mjezzdu
+/// jima dilajet [`tokenize`] po prjedyduszczej bukvi, a nje ta tablica.
 fn single(c: char) -> Option<&'static Letter> {
     let lc = c.to_ascii_lowercase();
     crate::alphabet::LETTERS
@@ -43,12 +64,32 @@ fn single(c: char) -> Option<&'static Letter> {
         .find(|l| l.latin.len() == 1 && l.latin.starts_with(lc) && l.class != Class::SoftSign)
 }
 
-/// Read a Ruthenian string into graphemes.
+/// Czitajet rusinskuju stroku v jedinicy [`Grapheme`].
 ///
-/// `before` is the class of the letter preceding this string, which matters
-/// because a bare `j` is `ь` after a consonant and `й` otherwise. Callers
-/// reading a whole string pass `None`; the writer passes real context when it
-/// checks a two-letter window.
+/// `before` jest klass bukvy pjerjed toj strokoj. On jest vazzen, jako odino
+/// `j` jest `ь` za soglasnym i `й` v drugih mistah. Kto czitajet ciluju stroku,
+/// pjerjedavajet `None`; pisatjelj pjerjedavajet nastojaszczij kontjekst, kogda
+/// on provjerjajet okno iz dvoma bukvama.
+///
+/// Porjadok rjeszenijev jest takov:
+///
+/// 1. njejtraljnyj znak prohodit i sbrasyvajet kontjekst dlja `j`;
+/// 2. `e` za `ж ш ч щ` jest `е`, a nje `э` — alfavit zapreszczajet `э` za
+///    szipjaszczim soglasnym, potomu to cztjenije jest toczno (§2.2);
+/// 3. `'` jest tvjerdyj znak toczno tam, kdje russkoje pisjmo stavit jego, —
+///    pjerjed jotirovanym glasnym (`j…`) ili `и` (`i`), — a v drugih mistah
+///    czistyj razdjelitjelj (§2.1). Razdjelitjelj nikogda nje jest *nudzzn*
+///    pjerjed `j` ili `i`, jako ni odin digraf nje sodjerzzajet ni odinogo iz
+///    jima nje v naczali; potomu dva cztjeniji nikogda nje sovpadajetje;
+/// 4. digraf iz [`DIGRAPHS`], najdlinnjejszij pjervym, bjez razliczijego
+///    rjegistrogo;
+/// 5. odino `j`: `ь` za soglasnym, `й` v drugih mistah. Alfavit glasit, czto
+///    `ь` stojajet toljko za soglasnym, a `й` nikogda, potomu klass
+///    prjedyduszczej bukvy rjeszajet to;
+/// 6. odina bukva iz tablicy;
+/// 7. njeczitajemyj znak prohodit kak njejtraljnyj. [`crate::Ruthenian::parse`]
+///    otvjergajet takoj vhod pjerjed tjem; sjuda on prihodit toljko iz vnutrjennym
+///    provjerkam oknogo.
 pub fn tokenize(s: &str, before: Option<Class>) -> Vec<Grapheme> {
     let mut out = Vec::new();
     let mut prev_class = before;
@@ -176,6 +217,8 @@ pub fn tokenize(s: &str, before: Option<Class>) -> Vec<Grapheme> {
     out
 }
 
+/// Jesli na misti `i` stojajet znak udarjenijego, pjerjehodit czerjez jego i
+/// vozvraszczajet `true`. Udarjenije prinadljezzajet bukvi pjerjed jim.
 fn eat_stress(s: &str, i: &mut usize) -> bool {
     if s[*i..].starts_with(STRESS) {
         *i += STRESS.len_utf8();
@@ -185,10 +228,11 @@ fn eat_stress(s: &str, i: &mut usize) -> bool {
     }
 }
 
-/// Resolve a table letter to its cased form. `lower` always comes from the
-/// mapping table, so the lookup cannot miss — but it returns a fallback rather
-/// than panicking, because "cannot happen" is not a reason to leave a panic on a
-/// path reachable from public input.
+/// Davajet bukvi iz tablicy jeje rjegistr. `lower` vsjegda prihodit iz tablicy
+/// sootvjetstvija, potomu poisk nje mozzet nje najti bukvy. No funkcija
+/// vozvraszczajet zapasnoje znaczenije, a nje paniku, jako «togo nje mozzet
+/// bytj» nje jest priczina ostavljatj paniku na putji, otkrytom dlja
+/// vnjesznogo vhodogo.
 fn cased(lower: char, upper: bool) -> (char, Class) {
     match find_cyrillic(lower) {
         Some(l) => (if upper { l.upper } else { l.lower }, l.class),
@@ -196,7 +240,10 @@ fn cased(lower: char, upper: bool) -> (char, Class) {
     }
 }
 
-/// Render read graphemes back to a Cyrillic string.
+/// Piszet proczitanyje jedinicy obratno kak kirilliczeskuju stroku.
+///
+/// Razdjelitjelj niczego nje piszet; znak udarjenijego stojajet za svojej
+/// bukvoj.
 pub fn to_string(graphemes: &[Grapheme]) -> String {
     let mut s = String::new();
     for g in graphemes {

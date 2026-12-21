@@ -1,8 +1,10 @@
-//! A conservative, one-word-lookahead East Slavic transducer. Only Cyrillic
-//! words are counted; gaps are copied except within a fused superlative.
-//! Only whitespace carries
-//! government across a gap. This is not syntactic disambiguation (§9.2): e.g.
-//! Russian `в` alone cannot justify turning an accusative into a locative.
+//! Ostorozznyj prjeobrazovatjelj iz russka i ukrainska pisjma v rusinskoje;
+//! smotrit vpjerjed na odino slovo. Sczitajet toljko kirilliczeskije slova;
+//! promjezzutoki kopirujet, kromje promjezzutokogo vnutri slitoj prjevoshodnoj
+//! stjepjeni. Upravljenije pjerjehodit czerjez promjezzutok, toljko jesli v jem
+//! jesut toljko probjely. Sje nje jest sintaksiczeskij razbor (§9.2): naprimjer,
+//! odin russkij prjedlog `в` nje dajet pravogo zamjenitj vinitjeljnyj padjezz
+//! mistnym.
 
 use crate::Pos;
 use ruthenian_core::{
@@ -13,21 +15,29 @@ use ruthenian_orthography::to_latin_mixed;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
+/// Ishodnyj jazyk prjeobrazovatjeljego.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum EastSlavicLang {
+    /// Russkij jazyk.
     Ru,
+    /// Ukrainskij jazyk.
     Uk,
 }
 
+/// Slovarj prjeobrazovatjeljego: gotovyje formy i citatnyje formy, otdjeljno
+/// dlja kazzdogo ishodnogo jazykogo.
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct TransducerLexicon {
+    /// Ishodnaja forma → gotovaja rusinskaja forma.
     forms: BTreeMap<EastSlavicLang, BTreeMap<String, String>>,
+    /// Ishodnoje slovo → rusinskaja citatnaja forma i czastj rjeczi.
     lemmas: BTreeMap<EastSlavicLang, BTreeMap<String, (String, Pos)>>,
 }
 
 impl TransducerLexicon {
-    /// Literal target surface form; overrides even a productive analysis.
+    /// Gotovaja rusinskaja forma, bukva v bukvu; jest siljnjejsza dazze
+    /// produktivna razbora.
     pub fn insert_form(&mut self, lang: EastSlavicLang, source: &str, target: &str) {
         self.forms
             .entry(lang)
@@ -35,8 +45,8 @@ impl TransducerLexicon {
             .insert(source.to_lowercase(), target.into());
     }
 
-    /// Target citation form (including any §2.1 markers). Nouns can be
-    /// recovered from inflected source forms and declined in context.
+    /// Rusinskaja citatnaja forma (s znakami citaty po §2.1). Suszczestvitjeljnoje
+    /// mozzno uznatj po kosvjennoj ishodnoj formi i sklonjatj po kontjekstu.
     pub fn insert_lemma(&mut self, lang: EastSlavicLang, source: &str, target: &str, pos: Pos) {
         self.lemmas
             .entry(lang)
@@ -45,51 +55,83 @@ impl TransducerLexicon {
     }
 }
 
+/// Sposob, kotorym jest poluczeno rusinskoje slovo.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum TransductionMethod {
+    /// Iz slovarja.
     Lexicon,
+    /// Po morfologiczeskomu pravilu.
     MorphRule,
+    /// Toljko pjerjevod pisjmogo, bjez razborogo.
     Fallback,
 }
 
+/// Odino slovo po prjeobrazovaniji: ishodnoje, rusinskoje i sposob.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct TransducedToken {
+    /// Ishodnoje slovo.
     pub source: String,
+    /// Rusinskoje slovo.
     pub target: String,
+    /// Sposob, kotorym slovo jest poluczeno.
     pub method: TransductionMethod,
+    /// Zamjetki o primjenjenyh pravilah.
     pub rule_notes: Vec<String>,
 }
 
+/// Sczet slovov po sposobam.
 #[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
 pub struct TransductionStats {
+    /// Vsje kirilliczeskije slova.
     pub total: usize,
-    /// Includes successful reinflection of a dictionary lemma.
+    /// Slova iz slovarja; vkljuczajet i udacznoje sklonjenije slovarnoj citatnoj
+    /// formy.
     pub lexicon: usize,
+    /// Slova, poluczenyje po pravilam.
     pub morph_rule: usize,
+    /// Slova, gdje jest toljko pjerjevod pisjmogo.
     pub fallback: usize,
 }
 
+/// Itog prjeobrazovanijego.
 #[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
 pub struct TransductionResult {
+    /// Vjesj rusinskij tjekst.
     pub output: String,
+    /// Slova po porjadoku.
     pub tokens: Vec<TransducedToken>,
+    /// Sczet po sposobam.
     pub stats: TransductionStats,
 }
 
+/// Upravljenije, kotoroje slovo nakladyvajet na sljedujuszczeje
+/// suszczestvitjeljnoje (§9.2, §6.1).
 #[derive(Clone, Copy)]
 enum Government {
+    /// Istocznik: `из`, `от`, `с`, `до` → otlozznyj padjezz. Russkij jazyk
+    /// piszet zdjesj roditjeljnyj padjezz.
     Source,
+    /// Otnoszenije ili otricanije: `без`, `у`, `для`, `нет` → roditjeljnyj
+    /// padjezz (§9.5).
     Relation,
+    /// Cilj: `к` → datjeljnyj padjezz.
     Goal,
+    /// Soprovozzdjenije: `с` → tvoritjeljnyj padjezz.
     Companion,
+    /// Misto: `в`, `на`, `о`, `при` → mistnyj padjezz s `-i` iz jatja i s vtoroj
+    /// palatalizacijej (§3.1).
     Place,
+    /// Para: `два`, `оба` → dvojstvjennoje czislo.
     Pair,
+    /// Tri ili czetyrje → imjenitjeljnyj padjezz mnozzestvjennogo czislogo.
     Few,
+    /// Czisla ot pjati → roditjeljnyj padjezz mnozzestvjennogo czislogo.
     Many,
 }
 
 impl Government {
+    /// Vozvraszczajet padjezz, czislo i zamjetku dlja sjego upravljenijego.
     fn features(self) -> (Case, Number, &'static str) {
         match self {
             Self::Source => (
@@ -124,6 +166,8 @@ impl Government {
     }
 }
 
+/// Pohozze li slovo na formu tvoritjeljnogo padjezzogo: sudit po okonczaniju i
+/// po spisoku mistoimjenijev.
 fn instrumental(lang: EastSlavicLang, word: &str) -> bool {
     matches!(word, "ним" | "нею" | "ними" | "мною" | "тобою")
         || (lang == EastSlavicLang::Ru && matches!(word, "мной" | "тобой" | "ней"))
@@ -132,6 +176,8 @@ fn instrumental(lang: EastSlavicLang, word: &str) -> bool {
             .any(|suffix| word.ends_with(suffix))
 }
 
+/// Znaczenije ishodnogo czislitjeljnogo ot `3` do `100`; `None` dlja drugih
+/// slovov.
 fn count(lang: EastSlavicLang, word: &str) -> Option<u64> {
     use EastSlavicLang::{Ru, Uk};
     Some(match (lang, word) {
@@ -160,6 +206,12 @@ fn count(lang: EastSlavicLang, word: &str) -> Option<u64> {
     })
 }
 
+/// Uznajet slovo, kotoroje upravljajet sljedujuszczim: prjedlog ili
+/// czislitjeljnoje. Vozvraszczajet jego rusinskuju formu i upravljenije.
+///
+/// Russkij prjedlog `с` i ukrainskij `з` znaczat soprovozzdjenije, toljko jesli
+/// sljedujuszczeje slovo pohozze na tvoritjeljnyj padjezz; inacze znaczat
+/// istocznik. Tri i czetyrje dajut `Few`, czisla ot pjati dajut `Many`.
 fn governor(lang: EastSlavicLang, word: &str, next: &str) -> Option<(String, Government)> {
     use EastSlavicLang::{Ru, Uk};
     use Government::*;
@@ -200,6 +252,10 @@ fn governor(lang: EastSlavicLang, word: &str, next: &str) -> Option<(String, Gov
 
 // Adapt Ukrainian vowels to the orthography crate's Russian input alphabet.
 // Keep the two-letter ї explicit, including after a Ukrainian apostrophe.
+/// Pjerjevodit ishodnoje pisjmo v rusinskij alfavit. Ukrainskije glasnyje
+/// prjeobrazujet v russkij alfavit, kotoryj czitajet pakjet orfografiji; `ї`
+/// hranit dva zvuka, i po apostrofi. Po §3.8 rjefljeks `и` po zadnjenjebnyh i
+/// szipjaszczih soglasnyh jest pisan `i`, a nje `y`.
 fn latin(lang: EastSlavicLang, source: &str) -> String {
     if lang == EastSlavicLang::Ru {
         return to_latin_mixed(&source.replace('ё', "е").replace('Ё', "Е")).0;
@@ -233,6 +289,11 @@ fn latin(lang: EastSlavicLang, source: &str) -> String {
 
 // Prefer an attested lemma to an orthographic guess. In particular, Russian
 // -е says nothing about whether the citation form was дом, рука or окно.
+/// Vozmozznyje ishodnyje citatnyje formy dlja kosvjennoj formy pri dannom
+/// upravljeniji. Zasvidjetjeljstvovanaja citatnaja forma jest vazznjejsza
+/// dogadki: russkoje `-е` nje govorit, jest li citatnaja forma `дом`, `рука`
+/// ili `окно`. Snaczala vosstanavlivajet osnovy s bjeglym glasnym (§2.5):
+/// rusinskaja osnova jest njeizmjenna.
 fn candidates(lang: EastSlavicLang, word: &str, gov: Government) -> Vec<String> {
     use EastSlavicLang::{Ru, Uk};
     use Government::*;
@@ -298,6 +359,9 @@ fn candidates(lang: EastSlavicLang, word: &str, gov: Government) -> Vec<String> 
     forms
 }
 
+/// Rusinskaja citatnaja forma dlja ishodnogo slovogo. Rjefljeksy, kotoryje
+/// zavisjat ot slova, nje sljedujut iz napisanija (§2.6), potomu njeskoljko
+/// slovov jest dano spisokom; ostaljnoje jest pjerjevod pisjmogo.
 fn infer_lemma(lang: EastSlavicLang, source: &str) -> String {
     // Lexically conditioned reflexes cannot be inferred from spelling (§2.6).
     match (lang, source) {
@@ -309,6 +373,8 @@ fn infer_lemma(lang: EastSlavicLang, source: &str) -> String {
     }
 }
 
+/// Licznoje mistoimjenije v imjenitjeljnom padjezzi: vozvraszczajet lico,
+/// czislo i rod.
 fn subject(lang: EastSlavicLang, word: &str) -> Option<(Person, Number, Gender)> {
     use EastSlavicLang::{Ru, Uk};
     use Gender::*;
@@ -327,6 +393,8 @@ fn subject(lang: EastSlavicLang, word: &str) -> Option<(Person, Number, Gender)>
     })
 }
 
+/// Kosvjennaja forma mistoimjenijego po prjedlozi. Rusinskij jazyk nje imit
+/// pristavnogo `n-` (§5.1): `у него` → `u jego`.
 fn oblique(word: &str, gov: Government) -> Option<String> {
     use Gender::*;
     use Number::*;
@@ -346,6 +414,8 @@ fn oblique(word: &str, gov: Government) -> Option<String> {
     Some(pronoun(person, number, gender, gov.features().0))
 }
 
+/// Polnaja forma prilagatjeljnogo v imjenitjeljnom padjezzi muzzskogo rodogo;
+/// `None`, jesli osnova nje jest czitajema.
 fn long_adjective(stem: &str) -> Option<String> {
     let form = adjective(
         stem,
@@ -357,6 +427,9 @@ fn long_adjective(stem: &str) -> Option<String> {
     (!is_unreadable(&form)).then_some(form)
 }
 
+/// Glagoljnyje pravila: jotacija pjervogo licogo (§7.11), pjerfjekt s svjazkoj
+/// (§7.7), svobodnaja vozvratnaja klitika `sja` (§5.2) i stradatjeljnoje
+/// priczastije s odinjem `n` (§7.12).
 fn predicate(lang: EastSlavicLang, word: &str, prev: &str) -> Option<(String, &'static str)> {
     use EastSlavicLang::{Ru, Uk};
     let first = match (lang, word) {
@@ -414,6 +487,8 @@ fn predicate(lang: EastSlavicLang, word: &str, prev: &str) -> Option<(String, &'
 
 // Fuse only a recognized adjective. Keep one token per source word and
 // do not consume the separator if either word has a literal override.
+/// Prjevoshodnaja stjepjenj po russkom `самый`: `naj-` + sravnitjeljnaja
+/// stjepjenj (§4.3). Slivajet toljko uznanoje prilagatjeljnoje.
 fn after_naj(word: &str) -> Option<String> {
     let stem = word
         .strip_suffix("ый")
@@ -421,8 +496,12 @@ fn after_naj(word: &str) -> Option<String> {
     long_adjective(&comparative(&latin(EastSlavicLang::Ru, stem)))
 }
 
+/// Razbor slovogo: rusinskaja forma, sposob i zamjetki.
 type Analysis = (String, TransductionMethod, Vec<String>);
 
+/// Razbirajet odino slovo. Porjadok: gotovaja forma iz slovarja, citatnaja
+/// forma iz slovarja, upravljajuszczeje slovo, mistoimjenije, glagoljnyje
+/// pravila i nakonjec sklonjenije po upravljeniju prjedyduszczego slovogo.
 fn analyze(
     lang: EastSlavicLang,
     word: &str,
@@ -509,6 +588,9 @@ fn analyze(
 
 // A bare ending is not enough to infer possession (книга лежала).
 // Require noun evidence on both sides of an unmarked construction.
+/// Jest li `next` roditjeljnyj padjezz pri suszczestvitjeljnom `head`
+/// (`дом отца`). Odinogo okonczanijego nje jest dovoljno (`книга лежала`): i
+/// `head`, i `next` jest izvjestno kak suszczestvitjeljnoje.
 fn adnominal(lang: EastSlavicLang, lex: &TransducerLexicon, head: &str, next: &str) -> bool {
     let known = |word: &str| match lex.lemmas.get(&lang).and_then(|lemmas| lemmas.get(word)) {
         Some((_, pos)) => matches!(pos, Pos::Noun),
@@ -532,6 +614,7 @@ fn adnominal(lang: EastSlavicLang, lex: &TransducerLexicon, head: &str, next: &s
             .any(|form| known(form))
 }
 
+/// Vozvraszczajet vjelikije bukvy ishodnogo slovogo: vsje ili toljko pjervuju.
 fn restore_case(source: &str, target: &mut str) {
     if source.chars().all(char::is_uppercase) {
         target.make_ascii_uppercase();
@@ -542,10 +625,14 @@ fn restore_case(source: &str, target: &mut str) {
     }
 }
 
+/// Jest li znak kirilliczeskaja bukva.
 fn cyrillic(c: char) -> bool {
     ('\u{0400}'..='\u{052f}').contains(&c) && c.is_alphabetic()
 }
 
+/// Pjerjevodit russkij ili ukrainskij tjekst v rusinskij, slovo za slovom. Vsje,
+/// czto nje jest kirilliczeskoje slovo, kopirujet; znak prjepinanijego
+/// sbrasyvajet upravljenije. Dlja kazzdogo slovogo hranit sposob i zamjetki.
 pub fn transduce_east_slavic(
     text: &str,
     source_lang: EastSlavicLang,

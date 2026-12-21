@@ -1,15 +1,22 @@
-//! Commuting-square merger projections (Ruthenian → Russian, Ukrainian, Polish)
-//! and edit-distance / comparison helpers for evaluating `psl::derive_psl`
-//! against attested East and West Slavic descendants.
+//! Projekcijy kommutativnogo kvadratogo (rusinskij → russkij, ukrainskij,
+//! poljskij jazyk) i vspomogatjeljnyje funkcijy sravnjenijego: rasstojanije
+//! pravki i normalizacija. Imi tjesty provirjajut vyvod `psl::derive_psl` po
+//! zasvidjetjeljstvovanym vostocznoslavjanskim i zapadnoslavjanskim potomokam.
+//!
+//! Projekcija priminjajet k rusinskoj formi slijanija, kotoryje jest prodilal
+//! jazyk-potomok. Kvadrat kommutirujet, jesli projekcija rusinskoj formy jest
+//! ravna zasvidjetjeljstvovanomu slovu togo jazykogo.
 
 use ruthenian_orthography::{Ruthenian, to_cyrillic};
 
 use crate::east_slavic_ortho::ruthenian_to_uk;
 use crate::psl::DerivationTrace;
 
-/// Normalize a Cyrillic string for fair comparison across Wiktionary descendants:
-/// lowercases, strips combining stress marks (acute/grave), maps `ё` → `е`,
-/// maps Ukrainian `ґ` → `г`, and trims leading/trailing `*`, `-`, and whitespace.
+/// Normalizujet kirilliczeskuju stroku dlja czestnogo sravnjenijego potomokov
+/// iz slovarja `Wiktionary`: pjerjevodit bukvy v malyje, ubirajet sostavnyje
+/// znaki udarjenijego (akut, gravis, i jeszcze cirkumfljeks, makron i trjemu),
+/// zaminjajet `ё` → `е`, ukrainskoje `ґ` → `г` i apostrofy `’`, `ʼ` → `'`, i
+/// ubirajet `*`, `-` i probjely v naczali i v konjeci.
 pub fn normalize_cyrillic_for_compare(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for c in s.trim().trim_matches(|ch| ch == '*' || ch == '-').chars() {
@@ -32,10 +39,14 @@ pub fn normalize_cyrillic_for_compare(s: &str) -> String {
     out
 }
 
-/// Apply Ruthenian → Russian phonological mergers on a Ruthenian ASCII string
-/// (additive `tcz`/`dzz`/`kcz`/`gzz` → `cz`/`zz`, `zzdzz` → `zzd`, morphophonemic
-/// `jy`/`ji` after consonant → `i`) and convert to Russian Cyrillic via
-/// [`ruthenian_orthography::to_cyrillic`].
+/// Priminjajet k rusinskoj stroci `ASCII` fonologiczeskije slijanija russkogo
+/// jazykogo (additivnyje `tcz`/`dzz`/`kcz`/`gzz` → `cz`/`zz`, `zzdzz` → `zzd`,
+/// morfonologiczeskoje `jy` → `i`) i pjerjevodit rjezuljtat v russkuju kirillicu
+/// funkcijej [`ruthenian_orthography::to_cyrillic`].
+///
+/// Jesli stroka sja nje razbirajet, funkcija probujet jeszcze raz bjez
+/// razdjelitjeljev `'`. Jesli i tak sja nje razbirajet, ona vozvraszczajet
+/// stroku po slijanijah, v rusinskom pisjmi.
 pub fn project_to_russian(qru: &str) -> String {
     let merged = apply_russian_mergers(qru);
     let cyr = match Ruthenian::parse(&merged) {
@@ -52,14 +63,19 @@ pub fn project_to_russian(qru: &str) -> String {
     normalize_cyrillic_for_compare(&cyr)
 }
 
-/// Yat-aware commuting-square projection from a [`DerivationTrace`] to Russian
-/// Cyrillic: reverses Ruthenian's Ukrainian yat reflex (`*ě → i`) back to
-/// Russian's yat merger (`*ě → je/e`) using `trace.russian_yat_form`, then
-/// applies [`project_to_russian`].
+/// Projekcija slidogo [`DerivationTrace`] v russkuju kirillicu, kotoraja znajet o
+/// jatji. Ona obraszczajet ukrainskij refljeks jatjego v rusinskom jazyci
+/// (`*ě → i`) v russkoje slijanije jatjego (`*ě → je/e`): prinimajet formu
+/// `trace.russian_yat_form` i priminjajet k jej [`project_to_russian`].
 pub fn project_trace_to_russian(trace: &DerivationTrace) -> String {
     project_to_russian(&trace.russian_yat_form)
 }
 
+/// Slijanija russkogo jazykogo na rusinskoj stroci. Funkcija ubirajet znak
+/// citaty `'` v konjeci, pjerjevodit bukvy v malyje, obraszczajet additivnyje
+/// soczetanija "smycznyj + palataljnyj soglasnyj" (§2.6, §7.11) v russkije
+/// slitnyje refljeksy (`zzdzz` → `zzd`, `tcz` → `cz`, `dzz` → `zz`, `kcz` → `cz`,
+/// `gzz` → `zz`) i zaminjajet `jy` → `i` (mjagkoje okonczanije `-jy`, §3.2).
 fn apply_russian_mergers(qru: &str) -> String {
     let mut s = qru.trim().trim_end_matches('\'').to_ascii_lowercase();
     // Reverse additive stop + palatal (§2.6, §7.11) to Russian merged reflexes.
@@ -88,20 +104,21 @@ fn apply_russian_mergers(qru: &str) -> String {
     out
 }
 
-/// Project a Ruthenian ASCII word to Ukrainian Cyrillic.
+/// Projekcija rusinskogo slovogo `ASCII` v ukrainskuju kirillicu.
 ///
-/// Reverses additive `tcz`/`dzz` → `cz`/`zz`, converts `je` after consonant to
-/// Ukrainian hard `е` (while keeping word-initial / post-vocalic `je` as `є`),
-/// converts `i` → `і`, `y` → `и`, and drops word-final `ь` after hushing
-/// consonants (`ніч`, `миш`).
+/// Obraszczajet additivnyje `tcz`/`dzz` → `cz`/`zz`, zaminjajet `je` po
+/// soglasnom na ukrainskoje tvjerdoje `е` (v naczali slovogo i po glasnom `je`
+/// dajet `є`), pjerjevodit `i` → `і`, `y` → `и` i ubirajet `ь` v konjeci slovogo
+/// po szipjaszczom soglasnom (`ніч`, `миш`).
 pub fn project_to_ukrainian(qru: &str) -> String {
     project_to_ukrainian_inner(qru, false)
 }
 
-/// Yat-aware commuting-square projection from a [`DerivationTrace`] to Ukrainian
-/// Cyrillic: distinguishes yat-derived `i` (Ukrainian `і`) from original `*i`
-/// (Ukrainian `и`) using `trace.has_yat` and `trace.russian_yat_form`, and maps
-/// infinitive `-tj` to Ukrainian `-ти`.
+/// Projekcija slidogo [`DerivationTrace`] v ukrainskuju kirillicu, kotoraja znajet
+/// o jatji. Ona razliczajet `i` iz jatja (ukrainskoje `і`) i iskonnoje `*i`
+/// (ukrainskoje `и`) po poljem `trace.has_yat` i `trace.russian_yat_form`.
+/// Jesli `is_verb` jest istina, ona pjerjevodit infinitiv na `-tj` v ukrainskij
+/// infinitiv na `-ти`, a infinitiv iz `*-ěti` v `-іти`.
 pub fn project_trace_to_ukrainian(trace: &DerivationTrace, is_verb: bool) -> String {
     // Compare `trace.output` (yat -> i) with `trace.russian_yat_form` (yat -> je/e)
     // when yat is present so original *i maps to Ukrainian `и` while yat *ě maps to `і`.
@@ -140,6 +157,11 @@ pub fn project_trace_to_ukrainian(trace: &DerivationTrace, is_verb: bool) -> Str
     project_to_ukrainian_inner(&qru, true)
 }
 
+/// Pomjeczajet `i`, kotoroje nje jest iz jatja. Funkcija prohodit rusinskuju
+/// formu i formu s russkim jatjem vmisti. Gdi i ta, i drugaja forma nosit `i`,
+/// tam jest iskonnoje `*i`, i funkcija piszet `y` (ukrainskoje `и`). Gdi
+/// russkaja forma nosit `je` ili `e`, tam jest jatj, i `i` sja nje minjajet
+/// (ukrainskoje `і`).
 fn mark_non_yat_i(ruthenian: &str, russian_yat: &str) -> String {
     // Align greedily: wherever `ruthenian` has `i` and `russian_yat` has `i` at
     // the corresponding cursor, it was original *i -> `y`; where `russian_yat`
@@ -183,6 +205,12 @@ fn mark_non_yat_i(ruthenian: &str, russian_yat: &str) -> String {
     out
 }
 
+/// Obszczaja czastj ukrainskih projekcijev: slijanija funkcijy
+/// [`apply_russian_mergers`], `je` po soglasnom → `e`, bjez `j` v konjeci slovogo
+/// po szipjaszczom soglasnom, potom ukrainskoje pisjmo [`ruthenian_to_uk`] i
+/// normalizacija. Znaczenije `already_mapped_i` govorit, czto vyzyvajuszczaja
+/// funkcija uzze jest razliczila `i` i `y` po etimologiji; tjepjerj ono niczego
+/// nje minjajet.
 fn project_to_ukrainian_inner(qru: &str, already_mapped_i: bool) -> String {
     let mut s = apply_russian_mergers(qru);
     if !already_mapped_i {
@@ -223,8 +251,13 @@ fn project_to_ukrainian_inner(qru: &str, already_mapped_i: bool) -> String {
     normalize_cyrillic_for_compare(&s)
 }
 
-/// Approximate projection from Ruthenian ASCII to Polish orthography for
-/// cross-branch comparison in the commuting square.
+/// Pribliznaja projekcija rusinskoj stroki `ASCII` v poljskoje pisjmo, dlja
+/// sravnjenijego mjezzdu vjetvjami v kommutativnom kvadrati. Ona obraszczajet
+/// vostocznoslavjanskoje polnoglasije v zapadnoslavjanskuju mjetatjezu (`oro` →
+/// `ro`, `olo` → `ło`, `jerje` → `rze`) i zaminjajet additivnyje i
+/// vostocznoslavjanskije palataljnyje refljeksy na poljskije (`tcz` → `c`,
+/// `dzz` → `dz`, `zz` → `ż`, `h` → `ch`, `v` → `w`, `je` → `ie`, `nj` → `ń`,
+/// `rj` → `rz` i t. d.). Soczetanije `szcz` uzze sovpadajet s poljskim.
 pub fn project_to_polish_approx(qru: &str) -> String {
     let mut s = qru.trim().trim_end_matches('\'').to_ascii_lowercase();
     // Reverse East Slavic pleophony -> West Slavic metathesis (approx).
@@ -250,7 +283,9 @@ pub fn project_to_polish_approx(qru: &str) -> String {
     s
 }
 
-/// Exact Unicode-scalar Levenshtein edit distance (deterministic, zero panics).
+/// Tocznoje rasstojanije pravki (`Levenshtein`) po znakom `Unicode`: skoljko
+/// vstavkov, udaljenijev i zaminov pjerjevodit stroku `a` v stroku `b`. Funkcija
+/// jest djetjerminirovana i nikogda nje padajet.
 pub fn levenshtein_chars(a: &str, b: &str) -> usize {
     let av: Vec<char> = a.chars().collect();
     let bv: Vec<char> = b.chars().collect();

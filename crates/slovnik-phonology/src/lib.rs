@@ -1,19 +1,67 @@
-//! Diachronic and synchronic phonology, `sound-law` compilers, loanword
-//! adaptation, commuting-square projections, East Slavic orthography, and
-//! live sound-law playground for Ruthenian (`docs/RUTHENIAN.md` §2, §7.11, §12.3).
+//! Zvukovyje zakony rusinskogo jazyka: istoriczeskaja i sovrjemjennaja fonologija
+//! (§2, §7.11, §12.3).
 //!
-//! All library code is `#![forbid(unsafe_code)]`, panic-free, 100% deterministic
-//! (`BTreeMap`/`BTreeSet` only, no `HashMap`, no system clock/OS randomness),
-//! and WASM-compatible (zero `std::fs` usage).
+//! Pakjet soderzzajet:
+//! - [`psl`] — vyvod rusinskoj formy iz praslavjanskoj po zvukovym zakonam
+//!   (§2.6), zapisanym na jazyci pakjetogo `sound-law`;
+//! - [`ocs_doublet`] — knizznyj dubljet (§2.6a);
+//! - [`loans`] — prisposobljenije zaimstvovanijev (§12.3);
+//! - [`commuting`] — projekcijy kommutativnogo kvadratogo v russkij, ukrainskij i
+//!   poljskij jazyk;
+//! - [`east_slavic_ortho`] — vostocznoslavjanskoje pisjmo;
+//! - [`phonetics`] — sovrjemjennaja fonologija (§2);
+//! - [`playground`] — zzivaja pisocznica zvukovyh zakonov.
+//!
+//! # Tri osi jazyka
+//!
+//! Rusinskij jazyk nje jest vsjudu ravno konsjervativn i ravno praviljn.
+//! On jest konsjervativn v odinom izmirjeniji i slidujet russkomu
+//! jazyku v drugom:
+//!
+//! | | slidujet | potomu czto |
+//! |---|---|---|
+//! | **grammatika** | starocjerkovnoslavjanskomu jazyku | konsjervativnostj jest potraczena na katjegorijy: padjezzi, czisla, vrjemjy, sistjemu klitikov |
+//! | **fonologija** | russkomu jazyku | vjetvj jazykogo jest slyszna v jego refljeksah — `golova`, a nje `glava` |
+//! | **slovarj** | vostocznoslavjanskim jazykam s russkim v cjentri, i jeszcze knizznomu sloju | §12 |
+//!
+//! Sjej pakjet jest srjednaja stroka tablicy. **Fonologija slidujet russkomu
+//! jazyku.** Iz sjega pravila jestje dva iskljuczeniji: **jatj** i **vtoraja
+//! palatalizacija**. Russkij jazyk jest utratil i to, i drugoje. Grammatika
+//! starocjerkovnoslavjanskogo tipa bjez jeju nje sposobna razliczatj vosjemj
+//! padjezzov (§2.4, §3.1). Trjetoje otstupljenije jest additivnyj refljeks
+//! `*tj`, `*dj` (§2.6); ono jest prinjato radi prozracznosti korjenjego, a nje
+//! radi grammaticzeskoj katjegorijy.
+//!
+//! # Svojstva kodogo
+//!
+//! Vjesj kod pakjetogo jest bjez `unsafe` (`#![forbid(unsafe_code)]`) i nikogda
+//! nje padajet (bjez `panic`). On jest na 100% djetjerminirovan: toljko
+//! `BTreeMap`/`BTreeSet`, bjez `HashMap`, bjez sistjemnyh czasov i bjez
+//! sluczajnyh czislov operacionnoj sistjemy. On rabotajet v `WASM` i sovsjem nje
+//! priminjajet `std::fs`.
 
 #![forbid(unsafe_code)]
+#![cfg_attr(not(test), deny(missing_docs, clippy::missing_docs_in_private_items))]
 
+/// Projekcijy kommutativnogo kvadratogo: iz rusinskoj formy v russkuju,
+/// ukrainskuju i poljskuju, i sravnjenije s zasvidjetjeljstvovanymi potomokami.
 pub mod commuting;
+/// Vostocznoslavjanskoje pisjmo: ukrainskaja i bjelorusskaja kirillica v
+/// rusinskij alfavit i obratno, s provirkoj obratimosti.
 pub mod east_slavic_ortho;
+/// Prisposobljenije zaimstvovanijev iz latinska i grjeczeska jazyka, iz
+/// sanskrita i iz novym jevropjejskim jazykom (§12.3).
 pub mod loans;
+/// Knizznyj dubljet: starocjerkovnoslavjanskaja forma rusinskogo slovogo po
+/// pravilu (§2.6a).
 pub mod ocs_doublet;
+/// Sovrjemjennaja fonologija: slogi, fonotaktika, statistika fonjemov i
+/// vydumanyje slova (§2).
 pub mod phonetics;
+/// Zzivaja pisocznica: poljzovatjelj piszet sobstvjennyje zvukovyje zakony i vidit slid
+/// vyvodogo.
 pub mod playground;
+/// Vyvod rusinskoj formy iz praslavjanskoj po zvukovym zakonam (§2.6).
 pub mod psl;
 
 pub use commuting::{
@@ -39,20 +87,31 @@ pub use psl::{
     psl_overrides, psl_program, sound_law_label,
 };
 
-/// Compose Unicode NFD base + combining mark sequences relevant to
-/// Proto-Slavic, Latin, Greek, Sanskrit IAST, and modern European loanwords
-/// into their precomposed NFC scalar forms (dependency-free, zero panics).
+/// Skladyvajet razlozzenyje poslidovatjeljnosti `Unicode NFD` (osnovnaja bukva
+/// i sostavnyje znaki) v slitnyje bukvy `NFC`. Pokryvajet znaki, nuzznyje dlja
+/// praslavjanskogo, latinskogo i grjeczeskogo jazykogo, dlja sanskritogo v zapisi
+/// `IAST` i dlja novyh jevropjejskih zaimstvovanijev. Funkcija nje zavisit ot
+/// drugim pakjetom i nikogda nje padajet.
 ///
-/// Handles multi-mark NFD sequences (e.g. `o` + U+0328 + U+0304 -> `ǭ`,
-/// `r` + U+0323 + U+0304 -> `ṝ`, `e` + U+030C + U+0300 -> `ě` + U+0300) by
-/// composing structural/phonemic diacritics before length/accent diacritics.
-/// Uncomposed combining marks (such as U+0325 syllabic ring below) are
-/// preserved in order.
+/// Poslidovatjeljnosti s njeskoljkimi znakami (`o` + `U+0328` + `U+0304` → `ǭ`,
+/// `r` + `U+0323` + `U+0304` → `ṝ`, `e` + `U+030C` + `U+0300` → `ě` + `U+0300`)
+/// funkcija obrabatyvajet tak: snaczala ona skladyvajet strukturnyje
+/// (fonjemnyje) znaki, potom znaki dolgoty i udarjenijego. Znaki, kotoryje sja nje
+/// skladyvajut (naprimir `U+0325`, slogovoj kruzzok pod bukvoj), jesut
+/// sohranjeny v svojem porjadoci.
 pub(crate) fn compose_nfd(s: &str) -> String {
+    /// Istina, jesli `c` jest sostavnoj diakriticzeskij znak
+    /// (`U+0300`–`U+036F`).
     fn is_combining_mark(c: char) -> bool {
         matches!(c as u32, 0x0300..=0x036F)
     }
 
+    /// Skladyvajet bukvu `base` so strukturnym znakom `mark`, to jest so
+    /// znakom, kotoryj minjajet fonjemu: gaczek (praslavjanskij jatj i
+    /// palataljnyje soglasnyje), hvostik (praslavjanskije nosovyje glasnyje),
+    /// akut na `s`, toczka snizu i toczka svjerhu (sanskrit), tiljda na `n`,
+    /// sjedilj (novyje jevropjejskije zaimstvovanija). Vozvraszczajet `None`,
+    /// jesli takoj slitnoj bukvy v tablici nje jest.
     fn compose_structural(base: char, mark: char) -> Option<char> {
         match (base, mark) {
             // Caron (U+030C) — Proto-Slavic yat & palatals
@@ -116,6 +175,10 @@ pub(crate) fn compose_nfd(s: &str) -> String {
         }
     }
 
+    /// Skladyvajet bukvu `base` so znakom dolgoty ili udarjenijego `mark`:
+    /// makron (dolgije glasnyje sanskritogo, latinskogo i grjeczeskogo jazykogo), kratka,
+    /// akut, gravis, cirkumfljeks, tiljda, trjema. Vozvraszczajet `None`, jesli
+    /// takoj slitnoj bukvy v tablici nje jest.
     fn compose_length_or_accent(base: char, mark: char) -> Option<char> {
         match (base, mark) {
             // Macron (U+0304) — Sanskrit / Latin / Greek long vowels
@@ -280,9 +343,9 @@ pub(crate) fn compose_nfd(s: &str) -> String {
     out
 }
 
-/// Check that `s` is non-empty, contains at least one Ruthenian ASCII letter,
-/// and every character belongs to the valid Ruthenian ASCII alphabet (§2.1:
-/// `a`–`z` excluding `q`, `w`, `x`, plus `'`, `-`, and spaces).
+/// Provirjajet tri uslovija: stroka `s` nje jest pusta; ona soderzzajet hotja
+/// by odinu bukvu `ASCII`; kazzdyj jeje znak vhodit v rusinskij alfavit (§2.1:
+/// `a`–`z` bjez `q`, `w`, `x`, i jeszcze `'`, `-` i probjel).
 pub fn is_valid_ruthenian_ascii(s: &str) -> bool {
     !s.is_empty()
         && s.chars().any(|c| c.is_ascii_alphabetic())

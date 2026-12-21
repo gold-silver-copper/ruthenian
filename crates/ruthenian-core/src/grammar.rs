@@ -1,70 +1,96 @@
-//! The grammatical categories, and nothing else.
+//! Grammaticzeskije kategorijy, i toljko oni.
 //!
-//! **Five types, and every one is a dimension of a paradigm** (`DIRECTION.md`,
-//! "The grammar types"). Each is exhaustive and each maps to a numbered section
-//! of `docs/RUTHENIAN.md`.
+//! **Pjatj tipov, i kazzdyj jest izmjerjenije paradigmy** (`DIRECTION.md`,
+//! `The grammar types`). Kazzdyj tip jest poln, i kazzdomu otviczajet svoj
+//! numjerovanyj razdjel grammatiki (`§`).
 //!
-//! A category the language does not have does not appear, and neither does a
-//! category it *does* have if the API never indexes by it: `Mood`, `Voice`,
-//! `Aspect`, `Degree`, `AdjectiveForm`, `ParticipleKind` and `PronounStyle` are
-//! all real and none is a type here — they became functions, derivations, or
-//! nothing. Nor does a *word* appear as a type.
+//! Kategorija, kotoroj jazyk nje imit, tu sja nje javljajet. Nje javljajet sja
+//! i kategorija, kotoruju jazyk *imit*, jesli `API` nikogda po jej nje
+//! indeksirujet: `Mood`, `Voice`, `Aspect`, `Degree`, `AdjectiveForm`,
+//! `ParticipleKind` i `PronounStyle` jesut nastojaszczije kategorijy, no ni
+//! odna nje jest tip — oni jesut stali funkcijami, vyvodami ili niczem.
+//! *Slovo* tozze nikogda nje jest tip.
 
-/// The eight cases (§3.1).
+/// Osmj padjezzov (§3.1).
 ///
-/// The **ablative** is the restored PIE `*-ōd`, distinct only in the masculine
-/// and neuter singular; elsewhere it is syncretic with the genitive (feminine
-/// singular) or the dative (dual and plural).
+/// **Otlozznyj** padjezz jest vosstanovljenoje praindojevropjejskoje `*-ōd`.
+/// On imit svoju formu toljko v jedinstvjennom czisli muzzskogo i srjednogo
+/// rodogo. V drugih mistah on sovpadajet s roditjeljnym padjezzom (zzenskij
+/// rod, jedinstvjennoje czislo) ili s datjeljnym (dvojstvjennoje i
+/// mnozzestvjennoje czislo).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Case {
+    /// Imjenitjeljnyj padjezz: podljezzaszczeje; citatnaja forma.
     Nominative,
+    /// Zvatjeljnyj padjezz: obraszczenije k komu.
     Vocative,
+    /// Vinitjeljnyj padjezz: prjamoje dopolnjenije.
     Accusative,
+    /// Roditjeljnyj padjezz: prinadljezznostj, otnoszenije.
     Genitive,
+    /// Otlozznyj padjezz: istocznik, proishozzdjenije, dvizzenije *ot* czega,
+    /// priczina, sravnjenije.
     Ablative,
+    /// Datjeljnyj padjezz: kosvjennoje dopolnjenije, poluczatjelj.
     Dative,
+    /// Tvoritjeljnyj padjezz: srjedstvo, soprovozzdjenije, skazujemoje.
     Instrumental,
+    /// Mistnyj padjezz: misto, tjema (`o` czem). Nikogda bjez prjedlogogo.
     Locative,
 }
 
-/// The three numbers (§3.1). The **dual** is restored, with three distinct
-/// forms: nom=voc=acc, gen=loc, dat=ins=abl.
+/// Tri czisla (§3.1). **Dvojstvjennoje** czislo jest vosstanovljeno; ono imit
+/// tri razlicznyje formy: `nom=voc=acc`, `gen=loc`, `dat=ins=abl`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Number {
+    /// Jedinstvjennoje czislo: odin prjedmjet.
     Singular,
+    /// Dvojstvjennoje czislo: rovno dva prjedmjeta. Ono jest objazatjeljno pri
+    /// czislitjeljnom `dva`.
     Dual,
+    /// Mnozzestvjennoje czislo: tri prjedmjety i boljeje.
     Plural,
 }
 
-/// The three genders.
+/// Tri rody.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Gender {
+    /// Muzzskoj rod.
     Masculine,
+    /// Zzenskij rod.
     Feminine,
+    /// Srjednij rod.
     Neuter,
 }
 
-/// Animacy (§3.7). An animate noun takes an oblique form in the accusative: the
-/// **ablative** in the singular, the **genitive** in the plural.
+/// Oduszevljennostj (§3.7). Oduszevljennoje suszczestvitjeljnoje prinimajet v
+/// vinitjeljnom padjezzi kosvjennuju formu: **otlozznuju** v jedinstvjennom
+/// czisli, **roditjeljnuju** v mnozzestvjennom.
 ///
-/// A noun's own animacy is in its lemma — a capital first letter (§2.1) — so
-/// this is a parameter only where a word agrees with a head noun.
+/// Svoju oduszevljennostj suszczestvitjeljnoje nosit v citatnoj formi —
+/// boljszaja pjervaja bukva (§2.1). Potomu to jest paramjetr toljko tam, kdje
+/// slovo sja soglasujet s glavnym suszczestvitjeljnym.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Animacy {
+    /// Oduszevljennyj: zzivoje suszczestvo.
     Animate,
+    /// Njeoduszevljennyj: vjeszczj.
     Inanimate,
 }
 
-/// The three persons.
+/// Tri lica.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Person {
+    /// Pjervoje lico: tot, kto govorit.
     First,
+    /// Vtoroje lico: tot, komu govorjat.
     Second,
+    /// Trjetoje lico: tot ili to, o kom ili o czem govorjat.
     Third,
 }
 
 impl Case {
-    /// Every case, in the order §3.1 lists them.
+    /// Kazzdyj padjezz, v porjadoci §3.1.
     pub const ALL: [Case; 8] = [
         Case::Nominative,
         Case::Vocative,
@@ -78,21 +104,21 @@ impl Case {
 }
 
 impl Number {
-    /// Every number, in the order §3.1 lists them.
+    /// Kazzdoje czislo, v porjadoci §3.1.
     pub const ALL: [Number; 3] = [Number::Singular, Number::Dual, Number::Plural];
 }
 
 impl Gender {
-    /// Every gender.
+    /// Kazzdyj rod.
     pub const ALL: [Gender; 3] = [Gender::Masculine, Gender::Feminine, Gender::Neuter];
 }
 
 impl Animacy {
-    /// Both values.
+    /// Oba znaczeniji.
     pub const ALL: [Animacy; 2] = [Animacy::Animate, Animacy::Inanimate];
 }
 
 impl Person {
-    /// Every person.
+    /// Kazzdoje lico.
     pub const ALL: [Person; 3] = [Person::First, Person::Second, Person::Third];
 }

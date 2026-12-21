@@ -271,7 +271,7 @@ pub fn sanitize_to_ruthenian_ascii(raw: &str) -> String {
     sym
 }
 
-/// Apply `docs/RUTHENIAN.md` §2.1 & §3.2–§3.7 citation-form normalization to a noun
+/// Apply §2.1 & §3.2–§3.7 citation-form normalization to a noun
 /// using gender and animacy evidence from Wiktionary:
 /// 1. Masculine hushing nouns (`czj`, `szj`, `zzj`, `szczj`): strip word-final `-j`
 ///    (`muzzj` → `muzz`, `nozzj` → `nozz`, `meczj` → `mecz`, `kljuczj` → `kljucz`, `borszczj` → `borszcz`).

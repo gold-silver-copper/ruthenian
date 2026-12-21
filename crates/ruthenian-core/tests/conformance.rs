@@ -1,12 +1,9 @@
 //! The engine against the committed corpus.
 //!
-//! Law 1: **the specification decides; the code conforms.** Where
-//! `docs/RUTHENIAN.md` states a form, that form is correct by definition and a
-//! disagreeing engine is wrong.
-//!
-//! The corpus is a committed artifact, not a parse of the specification at test
-//! time — see `tools/extract_paradigms.py` for why that distinction is
-//! load-bearing.
+//! The code is the authority on the language, and this corpus is its recorded
+//! paradigm tables: every cell the grammar states, as a committed artifact. A
+//! change of the engine that changes a cell fails here, so a form is changed on
+//! purpose, in the corpus and the engine together, or not at all.
 
 use ruthenian_core::{
     Animacy, Case, Gender, Number, Person, adjective, bytj, clitic_pronoun, clitic_reflexive,

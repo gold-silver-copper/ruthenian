@@ -1,5 +1,81 @@
-//! Local constraints (§§5, 6, 9–10). Keep syncretic readings alive until the
-//! entire phrase, including its preposition, has been unified.
+//! Sintaksis (§§5, 6, 9–10): pravila v gruppi slovov. Kod hranit kazzdyj
+//! vozmozznyj razbor sovpadajuszczej formy, poka cilaja gruppa nje jest
+//! soglasovana vmisti s jeje prjedlogom.
+//!
+//! # Sostav
+//!
+//! - §9.2, prjedlogi i jih upravljenije: [`governed_cases`].
+//! - §9.5, otricanije: `check_complements`.
+//! - §10.1, porjadok slov: sjej razdjel i [`generate_sentence`].
+//! - §10.1a, klitiki na vtorom misti: [`place_clitics`], `host`, `rank`.
+//! - §10.2, soglasovanije: `agrees` i `check_clause`.
+//! - §10.3, oprjedjeljennostj bjez artikljego: [`SentenceSpec::definite`].
+//! - §10.4, voprosy: [`SentenceSpec::question`].
+//! - §10.6, padjezzi v upotrjebljeniji: [`generate_sentence`].
+//!
+//! # Porjadok slov (§10.1)
+//!
+//! Porjadok slov jest svobodn. On sluzzit informacionnoj strukturi, a nje
+//! grammaticzeskim otnoszenijam: jih uzze pokazyvajut padjezzi. Njejtraljnyj
+//! porjadok jest `SVO`. Slovo v naczali jest tjema, slovo na konjeci jest fokus.
+//!
+//! ```text
+//! Ivan czitajet knigu.        Ivan reads a book.        (neutral)
+//! Knigu czitajet Ivan.        It is Ivan who reads the book.
+//! Czitajet Ivan knigu.        Ivan is READING the book.
+//! ```
+//!
+//! Vinitjeljnyj padjezz `knigu` sja otliczajet ot imjenitjeljna `kniga`, potomu
+//! kazzdyj porjadok jest jasn. V imjennoj gruppi porjadok jest tvjerd:
+//! ukazatjeljnoje mistoimjenije, pritjazzatjeljnoje mistoimjenije,
+//! prilagatjeljnoje, suszczestvitjeljnoje (`ta moja dobraja kniga`).
+//!
+//! # Jeszcze nje v kodi
+//!
+//! - **Porjadok slov (§10.1).** [`generate_sentence`] strojit toljko njejtraljnyj
+//!   porjadok; tjemy i fokusogo kod nje razliczajet. Porjadokogo v imjennoj gruppi
+//!   kod nje provirjajet.
+//! - **Klitiki (§10.1a, §9.4).** Kod nje znajet czasticy `-to` i pary `li…li`.
+//!   Slovo `ni` jest v kodi toljko datjeljnaja klitika, a nje czastica
+//!   usiljennogo otricanijego. Kod nje provirjajet, stojajet li klitika pod
+//!   udarjenijem ili odina jako otvit.
+//! - **Soglasovanije (§10.2).** Kod nje provirjajet rodogo i czislogo
+//!   `l`-priczastijego v proszedszom. On nje provirjajet priczastijev, porjadkovyh
+//!   czislitjeljnyh i slovogo `odin`. Pritjazzatjeljnyh mistoimjenijev on takzze
+//!   nje provirjajet. Svjazka nikogda nje jest opuszczena (§7.9), no kod jeje
+//!   otsutstvijego nje vidit.
+//! - **Oprjedjeljennostj (§10.3).** Czastica `-to` (`dom-to`) nje jest v kodi.
+//! - **Voprosy (§10.4).** Kod strojit toljko vopros s `li`. Voprosogo toljko
+//!   intonacijej i voprosogo s voprositjeljnym slovom v naczali on nje strojit.
+//! - **Podczinjenije (§10.5).** Kod toljko razdjeljajet tjekst po zapjatoj;
+//!   sojuzov on nje provirjajet.
+//!
+//!   | Sojuz | Upotrjebljenije |
+//!   |---|---|
+//!   | `czto` | dopolnjenije s utvjerzzdjenijem — `znaju, czto on czitajet` |
+//!   | `cztoby` | cilj ili njerjealjnoje dopolnjenije — `hoczu, cztoby on czital` |
+//!   | `jesli` | uslovije — `jesli by on czital…` |
+//!   | `kogda`, `poka` | vrjemja |
+//!   | `jako` | priczina, obraz djejstvijego |
+//!
+//!   Otnositjeljnoje pridatocznoje prjedlozzenije imit `izze`, jesli ono
+//!   ograniczivajet, i `kotoryj`, jesli ono nje ograniczivajet (§5.5).
+//!   Otnositjeljnoje mistoimjenije sja soglasujet s glavnym slovom v rodi i
+//!   czisli, no padjezz ono poluczajet v **svojem prjedlozzeniji**:
+//!
+//!   ```text
+//!   czelovjek, jegozze vidzzu…       the man whom I see…      (acc in its clause)
+//!   czelovjek, izze czitajet…        the man who reads…       (nom in its clause)
+//!   ```
+//!
+//!   Cilj po glagoli dvizzenijego imit infinitiv ili prjedlozzenije s `da`:
+//!   `idu lovitj`, `idu, da lovlju`. Starocjerkovnoslavjanskij jazyk jest tu
+//!   razliczal supin — `idǫ lovitъ` protiv `idǫ loviti`. Jego jazyk nje
+//!   sohranjajet (§13).
+//! - **Padjezzi v upotrjebljeniji (§10.6).** Kod nje soobszczajet o mistnom
+//!   padjezzi bjez prjedlogogo. On nje znajet tvoritjeljnogo padjezzogo v
+//!   skazujemom, datjeljnogo padjezzogo pri bjezlicznom glagoli, vinitjeljnogo
+//!   padjezzogo dlitjeljnosti i otlozznogo padjezzogo pricziny.
 use crate::analyze::{MorphAnalysis, Pos, analyze_form};
 use ruthenian_core::{
     self as r, Animacy,
@@ -10,6 +86,39 @@ use ruthenian_core::{
 };
 use serde::{Deserialize, Serialize};
 
+/// Padjezzi, jihzze trjebujet prjedlog (§9.2).
+///
+/// Upravljenije jest slovarno, no nabor prjedlogov jest zakryt, potomu tu jest
+/// polnyj spisok. Otlozznyj padjezz prinimajet smysly istocznikogo, jihzze russkij
+/// jazyk vyrazzajet roditjeljnym padjezzom. Potomu jest sistjema jasnjejsza, a
+/// nje slozznjejsza.
+///
+/// | Padjezz | Prjedlogi | Smysl |
+/// |---|---|---|
+/// | **otlozznyj** | `iz`, `ot`, `s` (vniz s czega-libo), `do` (naczinaja s czega-libo) | **istocznik, proishozzdjenije, dvizzenije proczj** |
+/// | roditjeljnyj | `u`, `bjez`, `dlja`, `okolo`, `protiv`, `vmjesto`, `kromje`, `radi` | prinadljezznostj, otnoszenije, otsutstvije |
+/// | datjeljnyj | `k`, `po` (vdolj), `blagodarja` | cilj, poluczatjelj |
+/// | vinitjeljnyj | `v`, `na`, `za`, `pod`, `czerjez`, `pro`, `skvozj` | dvizzenije **vnutrj**, napravljenije |
+/// | tvoritjeljnyj | `s` (vmisti s kjem-libo), `za`, `pod`, `nad`, `mjezzdu`, `pjerjed` | soprovozzdjenije, misto za ili nad czem-libo |
+/// | mistnyj | `v`, `na`, `o`, `pri`, `po` (v smysli `after`) | misto **v** czem-libo, tjema |
+///
+/// Czetyrje prjedlogi upravljajut dvoma padjezzoma, i raznica imit smysl:
+///
+/// | | + vinitjeljnyj | + mistnyj |
+/// |---|---|---|
+/// | `v` | `v dom` (`into the house`) | `v domi` (`in the house`) |
+/// | `na` | `na stol` (`onto the table`) | `na stoli` (`on the table`) |
+/// | | **+ vinitjeljnyj** | **+ tvoritjeljnyj** |
+/// | `za` | `za dom` (`to behind the house`) | `za domom` (`behind the house`) |
+/// | `pod` | `pod dom` (`to under the house`) | `pod domom` (`under the house`) |
+///
+/// I para otlozznyj / tvoritjeljnyj pri `s`: `s doma` (`down from the house`,
+/// otlozznyj) protiv `s domom` (`with the house`, tvoritjeljnyj). Russkij jazyk
+/// slivajet pjervoje s roditjeljnym padjezzom i tirjajet simmjetriju.
+///
+/// Kod takzze prinimajet knizznyje dubljety `czrjez` i `prjed`. Kod nje razliczajet
+/// vjelikih i malyh bukvov. Dlja njeizvistnogo slovogo funkcija vozvraszczajet
+/// pustyj spisok.
 pub fn governed_cases(preposition: &str) -> &'static [Case] {
     match preposition.to_ascii_lowercase().as_str() {
         "iz" | "ot" | "do" => &[Ablative],
@@ -26,14 +135,20 @@ pub fn governed_cases(preposition: &str) -> &'static [Case] {
     }
 }
 
+/// Odina oszibka sintaksisa.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SyntaxIssue {
-    /// Zero-based index in the token stream.
+    /// Nomjer slovogo v potoci slovov; sczet idjet ot nolja.
     pub index: usize,
+    /// Kratkij kod oszibki: `host`, `clitic`, `position`, `order`, `verb`,
+    /// `government`, `dual`, `agreement`, `definiteness`, `negation`, `pronoun`,
+    /// `numeral`.
     pub code: String,
+    /// Anglijskoje pojasnjenije dlja czitatjeljego.
     pub message: String,
 }
 
+/// Strojit [`SyntaxIssue`] iz nomjera, koda i pojasnjenija.
 fn issue(index: usize, code: &str, message: &str) -> SyntaxIssue {
     SyntaxIssue {
         index,
@@ -42,20 +157,50 @@ fn issue(index: usize, code: &str, message: &str) -> SyntaxIssue {
     }
 }
 
+/// Otvit funkcijy [`check_sentence`].
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SyntaxReport {
+    /// Slova tjekstogo bjez znakov prjepinanijego, s ishodnymi vjelikimi bukvami.
     pub tokens: Vec<String>,
+    /// Najdjeny oszibki. Pustoj spisok znaczit, czto kod nje vidit oszibkov.
     pub issues: Vec<SyntaxIssue>,
 }
 
+/// Otvit funkcijy [`place_clitics`]: prjedlozzenije s gruppoj klitikov na
+/// vtorom misti.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CliticPlacement {
+    /// Slova prjedlozzenijego vmisti s klitikami.
     pub tokens: Vec<String>,
+    /// Misto pjervoj klitiki: czislo slovov pjerjed gruppoj.
     pub position: usize,
+    /// Klitiki v praviljnom porjadoci.
     pub cluster: Vec<String>,
+    /// Oszibki: prjedlozzenije nje imit obpory, ili klitika jest njeizvistna.
     pub issues: Vec<SyntaxIssue>,
 }
 
+/// Misto klitiki v gruppi (§10.1a); `None`, jesli slovo nje jest klitika.
+///
+/// Gruppa imit tvjerdyj porjadok: **`li` · datjeljnyj · vinitjeljnyj ·
+/// vozvratnyj**. Kod stavit czasticy `by`, `zze`, `vot` mjezzdu `li` i
+/// datjeljnym padjezzom.
+///
+/// | Rang | Klitiki |
+/// |---|---|
+/// | 0 | `li` |
+/// | 1 | `by`, `zze`, `vot` |
+/// | 2 | datjeljnyj: `mi`, `ti`, `si`, `mu`, `ji`, `ni`, `vi`, `jim`; takzze `jej`, `nam`, `vam`, `im` |
+/// | 3 | vinitjeljnyj: `mja`, `tja`, `go`, `ju`, `ny`, `vy`, `jih`; takzze `je`, `ih` |
+/// | 4 | `sja` |
+///
+/// Czasticy (§9.4): `zze` (usiljenije), `li` (vopros), `by` (uslovnoje
+/// naklonjenije), `nje` (otricanije), `ni` (usiljennoje otricanije), `-to`
+/// (oprjedjeljennostj), `vot` (ukazanije), `li…li` (vybor). Kazzdaja jest
+/// klitika vtorogo mistogo, kromje `nje`: `nje` jest proklitika pri glagoli.
+///
+/// Formy `jej`, `nam`, `vam`, `im`, `je`, `ih` nje jesut v tablici klitikov
+/// §5.1a, no kod jih prinimajet.
 fn rank(word: &str) -> Option<u8> {
     Some(match word {
         "li" => 0,
@@ -67,12 +212,17 @@ fn rank(word: &str) -> Option<u8> {
     })
 }
 
+/// Vozvraszczajet `true` dlja formy czislitjeljnogo `dva` ili `oba`. Takoje
+/// slovo trjebujet dvojstvjennogo czislogo (§6.1).
 fn dual(w: &str) -> bool {
     matches!(
         w,
         "dva" | "dvje" | "dvu" | "dvoma" | "dvuma" | "oba" | "obje" | "obu" | "oboma"
     )
 }
+/// Vozvraszczajet `true` dlja formy ukazatjeljnogo mistoimjenijego `tot` ili
+/// `sjej` (§5.4). Spisok takzze imit `sjeg`, formu, izze nje jest v tablici
+/// §5.4.
 fn demonstrative(w: &str) -> bool {
     matches!(
         w,
@@ -111,6 +261,16 @@ fn demonstrative(w: &str) -> bool {
 // An open vocabulary licenses e.g. a hypothetical neuter nominative `domogo`.
 // Prefer the documented lexemes over invented homographs, never one case
 // over another within a lexeme.
+/// Vozvraszczajet `true` dlja razborogo s izvistnym suszczestvitjeljnym.
+///
+/// Otkrytyj slovarj dopuskajet vymyszljenny omografy, na primjer srjednij rod
+/// `domogo` v imjenitjeljnom padjezzi. Potomu kod stavit izvistnyje ljeksjemy
+/// pjerjed vymyszljennymi omografami. On nikogda nje stavit odinogo padjezzogo
+/// pjerjed drugim v odinoj ljeksjemi.
+///
+/// Spisok: `dom`, `drug`, `kniga`, `zzena`, `stol`, `okno`, `polje`, `konj`,
+/// `gorod`, `brat`, `czelovjek`, `ivan`, `syn`, `zjemlja`, `noczj'`, `sad`,
+/// `les`, `voda`, `slovo`.
 fn known_noun(m: &MorphAnalysis) -> bool {
     m.pos == Pos::Noun
         && matches!(
@@ -136,6 +296,9 @@ fn known_noun(m: &MorphAnalysis) -> bool {
                 | "slovo"
         )
 }
+/// Vozvraszczajet `true` dlja razborogo s izvistnym prilagatjeljnym. Spisok
+/// osnovov: `dobr`, `nov`, `star`, `krasn`, `velik`, `vjelik`, `mal`, `bjel`,
+/// `czjern`.
 fn known_adj(m: &MorphAnalysis) -> bool {
     m.pos == Pos::Adjective
         && matches!(
@@ -143,11 +306,18 @@ fn known_adj(m: &MorphAnalysis) -> bool {
             "dobr" | "nov" | "star" | "krasn" | "velik" | "vjelik" | "mal" | "bjel" | "czjern"
         )
 }
+/// Odino slovo prjedlozzenijego i kazzdyj jego vozmozznyj razbor.
 struct Word<'a> {
+    /// Slovo malymi bukvami.
     text: &'a str,
+    /// Razbory formy. Jesli jest mjezzdu jimi izvistnoje suszczestvitjeljnoje,
+    /// ostavajut toljko takyje razbory; inako to zze pravilo djejstvujet dlja
+    /// izvistnogo prilagatjeljnogo.
     forms: Vec<MorphAnalysis>,
 }
 impl<'a> Word<'a> {
+    /// Razbirajet slovo funkcijej [`analyze_form`] i ostavljajet izvistnyje
+    /// ljeksjemy, jesli oni jesut.
     fn new(text: &'a str) -> Self {
         let mut forms = analyze_form(text, None);
         if forms.iter().any(known_noun) {
@@ -157,6 +327,8 @@ impl<'a> Word<'a> {
         }
         Self { text, forms }
     }
+    /// Lico i czislo kazzdoj licznoj formy: svjazka, buduszczeje `budu`,
+    /// nastojaszczeje vrjemja.
     fn finite(&self) -> impl Iterator<Item = (r::Person, r::Number)> + '_ {
         self.forms.iter().filter_map(|m| {
             if matches!(
@@ -169,6 +341,10 @@ impl<'a> Word<'a> {
             }
         })
     }
+    /// Vozvraszczajet `true`, jesli slovo mogit oprjedjeljatj suszczestvitjeljnoje:
+    /// czislitjeljnoje `dva` ili `oba`, ukazatjeljnoje ili pritjazzatjeljnoje
+    /// mistoimjenije, prilagatjeljnoje. Polnoje prilagatjeljnoje s njeizvistnoj
+    /// osnovoj kod uznajet po okonczaniju: `yj`, `ij`, `aja`, `oje`, `yje`, `uju`.
     fn modifier(&self) -> bool {
         dual(self.text)
             || demonstrative(self.text)
@@ -187,6 +363,12 @@ impl<'a> Word<'a> {
     }
 }
 
+/// Misto po pjervoj udarnoj gruppi prjedlozzenijego; tam jest misto gruppy
+/// klitikov (§10.1a).
+///
+/// Prjedlog ili `nje` v naczali nje jest obpora: kod jego propuskajet. Potom on
+/// propuskajet kazzdyj oprjedjelitjelj pjerjed suszczestvitjeljnym. Tak obpora
+/// mogit imjetj ljubuju dlinu: `Ta moja dobraja kniga mi sja nravit`.
 fn host(words: &[Word<'_>]) -> usize {
     let mut i = usize::from(
         words
@@ -203,7 +385,43 @@ fn host(words: &[Word<'_>]) -> usize {
     (i + 1).min(words.len())
 }
 
-/// Input is a clause without the cluster. Invalid input is reported, not dropped.
+/// Stavit klitiki na vtoroje misto (§10.1a).
+///
+/// Porjadok slov jest svobodn dlja polnyh slovov. **Klitiki nje jesut
+/// svobodny**: klitiki mistoimjenijev (§5.1a), vozvratnoje `sja` i
+/// voprositjeljnaja czastica `li` stojajut prjamo po pjervoj udarnoj gruppi
+/// prjedlozzenijego. To jest zakon `Wackernagel`, unasljedovan iz
+/// praindojevropjejska jazyka i sistjematiczn v starocjerkovnoslavjanskom
+/// jazyci.
+///
+/// ```text
+/// Ivan mi ju dal.              Ivan gave it to me.
+/// Vczera mi ju Ivan dal.       Yesterday Ivan gave it to me.
+/// Dal li mi ju Ivan?           Did Ivan give it to me?
+/// On sja myjet.                He washes himself.
+/// ```
+///
+/// Gruppa imit tvjerdyj porjadok — **`li` · datjeljnyj · vinitjeljnyj ·
+/// vozvratnyj** — i jest odina jedinica. Mjezzdu jeje klitikami niczto nje
+/// mogit stojatj. Opora pjerjed jeju mogit imjetj ljubuju dlinu (`Ta moja
+/// dobraja kniga mi sja nravit`).
+///
+/// Klitika nje mogit naczinatj prjedlozzenijego. Ona nje mogit imjetj
+/// udarjenijego ili fokusogo. Ona nje mogit stojatj odina jako otvit. Ona nje
+/// mogit stojatj po prjedlozi. V kazzdom iz tjem sluczajem nado pisatj polnuju
+/// formu (§5.1a).
+///
+/// > `Wackernagel, J., "Über ein Gesetz der indogermanischen Wortstellung",`
+/// > `Indogermanische Forschungen 1, 1892.` `Radanović-Kocić, V., The Grammar of`
+/// > `Serbo-Croatian Clitics, 1988`, dlja sovrjemjennogo slavjanskogo opisanijego.
+/// > Po litjeraturi; nje izmirjeno.
+///
+/// Vhod jest prjedlozzenije bjez gruppy klitikov i otdjeljnyj spisok klitikov.
+/// Funkcija nahodit obporu (`host`), stavit klitiki v porjadok (`rank`) i
+/// vstavljajet jih po obpori. Njevirjenyj vhod sja nje tirjajet: funkcija o jem
+/// soobszczajet. Oszibka `host` znaczit, czto prjedlozzenije jest pusto ili
+/// imit toljko prjedlog ili `nje`. Oszibka `clitic` znaczit njeizvistnuju
+/// klitiku; ona idjet v konjec gruppy.
 pub fn place_clitics(clause_tokens: &[&str], clitics: &[&str]) -> CliticPlacement {
     let lower: Vec<_> = clause_tokens
         .iter()
@@ -236,6 +454,43 @@ pub fn place_clitics(clause_tokens: &[&str], clitics: &[&str]) -> CliticPlacemen
     }
 }
 
+/// Provirjajet, soglasujet li sja oprjedjelitjelj `w` s glavnym slovom `head`
+/// (§10.2).
+///
+/// | Slovo | Soglasovanije s glavnym slovom |
+/// |---|---|
+/// | prilagatjeljnyje, priczastija, porjadkovyje czislitjeljnyje, `odin` | rod, czislo, padjezz **i oprjedjeljennostj** |
+/// | glagol, nastojaszczeje i buduszczeje vrjemja | lico, czislo |
+/// | glagol, proszedszeje vrjemja (`l`-priczastije) | rod, czislo |
+/// | svjazka | lico, czislo |
+///
+/// Soglasovanije po oprjedjeljennosti jest czerta, jejezze russkij jazyk nje
+/// imit. Oprjedjeljennaja imjennaja gruppa imit toljko polnyje formy
+/// oprjedjelitjeljev: `ta dobraja kniga`, a nje `*ta dobra kniga`.
+///
+/// **Soglasovanije v dvojstvjennom czisli jest objazatjeljno.** Dva prjedmjeta
+/// trjebujetje dvojstvjennyh oprjedjelitjeljev i dvojstvjennogo glagologo:
+/// `ta dobraja knizi jesta` (`those two good books are`). Sjej primjer imit `jesta`;
+/// tablica svjazki (§7.9) dajet dlja trjetogo licogo `jestje`. Kod prinimajet
+/// obje formi.
+///
+/// Ta funkcija provirjajet pjervuju stroku tablicy; glagol i svjazku
+/// provirjajet `check_clause`. `long` vybirajet polnuju ili kratkuju formu
+/// dlja ciloj gruppy.
+///
+/// - `dva`, `oba`: glavnoje slovo jest v dvojstvjennom czisli. `dvu` i `obu`
+///   stojajetje pri roditjeljnom i mistnom padjezzi; `dvoma`, `dvuma`, `oboma`
+///   pri datjeljnom, tvoritjeljnom i otlozznom; `dva`, `dvje`, `oba`, `obje` pri
+///   imjenitjeljnom, vinitjeljnom i zvatjeljnom. `dvje` i `obje` stojajetje
+///   toljko pri zzenskom rodi.
+/// - Ukazatjeljnoje mistoimjenije: forma jest ravna `that` ili `this` iz
+///   `ruthenian_core`, i gruppa jest polna. Ukazatjeljnoje mistoimjenije
+///   trjebujet polnyh prilagatjeljnyh.
+/// - Pritjazzatjeljnyje `moj`, `moja`, `moje`, `tvoj`, `tvoja`, `nasz`, `vasz`:
+///   kod jih nje provirjajet i vsjegda vozvraszczajet `true`.
+/// - Prilagatjeljnoje: padjezz, czislo, rod i oduszevljennostj jesut ravny.
+///   Forma jest polnaja (takzze stjepjeni sravnjenijego) ili kratkaja, po
+///   `long`.
 fn agrees(w: &Word<'_>, head: &MorphAnalysis, long: bool) -> bool {
     let (Some(c), Some(n), Some(g)) = (head.case, head.number, head.gender) else {
         return false;
@@ -280,6 +535,41 @@ fn agrees(w: &Word<'_>, head: &MorphAnalysis, long: bool) -> bool {
 
 // Check only local complements. In particular an oblique numeral agrees
 // with its head instead of imposing the direct-case counting rule (§6.1).
+/// Provirjajet blizznije dopolnjenija: otricanije (§9.5), mistoimjenije po
+/// prjedlozi (§5.1), czislitjeljnoje i suszczestvitjeljnoje (§6.1).
+///
+/// # Otricanije (§9.5)
+///
+/// `nje` jest prjamo pjerjed glagolom. **Otricanije trjebujet roditjeljnogo
+/// padjezzogo** dlja prjamogo dopolnjenijego: `nje vidzzu domogo`
+/// (`I do not see the house`). To jest roditjeljnyj padjezz otricanijego. Jego imit
+/// starocjerkovnoslavjanskij jazyk, i poljskij jazyk jego trjebujet vsjegda. On
+/// jest obszczeslavjanskij, a nje russkaja slozznostj.
+///
+/// Otricatjeljnyje mistoimjenija trjebujut dvojnogo otricanijego (§5.6): `nikto
+/// nje czitajet`.
+///
+/// Kod soobszczajet `negation`, jesli prjedlozzenije imit `nikto` ili `niczto`
+/// i licznyj glagol, no nje imit `nje`. On takzze soobszczajet `negation`,
+/// jesli po `nje` i licznom glagoli jest izvistnoje suszczestvitjeljnoje, izze
+/// imit razbor v vinitjeljnom padjezzi i nje imit razborogo v roditjeljnom.
+/// Forma `knigu` jest takzze roditjeljnyj padjezz dvojstvjennogo czislogo. Bjez
+/// znakogo pary kod takogo razborogo nje prinimajet.
+///
+/// # Mistoimjenije po prjedlozi (§5.1)
+///
+/// Po prjedlozi mistoimjenije nje imit `n-`: `u jego`, a nje `*u njego`. Kod
+/// soobszczajet `pronoun`.
+///
+/// # Czislitjeljnoje (§6.1)
+///
+/// `tri` i `czetyrje` trjebujetje imjenitjeljnogo padjezzogo mnozzestvjennogo
+/// czislogo: `tri domy`. `pjatj` i kazzdoje czislitjeljnoje po jem trjebujetje
+/// roditjeljnogo padjezzogo mnozzestvjennogo czislogo: `pjatj domov`. Kod
+/// provirjajet to toljko pri czislitjeljnom v imjenitjeljnom padjezzi i pri
+/// izvistnom suszczestvitjeljnom. V kosvjennom padjezzi sja czislitjeljnoje
+/// prosto soglasujet s glavnym slovom; pravilo sczetogo tam nje djejstvujet.
+/// Slovo `dva` provirjajet `check_clause`.
 fn check_complements(words: &[Word<'_>], base: usize, issues: &mut Vec<SyntaxIssue>) {
     let negated = words.iter().any(|w| w.text == "nje");
     for (i, w) in words.iter().enumerate() {
@@ -352,6 +642,32 @@ fn check_complements(words: &[Word<'_>], base: usize, issues: &mut Vec<SyntaxIss
     }
 }
 
+/// Provirjajet odino prostoje prjedlozzenije. `base` jest nomjer jego pjervogo
+/// slovogo v cilom potoci.
+///
+/// - **Dopolnjenija.** Snaczala kod vyzyvajet `check_complements`.
+/// - **Klitiki (§10.1a).** Gruppa jest po pjervoj udarnoj gruppi (`host`),
+///   nje v naczali i nje po prjedlozi (`position`). Klitiki stojajut rjadom
+///   (`position`) i v porjadoci `li`, `by`, datjeljnyj, vinitjeljnyj, `sja`
+///   (`order`). Polnoje mistoimjenije mogit sovpadatj so slaboj formoj (§5.1a):
+///   `vy`, `ju`, `jih`, `jim`, `jej`, `nam`, `vam` v naczali ili po prjedlozi
+///   jesut polnyje formy.
+/// - **Glagol i podljezzaszczeje (§10.2).** Licznyj glagol sja soglasujet s
+///   podljezzaszczim v lici i czisli (`verb`). Podljezzaszczeje jest pjervaja
+///   imjennaja gruppa bjez prjedlogogo v imjenitjeljnom padjezzi: licznoje
+///   mistoimjenije ili izvistnoje suszczestvitjeljnoje. Pri dvojstvjennom
+///   podljezzaszczom kod prinimajet i `jesta` (primjer §10.2), i `jestje` (§7.9).
+/// - **Sravnjenije (§4.3).** Sravnitjeljnaja stjepjenj trjebujet otlozznogo
+///   padjezzogo: `dobrjejszij brata`. Takoje prilagatjeljnoje nje jest
+///   oprjedjelitjelj slidujuszczogo slovogo.
+/// - **Upravljenije (§9.2).** Po prjedlozi glavnoje slovo gruppy jest v odinom
+///   iz padjezzom, jihzze trjebujet prjedlog (`government`). Prjedlog bjez
+///   gruppy dajet `Missing prepositional object`.
+/// - **Dvojstvjennoje czislo (§6.1).** `dva` i `oba` trjebujetje
+///   dvojstvjennogo suszczestvitjeljnogo (`dual`).
+/// - **Soglasovanije v gruppi (§10.2).** Kazzdyj oprjedjelitjelj sja soglasujet
+///   s glavnym slovom (`agrees`). Oszibka jest `definiteness`, jesli gruppa
+///   imit ukazatjeljnoje mistoimjenije, inako `agreement`.
 fn check_clause(words: &[Word<'_>], base: usize, issues: &mut Vec<SyntaxIssue>) {
     check_complements(words, base, issues);
     let mut subjects = Vec::new();
@@ -467,6 +783,10 @@ fn check_clause(words: &[Word<'_>], base: usize, issues: &mut Vec<SyntaxIssue>) 
     }
 }
 
+/// Provirjajet tjekst i vozvraszczajet [`SyntaxReport`]. Znaki `.`, `,`, `!`,
+/// `?`, `:`, `;` razdjeljajut tjekst na prostyje prjedlozzenija; kazzdoje
+/// provirjajet `check_clause` otdjeljno. Kod nje razliczajet vjelikih i malyh
+/// bukvov.
 pub fn check_sentence(sentence: &str) -> SyntaxReport {
     let mut report = SyntaxReport {
         tokens: vec![],
@@ -483,32 +803,71 @@ pub fn check_sentence(sentence: &str) -> SyntaxReport {
     report
 }
 
-/// Select a focus NP and predicate. Unspecified dimensions vary independently.
+/// Vybor imjennoj gruppy v fokusi i skazujemogo. Kazzdoje polje bjez
+/// znaczenijego sja minjajet njezavisimo po `seed`.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct SentenceSpec {
-    /// Full name or nom, voc, acc, gen, abl, dat, ins, loc
+    /// Padjezz gruppy v fokusi: polnoje anglijskoje nazvanije ili `nom`, `voc`,
+    /// `acc`, `gen`, `abl`, `dat`, `ins`, `loc`.
     pub case: Option<String>,
-    /// Full name or sg, du, pl
+    /// Czislo gruppy v fokusi: polnoje anglijskoje nazvanije ili `sg`, `du`, `pl`.
     pub number: Option<String>,
-    /// present, past (perfect), pluperfect, future, conditional
+    /// Vrjemja ili naklonjenije: `present`, `past` (pjerfjekt; takzze `perfect`),
+    /// `pluperfect`, `future`, `conditional`.
     pub tense: Option<String>,
+    /// Oprjedjeljennostj bjez artikljego (§10.3). Polnaja ili kratkaja forma
+    /// prilagatjeljnogo (§4) jest jedinstvjennyj znak oprjedjeljennosti:
+    ///
+    /// ```text
+    /// dobr czelovjek jest zdjesj.     A good man is here.
+    /// dobryj czelovjek jest zdjesj.   The good man is here.
+    /// ```
+    ///
+    /// Jesli imjennaja gruppa nje imit prilagatjeljnogo, oprjedjeljennostj nje jest
+    /// vyrazzena, jako v kazzdom slavjanskom jazyci kromje bolgarskogo i
+    /// makjedonskogo. Czastica `-to` mogit dilatj goloje suszczestvitjeljnoje
+    /// oprjedjeljennym (`dom-to`); to jest razgovornaja rjeczj, a nje grammatika.
+    ///
+    /// `true` dajet polnuju formu, `false` kratkuju.
     pub definite: Option<bool>,
+    /// Vopros (§10.4). Jazyk imit tri sposoby; kazzdyj slidujuszczij jest boljeje
+    /// knizzn:
+    ///
+    /// 1. **Toljko intonacija** — `ty czitajesz?`
+    /// 2. **Klitika `li`** na vtorom misti — `czitajesz li ty?` To jest
+    ///    njejtraljnyj pisjmjennyj vopros. `li` jest klitika. Ona jest v odinoj
+    ///    gruppi s klitikami mistoimjenijev i stojajet v jej pjervaja (§10.1a).
+    /// 3. **Voprositjeljnoje slovo** v naczali — `czto ty czitajesz?`
+    ///
+    /// `true` dobavljajet `li` v gruppu klitikov. Ostaljnyh sposobov
+    /// [`generate_sentence`] nje strojit.
     pub question: Option<bool>,
 }
 
+/// Prjedlozzenije s pomorfjemnym pojasnjenijem.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct GlossedSentence {
+    /// Slova prjedlozzenijego.
     pub tokens: Vec<String>,
+    /// Tje zze slova; divis razdjeljajet osnovu i okonczanije.
     pub morphemes: Vec<String>,
+    /// Pojasnjenija v tom zze porjadoci i s tjem zze czislom divisov.
     pub glosses: Vec<String>,
+    /// Anglijskij pjerjevod.
     pub english: String,
+    /// Djerjevo sostavljajuszczih v skobkah: `(S (NP-SBJ …) (CL …) (VP …) …)`.
     pub syntax_tree: String,
 }
 
+/// Stroka pojasnjenijego. Kazzdaja para jest morfjemnaja zapisj slovogo i jego
+/// pojasnjenije.
 #[derive(Default)]
 struct Line(Vec<(String, String)>);
 impl Line {
+    /// Dobavljajet slovo. Jesli sja forma naczinajet osnovoj `stem`, kod
+    /// otdjeljajet okonczanije divisom i stavit priznaki po divisi. Inako
+    /// priznaki stojajut po toczci, jako v suppljetivnoj formi.
     fn add(&mut self, form: &str, stem: &str, meaning: &str, features: &str) {
         let suffix = form.strip_prefix(stem).filter(|s| !s.is_empty());
         self.0.push(match suffix {
@@ -517,9 +876,11 @@ impl Line {
             None => (form.into(), format!("{meaning}.{features}")),
         });
     }
+    /// Dobavljajet njeizminjajemoje slovo bjez priznakov.
     fn word(&mut self, form: &str, meaning: &str) {
         self.add(form, form, meaning, "");
     }
+    /// Uzl djerjevogo: mitka i slova bjez divisov.
     fn tree(&self, label: &str) -> String {
         let words = self
             .0
@@ -531,6 +892,63 @@ impl Line {
     }
 }
 
+/// Strojit prjedlozzenije s pojasnjenijem po `seed` i `spec`.
+///
+/// Iz `seed` kod poluczajet pjatj njezavisimyh vyborov: padjezz (`seed % 8`),
+/// czislo (`seed / 8 % 3`), vrjemja (`seed / 24 % 5`), oprjedjeljennostj
+/// (`seed / 120 % 2`), vopros (`seed / 240 % 2`). Potomu `0..480` dajet kazzdoje
+/// soczetanije. Polje v `spec` zaminjajet vybor iz `seed`.
+///
+/// # Porjadok slov (§10.1)
+///
+/// Prjedlozzenije imit njejtraljnyj porjadok: podljezzaszczeje, gruppa klitikov,
+/// glagol, potom imjennaja gruppa v fokusi. Gruppa klitikov jest po
+/// podljezzaszczom, to jest na vtorom misti (§10.1a): `li` pri voprosi, `by`
+/// pri uslovnom naklonjeniji, potom `mi` (ili `go`, jesli fokus jest v
+/// datjeljnom padjezzi).
+///
+/// # Padjezzi v upotrjebljeniji (§10.6)
+///
+/// | Padjezz | Bjez prjedlogogo | S prjedlogom |
+/// |---|---|---|
+/// | imjenitjeljnyj | podljezzaszczeje; imjennoje skazujemoje pri svjazci | — |
+/// | zvatjeljnyj | obraszczenije | — |
+/// | vinitjeljnyj | prjamoje dopolnjenije; dlitjeljnostj | dvizzenije vnutrj (§9.2) |
+/// | roditjeljnyj | prinadljezznostj; dopolnjenije pri otricaniji; po `pjatj` i dalje | otsutstvije, otnoszenije |
+/// | **otlozznyj** | mira sravnjenijego; priczina | **istocznik, dvizzenije proczj** |
+/// | datjeljnyj | kosvjennoje dopolnjenije; logiczeskoje podljezzaszczeje bjezlicznogo glagologo | cilj |
+/// | tvoritjeljnyj | sjerjedstvo; skazujemoje pri `bytj` v proszedszom | soprovozzdjenije |
+/// | mistnyj | — (nikogda bjez prjedlogogo) | misto, tjema |
+///
+/// Mistnyj padjezz jest jedinstvjennyj, izze **nje mogit** stojatj bjez
+/// prjedlogogo. To jest unasljedovano i virjeno dlja kazzdogo slavjanskogo
+/// jazykogo.
+///
+/// O tvoritjeljnom padjezzi v skazujemom: `on jest vracz` (imjenitjeljnyj,
+/// postojanno) protiv `on byl vraczom` (tvoritjeljnyj, vrjemjenno ili v
+/// proszedszom).
+///
+/// Kod vybirajet tak. Imjenitjeljnyj padjezz jest podljezzaszczeje.
+/// Vinitjeljnyj jest prjamoje dopolnjenije. Datjeljnyj i zvatjeljnyj
+/// stojajetje bjez prjedlogogo. Roditjeljnyj imit prjedlog `bjez`, otlozznyj
+/// `iz`, tvoritjeljnyj `s`, mistnyj `o`. Jesli fokus nje jest v imjenitjeljnom
+/// padjezzi, podljezzaszczeje jest `on`.
+///
+/// Slova: `dom` dlja otlozznogo padjezzogo, `kniga` dlja vinitjeljnogo i
+/// roditjeljnogo, `Drug` (oduszevljenno) dlja ostaljnyh padjezzov.
+/// Prilagatjeljnoje jest `dobr`, glagol jest `czitatj`. Pri dvojstvjennom
+/// czisli gruppa poluczajet `dva`.
+///
+/// # Vrjemja (§7.7, §7.8, §7.10)
+///
+/// Pjerfjekt jest svjazka i `l`-priczastije. Pljuskvampjerfjekt dobavljajet
+/// `byl`. Buduszczeje vrjemja jest `budu` i infinitiv. Uslovnoje naklonjenije
+/// jest `l`-priczastije i `by` bjez svjazki.
+///
+/// # Osnovy v pojasnjeniji
+///
+/// Palatalizacija minjajet osnovu (§2.4), potomu pojasnjenije imit `druzz-` v
+/// zvatjeljnom padjezzi, `druz-` v mistnom i `kniz-` v dvojstvjennom czisli.
 pub fn generate_sentence(seed: u64, spec: SentenceSpec) -> GlossedSentence {
     let cases = [
         ("nom", "nominative", Nominative),

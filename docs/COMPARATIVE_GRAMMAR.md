@@ -45,7 +45,7 @@ the records; do not pattern-match them.** `tools/measure.py` regenerates every
 figure below.
 
 **Claims about Ruthenian are not measured at all**, because there is no Ruthenian
-corpus and never will be. They are settled by [`RUTHENIAN.md`](RUTHENIAN.md),
+corpus and never will be. They are settled by the doc comments of the code (rendered at grift.rs/ruthenian/#/Prilozzjenije:Grammatika),
 which is normative. Conflating the two is how a constructed language turns back
 into a description of Russian.
 
@@ -355,7 +355,7 @@ universal in Slavic. It is not inherited but **reanalysed** — `vъn`, `sъn` a
 `kъn` once ended in a nasal, and when that nasal was lost the boundary was
 misparsed, `vъn jego` becoming `vъ njego`. Ruthenian is the only column here that
 declines it, on the grounds that a Slavic-internal accident is exactly what a
-maximally conservative standard has no reason to inherit (`RUTHENIAN.md` §5.1).
+maximally conservative standard has no reason to inherit (§5.1).
 
 Pronouns are also where the PIE genitive `*-osyo` survives in Slavic, as `-ogo`.
 
@@ -520,7 +520,7 @@ enclitic, and both continue PIE second-position clitics.
 
 ## 12.1 The Russian irregularity Ruthenian removes — measured
 
-Ruthenian's removals (`RUTHENIAN.md` §1, §3.9) are not gestures at "Russian is
+Ruthenian's removals (§1, §3.9) are not gestures at "Russian is
 hard"; each names a subsystem with a size. Measured over the whole dump
 (see Method), these are the counts those decisions rest on.
 
@@ -561,7 +561,7 @@ declensions and six classes are what the engine speaks.
 # 13. Designing Ruthenian: conservative but regular
 
 > The conclusions of this part are specified normatively, with full paradigms and
-> example words, in [`RUTHENIAN.md`](RUTHENIAN.md). What follows is the reasoning.
+> example words, in the doc comments of the code (rendered at grift.rs/ruthenian/#/Prilozzjenije:Grammatika). What follows is the reasoning.
 
 The brief: **more conservative than Russian or Ukrainian, but more regular than
 either**, carrying the **ablative, vocative and dual**. The tables above make
@@ -609,7 +609,7 @@ Sanskrit.
 ## 13.3 The proposed noun paradigm
 
 Hard masculine stem `dom-`, in Ruthenian orthography. This is
-[`RUTHENIAN.md`](RUTHENIAN.md) §3.3, which is normative; it is repeated here
+§3.3, which is normative; it is repeated here
 because §13.4–13.7 argue from it.
 
 | Case | Singular | Dual | Plural |
@@ -630,8 +630,7 @@ the ablative and genitive as §13.2, everything else the East Slavic consensus.
 
 The locative singular is `-i`, **not** the vocative's `-je`: the two continue
 different PIE endings — `*-oi`, which became yat, against the bare `*-e` — and
-Ruthenian keeps them apart by taking the Ukrainian reflex of yat (`RUTHENIAN.md`
-§3.1). Collapsing them here would discard the distinction §2.6's yat row exists
+Ruthenian keeps them apart by taking the Ukrainian reflex of yat (§3.1). Collapsing them here would discard the distinction §2.6's yat row exists
 to preserve, and would take the velar stems' second palatalization with it
 (`druzi` against `druzze`).
 
@@ -640,7 +639,7 @@ Feminine `zzen-`: vocative `-o` (OCS 42 %, Ukrainian 25 %), dual NAV `-i` — OC
 vocative = nominative throughout, as in OCS (45 % `-o` = the nominative ending)
 and Sanskrit (84 % ∅).
 
-**The soft declension is not a second ending set.** `RUTHENIAN.md` §3.2 derives
+**The soft declension is not a second ending set.** §3.2 derives
 it as `j` + the hard ending, with `o` written `e` after the `j`, and the whole
 soft series follows — `konji`, `konjy`, `zjemljy`, `zjemlji`, `polji`. This is
 where Ruthenian follows OCS against Russian rather than the other way round.
@@ -682,7 +681,7 @@ because the irregularity is removed rather than the categories:
 | animacy | shared by all four, information-bearing |
 | reflexive, participle structure | pan-Slavic |
 | iotation | 675 `ov→u` alone; removing it would make the verb unrecognizable |
-| **the long/short adjective** | OCS's definiteness opposition, productive there and the source of the `-ogo` genitive §13.2 puts to work; `RUTHENIAN.md` §4 restores it as the language's only definiteness marker |
+| **the long/short adjective** | OCS's definiteness opposition, productive there and the source of the `-ogo` genitive §13.2 puts to work; §4 restores it as the language's only definiteness marker |
 
 An earlier revision of this part listed the long/short split among the
 *removals*, on the strength of the 4 571 / 9 999 figure. The specification
@@ -742,7 +741,7 @@ Every past is periphrastic: the perfect is the `l`-participle with the copula,
 the pluperfect the same with `byl` — the copula's own participle — between them.
 That is one step past Interslavic, which keeps a synthetic simple past, and it is
 further than Russian went too: Russian's past *is* the `l`-participle, but with
-the copula dropped, and Ruthenian keeps the copula (`RUTHENIAN.md` §7.9).
+the copula dropped, and Ruthenian keeps the copula (§7.9).
 
 The result is a verb with one synthetic tense and three periphrastic ones, which
 is a smaller inventory than any column in the table above — the one place this
@@ -775,7 +774,7 @@ the family and every regularization has a sister-language or constructed-standar
 precedent. Nothing here is invented; the novelty is only in the combination.
 
 **One exception, stated plainly.** Dropping the post-prepositional *n-* prefix
-(§3, `RUTHENIAN.md` §5.1) has no precedent in any Slavic language or in
+(§3, §5.1) has no precedent in any Slavic language or in
 Interslavic — all seven columns above carry it. Its precedent is PIE and
 Sanskrit, which have nothing corresponding, because the prefix is a
 Slavic-internal reanalysis rather than an inheritance. That makes it a
