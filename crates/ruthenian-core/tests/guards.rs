@@ -9,7 +9,7 @@
 //! `conformance.rs` holds the first guard — the engine against the corpus — and
 //! is separate only because it is the one that runs the whole engine.
 
-use ruthenian_core::fallback::{UNREADABLE, is_unreadable};
+use ruthenian_core::fallback::{ABSENT, UNREADABLE, is_unreadable};
 use ruthenian_core::{
     Adjective, Animacy, Case, Gender, Noun, Number, Person, adjective, bytj, clitic_pronoun,
     clitic_reflexive, comparative, future_auxiliary, imperative, infinitive, l_participle, noun,
@@ -117,7 +117,20 @@ fn no_option_no_result() {
 /// crate quietly.
 #[test]
 fn every_fallback_exercised() {
-    // UNREADABLE — the only fallback the crate has at this milestone.
+    // §7.9: no regular present stem for the copula, and no passive.
+    for derive in [
+        present_active_participle,
+        present_passive_participle,
+        present_gerund,
+        past_passive_participle,
+    ] {
+        assert_eq!(derive("Bytj"), ABSENT);
+        assert_eq!(derive(""), UNREADABLE);
+    }
+    assert!(!is_unreadable(ABSENT));
+    assert_eq!(past_active_participle("bytj"), "byvsz");
+
+    // Unreadable citation forms.
     for bad in ["", "'", "''", "дом", "quiz", "a", "!"] {
         let got = noun(bad, Case::Nominative, Number::Singular);
         assert!(
@@ -187,9 +200,8 @@ fn every_fallback_exercised() {
         .count()
         .saturating_sub(1);
     assert_eq!(
-        declared, 6,
-        "src/fallback.rs declares {declared} fallbacks; this guard exercises the \
-         ones that are implemented; the imperative's arrives with M6. Update both together."
+        declared, 7,
+        "src/fallback.rs declares {declared} fallbacks; update this guard and the table together."
     );
 }
 

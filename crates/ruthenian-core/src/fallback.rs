@@ -21,6 +21,7 @@
 //! | `pronoun(_, _, _, Vocative)` | imjenitjeljnyj padjezz | Tablica §5.1 nje imit stroki zvatjeljnogo padjezzogo; po pravilu §3.1 na jego misti stojit imjenitjeljnyj. |
 //! | `clitic_reflexive` kromje vinitjeljnogo i datjeljnogo padjezzogo | polnoje vozvratnoje mistoimjenije | §5.2 davajet `sja` i `si` i niczego boljsze. |
 //! | `clitic_pronoun` kromje jaczejkov iz §5.1a | polnaja forma | §5.1a davajet klitiki dlja vinitjeljnogo i datjeljnogo padjezzogo, v jedinstvjennom i mnozzestvjennom czisli. Klitiki dvojstvjennogo czislogo nje suszczestvujut. |
+//! | priczastija nastojaszczego vrjemjy, djejepriczastije nastojaszczego vrjemjy i stradatjeljnoje priczastije proszedszego vrjemjy ot `bytj` | [`ABSENT`] | Svjazka nje imit tjeh formov (§7.9, §7.12). |
 //! | ljubaja funkcija, jesli citatnaja forma nje jest czitajema | [`UNREADABLE`] | Smotri nizze. |
 //!
 //! # Njeczitajemaja citatnaja forma
@@ -34,6 +35,10 @@
 //! Ona namjerjenno **nje** jest pohozza na rusinskoje slovo: vyzyvajuszczij,
 //! kotoryj ju propuskajet, poluczajet vidnyj znak, a nje to, czto sja czitajet
 //! kak forma.
+
+/// Citatnaja forma jest czitajema, no jaczejka nje suszczestvujet (§7.12).
+/// Znak `-` nje jest ni slovo, ni znak oszibki [`UNREADABLE`].
+pub const ABSENT: &str = "-";
 
 /// To, czto kazzdaja funkcija vozvraszczajet dlja citatnoj formy, kotoroj
 /// orfografija nje czitajet.

@@ -226,3 +226,149 @@ fn conformance() {
     );
     println!("{checked} cells conform");
 }
+
+/// Consonant stems keep -ti and take first-conjugation endings directly.
+#[test]
+fn consonant_infinitives() {
+    use Number::*;
+    use Person::*;
+    for (lemma, stem) in [
+        ("itj", "id"),
+        ("sisti", "sid"),
+        ("pasti", "pas"),
+        ("mjesti", "mjet"),
+        ("pljesti", "pljet"),
+        ("klasti", "klad"),
+        ("krasti", "krad"),
+        ("njesti", "njes"),
+        ("vjesti", "vjed"),
+        ("vjezti", "vjez"),
+        ("privjesti", "privjed"),
+    ] {
+        assert_eq!(infinitive(lemma), lemma);
+        assert_eq!(verb(lemma, First, Singular), format!("{stem}u"));
+        assert_eq!(verb(lemma, Second, Singular), format!("{stem}jesz"));
+        assert_eq!(verb(lemma, Third, Plural), format!("{stem}ut"));
+        assert_eq!(imperative(lemma, Second, Singular), format!("{stem}i"));
+        assert_eq!(imperative(lemma, Third, Singular), format!("{stem}jet"));
+    }
+    assert_eq!(infinitive("idti"), "itj");
+    assert_eq!(infinitive("prijdti"), ruthenian_core::fallback::UNREADABLE);
+    assert_eq!(infinitive("priidti"), "priitj");
+    assert_eq!(infinitive("mjetti"), ruthenian_core::fallback::UNREADABLE);
+    assert_eq!(infinitive("vjedti"), ruthenian_core::fallback::UNREADABLE);
+    assert_eq!(l_participle("idti", Gender::Masculine, Singular), "il");
+    assert_eq!(l_participle("mjesti", Gender::Masculine, Singular), "mjel");
+    assert_eq!(l_participle("vjesti", Gender::Feminine, Singular), "vjela");
+    assert_eq!(l_participle("njesti", Gender::Feminine, Singular), "njesla");
+    assert_eq!(present_active_participle("idti"), "iduszcz");
+    assert_eq!(present_gerund("idti"), "idja");
+    assert_eq!(present_passive_participle("njesti"), "njesjem");
+    assert_eq!(past_passive_participle("vjesti"), "vjedjen");
+    assert_eq!(past_passive_participle("njesti"), "njesjen");
+    assert_eq!(infinitive("njestj"), "njesti");
+    assert_eq!(infinitive("byti"), ruthenian_core::fallback::UNREADABLE);
+}
+
+/// A hidden v belongs only to the present stem.
+#[test]
+fn hidden_present_stems() {
+    for (lemma, stem) in [("zzitj", "zziv"), ("plytj", "plyv")] {
+        assert_eq!(
+            verb(lemma, Person::First, Number::Singular),
+            format!("{stem}u")
+        );
+        assert_eq!(
+            imperative(lemma, Person::Second, Number::Singular),
+            format!("{stem}i")
+        );
+        assert_eq!(present_active_participle(lemma), format!("{stem}uszcz"));
+    }
+    assert_eq!(past_active_participle("zzitj"), "zzivsz");
+    assert_eq!(past_gerund("plytj"), "plyv");
+}
+
+/// A prefix commutes with conjugation, even on listed and monosyllabic roots.
+#[test]
+fn prefixed_roots() {
+    for (prefix, root) in [
+        ("na", "pitj"),
+        ("raz", "bitj"),
+        ("pjerje", "grjetj"),
+        ("pri", "plytj"),
+        ("pro", "zzitj"),
+        ("pjerjeraz", "bitj"),
+    ] {
+        for (person, number, form) in ruthenian_core::verb_paradigm(root) {
+            assert_eq!(
+                verb(&format!("{prefix}{root}"), person, number),
+                format!("{prefix}{form}")
+            );
+        }
+    }
+}
+
+/// Only class 2 replaces -ova; class 4 mutates the final labial.
+#[test]
+fn labial_mutation() {
+    for (lemma, expected) in [
+        ("lovitj", "lovlju"),
+        ("vosstanovitj", "vosstanovlju"),
+        ("njegodovatj", "njegoduju"),
+    ] {
+        assert_eq!(verb(lemma, Person::First, Number::Singular), expected);
+    }
+}
+
+/// Past passive suffixes depend on the root and on whether a labial meets -jen.
+#[test]
+fn passive_stems() {
+    for (lemma, expected) in [
+        ("otkrytj", "otkryt"),
+        ("prinjatj", "prinjat"),
+        ("razbitj", "razbit"),
+        ("ljubitj", "ljubljen"),
+        ("vosstanovitj", "vosstanovljen"),
+        ("objavitj", "objavljen"),
+        ("kupitj", "kupljen"),
+        ("kormitj", "kormljen"),
+        ("vidjetj", "vidjen"),
+        ("poczitatj", "poczitan"),
+    ] {
+        assert_eq!(past_passive_participle(lemma), expected, "{lemma}");
+    }
+}
+
+/// Velar infinitives merge -k and -g, restored before positional palatalization.
+#[test]
+fn listed_consonants() {
+    use Number::*;
+    use Person::*;
+    for (lemma, stem, front) in [
+        ("moczj", "mog", "mozz"),
+        ("pomoczj", "pomog", "pomozz"),
+        ("pjeczj", "pjek", "pjecz"),
+        ("tjeczj", "tjek", "tjecz"),
+    ] {
+        assert_eq!(infinitive(lemma), lemma);
+        assert_eq!(verb(lemma, First, Singular), format!("{stem}u"));
+        assert_eq!(verb(lemma, Second, Singular), format!("{front}esz"));
+        assert_eq!(verb(lemma, First, Dual), format!("{front}evje"));
+        assert_eq!(verb(lemma, Third, Plural), format!("{stem}ut"));
+        assert_eq!(imperative(lemma, Second, Singular), format!("{front}i"));
+        assert_eq!(present_active_participle(lemma), format!("{stem}uszcz"));
+        assert_eq!(present_passive_participle(lemma), format!("{front}em"));
+        assert_eq!(past_passive_participle(lemma), format!("{front}en"));
+    }
+    assert_eq!(infinitive("noczj"), ruthenian_core::fallback::UNREADABLE);
+    assert_eq!(
+        l_participle("pomoczj", Gender::Masculine, Singular),
+        "pomogl"
+    );
+    assert_eq!(l_participle("pjeczj", Gender::Feminine, Singular), "pjekla");
+    for lemma in ["itj", "isti"] {
+        assert_eq!(infinitive(lemma), lemma);
+        assert_eq!(verb(lemma, First, Singular), "idu");
+        assert_eq!(verb(lemma, Third, Singular), "idjet");
+    }
+}
