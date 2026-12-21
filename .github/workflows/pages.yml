@@ -43,6 +43,20 @@ jobs:
           test -f site/data/ui_qru.json
           test -f site/wasm/slovnik_wasm.wasm
           du -sh site
+      # Cloudflare keeps .js and .css for four hours, so every reference to one
+      # carries the commit, including the imports between modules.
+      - name: Stamp scripts and styles with the commit
+        run: |
+          set -euo pipefail
+          v="${GITHUB_SHA::12}"
+          sed -Ei "s#(from '\./[A-Za-z0-9_-]+\.js)'#\1?v=$v'#" site/js/*.js
+          sed -Ei "s#((src|href)=\"\./[A-Za-z0-9_/-]+\.(js|css))\"#\1?v=$v\"#" site/index.html
+          if grep -nE "from ['\"]\.[^'\"]*\.js['\"]" site/js/*.js || grep -nE "(src|href)=\"\./[^\"]*\.(js|css)\"" site/index.html; then
+            echo "a script or stylesheet reference was not stamped" >&2
+            exit 1
+          fi
+          grep -q "js/app.js?v=$v" site/index.html
+          grep -q "styles.css?v=$v" site/index.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
