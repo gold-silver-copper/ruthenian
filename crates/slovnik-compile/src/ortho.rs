@@ -677,7 +677,11 @@ fn slavic_infinitive(lang: &str, form: &str) -> String {
 ///
 /// Russian `печь` and `мочь` (`-czj`) hide the `k` and `g` that `пеку` and
 /// `могу` show; the Ruthenian infinitive keeps them (§7.3: `pjekti`, `mogti`).
-/// The page's own inflected forms decide; without one the spelling stays.
+/// The page's own inflected forms decide; without one the spelling stays. The
+/// velar may stand before a suffix (`pomaknem`, `zapobiegnę`).
+///
+/// Serbo-Croatian fused the prefixed verb `go` the same way, and its forms show
+/// a dental instead: `podići` is `podoidti` by `podiđem`, `podigti` by `podignem`.
 pub fn restore_velar_infinitive<'a>(
     lang: &str,
     infinitive: &str,
@@ -690,22 +694,36 @@ pub fn restore_velar_infinitive<'a>(
         return infinitive.to_owned();
     };
     let skeleton = consonant_skeleton(stem);
-    let velar = forms.into_iter().find_map(|form| {
+    let ending = forms.into_iter().find_map(|form| {
         let form = slavic_ortho_to_ruthenian(lang, form);
         let form = form
             .strip_suffix("sja")
             .or_else(|| form.strip_suffix("sj"))
             .unwrap_or(&form);
-        match consonant_skeleton(form).strip_prefix(skeleton.as_str())? {
-            "k" => Some('k'),
-            "g" | "h" => Some('g'),
+        match consonant_skeleton(form)
+            .strip_prefix(skeleton.as_str())?
+            .chars()
+            .next()?
+        {
+            'k' => Some("kti"),
+            'g' | 'h' => Some("gti"),
+            'd' if lang == "sh" => Some("idti"),
             _ => None,
         }
     });
-    velar.map_or_else(
-        || infinitive.to_owned(),
-        |velar| format!("{stem}{velar}ti{reflexive}"),
-    )
+    match ending {
+        Some("idti") => {
+            let prefix = stem.strip_suffix('i').unwrap_or(stem);
+            // `izaći` has the linking vowel of `izoidti` as `a`.
+            let prefix = ["iz", "raz", "uz", "od", "ob", "pod", "nad"]
+                .into_iter()
+                .find(|p| prefix.strip_suffix('a') == Some(p))
+                .unwrap_or(prefix);
+            format!("{}{reflexive}", slovnik_ling::attach_prefix(prefix, "idti"))
+        }
+        Some(ending) => format!("{stem}{ending}{reflexive}"),
+        None => infinitive.to_owned(),
+    }
 }
 
 /// Consonant skeleton of a Ruthenian ASCII word, one symbol per consonant
@@ -911,11 +929,22 @@ mod tests {
             ("cs", "moct", vec!["mohu"], "mogti"),
             ("uk", "пекти", vec![], "pekti"),
             ("ru", "печь", vec!["печёт"], "pjeczj"),
+            ("sh", "pomaći", vec!["pomaknuti"], "pomakti"),
+            ("pl", "zapobiec", vec!["zapobiegnę"], "zapobjegti"),
+            ("sh", "podići", vec!["podignem"], "podigti"),
+            ("sh", "podići", vec!["podiđem"], "podoidti"),
+            ("sh", "izaći", vec!["izađem"], "izoidti"),
+            ("sh", "ići", vec!["iđem"], "idti"),
+            ("sh", "doći", vec!["dođem"], "doidti"),
             ("ru", "читать", vec!["читаю"], "czitatj"),
         ] {
             let base = super::lemma_ortho(lang, word, "verb");
             let restored = super::restore_velar_infinitive(lang, &base, forms);
-            assert_eq!(restored, super::sanitize_to_ruthenian_ascii(expected), "{word}");
+            assert_eq!(
+                restored,
+                super::sanitize_to_ruthenian_ascii(expected),
+                "{word}"
+            );
         }
         assert!(same_consonants("pjeczj", "pjekti"));
         assert!(!same_consonants("pjetj", "pjekti"));

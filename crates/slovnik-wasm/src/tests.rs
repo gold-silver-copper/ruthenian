@@ -24,6 +24,7 @@ fn all_advertised_operations_are_deterministic() {
         "adapt_loan":{"source_lang":"latin","lemma":"natio","genitive":"nationis"},
         "run_rule_playground":{"rules_text":"shift: k => g","words":["kolo"]},
         "generate_word_family":{"root":"dom","pos":"noun"},
+        "derive_root":{"root":"pjek-","steps":2},
         "compound":{"left":"vod","right":"pad"},
         "syllabify":{"word":"dom"},
         "generate_nonce":{"seed":2,"count":8,"min_syllables":1,"max_syllables":3},
@@ -65,7 +66,7 @@ fn all_advertised_operations_are_deterministic() {
     );
     let ping = call("ping", json!({}));
     let ops = ping["ops"].as_array().unwrap();
-    assert_eq!(ops.len(), 36);
+    assert_eq!(ops.len(), 37);
     for (op, req) in &requests {
         assert!(ops.contains(&json!(op)), "{op}");
         assert_eq!(call(op, req.clone()), call(op, req.clone()), "{op}");

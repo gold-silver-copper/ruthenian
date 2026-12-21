@@ -459,6 +459,7 @@ strings! {
     "morph.analyze_btn" => [vb(Razbratj, VerbForm::Infinitive, Cf)];
     "morph.analyze_empty" => [np_n(Razbor, Genitive, Plural, Cf), wd(Nje, Cn), vb(Bytj, VerbForm::Copula(P3, Singular), Cn), vb(Naidti, VerbForm::PassivePred(Neuter, Singular), Cn), P(".")];
     "morph.analyze_unattested" => [np_pn(V, Slovarj, Locative, Singular, Cf), np_an(&[am(Tak)], Osnova, Genitive, Singular, Cn), wd(Nit, Cn), P(";"), vb(Pokazatj, VerbForm::PassivePred(Masculine, Plural), Cn), Part::Np(Np { prep: None, case: Nominative, number: Plural, numeral: None, det: Some(Det::Every), adjs: &[am(Vozmozzen)], head: Head::Noun(Razbor), cap: Cn }), P(".")];
+    "morph.derive_possible" => [np_an(&[am(Vozmozzen)], Slovo, Nominative, Singular, Cf), P(";"), np_pn(V, Slovarj, Locative, Singular, Cn), wd(Nit, Cn), P(".")];
     "morph.col_stem" => [np_n(Osnova, Nominative, Singular, Cf)];
     "morph.col_forms" => [np_n(Forma, Nominative, Plural, Cf)];
     "morph.analyze_err" => [np_n(Oszibka, Nominative, Singular, Cf), np_n(Razbor, Genitive, Singular, Cn), np_n(Forma, Genitive, Singular, Cn), P(".")];

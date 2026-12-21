@@ -128,6 +128,12 @@ routes! {
         Ok(json!(ph::run_custom_rules(&rules_text, &words.words())?))
     },
     "generate_word_family" { root: String, pos: Pos } => Ok(json!(ling::generate_word_family(&root, pos))),
+    "derive_root" { root: String, steps: usize } => {
+        if !(1..=ling::MAX_ROOT_STEPS).contains(&steps) {
+            return Err(format!("expected 1 <= steps <= {}", ling::MAX_ROOT_STEPS));
+        }
+        Ok(json!(ling::derive_root(&root, steps)))
+    },
     "compound" { left: String, right: String } => Ok(syllables(&ling::compound(&left, &right))),
     "syllabify" { word: String } => Ok(syllables(&word)),
     "generate_nonce" { seed: u64, count: usize, min_syllables: usize, max_syllables: usize } => {

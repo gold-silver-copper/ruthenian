@@ -20,6 +20,7 @@
 //! - §8.5, pristavki: `VERB_PREFIXES` i `OTHER_PREFIXES`.
 //! - §8.6, slovoslozzenije: [`compound`].
 //! - Rjad proizvodnyh slovov ot korjenja: [`generate_word_family`].
+//! - Vsje slova odinogo korjenja za njeskoljko szagov: [`derive_root`].
 //! - Obratnyj putj, razbor slovogo: [`segment_slavic_word`].
 //!
 //! # Jeszcze nje v kodi
@@ -28,11 +29,13 @@
 //!   (§7.2). [`DerivedWord`] nje imit poljego dlja vidogo.
 //! - **`-je-` po `c`.** §8.6 trjebujet `-je-` po mjagkoj ili szipjaszczoj osnovi.
 //!   Kod znajet toljko `cz`, `sz`, `zz`; po `c`, `s`, `z` on stavit `-o-`.
-//! - **Proizvodnoje slovo ot proizvodna.** Kod djelajet odin szag. Cip iz dvoma
-//!   szagoma nado strojitj dvoma vyzovoma.
+//! - **Czeredovanije `e` i `o` v korjenji.** `nositj` pri `njesti` i `tok` pri
+//!   `tjekti` jesut starogo czeredovanijego. Zapis `je` skryvajet, bylo li tam
+//!   `*e` (ono sja czeredujet) ili `*ě` (ono sja nje czeredujet), potomu kod jih
+//!   nje strojit.
 use crate::Pos::{self, *};
-use ruthenian_core::Gender;
 use ruthenian_core::spelling::{Palatal, join, mutate_present_stem, palatalize};
+use ruthenian_core::{Gender, Sti, VerbLemma};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
@@ -246,6 +249,15 @@ const ADJECTIVAL: &[(&str, &str)] = &[
     ("at", "provided with"),
     ("jenn", "made of"),
 ];
+/// Suffiksy, izze strojat prilagatjeljnoje ot glagola (§8.3). Priczastija
+/// strojit `ruthenian-core` (§7.12); tu ona jesut szagi k dalnjejszim slovam:
+/// `pjeczenyj` → `pjeczenostj'`.
+///
+/// | Suffiks | Smysl | Primjer |
+/// |---|---|---|
+/// | `-tjeljn-` | sluzzit djejstviju | `czitatj` → `czitatjeljnyj` |
+/// | `-liv-` | sklonn k djejstviju | `molczatj` → `molczalivyj` |
+const DEVERBAL_ADJECTIVAL: &[(&str, &str)] = &[("tjeljn", "serving to"), ("liv", "inclined to")];
 /// Suffiksy, izze strojat glagol (§8.4).
 ///
 /// | Suffiks | Smysl | Primjer |
@@ -338,16 +350,65 @@ fn strip<'a>(w: &'a str, endings: &[&str]) -> &'a str {
     endings.iter().find_map(|e| w.strip_suffix(e)).unwrap_or(w)
 }
 /// Osnova citatnoj formy po czasti rjeczi. Suszczestvitjeljnoje tjerjajet `ja`,
-/// `je`, `a`, `o` ili `j`. Prilagatjeljnoje tjerjajet `yj` ili `ij`. Glagol
-/// tjerjajet `tj`. Osnova sja nje mjenjajet v paradigmi (§2.5), potomu niczto
+/// `je`, `a`, `o`, `e` (po szipjaszczom) ili `j`. Prilagatjeljnoje tjerjajet `yj` ili `ij`. Osnovu
+/// glagola dajet [`verb_source`]. Osnova sja nje mjenjajet v paradigmi (§2.5), potomu niczto
 /// drugoje nje jest nudzzno.
 fn stem(w: &str, pos: Pos) -> &str {
     match pos {
-        Noun => strip(w, &["ja", "je", "a", "o", "j"]),
+        Noun => strip(w, &["ja", "je", "a", "o", "e", "j"]),
         Adjective => strip(w, &["yj", "ij"]),
-        Verb => strip(w, &["tj"]),
         _ => w,
     }
+}
+
+/// Stavit glagoljnuju pristavku (§8.5). Pjerjed `idti` pristavka na soglasnyj
+/// prinimajet svoju polnuju formu, jako v pravili `go_prefix` zvukovyh zakonov:
+/// `otoidti`, `soidti`, `voidti`.
+///
+/// ```
+/// use slovnik_ling::attach_prefix;
+/// assert_eq!(attach_prefix("do", "pjekti"), "dopjekti");
+/// assert_eq!(attach_prefix("ot", "idti"), "otoidti");
+/// assert_eq!(attach_prefix("pri", "idti"), "priidti");
+/// ```
+pub fn attach_prefix(prefix: &str, verb: &str) -> String {
+    let full = verb.starts_with("idti")
+        && !prefix.is_empty()
+        && !prefix.ends_with(['a', 'e', 'i', 'o', 'u', 'y']);
+    format!("{prefix}{}{verb}", if full { "o" } else { "" })
+}
+
+/// Glagol jako ishodnoje slovo: citatnaja forma i infinitivnaja osnova.
+struct VerbSource<'a> {
+    /// Citatnaja forma, izze czitajet `ruthenian-core`.
+    citation: VerbLemma<'a>,
+    /// Infinitivnaja osnova s nastojaszczim posljednim soglasnym.
+    stem: String,
+}
+
+/// Infinitiv ot gologo korjenja na soglasnyj (§7.3): `pjek-` → `pjekti`,
+/// `njes-` → `njesti`, `vjed-` → `vjesti`, `id-` → `idti`.
+fn primary_infinitive(root: &str) -> String {
+    match root.strip_suffix(['d', 't']) {
+        Some(base) if root != "id" => format!("{base}sti"),
+        _ => format!("{root}ti"),
+    }
+}
+
+/// Soglasnyj, kotoryj skryvajet `-sti` pervicznogo infinitivogo.
+fn root_lemma<'a>(root: &str, citation: &'a str) -> VerbLemma<'a> {
+    match root.chars().last() {
+        Some('d') if root != "id" => VerbLemma::Sti(citation, Sti::D),
+        Some('t') => VerbLemma::Sti(citation, Sti::T),
+        _ => VerbLemma::Citation(citation),
+    }
+}
+
+/// Czitajet glagol czerjez `ruthenian-core`. Osnova na soglasnyj jest tam
+/// praviljna i togda, kogda infinitiv jeje skryvajet.
+fn verb_source(citation: VerbLemma<'_>) -> Option<VerbSource<'_>> {
+    let stem = ruthenian_core::infinitive_stem(citation);
+    (stem != "?").then_some(VerbSource { citation, stem })
 }
 
 /// Slovoslozzenije (§8.6). Dva korjenja sja sojedinjajetje sojedinitjeljnym
@@ -393,6 +454,8 @@ pub fn compound(left: &str, right: &str) -> String {
 /// - korjenj na `y` poluczajet `j` pjerjed `-ok`, `-ova-`, `-i-`, `-a-`, a pjerjed
 ///   `-yva-` on tjerjajet `y`: `mytj` → `myvatj`. Tak dva glasnaja nje stojajetje
 ///   rjadom;
+/// - glagol na `-nutj` tjerjajet `nu` (`dvignutj` → `dvigivatj`), a pjerjed
+///   `-nije` on imit `t` svojego priczastijego: `dvignutije`;
 /// - `-nije` ot mnogoslozzna glagola na `-itj` prinimajet jotaciju nastojaszczej
 ///   osnovy (§7.11) i `je`: `rjeszitj` → `rjeszenije`;
 /// - pri ostaljnyh suffiksah ostajet proszedszaja osnova: `czita-nije`,
@@ -414,6 +477,15 @@ fn cite_noun(mut word: String, gender: Gender, declension: u8, animate: bool) ->
     word
 }
 
+/// Ot glagola s osnovoj na soglasnyj (`pjekti`, `vjesti`, `idti`):
+///
+/// - pjerjed pjerjednym glasnym korjenj prinimajet pjervuju palatalizaciju
+///   (§2.4): `pjekti` → `pjeczenije`, `mogti` → `mozzenije`;
+/// - `-tjelj` i jego proizvodnyje prinimajut `-i-`, jako `Spasitjelj` ot
+///   `spasti`: `pjekti` → `Pjeczitjelj`;
+/// - `-lo` tjerjajet `d` i `t` pjerjed soboj (§2.6), jako priczastije na `-l`:
+///   `vjesti` → `vjelo`.
+///
 /// Ot suszczestvitjeljna ili prilagatjeljna:
 ///
 /// - `ss` na konjeci osnovy tjerjajet odino `s` pjerjed `-sk-` i `-stvo`: `russ` →
@@ -431,9 +503,24 @@ fn cite_noun(mut word: String, gender: Gender, declension: u8, animate: bool) ->
 /// na `i` po zadnjejazycznom ili szipjaszczom soglasnom (`russ` + `-sk-` →
 /// `russkij`). Glagol poluczajet `-tj`.
 fn suffix_word(s: &str, source: Pos, target: Pos, suffix: &str) -> String {
-    let base = if source == Verb {
-        let root = strip(s, &["ova", "je", "i", "a"]);
+    let base = if source == Verb && !s.ends_with(['a', 'e', 'i', 'o', 'u', 'y']) {
+        let front = || palatalize(s, Palatal::First);
         match suffix {
+            "nije" => join(&front(), "je"),
+            "ba" => join(&front(), "j"),
+            "i" => front(),
+            "lo" => strip(s, &["d", "t"]).to_owned(),
+            _ if suffix.starts_with("tjelj") => join(&front(), "i"),
+            _ => s.to_owned(),
+        }
+    } else if source == Verb {
+        let vowel = |w: &str| w.contains(['a', 'e', 'i', 'o', 'u', 'y']);
+        let root = match s.strip_suffix("nu") {
+            Some(root) if vowel(root) => root,
+            _ => strip(s, &["ova", "je", "i", "a"]),
+        };
+        match suffix {
+            "nije" if s.ends_with("nu") => return format!("{s}tije"),
             "ba" => format!("{root}j"),
             "ok" | "ova" | "i" | "a" if root.ends_with('y') => format!("{root}j"),
             "yva" if root.ends_with('y') => strip(root, &["y"]).into(),
@@ -483,12 +570,22 @@ fn suffix_word(s: &str, source: Pos, target: Pos, suffix: &str) -> String {
 pub fn generate_word_family(root: &str, pos: Pos) -> Vec<DerivedWord> {
     let source_animate = pos == Noun && root.chars().next().is_some_and(char::is_uppercase);
     let bare = root.trim_end_matches(['\'', '-']).to_lowercase();
-    let s = if root.ends_with('-') {
-        bare.as_str()
-    } else {
-        stem(&bare, pos)
-    };
     let mut out = Vec::new();
+    // A verb is built on the stem ruthenian-core reads, never on its spelling.
+    let golyj = root.ends_with('-');
+    let primary = primary_infinitive(&bare);
+    let cited = root.to_lowercase();
+    let source = match pos {
+        Verb if golyj => verb_source(root_lemma(&bare, &primary)),
+        Verb => verb_source(VerbLemma::Citation(&cited)),
+        _ => None,
+    };
+    let s = match &source {
+        Some(v) => v.stem.as_str(),
+        None if pos == Verb => return out,
+        None if golyj => bare.as_str(),
+        None => stem(&bare, pos),
+    };
     if s.is_empty() || !matches!(pos, Noun | Adjective | Verb) {
         return out;
     }
@@ -512,9 +609,16 @@ pub fn generate_word_family(root: &str, pos: Pos) -> Vec<DerivedWord> {
             continue;
         }
         let mut word = if p == "naj" {
-            ruthenian_core::superlative(s)
+            match ruthenian_core::superlative(s) {
+                bad if bad == "?" => bad,
+                stem => join(&stem, "yj"),
+            }
         } else {
-            format!("{p}{}", root.trim_end_matches('-').to_lowercase())
+            match &source {
+                Some(_) if golyj => attach_prefix(p, &primary),
+                Some(_) => attach_prefix(p, &cited),
+                None => format!("{p}{}", cited.trim_end_matches('-')),
+            }
         };
         if source_animate && let Some(first) = word.get_mut(..1) {
             first.make_ascii_uppercase();
@@ -538,15 +642,190 @@ pub fn generate_word_family(root: &str, pos: Pos) -> Vec<DerivedWord> {
         );
         emit(word, Noun, format!("-{}", n.suffix), n.gloss);
     }
-    for (target, affixes) in [(Adjective, ADJECTIVAL), (Verb, VERBAL)] {
-        if pos == Verb && target == Adjective {
-            continue;
+    if let Some(v) = &source {
+        for (participle, rule, meaning) in [
+            (
+                ruthenian_core::present_active_participle(v.citation),
+                "-szcz-",
+                "doing",
+            ),
+            (
+                ruthenian_core::past_passive_participle(v.citation),
+                "-n-",
+                "done",
+            ),
+        ] {
+            if participle != "?" {
+                emit(join(&participle, "yj"), Adjective, rule.into(), meaning);
+            }
         }
+    }
+    let adjectival = if pos == Verb {
+        DEVERBAL_ADJECTIVAL
+    } else {
+        ADJECTIVAL
+    };
+    for (target, affixes) in [(Adjective, adjectival), (Verb, VERBAL)] {
         for &(a, m) in affixes {
             emit(suffix_word(s, pos, target, a), target, format!("-{a}-"), m);
         }
     }
     out
+}
+
+/// Golyj korjenj ot korjenja s divisom (`pjek-`) ili ot citatnoj formy: `pjekti` →
+/// `pjek`, `czitatj` → `czit`, `golova` → `golov`, `zjemlja` → `zjemlj`.
+fn bare_root(word: &str) -> String {
+    let lower = word.to_lowercase();
+    let bare = lower.trim_end_matches(['\'', '-']);
+    if word.ends_with('-') {
+        return bare.to_owned();
+    }
+    if let Some(v) = verb_source(VerbLemma::Citation(&lower)) {
+        let root = strip(&v.stem, &["ova", "nu", "je", "i", "a"]);
+        let whole = root.is_empty() || !root.contains(['a', 'e', 'i', 'o', 'u', 'y']);
+        return if whole { v.stem } else { root.to_owned() };
+    }
+    let root = strip(bare, &["yj", "ij", "ja", "je", "a", "o", "e"]);
+    let soft = ["lja", "nja", "rja", "lje", "nje", "rje"]
+        .iter()
+        .any(|e| bare.ends_with(e));
+    if soft {
+        format!("{root}j")
+    } else {
+        root.to_owned()
+    }
+}
+
+/// Najboljszeje czislo szagov, kotoroje strojit [`derive_root`].
+pub const MAX_ROOT_STEPS: usize = 3;
+
+/// Strojit **vsje** suszczestvitjeljnyje, glagoly i prilagatjeljnyje, kotoryje
+/// grammatika dopuskajet ot odinogo gologo korjenja (ili ot korjenja citatnoj
+/// formy), za `steps` szagov (ot 1 do
+/// [`MAX_ROOT_STEPS`]).
+///
+/// Mnogije iz jih nikto nikogda nje jest skazal: funkcija govorit, czto slovo
+/// jest **vozmozzno**, a nje czto ono jest zasvjedjetjeljstvovano. Zasvjedjetjeljstvo
+/// jest djelo slovarja.
+///
+/// Pjervyj szag idjet ot samogo korjenja: jego imjennyje suffiksy i pervicznyj
+/// glagol (`pjek-` → `pjekti`). Potom kazzdoje novoje slovo dajet svoj rjad
+/// [`generate_word_family`]. Slovo imit najkorotczejszij putj, i `source`
+/// pokazyvajet prjedyduszczeje slovo.
+///
+/// Odin affiks nje stojit na puti dvazzdy, i slovo poluczajet najboleje odinu
+/// pristavku: bjez togo `popopopjekti` by bylo slovo. Szov nje dopuskajet dvuh
+/// glasnyh rjadom, novogo udvojenija i pjati soglasnyh podrjad. Pervicznyj glagol
+/// na `-ti` imit toljko korjenj na `k`, `g`, `s`, `z`, `t`, `d`, `p`, `b`; korjenj
+/// na glasnyj dajet `-tj` (`my-` → `mytj`) i `j` pjerjed imjennymi suffiksami.
+///
+/// ```
+/// use slovnik_ling::derive_root;
+/// let family = derive_root("pjek-", 2);
+/// for word in ["pjekti", "dopjekti", "pjeczenije", "Pjeczitjelj", "pjeklo", "Pjecznik"] {
+///     assert!(family.iter().any(|d| d.word == word), "{word}");
+/// }
+/// ```
+pub fn derive_root(root: &str, steps: usize) -> Vec<DerivedWord> {
+    let bare = bare_root(root);
+    if bare.is_empty() {
+        return Vec::new();
+    }
+    let start = format!("{bare}-");
+    let vocalic = bare.ends_with(['a', 'e', 'i', 'o', 'u', 'y']);
+    let nominal = if vocalic {
+        format!("{bare}j-")
+    } else {
+        start.clone()
+    };
+    let primary = if vocalic {
+        Some(format!("{bare}tj"))
+    } else if bare.ends_with(['k', 'g', 's', 't', 'd', 'p', 'b'])
+        || (bare.ends_with('z') && !["cz", "sz", "zz"].iter().any(|h| bare.ends_with(h)))
+    {
+        Some(primary_infinitive(&bare))
+    } else {
+        None
+    }
+    .filter(|p| verb_source(root_lemma(&bare, p)).is_some());
+    let is_prefix = |rule: &str| !rule.starts_with('-');
+
+    let mut seen = BTreeSet::new();
+    let mut out: Vec<DerivedWord> = Vec::new();
+    // Each word of the current step, with the affixes already on its path.
+    let mut layer: Vec<(String, Pos, Vec<String>)> = Vec::new();
+    let primary = primary.map(|word| DerivedWord {
+        word,
+        pos: Verb,
+        gloss: format!("basic action: {start}"),
+        rule: "-ti".into(),
+        step: 1,
+        source: start.clone(),
+    });
+    let nouns = generate_word_family(&nominal, Noun)
+        .into_iter()
+        .filter(|d| !is_prefix(&d.rule) && legal_seam(&bare, &d.word));
+    for mut d in primary.into_iter().chain(nouns) {
+        d.source.clone_from(&start);
+        if seen.insert((d.word.clone(), d.pos)) {
+            layer.push((d.word.clone(), d.pos, vec![d.rule.clone()]));
+            out.push(d);
+        }
+    }
+    for step in 2..=steps.min(MAX_ROOT_STEPS) {
+        let mut next = Vec::new();
+        for (word, pos, path) in &layer {
+            // The primary verb keeps the root's own consonant (`bljud-`, `bljusti`).
+            let source = if !vocalic && path.last().is_some_and(|r| r == "-ti") {
+                &start
+            } else {
+                word
+            };
+            for mut d in generate_word_family(source, *pos) {
+                if path.contains(&d.rule)
+                    || (is_prefix(&d.rule) && path.iter().any(|r| is_prefix(r)))
+                    || (!is_prefix(&d.rule) && !legal_seam(word, &d.word))
+                    || !seen.insert((d.word.clone(), d.pos))
+                {
+                    continue;
+                }
+                d.step = step;
+                d.source.clone_from(word);
+                let mut path = path.clone();
+                path.push(d.rule.clone());
+                next.push((d.word.clone(), d.pos, path));
+                out.push(d);
+            }
+        }
+        layer = next;
+    }
+    out
+}
+
+/// Dopuskajet li zvuczanije nov szov suffiksa: szov nje pribavljajet dvuh glasnyh
+/// rjadom ili udvojenogo soglasnogo i nje strojit pjati soglasnyh podrjad.
+fn legal_seam(source: &str, word: &str) -> bool {
+    let letters = |w: &str| -> Vec<char> {
+        w.to_lowercase()
+            .replace("cz", "C")
+            .replace("sz", "S")
+            .replace("zz", "Z")
+            .chars()
+            .filter(|c| c.is_ascii_alphabetic())
+            .collect()
+    };
+    let vowel = |c: char| "aeiouy".contains(c);
+    let clashes = |w: &[char]| {
+        w.windows(2)
+            .filter(|p| matches!(p, [a, b] if a == b || (vowel(*a) && vowel(*b))))
+            .count()
+    };
+    let (source, word) = (letters(source), letters(word));
+    clashes(&word) <= clashes(&source)
+        && word
+            .split(|&c| vowel(c) || c == 'j')
+            .all(|run| run.len() <= 4)
 }
 
 /// Odin szag cjepoczki slovoobrazovanijego: nazvanije pravila i cjeljevaja czastj rjeczi.
@@ -748,6 +1027,93 @@ mod tests {
             .find(|x| x.rule == "po-")
             .expect("po- prefix");
         assert!(po.gloss.starts_with("for a while:"), "{}", po.gloss);
+    }
+    #[test]
+    fn consonant_stem_verbs_build_on_the_stem_not_the_infinitive() {
+        for (verb, words) in [
+            (
+                "pjekti",
+                [
+                    "pjeczenije",
+                    "Pjeczitjelj",
+                    "pjeklo",
+                    "pjeczenyj",
+                    "dopjekti",
+                ],
+            ),
+            (
+                "mogti",
+                ["mozzenije", "Mozzitjelj", "moglo", "moguszczij", "pomogti"],
+            ),
+            (
+                "vjesti",
+                [
+                    "vjedjenije",
+                    "Vjeditjelj",
+                    "vjelo",
+                    "vjeduszczij",
+                    "privjesti",
+                ],
+            ),
+            (
+                "idti",
+                ["idjenije", "Iditjelj", "ilo", "iduszczij", "otoidti"],
+            ),
+        ] {
+            let family = generate_word_family(verb, Verb);
+            for word in words {
+                assert!(family.iter().any(|x| x.word == word), "{verb} -> {word}");
+            }
+        }
+        assert!(generate_word_family("dom", Verb).is_empty());
+    }
+    #[test]
+    fn one_root_derives_every_part_of_speech_and_only_legal_words() {
+        for root in ["pjek-", "id-", "bljud-", "dom-", "duh-", "my-", "zjemlj-"] {
+            let words = derive_root(root, 2);
+            for pos in [Noun, Verb, Adjective] {
+                assert!(words.iter().any(|d| d.pos == pos), "{root} {pos:?}");
+            }
+            let mut known = BTreeSet::from([root.to_owned()]);
+            for d in &words {
+                assert!(
+                    known.contains(&d.source),
+                    "{} has no source {}",
+                    d.word,
+                    d.source
+                );
+                known.insert(d.word.clone());
+                assert!(
+                    ruthenian_orthography::Ruthenian::parse(&d.word).is_ok(),
+                    "{}",
+                    d.word
+                );
+                if d.pos == Verb {
+                    assert!(
+                        ruthenian_core::infinitive_stem(d.word.as_str()) != "?",
+                        "{}",
+                        d.word
+                    );
+                    assert!(!d.word.ends_with("czj"), "{}", d.word);
+                }
+            }
+        }
+        let has = |root, word| derive_root(root, 3).iter().any(|d| d.word == word);
+        assert!(has("my-", "mytj") && !has("dom-", "domti"));
+        assert!(!has("pjek-", "pjeknuovatj") && !has("dom-", "domjennnik"));
+        assert!(derive_root("-", 2).is_empty());
+        for (word, root) in [
+            ("pjekti", "pjek"),
+            ("idti", "id"),
+            ("czitatj", "czit"),
+            ("mytj", "my"),
+            ("golova", "golov"),
+            ("zjemlja", "zjemlj"),
+            ("dom", "dom"),
+            ("dobryj", "dobr"),
+        ] {
+            assert_eq!(bare_root(word), root);
+        }
     }
     #[test]
     fn compounds() {

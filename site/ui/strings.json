@@ -286,6 +286,7 @@
   "morph.citation_aria": "Citacinaja forma",
   "morph.col_forms": "Formy",
   "morph.col_stem": "Osnova",
+  "morph.derive_possible": "Vozmozzenoje slovo; v slovarji njet.",
   "morph.err_build": "Paradigma dlja {val} nje jest postrojena.",
   "morph.hint_adj": "Nuzzena polnaja forma na -yj ili -ij.",
   "morph.hint_noun": "Nuzzeno suszczestvitjelnoje v imjenitjelnom padjezzi.",
