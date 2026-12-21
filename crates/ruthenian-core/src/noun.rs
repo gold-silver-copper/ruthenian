@@ -82,8 +82,8 @@
 //! - **mnozzestvjennoje czislo** — otlozznyj = datjeljnyj.
 //!
 //! Potomu cina novogo padjezzogo jest tak mala: on dobavljajet **odinu
-//! jaczejku** k dvoma paradigmama iz szesti. V kodi to dilajet [`resolve`] i
-//! jaczejka `abl` tablicov.
+//! jaczejku** k dvoma paradigmama iz czetyrjem (`II_MASCULINE` i `II_NEUTER`).
+//! V kodi to dilajet [`resolve`] i jaczejka `abl` tablicov.
 //!
 //! ## Zvatjeljnyj padjezz
 //!
@@ -209,7 +209,7 @@ use crate::spelling::{Palatal, join, palatalize};
 pub(crate) enum Set {
     /// §3.3 — vtoroje sklonjenije, muzzskoj rod: `dom`, `konj`, `drug`.
     IiMasculine,
-    /// §3.4 — vtoroje sklonjenije, srjednij rod: `okno`, `polje`.
+    /// §3.4 — vtoroje sklonjenije, srjednij rod: `okno`, `polje`, `czudoviszcze`, `taksi`.
     IiNeuter,
     /// §3.5 — pjervoje sklonjenije, suszczestvitjeljnyje na `-a`: `zzena`,
     /// `kniga`, `zjemlja`, `nacija`, `sluga'`.
@@ -256,7 +256,7 @@ pub fn noun(word: &str, case: Case, number: Number) -> String {
         (Declension::II, _) => Set::IiMasculine,
     };
     let case = resolve(set, case, number, n.animacy);
-    let Some((ending, palatal)) = ending(set, n.soft, case, number) else {
+    let Some((ending, palatal)) = ending(set, n.soft, n.bare_nom, case, number) else {
         return UNREADABLE.to_string();
     };
     join(&palatalize(&n.stem, palatal), &ending)
@@ -324,9 +324,12 @@ pub(crate) fn resolve(set: Set, case: Case, number: Number, animacy: Animacy) ->
 /// u   -> ju       oma -> jema     o  -> je       am -> jam
 /// ```
 ///
-/// Zvatjeljnyj padjezz jedinstvjennogo czislogo jest jedinstvjennaja jaczejka,
-/// do kotoroj pravilo nje dohodit. §3.1 nazyvajet tje okonczanija prjamo
-/// (`konju`, `zjemljo`), i jih nje mozzno vyvoditj iz tvjerdym.
+/// Zvatjeljnyj padjezz jedinstvjennogo czislogo muzzskogo i zzenskogo rodogo
+/// jest jaczejka, do kotoroj pravilo nje dohodit: §3.1 nazyvajet tje
+/// okonczanija prjamo (`konju`, `zjemljo`), i jih nje mozzno vyvoditj iz
+/// tvjerdyh. Kromje togo, zaimstvovanija srjednogo rodogo na `-i`, `-u` i
+/// inoje `-e` (§12.3: `taksi`, `kenguru`, `kafe`) hranjat goluju osnovu v
+/// imjenitjeljnom, zvatjeljnom i vinitjeljnom padjezzi jedinstvjennogo czislogo.
 ///
 /// **Tvoritjeljnyj padjezz na `-jej` nje jest iskljuczenije** (§3.5). On jest
 /// `oj`, v kotorom `o` sja piszet `e` poslje `j`, toczno kak `ogo` davajet `jego`.
@@ -484,6 +487,31 @@ crate::dsl::paradigm! {
     /// jedinstvjennogo czislogo, vsje tri jaczejki dvojstvjennogo czislogo i
     /// mistnyj padjezz jedinstvjennogo. Tvjerdyj srjednij rod razliczajet `okno`
     /// i `okni`, a mjagkij topjerj razliczajet `polje` i `polji`.
+    ///
+    /// # Mjagkij rjad na szipjaszczij: `czudoviszcze` (osnova `czudoviszcz-`)
+    ///
+    /// Po pravilu 2 iz §3.8 bukva `j` sja nje piszet poslje `cz`, `sz`, `zz`,
+    /// `szcz` pjerjed glasnym. Potomu mjagkije suszczestvitjeljnyje srjednogo
+    /// rodogo na szipjaszczij imjat citatnuju formu na `-e`, a nje na `-je`
+    /// (`czudoviszcze`, `pljetcze`, `lozze`), i sklonjajut sja toczno kak `polje`
+    /// bjez `j`: imjenitjeljnyj `czudoviszcze`, roditjeljnyj `czudoviszczego`,
+    /// otlozznyj `czudoviszcza`, datjeljnyj `czudoviszczu`, tvoritjeljnyj
+    /// `czudoviszczem`, mistnyj `czudoviszczi`; dvojstvjennoje czislo
+    /// `czudoviszczi` / `czudoviszczu` / `czudoviszczema`; mnozzestvjennoje
+    /// czislo `czudoviszcza` / `czudoviszczev` / `czudoviszczem` /
+    /// `czudoviszczami` / `czudoviszczah`.
+    ///
+    /// # Zaimstvovanija na glasnyj (§12.3): `taksi`, `kenguru`, `kafe`
+    ///
+    /// Zaimstvovanija na `-o` (`mjetro`, `kino`) sklonjajut sja kak `okno`
+    /// (`mjetrogo`, `mjetru`). Zaimstvovanija na `-i`, `-u` ili na `-e` nje
+    /// poslje `j` i nje poslje szipjaszczogo (`taksi`, `kenguru`, `kafe`) hranjat
+    /// svoju citatnuju formu v imjenitjeljnom, zvatjeljnom i vinitjeljnom padjezzi
+    /// jedinstvjennogo czislogo, a v ostaljnyh jaczejkah prinimajut mjagkij rjad
+    /// sjej tablicy: `taksi`, roditjeljnyj `taksijego`, otlozznyj `taksija`,
+    /// datjeljnyj `taksiju`, tvoritjeljnyj `taksijem`, mistnyj `taksiji`;
+    /// dvojstvjennoje czislo `taksiji` / `taksiju` / `taksijema`; mnozzestvjennoje
+    /// czislo `taksija` / `taksijev` / `taksijem` / `taksijami` / `taksijah`.
     pub const II_NEUTER = [
         //   singular        dual           plural
         nom: "o",            (Second "i"),  "a";
@@ -634,6 +662,15 @@ crate::dsl::paradigm! {
     /// To govorit znak `'` (§2.1): `-a` prjedskazyvajet zzenskij rod, i
     /// suszczestvitjeljnoje muzzskogo rodogo na `-a` jest toczno tot sluczaj,
     /// dlja kotorogo znak jest. Oduszevljennoje slovo imit oba znaka: `Sluga'`.
+    ///
+    /// # Staryje raznosklonjajemyje slova na `-mja` (§3.9)
+    ///
+    /// §3.9 ustranjajet raznosklonjajemyje osnovy (`vrjemja`/`vrjemjeni`,
+    /// `imja`/`imjeni`, `ditja`). Potomu slova `vrjemja`, `imja`, `simja`,
+    /// `znamja`, `pljemja`, `Ditja` sklonjajut sja tu kak pravilnoje mjagkoje
+    /// pjervoje sklonjenije, toczno kak `zjemlja`: `vrjemja`, `vrjemjo`,
+    /// `vrjemju`, `vrjemjy`, `vrjemji`, `vrjemjej`; `imja`, `imjy`, `imji`,
+    /// `imjej`.
     pub const I = [
         //   singular        dual           plural
         nom: "a",            (Second "i"),  "y";
@@ -670,13 +707,15 @@ crate::dsl::paradigm! {
     /// `¹` oduszevljennyje suszczestvitjeljnyje prinimajut tu formu v vinitjeljnom
     /// padjezzi (§3.7).
     ///
-    /// `j` v okonczanijah jest **znak mjagkosti**, potomu pravilo 2 iz §3.8
-    /// ubirajet jego poslje `cz`: mnozzestvjennoje czislo jest `noczev`,
-    /// `noczam`, `noczami`, `noczah`, a nje `*noczjev`. To jesut russkije
-    /// `ночей`, `ночам`, `ночами`, `ночах`, i ni odino iz tjem slovom nje imit
-    /// `ь`. Tam, gdje `j` *nje* jest znak mjagkosti, ono stojajet:
-    /// imjenitjeljnyj padjezz jest goloje okonczanije `-j`, a tvoritjeljnoje
-    /// `-jju` jest znak i okonczanije.
+    /// Pjerjed glasnym `j` v okonczanijah jest **skoljzjaszczij zvuk**, potomu
+    /// pravilo 2 iz §3.8 ubirajet jego poslje `cz`: mnozzestvjennoje czislo jest
+    /// `noczev`, `noczam`, `noczami`, `noczah`, a nje `*noczjev`, a roditjeljnyj
+    /// i mistnyj dvojstvjennogo czislogo jest `noczu`. To jesut russkije `ночей`,
+    /// `ночам`, `ночами`, `ночах`, i ni odino iz tjem slovom nje imit `ь`. Tam,
+    /// gdje `j` nje stojit pjerjed glasnym, ono jest **mjagkij znak** (pravilo 3
+    /// iz §3.8) i sja ostavajet: imjenitjeljnyj padjezz jest `noczj`,
+    /// tvoritjeljnoje jedinstvjennogo czislogo jest `noczjju`, kosvjennaja forma
+    /// dvojstvjennogo czislogo jest `noczjma`.
     ///
     /// Osnova, kotoraja nje jest sama palataljna, hranit vsje `j`: `kostj'`
     /// davajet `kostjev`, `kostjam`, `kostjami`, `kostjah`.
@@ -712,11 +751,14 @@ fn table(set: Set) -> &'static crate::dsl::Paradigm {
 
 /// Okonczanije odinoj jaczejki, tvjerdoje ili mjagkoje.
 ///
-/// Mjagkije zvatjeljnyje formy iz §3.1 jesut jedinstvjennyje jaczejki, do
-/// kotoryh [`soften`] nje dohodit. `None` znaczit, czto svjedjennyj padjezz
-/// jest popal na jaczejku `-`. Tjest `paradigm_totality` dokazyvajet, czto togo
-/// nikogda nje byvajet: zapasnoje znaczenije v vyzyvajuszczoj funkciji jest
-/// nazvano, no ono nikogda nje jest nudzzno.
+/// Mjagkije zvatjeljnyje formy muzzskogo i zzenskogo rodogo iz §3.1 (`konju`,
+/// `zjemljo`) i golaja osnova zaimstvovanijev srjednogo rodogo na `-i`, `-u`,
+/// `-e` (`bare_nom`, §12.3: `taksi`, `kenguru`, `kafe`) v imjenitjeljnom i
+/// zvatjeljnom padjezzi jedinstvjennogo czislogo jesut jaczejki, do kotoryh
+/// [`soften`] nje dohodit. `None` znaczit, czto svjedjennyj padjezz jest popal
+/// na jaczejku `-`. Tjest `paradigm_totality` dokazyvajet, czto togo nikogda
+/// nje byvajet: zapasnoje znaczenije v vyzyvajuszczoj funkciji jest nazvano,
+/// no ono nikogda nje jest nudzzno.
 ///
 /// **Mjagkije zvatjeljnyje formy jesut nazvany, a nje vyvjedjeny, i to jest
 /// topjerj vybor, a nje poczinka** (§3.5). Pravilo §3.2 by dalo `zjemlje` iz
@@ -731,8 +773,17 @@ fn table(set: Set) -> &'static crate::dsl::Paradigm {
 /// katjegorija, kotoruju §3.1 vozvraszczajet, by isczezla. Togo davljenijego
 /// uzze nje jest. Rusinskij jazyk hranit ta dva okonczaniji, jako ona jestje
 /// dobrjejszaja, a nje potomu, czto inogo vyborogo nje jest.
-fn ending(set: Set, soft: bool, case: Case, number: Number) -> Option<(String, Palatal)> {
+fn ending(
+    set: Set,
+    soft: bool,
+    bare_nom: bool,
+    case: Case,
+    number: Number,
+) -> Option<(String, Palatal)> {
     let (hard, palatal) = table(set).cell(case, number)?;
+    if bare_nom && number == Number::Singular && matches!(case, Case::Nominative | Case::Vocative) {
+        return Some((String::new(), Palatal::None));
+    }
     if !soft || set == Set::Iii {
         return Some((hard.to_string(), palatal));
     }
@@ -740,8 +791,8 @@ fn ending(set: Set, soft: bool, case: Case, number: Number) -> Option<(String, P
         let voc = match set {
             Set::IiMasculine => "ju",
             Set::I => "jo",
-            // The neuter vocative is the nominative, so it never arrives here.
-            _ => return Some((soften(hard), palatal)),
+            // Neuter vocative equals the nominative, so it follows `soften` ("o" -> "je").
+            Set::IiNeuter | Set::Iii => return Some((soften(hard), palatal)),
         };
         return Some((voc.to_string(), Palatal::None));
     }
@@ -860,5 +911,159 @@ impl Noun {
             }
         }
         out
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hushing_soft_neuter_declines_like_polje_without_j() {
+        use Case::*;
+        use Number::*;
+
+        let expected = [
+            (Nominative, Singular, "czudoviszcze"),
+            (Vocative, Singular, "czudoviszcze"),
+            (Accusative, Singular, "czudoviszcze"),
+            (Genitive, Singular, "czudoviszczego"),
+            (Ablative, Singular, "czudoviszcza"),
+            (Dative, Singular, "czudoviszczu"),
+            (Instrumental, Singular, "czudoviszczem"),
+            (Locative, Singular, "czudoviszczi"),
+            (Nominative, Dual, "czudoviszczi"),
+            (Genitive, Dual, "czudoviszczu"),
+            (Dative, Dual, "czudoviszczema"),
+            (Nominative, Plural, "czudoviszcza"),
+            (Accusative, Plural, "czudoviszcza"),
+            (Genitive, Plural, "czudoviszczev"),
+            (Dative, Plural, "czudoviszczem"),
+            (Instrumental, Plural, "czudoviszczami"),
+            (Locative, Plural, "czudoviszczah"),
+        ];
+        for (c, n, want) in expected {
+            assert_eq!(noun("czudoviszcze", c, n), want, "czudoviszcze {c:?}.{n:?}");
+        }
+
+        // Animate neuter keeps nominative in singular (§3.7: `vizzu czudoviszcze`)
+        // and takes genitive in plural.
+        assert_eq!(noun("Czudoviszcze", Accusative, Singular), "czudoviszcze");
+        assert_eq!(noun("Czudoviszcze", Accusative, Plural), "czudoviszczev");
+
+        // Other hushing consonants (`zz`, `cz`, `sz`).
+        assert_eq!(noun("lozze", Genitive, Singular), "lozzego");
+        assert_eq!(noun("lozze", Locative, Singular), "lozzi");
+        assert_eq!(noun("pljetcze", Instrumental, Singular), "pljetczem");
+        assert_eq!(noun("klisze", Genitive, Plural), "kliszev");
+    }
+
+    #[test]
+    fn vowel_final_loans_decline_as_neuter_declension_ii() {
+        use Case::*;
+        use Number::*;
+
+        let taksi = [
+            (Nominative, Singular, "taksi"),
+            (Vocative, Singular, "taksi"),
+            (Accusative, Singular, "taksi"),
+            (Genitive, Singular, "taksijego"),
+            (Ablative, Singular, "taksija"),
+            (Dative, Singular, "taksiju"),
+            (Instrumental, Singular, "taksijem"),
+            (Locative, Singular, "taksiji"),
+            (Nominative, Dual, "taksiji"),
+            (Genitive, Dual, "taksiju"),
+            (Dative, Dual, "taksijema"),
+            (Nominative, Plural, "taksija"),
+            (Accusative, Plural, "taksija"),
+            (Genitive, Plural, "taksijev"),
+            (Dative, Plural, "taksijem"),
+            (Instrumental, Plural, "taksijami"),
+            (Locative, Plural, "taksijah"),
+        ];
+        for (c, n, want) in taksi {
+            assert_eq!(noun("taksi", c, n), want, "taksi {c:?}.{n:?}");
+        }
+
+        // `-u` and bare `-e` loans follow the same rule (no double vowels like *kenguruu).
+        assert_eq!(noun("kenguru", Nominative, Singular), "kenguru");
+        assert_eq!(noun("kenguru", Genitive, Singular), "kengurujego");
+        assert_eq!(noun("kenguru", Dative, Singular), "kenguruju");
+        assert_eq!(noun("kenguru", Nominative, Plural), "kenguruja");
+        assert_eq!(noun("kenguru", Genitive, Plural), "kengurujev");
+
+        // Animate neuter loan keeps nominative in singular, genitive in plural.
+        assert_eq!(noun("Kjenguru", Accusative, Singular), "kjenguru");
+        assert_eq!(noun("Kjenguru", Accusative, Plural), "kjengurujev");
+
+        assert_eq!(noun("kafe", Nominative, Singular), "kafe");
+        assert_eq!(noun("kafe", Genitive, Singular), "kafejego");
+        assert_eq!(noun("kafe", Locative, Singular), "kafeji");
+        assert_eq!(noun("kafe", Nominative, Plural), "kafeja");
+
+        // Contrast with `-je` vowel-stem neuter (`zdanije`) and `-o` loan (`mjetro`).
+        assert_eq!(noun("zdanije", Nominative, Singular), "zdanije");
+        assert_eq!(noun("zdanije", Genitive, Singular), "zdanijego");
+        assert_eq!(noun("mjetro", Nominative, Singular), "mjetro");
+        assert_eq!(noun("mjetro", Genitive, Singular), "mjetrogo");
+        assert_eq!(noun("mjetro", Dative, Singular), "mjetru");
+    }
+
+    #[test]
+    fn leveled_n_stems_decline_as_soft_declension_i() {
+        use Case::*;
+        use Number::*;
+
+        assert_eq!(noun("vrjemja", Nominative, Singular), "vrjemja");
+        assert_eq!(noun("vrjemja", Genitive, Singular), "vrjemjy");
+        assert_eq!(noun("vrjemja", Locative, Singular), "vrjemji");
+        assert_eq!(noun("vrjemja", Instrumental, Singular), "vrjemjej");
+        assert_eq!(noun("vrjemja", Nominative, Plural), "vrjemjy");
+        assert_eq!(noun("vrjemja", Genitive, Plural), "vrjemjev");
+
+        assert_eq!(noun("imja", Nominative, Singular), "imja");
+        assert_eq!(noun("imja", Genitive, Singular), "imjy");
+        assert_eq!(noun("imja", Dative, Singular), "imji");
+        assert_eq!(noun("imja", Instrumental, Singular), "imjej");
+    }
+
+    #[test]
+    fn nominative_singular_preserves_every_citation_form() {
+        for lemma in [
+            "dom",
+            "Drug",
+            "konj",
+            "nozz",
+            "okno",
+            "mjetro",
+            "polje",
+            "zdanije",
+            "czudoviszcze",
+            "Czudoviszcze",
+            "lozze",
+            "pljetcze",
+            "taksi",
+            "kenguru",
+            "Kjenguru",
+            "kafe",
+            "mjenju",
+            "zzena",
+            "zjemlja",
+            "nacija",
+            "vrjemja",
+            "imja",
+            "Sluga'",
+            "djadja'",
+            "noczj'",
+            "kostj'",
+        ] {
+            let expected = lemma.trim_end_matches('\'').to_lowercase();
+            assert_eq!(
+                noun(lemma, Case::Nominative, Number::Singular),
+                expected,
+                "{lemma} must round-trip in nominative singular"
+            );
+        }
     }
 }
