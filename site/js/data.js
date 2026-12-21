@@ -264,6 +264,7 @@ export function createDataClient(baseUrl = './data') {
 
   return {
     loadUi,
+    loadSearchManifest,
     loadColophon,
     loadStation,
     search,

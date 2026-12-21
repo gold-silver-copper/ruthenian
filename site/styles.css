@@ -1,7 +1,3 @@
-/* Slovnik — Wiktionary Monobook × 90s demoscene obsidian aesthetic
-   Palette: bone white & warm ash on obsidian #050404; gold, silver, and copper
-   reserved for etymological layers, structural accents, and key highlights. */
-
 :root {
   --black: #050404;
   --soot: #0e0d0c;
@@ -10,7 +6,7 @@
   --iron-dim: rgba(61, 59, 56, 0.58);
   --bone: #e8e2d2;
   --ash: #b8b0a0;
-  --dust: #786e62;
+  --dust: #a09889;
   --gold: #cfb53b;
   --silver: #d6d0c4;
   --copper: #b87333;
@@ -41,38 +37,6 @@
 
 * { box-sizing: border-box; }
 
-/* ── Tab bar of the whole site ───────────────────────────────────────── */
-
-.site-nav {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
-  padding: 12px 12px 0;
-}
-.site-nav a {
-  font: 700 12px/1 var(--mono);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  text-decoration: none;
-  color: var(--ash);
-  background: rgba(5, 4, 4, 0.88);
-  border: 1px solid var(--iron);
-  padding: 8px 12px;
-}
-.site-nav a:hover {
-  color: var(--bone);
-  background: rgba(5, 4, 4, 0.88);
-  border-color: var(--bone);
-  box-shadow: 0 0 12px rgba(232, 226, 210, 0.25);
-}
-.site-nav a[aria-current='page'] {
-  color: var(--black);
-  background: var(--bone);
-  border-color: var(--bone);
-  box-shadow: 4px 4px 0 var(--dust);
-}
-
 html {
   background: var(--black);
   color-scheme: dark;
@@ -85,15 +49,6 @@ body {
   color: var(--ash);
   font: 13.5px/1.55 var(--mono);
   overflow-x: hidden;
-}
-
-#fx {
-  position: fixed;
-  inset: 0;
-  width: 100vw;
-  height: 100vh;
-  z-index: -1;
-  pointer-events: none;
 }
 
 .gold { color: var(--gold); }
@@ -120,183 +75,37 @@ a:hover {
   outline-offset: 2px;
 }
 
-/* ── MediaWiki two-column shell ──────────────────────────────────────── */
-
-.wiki-shell {
-  display: grid;
-  grid-template-columns: 186px minmax(0, 1fr);
-  max-width: 1220px;
-  margin: 0 auto;
-  padding: 12px 14px 28px;
-  gap: 16px;
-  align-items: start;
-}
-
-/* ── Left navigation rail ────────────────────────────────────────────── */
-
-.wiki-rail {
+/* One reading column, independent of viewport and route. */
+html { scroll-padding-top: 100px; }
+body { padding: 0 clamp(14px, 4vw, 60px); }
+main, .wiki-topbar, .wiki-footer { max-width: 850px; margin: auto; }
+main { padding: 40px 0; overflow-wrap: anywhere; }
+main:focus { outline: none; }
+main:has(> .comparison) { max-width: 1320px; }
+.wiki-topbar {
   position: sticky;
-  top: 12px;
-  background: rgba(5, 4, 4, 0.96);
-  border: 1px solid var(--iron);
-  outline: 1px solid var(--iron-dim);
-  outline-offset: 3px;
-  padding: 12px 10px;
-}
-
-.rail-brand { text-align: center; margin-bottom: 10px; }
-.logo-link { text-decoration: none; display: block; }
-.logo-link:hover { background: none; color: var(--bone); }
-
-.logo {
-  font: 400 27px/1 var(--ustav);
-  letter-spacing: 0.06em;
-  color: var(--bone);
-  text-shadow: 2px 2px 0 var(--black);
-}
-.logo span {
-  display: inline-block;
-  animation: sine 2.8s ease-in-out infinite;
-}
-.logo span:nth-child(2) { animation-delay: -0.25s; }
-.logo span:nth-child(3) { animation-delay: -0.50s; }
-.logo span:nth-child(4) { animation-delay: -0.75s; color: var(--gold); }
-.logo span:nth-child(5) { animation-delay: -1.00s; }
-.logo span:nth-child(6) { animation-delay: -1.25s; }
-.logo span:nth-child(7) { animation-delay: -1.50s; }
-
-@keyframes sine {
-  0%, 100% { transform: translateY(-0.08em); }
-  50% { transform: translateY(0.08em); }
-}
-
-.logo-sub {
-  margin-top: 4px;
-  font-size: 10.5px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--dust);
-}
-
-.rope {
-  text-align: center;
-  color: var(--iron);
-  font-size: 12px;
-  white-space: nowrap;
-  overflow: hidden;
-  margin: 6px 0;
-}
-
-.rail-group {
-  margin: 10px 0;
-  padding-top: 8px;
-  border-top: 1px solid var(--iron-dim);
-}
-.rail-group:first-child { border-top: none; padding-top: 0; }
-
-.rail-heading {
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--dust);
-  margin-bottom: 4px;
-}
-
-.rail-nav a {
-  display: block;
-  padding: 2px 4px;
-  font-size: 12.5px;
-  text-decoration: none;
-  color: var(--ash);
-}
-.rail-nav a:hover {
-  color: var(--black);
-  background: var(--bone);
-}
-.rail-nav a.active {
-  color: var(--black);
-  background: var(--bone);
-  font-weight: 700;
-}
-.rail-inline {
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--dust);
-}
-.rail-inline a {
-  display: inline;
-  padding: 0 1px;
-  color: var(--bone);
-  text-decoration: underline;
-  text-decoration-color: var(--iron);
-}
-
-.rail-foot {
-  margin-top: 12px;
-  padding-top: 8px;
-  border-top: 1px solid var(--iron);
-  font-size: 11px;
-  display: grid;
-  gap: 4px;
-}
-.wasm-line.ready { color: var(--gold); }
-.wasm-line.error { color: var(--copper); }
-
-/* ── Top MediaWiki tabs + search bar ─────────────────────────────────── */
-
-.wiki-main { min-width: 0; }
-
-.wiki-topbar { margin-bottom: 10px; }
-
-.topbar-row {
+  top: 0;
+  z-index: 10;
   display: flex;
-  flex-wrap: wrap;
-  align-items: stretch;
-  justify-content: space-between;
-  gap: 8px;
+  align-items: center;
+  gap: 20px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--iron);
+  background: var(--black);
 }
-
-.wiki-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  align-items: flex-end;
-}
-
-.wiki-tab {
-  font: 700 11.5px/1 var(--mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  text-decoration: none;
-  color: var(--ash);
-  background: rgba(5, 4, 4, 0.9);
-  border: 1px solid var(--iron);
-  padding: 7px 11px;
-  cursor: pointer;
-}
-.wiki-tab:hover {
-  color: var(--bone);
-  border-color: var(--bone);
-  background: var(--soot);
-}
-.wiki-tab.active {
-  color: var(--black);
-  background: var(--bone);
-  border-color: var(--bone);
-  box-shadow: 3px 3px 0 var(--dust);
-}
-
+.brand, .shuffle { text-decoration: none; }
+.brand { font: 24px var(--ustav); letter-spacing: .16em; }
+.shuffle { font-size: 28px; color: var(--gold); }
 .wiki-search {
   position: relative;
   display: flex;
-  flex: 0 1 320px;
-  min-width: 210px;
+  flex: 1;
+  min-width: 0;
 }
 .wiki-search input {
   flex: 1 1 auto;
   min-width: 0;
-  font: 700 13px/1.3 var(--mono);
+  font: 400 16px/1.5 var(--mono);
   color: var(--bone);
   background: var(--soot);
   border: 1px solid var(--iron);
@@ -350,52 +159,16 @@ a:hover {
 .search-row .s-word { font-weight: 700; }
 .search-row .s-gloss { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* ── Main Wiktionary paper panel (grift.rs double-border + ╬ corners) ── */
-
-.panel {
-  position: relative;
-  padding: 20px clamp(14px, 3vw, 28px) 24px;
-  /* Nearly opaque: the cloth's lettering must not show through running text. */
-  background: rgba(5, 4, 4, 0.975);
-  border: 1px solid var(--iron);
-  outline: 1px solid var(--iron-dim);
-  outline-offset: 4px;
-  box-shadow: 0 0 48px rgba(0, 0, 0, 0.88);
-  min-height: 540px;
-}
-.panel::before,
-.panel::after {
-  content: '╬';
-  position: absolute;
-  top: -0.82em;
-  color: var(--bone);
-  background: var(--black);
-  padding: 0 4px;
-  line-height: 1.5;
-  font-size: 13px;
-}
-.panel::before { left: 12px; }
-.panel::after { right: 12px; }
-
-.panel.enter { animation: decrunch 0.32s steps(12, end); }
-@keyframes decrunch {
-  from { clip-path: inset(0 0 100% 0); filter: brightness(1.7); }
-  to { clip-path: inset(-10px); filter: none; }
-}
-
-/* ── Wiktionary article typography ───────────────────────────────────── */
-
 h1.article-title {
   margin: 0 0 2px;
   padding-bottom: 6px;
   border-bottom: 1px solid var(--iron);
-  font: 700 clamp(22px, 3vw, 30px)/1.15 var(--serif);
+  font: 400 clamp(36px, 6vw, 64px)/1.15 var(--serif);
   color: var(--bone);
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
+  gap: 0 .26em;
 }
 .article-sub {
   margin: 2px 0 14px;
@@ -410,13 +183,6 @@ h2.wiki-h2 {
   font: 700 17px/1.25 var(--serif);
   color: var(--bone);
 }
-h2.wiki-h2::before {
-  content: '╬ ';
-  font: 400 12px var(--mono);
-  color: var(--gold);
-  vertical-align: 0.1em;
-}
-
 h3.wiki-h3,
 h4.wiki-h3 {
   margin: 14px 0 6px;
@@ -434,37 +200,6 @@ code {
   padding: 0 3px;
   border: 1px solid var(--iron-dim);
 }
-
-/* ── Wiktionary Table of Contents (Sodjerzzanije) ────────────────────── */
-
-.wiki-toc {
-  float: right;
-  width: 225px;
-  margin: 0 0 12px 16px;
-  padding: 8px 10px;
-  background: var(--soot);
-  border: 1px solid var(--iron);
-  font-size: 12px;
-}
-.toc-title {
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--bone);
-  border-bottom: 1px solid var(--iron-dim);
-  padding-bottom: 4px;
-  margin-bottom: 6px;
-}
-.wiki-toc ol {
-  margin: 0;
-  padding-left: 16px;
-  line-height: 1.55;
-}
-.wiki-toc li { color: var(--dust); }
-.wiki-toc a { text-decoration: none; color: var(--ash); }
-.wiki-toc a:hover { color: var(--black); background: var(--bone); }
-
-/* ── Definitions list & badges ───────────────────────────────────────── */
 
 ol.def-list {
   margin: 4px 0 12px;
@@ -523,16 +258,13 @@ ol.def-list li {
 
 details.wiki-box {
   margin: 8px 0 12px;
-  border: 1px solid var(--iron);
-  background: var(--soot);
+  border-top: 1px solid var(--iron);
 }
 details.wiki-box > summary {
   cursor: pointer;
   padding: 6px 10px;
-  font-weight: 700;
-  font-size: 12.5px;
   color: var(--bone);
-  background: var(--well);
+  font: 19px/1.6 var(--serif);
   list-style: none;
   display: flex;
   justify-content: space-between;
@@ -540,12 +272,11 @@ details.wiki-box > summary {
 }
 details.wiki-box > summary::-webkit-details-marker { display: none; }
 details.wiki-box > summary::after {
-  content: '[pokazatj]';
-  font-weight: 400;
-  font-size: 11px;
+  content: '+';
+  font: 18px var(--mono);
   color: var(--gold);
 }
-details.wiki-box[open] > summary::after { content: '[skrytj]'; }
+details.wiki-box[open] > summary::after { content: '−'; }
 details.wiki-box[open] > summary { border-bottom: 1px solid var(--iron); }
 details.wiki-box > .box-body { padding: 10px; }
 
@@ -584,19 +315,6 @@ table.wikitable.paradigm td.struck { animation: struck 0.4s steps(5, end); }
   from { background: var(--bone); color: var(--black); }
   to { background: transparent; }
 }
-
-/* ── Categories bar (bottom of Wiktionary articles) ──────────────────── */
-
-.catlinks {
-  clear: both;
-  margin-top: 18px;
-  padding: 6px 10px;
-  background: var(--soot);
-  border: 1px solid var(--iron);
-  font-size: 12px;
-  color: var(--dust);
-}
-.catlinks strong { color: var(--bone); margin-right: 6px; }
 
 /* ── Controls, chips, live tools ─────────────────────────────────────── */
 
@@ -685,29 +403,6 @@ table.wikitable.paradigm td.struck { animation: struck 0.4s steps(5, end); }
   color: var(--copper);
 }
 
-/* ── Main Page grid & Appendix grids ─────────────────────────────────── */
-
-.portal-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  margin: 12px 0;
-}
-.portal-box {
-  border: 1px solid var(--iron);
-  background: var(--soot);
-  padding: 10px 12px;
-}
-.portal-box h3 {
-  margin: 0 0 6px;
-  padding-bottom: 4px;
-  border-bottom: 1px solid var(--iron-dim);
-  font: 700 12.5px/1.2 var(--mono);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--gold);
-}
-
 .kpi-strip {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
@@ -747,33 +442,50 @@ table.wikitable.paradigm td.struck { animation: struck 0.4s steps(5, end); }
 }
 .svg-frame svg { display: block; max-width: 100%; height: auto; }
 
+summary { cursor: pointer; }
 .wiki-footer {
-  margin-top: 12px;
-  padding: 6px 10px 8px;
-  text-align: center;
-  font-size: 11.5px;
-  color: var(--dust);
-  /* The footer lies on the cloth, so it needs its own ground to be read. */
-  background: rgba(5, 4, 4, 0.92);
-  border: 1px solid var(--iron);
-}
-.footer-line {
+  border-top: 1px solid var(--iron);
+  padding: 22px 0 48px;
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
+  justify-content: space-between;
+  gap: 1em;
+  font-size: 12px;
 }
-
-.rail-toggle { display: none; }
-
+.wiki-footer nav { display: grid; gap: 10px; margin-top: 14px; }
+main > section, .comparison article, .inspection { min-width: 0; }
+section[data-word] .meta-strip { border: none; background: transparent; padding: 2px 0; }
+section[data-word] ol.def-list, .readings { font: 20px/1.55 var(--serif); margin-bottom: 24px; }
+section[data-word] ol.def-list .dim { font: 12px var(--mono); }
+.readings b { color: var(--gold); }
+.readings a:hover b { color: inherit; }
+main button:is([data-category],[data-cell],[data-law],[data-root]), .inspection > button {
+  background: none;
+  border: none;
+  font: inherit;
+  color: inherit;
+  padding: 4px 0;
+  cursor: pointer;
+  text-align: left;
+}
+main button:is([data-category],[data-cell],[data-law],[data-root]):hover,
+main button[aria-expanded=true], main button[data-match] { color: var(--gold); text-decoration: underline; }
+[data-cell] span { color: var(--gold); }
+main button[data-match] { background: #42360c; }
+.inspection { margin: 14px 0; padding-left: 14px; border-left: 2px solid var(--gold); font: 14px/1.55 var(--mono); }
+.inspection > button { float: right; padding: 0 10px; font-size: 24px; }
+.inspection h1.article-title { font-size: 32px; }
+.comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px; }
+.paradigm { white-space: nowrap; }
+.paradigm td, .paradigm th { width: 25%; }
+section[data-word] table.paradigm :is(th,td) { border: none; border-bottom: 1px solid var(--iron-dim); font-size: 14px; }
 @media (max-width: 820px) {
-  .wiki-shell { grid-template-columns: minmax(0, 1fr); padding: 8px 8px 20px; }
-  .rail-toggle { display: inline-block; }
-  .wiki-rail { display: none; position: static; }
-  .wiki-rail.open { display: block; }
-  .wiki-toc { float: none; width: 100%; margin: 0 0 12px 0; }
-  .portal-grid { grid-template-columns: minmax(0, 1fr); }
-  .wiki-search { flex: 1 1 100%; }
+  .comparison { grid-template-columns: minmax(0, 1fr); }
+  .wiki-topbar { gap: 10px; padding: 10px 0; }
+  .brand { font-size: 16px; letter-spacing: .04em; }
+  main { padding: 22px 0; }
+  .search-drop { position: fixed; top: 62px; max-height: 50vh; }
+  .paradigm th:first-child { position: sticky; left: 0; background: var(--black); }
 }
 
 /* ── Grammar read from the code ──────────────────────────────────────── */
