@@ -232,14 +232,6 @@ fn every_phrase_passes_syntax_checker() {
             "indeclinable_token_after_prep: dlja {val}",
         ),
         (
-            "morph.hint_adj",
-            "indeclinable_token_after_prep: na -yj ili -ij",
-        ),
-        (
-            "morph.hint_verb",
-            "indeclinable_token_after_prep: na -tj, -ti ili -czj",
-        ),
-        (
             "phon.ortho_bad_hush",
             "substantivized_adj_after_prep: po szipjaszczih",
         ),
