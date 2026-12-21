@@ -30,8 +30,22 @@ const GRAM_KEY = {
   Inanimate: 'gram.anim.Inanimate',
 };
 
-export function gramLabel(k) {
-  return GRAM_KEY[k] ? t(GRAM_KEY[k]) : k;
+// Inherited layers first; 6 and above are English words respelled.
+export const LAYER_RANK = { S1: 1, S1a: 2, S2: 3, S2m: 4, S3: 5, S5v: 5, S5o: 5, S4f: 6, S4o: 7 };
+
+const POS_GRAM = new Set(['Noun', 'Verb', 'Adjective', 'Adverb', 'Pronoun', 'Preposition', 'Conjunction', 'Numeral', 'Particle']);
+const ABBR_GRAM = new Set([...CASES, ...NUMBERS, ...GENDERS, 'Animate', 'Inanimate', 'Definite', 'Indefinite']);
+
+export function gramLabel(k, abbr = false) {
+  if (!k) return '';
+  const s = String(k);
+  const cap = s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
+  const key = GRAM_KEY[s] || GRAM_KEY[cap];
+  if (abbr) {
+    if (POS_GRAM.has(cap)) return t(`gram.pos.${cap}`);
+    if (ABBR_GRAM.has(cap)) return t(`gram.abbr.${cap}`);
+  }
+  return key ? t(key) : s;
 }
 
 export function layerBadgeClass(layer) {

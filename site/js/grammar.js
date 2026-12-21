@@ -3,7 +3,7 @@
 // ./grammatika/grammatika.json, which `cargo run -p ruthenian-grammar` writes
 // from the doc comments and declarations of the language crates.
 
-import { buildLiveParadigmHtml, gramLabel } from './article.js';
+import { buildLiveParadigmHtml, gramLabel, LAYER_RANK } from './article.js';
 import { articleHash } from './data.js';
 import { syntaxIssueText } from './special.js';
 import { appendixHash, t } from './strings.js';
@@ -13,18 +13,9 @@ const KIND_KEYS = [
   'type', 'trait', 'mod', 'macro', 'impl',
 ];
 
-const LAYER_RANK = { S1: 1, S1a: 2, S2: 3, S2m: 4, S3: 5, S5v: 5, S5o: 5, S4f: 6, S4o: 7 };
-
-function fmtFeature(v) {
-  if (!v) return '';
-  const s = String(v);
-  const cap = s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
-  return gramLabel(cap) !== cap ? gramLabel(cap) : gramLabel(s);
-}
-
 function posText(ctx, pos) {
   const k = pos === 'adjective' ? 'adj' : pos;
-  return ctx.posLabel ? ctx.posLabel(k) : fmtFeature(pos);
+  return ctx.posLabel ? ctx.posLabel(k) : gramLabel(pos);
 }
 
 function stepList(steps, esc, clickable = false) {
@@ -151,7 +142,7 @@ const PROBES = {
           ${esc(t('ui.lang.qru'))}: <a class="wikilink" href="${articleHash(outW)}">${esc(outW)}</a>
         </div>
         <div class="meta-strip">
-          ${a.gender ? `<span><span class="dim">${esc(t('article.col_gender'))}:</span> <b class="bone">${esc(fmtFeature(a.gender))}</b></span>` : ''}
+          ${a.gender ? `<span><span class="dim">${esc(t('article.col_gender'))}:</span> <b class="bone">${esc(gramLabel(a.gender))}</b></span>` : ''}
           ${a.declension ? `<span><span class="dim">${esc(t('article.declension'))}:</span> <b class="gold">${esc(a.declension)}</b></span>` : ''}
         </div>
         ${stepList(a.steps, esc)}
@@ -259,7 +250,7 @@ const PROBES = {
       for (const r of all) {
         const key = `${r.lemma}|${r.pos}`;
         if (!groups.has(key)) groups.set(key, { lemma: r.lemma, pos: r.pos, rank: rankOf(r), feats: [] });
-        const feat = [r.case, r.number, r.gender, r.person].map(fmtFeature).filter(Boolean).join(' ');
+        const feat = [r.case, r.number, r.gender, r.person].map((v) => gramLabel(v)).filter(Boolean).join(' ');
         if (feat && !groups.get(key).feats.includes(feat)) groups.get(key).feats.push(feat);
       }
       const ranked = [...groups.values()].sort((x, y) => x.rank - y.rank);

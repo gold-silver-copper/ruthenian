@@ -991,6 +991,7 @@ fn site_files_contain_no_unconverted_interface_literals() {
                 continue;
             }
             if trimmed.starts_with("gram.abbr.")
+                || trimmed.starts_with("gram.pos.")
                 || trimmed.starts_with("grammar.kind.")
                 || trimmed.starts_with("morph.pron.")
                 || trimmed.starts_with("syntax.issue.")

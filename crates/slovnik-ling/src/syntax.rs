@@ -246,39 +246,11 @@ fn dual(w: &str) -> bool {
     )
 }
 /// Vozvraszczajet `true` dlja formy ukazatjeljnogo mistoimjenijego `tot` ili
-/// `sjej` (§5.4).
+/// `sjej` (§5.4), vyvedjennoj iz `analyze_form`.
 fn demonstrative(w: &str) -> bool {
-    matches!(
-        w,
-        "tot"
-            | "to"
-            | "ta"
-            | "tje"
-            | "tu"
-            | "togo"
-            | "toga"
-            | "toj"
-            | "toju"
-            | "tjeh"
-            | "tomu"
-            | "tjema"
-            | "tjem"
-            | "tjemi"
-            | "tom"
-            | "sjej"
-            | "sje"
-            | "sju"
-            | "sjego"
-            | "sjega"
-            | "sjemu"
-            | "sjim"
-            | "sjem"
-            | "sji"
-            | "sjih"
-            | "sjimi"
-            | "sjeju"
-            | "sjima"
-    )
+    analyze_form(w, None)
+        .iter()
+        .any(|m| m.pos == Pos::Pronoun && matches!(m.lemma.as_str(), "tot" | "sjej" | "t" | "sj"))
 }
 
 // An open vocabulary licenses e.g. a hypothetical neuter nominative `domogo`.
@@ -361,7 +333,12 @@ impl<'a> Word<'a> {
         self.forms.iter().filter_map(|m| {
             if matches!(
                 m.form.as_str(),
-                "copula" | "future" | "present" | "present_sti_d" | "present_sti_t" | "irregular_present"
+                "copula"
+                    | "future"
+                    | "present"
+                    | "present_sti_d"
+                    | "present_sti_t"
+                    | "irregular_present"
             ) {
                 Some((m.person?, m.number?))
             } else {
