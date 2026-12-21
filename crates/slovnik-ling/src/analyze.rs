@@ -361,7 +361,8 @@ impl MorphAnalysis {
                 }
             }
         };
-        (!fallback::is_unreadable(&word)).then_some(word)
+        // A cell the language does not have is no word to analyse.
+        (!fallback::is_unreadable(&word) && word != fallback::ABSENT).then_some(word)
     }
 }
 
@@ -906,10 +907,11 @@ mod tests {
     fn check(cells: impl IntoIterator<Item = MorphAnalysis>) {
         let mut groups = BTreeMap::new();
         for a in cells {
-            groups
-                .entry(a.inflect().unwrap())
-                .or_insert_with(Vec::new)
-                .push(a);
+            // A cell the language does not have (the copula's participles) has no form.
+            let Some(word) = a.inflect() else {
+                continue;
+            };
+            groups.entry(word).or_insert_with(Vec::new).push(a);
         }
         for (word, cells) in groups {
             let found = analyze_form(&word, None);

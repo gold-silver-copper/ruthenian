@@ -54,7 +54,7 @@ fn person_tag(p: Person) -> &'static str {
 }
 
 fn push_if_valid(out: &mut Vec<WiktextractForm>, form: String, tags: Vec<String>) {
-    if !form.is_empty() && !fallback::is_unreadable(&form) {
+    if !form.is_empty() && !fallback::is_unreadable(&form) && form != fallback::ABSENT {
         out.push(WiktextractForm { form, tags });
     }
 }

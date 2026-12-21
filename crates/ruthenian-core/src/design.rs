@@ -896,6 +896,7 @@ mod tests {
         assert_eq!(row.cases, Case::ALL.len());
         assert_eq!(row.numbers, Number::ALL.len());
         assert_eq!(row.genders, Gender::ALL.len());
+        assert_eq!(row.classes, crate::verb::Class::ALL.len());
         let observed: HashSet<_> = PARADIGMS
             .iter()
             .map(

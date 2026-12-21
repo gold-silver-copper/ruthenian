@@ -87,7 +87,7 @@ pub(super) fn adj_table(lemma: &str) -> Response {
 pub(super) fn verb_table(lemma: &str) -> Response {
     let inf = infinitive(lemma);
     if fallback::is_unreadable(&inf) {
-        return Err(format!("expected a verb infinitive in -tj: {lemma}"));
+        return Err(format!("expected a verb infinitive: {lemma}"));
     }
     let mut present = Vec::new();
     let mut commands = Vec::new();
