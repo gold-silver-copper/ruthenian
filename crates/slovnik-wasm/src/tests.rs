@@ -19,6 +19,7 @@ fn all_advertised_operations_are_deterministic() {
         "inflect_numeral":{"value":42},
         "analyze_form":{"surface":"domogo","known_lemmas":{"dom":["noun"]}},
         "derive_psl":{"proto":"*gordъ"},
+        "derive_psl_ablate":{"proto":"*lěsъ","skip":["yat_to_i"]},
         "ocs_doublet":{"word":"gorod"},
         "adapt_loan":{"source_lang":"latin","lemma":"natio","genitive":"nationis"},
         "run_rule_playground":{"rules_text":"shift: k => g","words":["kolo"]},
@@ -41,11 +42,28 @@ fn all_advertised_operations_are_deterministic() {
     });
     let ping = call("ping", json!({}));
     let ops = ping["ops"].as_array().unwrap();
-    assert_eq!(ops.len(), 27);
+    assert_eq!(ops.len(), 28);
     for (op, req) in requests.as_object().unwrap() {
         assert!(ops.contains(&json!(op)), "{op}");
         assert_eq!(call(op, req.clone()), call(op, req.clone()), "{op}");
     }
+}
+
+#[test]
+fn ablation_reports_counterfactual_steps() {
+    let data = call(
+        "derive_psl_ablate",
+        json!({"proto":"*lěsъ","skip":["yat_to_i"]}),
+    );
+    assert_eq!(data["trace"]["output"], "ljes");
+    assert_eq!(data["skipped"], json!(["yat_to_i"]));
+    let steps = data["steps"].as_array().unwrap();
+    assert!(steps.iter().all(|s| s["rule"] != "yat_to_i"));
+    assert!(
+        steps
+            .iter()
+            .any(|s| s["rule"] == "render_je" && s["after"] == "ljes")
+    );
 }
 
 #[test]

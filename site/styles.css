@@ -781,6 +781,18 @@ table.paradigm button[data-category]:hover {
   background: var(--bone);
   border-color: var(--bone);
 }
+.chips button[data-skip][aria-pressed='true'] {
+  color: var(--copper);
+  border-color: var(--copper);
+  text-decoration: line-through;
+}
+.ablate-bar { margin: 6px 0 12px; }
+.speak-btn {
+  padding: 2px 6px;
+  font-size: 13px;
+  vertical-align: middle;
+  margin-left: 4px;
+}
 
 .said-box {
   padding: 8px 10px;

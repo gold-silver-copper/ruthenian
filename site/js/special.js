@@ -2,7 +2,7 @@
 // Consolidates Search, Inflection/Morphology, Phonology/Orthography, and Syntax
 // into 4 compact Wiktionary Special pages.
 
-import { buildLiveParadigmHtml, layerBadgeClass, wikilinkText } from './article.js';
+import { buildLiveParadigmHtml, layerBadgeClass, renderAblationStrip, wikilinkText } from './article.js';
 import { articleHash, articleLabel } from './data.js';
 import { specialHash, specialKey, t } from './strings.js';
 
@@ -402,13 +402,15 @@ async function renderPhonologySpecial(container, ctx, param) {
       pslOut.innerHTML = `
         <div class="said-box">
           ${esc(t('ui.lang.qru'))}: <a class="wikilink" href="${articleHash(outW)}">${esc(outW)}</a>
+          <button type="button" class="mini-btn speak-btn" data-speak="${esc(outW)}" aria-pressed="false" aria-label="${esc(outW)}">♪</button>
           ${ocs ? ` · ${esc(t('phon.doublet_lbl'))}: <a class="wikilink" href="${articleHash(ocs)}">${esc(ocs)}</a>` : ''}
         </div>
         ${stepsQru.length ? `<ol class="def-list">${stepsQru.map((s) => `<li class="mono">${esc(s)}</li>`).join('')}</ol>` : ''}
         <div class="scroll-x"><table class="wikitable">
           <thead><tr>${cmpCols.map((c) => `<th>${esc(c.lang)}</th>`).join('')}</tr></thead>
           <tbody><tr>${cmpCols.map((c) => `<td>${c.cell}</td>`).join('')}</tr></tbody>
-        </table></div>`;
+        </table></div>
+        ${renderAblationStrip(proto, res.steps, esc)}`;
     } catch {
       pslOut.innerHTML = `<div class="err-box">${esc(t('phon.psl_err'))}</div>`;
     }
@@ -657,9 +659,10 @@ async function renderSyntaxSpecial(container, ctx, param) {
       const tokens = res.tokens || [];
       const morphemes = res.morphemes || [];
       const glosses = res.glosses || [];
+      const sentence = tokens.join(' ');
       genSeedEl.textContent = `#${genSeed}`;
       genOut.innerHTML = `
-        <div class="said-box">${tokens.map((tk) => `<a class="wikilink" href="${articleHash(tk)}">${esc(tk)}</a>`).join(' ')}</div>
+        <div class="said-box">${tokens.map((tk) => `<a class="wikilink" href="${articleHash(tk)}">${esc(tk)}</a>`).join(' ')} <button type="button" class="mini-btn speak-btn" data-speak="${esc(sentence)}" aria-pressed="false" aria-label="${esc(sentence)}">♪</button></div>
         <div class="scroll-x"><table class="wikitable">
           <tbody>
             <tr><th>${esc(t('common.word'))}</th>${tokens.map((tk) => `<td><a class="wikilink" href="${articleHash(tk)}"><b>${esc(tk)}</b></a></td>`).join('')}</tr>
@@ -696,8 +699,9 @@ async function renderSyntaxSpecial(container, ctx, param) {
         const label = isCl ? `<b class="gold">${esc(tk)}</b>` : esc(tk);
         return `<a class="wikilink" href="${articleHash(tk)}">${label}</a>`;
       }).join(' ');
+      const placedText = placed.join(' ');
       clOut.innerHTML = `
-        <div class="said-box">${line || '—'}</div>
+        <div class="said-box">${line || '—'}${placedText ? ` <button type="button" class="mini-btn speak-btn" data-speak="${esc(placedText)}" aria-pressed="false" aria-label="${esc(placedText)}">♪</button>` : ''}</div>
         ${issues.length ? `<div class="err-box">${issues.map((it) => `<div>✗ <b>${esc(placed[it.index] || '')}</b>: ${esc(syntaxIssueText(it.code))}</div>`).join('')}</div>` : ''}`;
     } catch {
       clOut.innerHTML = `<div class="err-box">${esc(t('syntax.err'))}</div>`;
@@ -715,6 +719,11 @@ async function renderSyntaxSpecial(container, ctx, param) {
   container.querySelector('#sx-cl-go').onclick = runClitic;
   await runClitic();
 
+  let mtLexiconPromise = null;
+  const loadMtLexicon = () => {
+    mtLexiconPromise ||= ctx.data.loadStation('mt_lexicon').catch(() => null);
+    return mtLexiconPromise;
+  };
   const mtLang = container.querySelector('#sx-mt-lang');
   const mtIn = container.querySelector('#sx-mt-in');
   const mtOut = container.querySelector('#sx-mt-out');
@@ -732,12 +741,14 @@ async function renderSyntaxSpecial(container, ctx, param) {
         const dstToks = output.split(/\s+/).filter(Boolean);
         tokens = srcToks.map((s, i) => ({ source: s, target: dstToks[i] || '', method: '' }));
       } else {
-        const res = await ctx.wasm.call('mt_transduce', { source_lang: lang, text });
+        const lexicon = await loadMtLexicon();
+        const payload = lexicon ? { source_lang: lang, text, lexicon } : { source_lang: lang, text };
+        const res = await ctx.wasm.call('mt_transduce', payload);
         output = res.output || '';
         tokens = res.tokens || [];
       }
       mtOut.innerHTML = `
-        <div class="said-box">${wikilinkText(output, esc)}</div>
+        <div class="said-box">${wikilinkText(output, esc)}${output ? ` <button type="button" class="mini-btn speak-btn" data-speak="${esc(output)}" aria-pressed="false" aria-label="${esc(output)}">♪</button>` : ''}</div>
         ${tokens.length ? `<div class="scroll-x"><table class="wikitable">
           <thead><tr><th>${esc(t('appendix.col.col_source'))}</th><th>${esc(t('ui.lang.qru'))}</th><th>${esc(t('article.tab_law'))}</th></tr></thead>
           <tbody>${tokens.map((tk) => `

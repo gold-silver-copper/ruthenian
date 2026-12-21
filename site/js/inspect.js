@@ -181,6 +181,28 @@ async function explain(ctx, button) {
 
 // Keep real links for copying, opening another tab and navigating without JS interception.
 export async function inspectClick(event, ctx) {
+  const skipBtn = event.target.closest('button[data-skip]');
+  if (skipBtn) {
+    const bar = skipBtn.closest('.ablate-bar');
+    if (!bar) return;
+    const on = skipBtn.getAttribute('aria-pressed') !== 'true';
+    skipBtn.setAttribute('aria-pressed', String(on));
+    skipBtn.textContent = `${on ? '✗' : '✓'} ${skipBtn.dataset.skip}`;
+    const skip = [...bar.querySelectorAll('button[data-skip][aria-pressed="true"]')].map(b => b.dataset.skip);
+    const out = bar.querySelector('.ablate-out');
+    if (!skip.length) { out.hidden = true; out.innerHTML = ''; return; }
+    try {
+      const res = await ctx.wasm.call('derive_psl_ablate', { proto: bar.dataset.ablate, skip });
+      const word = res.trace?.output || '—';
+      const trail = (res.steps || []).map(s => `${s.before} → ${s.after}`).join(' · ');
+      out.innerHTML = `<div class="said-box">${ctx.esc(bar.dataset.ablate)} → <b class="gold">${ctx.esc(word)}</b> <button type="button" class="mini-btn speak-btn" data-speak="${ctx.esc(word)}" aria-pressed="false" aria-label="${ctx.esc(word)}">♪</button>${trail ? ` <span class="dim mono">(${ctx.esc(trail)})</span>` : ''}</div>`;
+      out.hidden = false;
+    } catch {
+      out.innerHTML = `<div class="err-box">${ctx.esc(t('phon.psl_err'))}</div>`;
+      out.hidden = false;
+    }
+    return;
+  }
   if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   const control = event.target.closest('a.wikilink, [data-cell], [data-law], [data-category], [data-root]');
   if (!control || (control.hash && !control.hash.startsWith(articleHash('')))) return;

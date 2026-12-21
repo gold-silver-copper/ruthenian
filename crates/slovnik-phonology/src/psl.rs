@@ -162,6 +162,8 @@ pub fn sound_law_label(rule: &str) -> &'static str {
         "Smjagczenije pjerjed j"
     } else if starts(&["dz_to_z"]) {
         "*dz v z"
+    } else if rule == "render_retained" {
+        "Zapisj sohranjenyh zvukov"
     } else if rule == "render_je" {
         "Zapisj mjagkogo je"
     } else if rule == "render_ja" {
@@ -794,65 +796,102 @@ pub(crate) fn sanitize_ruthenian_ascii(s: &str) -> String {
     cleaned
 }
 
+/// Zapisujet zvuki, kotoryje ostalisja po propuski zakonov, pjerjed
+/// obszczeju zapisju `ASCII`. Pravilo `render_je` samo dobavit `j` k `e`.
+fn render_retained(form: &str) -> String {
+    let mut out = String::with_capacity(form.len());
+    let mut chars = form.chars().peekable();
+    while let Some(ch) = chars.next() {
+        match ch {
+            'ě' => out.push('e'),
+            'ǫ' => out.push_str("on"),
+            'ę' => out.push_str("en"),
+            'ъ' | 'Ъ' | 'ᵂ' => {
+                if !matches!(chars.peek(), None | Some(' ' | '-')) {
+                    out.push('o');
+                }
+            }
+            'ь' | 'Ь' | 'ᵽ' => out.push('j'),
+            'ť' => out.push_str("tj"),
+            'ď' => out.push_str("dj"),
+            'ľ' => out.push_str("lj"),
+            'ň' => out.push_str("nj"),
+            'ř' => out.push_str("rj"),
+            'ś' => out.push_str("sj"),
+            _ => out.push(ch),
+        }
+    }
+    out
+}
+
+/// Provjirjajet nazvanije pravilogo i jego gruppy. Zapisj i czistka
+/// ostajutsja i po propuski istoriczeskih zakonov.
+fn skip_rule(name: &str, skip_laws: &[String]) -> bool {
+    if name.starts_with("render_") || name.starts_with("clean_") {
+        return false;
+    }
+    skip_laws.iter().any(|s| {
+        let s = s.trim();
+        s.eq_ignore_ascii_case(name)
+            || s.eq_ignore_ascii_case(sound_law_label(name))
+            || (name.starts_with("yat_") && s.eq_ignore_ascii_case("Jatj"))
+            || (name.starts_with("nasal_") && s.eq_ignore_ascii_case("Nosovyje glasnyje"))
+    })
+}
+
 /// Priminjajet pravila programmy po odinomu i zapisyvajet szagi slidogo. Pjerjed
 /// pravilom `yat_to_i` vyvod sja razdvajajet: vtoraja vjetvj zaminjajet `ě` na
 /// `e` i prohodit vsje ostaljnyje pravila, i tak dajet formu s russkim
 /// refljeksom jatjego.
 ///
-/// Vozvraszczajet: rusinskuju formu, formu s russkim jatjem, znak "v etimoni
-/// jest jatj" i szagi slidogo.
+/// Obi vjetvi propuskajut odni i tje zze pravila iz `skip_laws`.
 fn step_program_with_yat_fork(
     program: &'static Program<'static>,
-    normalized: &str,
-) -> (String, String, bool, Vec<DerivationStep>) {
-    let mut current = normalized.to_owned();
+    proto: &str,
+    skip_laws: &[String],
+) -> DerivationTrace {
+    let normalized = normalize_psl(proto);
+    let mut current = normalized.clone();
     let mut steps = Vec::new();
-    let mut has_yat = false;
-    let mut pre_yat_snapshot: Option<String> = None;
-    let mut yat_rule_idx: Option<usize> = None;
-
-    let rules = program.rules();
-    for (idx, rule) in rules.iter().enumerate() {
-        if rule.name.as_ref() == "yat_to_i" {
-            has_yat = current.contains('ě');
-            if has_yat {
-                pre_yat_snapshot = Some(current.replace('ě', "e"));
-                yat_rule_idx = Some(idx);
-            }
-        }
-        let single = Program::from_rules(std::slice::from_ref(rule));
-        let after = single.apply(&current);
-        if after != current {
+    let mut record = |name: &str, before: String, after: String| {
+        if before != after {
             steps.push(DerivationStep {
-                rule: rule.name.to_string(),
-                before: current,
+                rule: name.to_owned(),
+                before,
                 after: after.clone(),
             });
-            current = after;
         }
+        after
+    };
+    let mut russian: Option<String> = None;
+    let mut render_pending = !skip_laws.is_empty();
+
+    for rule in program.rules() {
+        let name = rule.name.as_ref();
+        if skip_rule(name, skip_laws) {
+            continue;
+        }
+        if render_pending && name.starts_with("render_") {
+            render_pending = false;
+            russian = russian.map(|form| render_retained(&form));
+            let after = render_retained(&current);
+            current = record("render_retained", current, after);
+        }
+        let single = Program::from_rules(std::slice::from_ref(rule));
+        if name == "yat_to_i" && current.contains('ě') {
+            russian = Some(current.replace('ě', "e"));
+        } else if let Some(form) = &mut russian {
+            *form = single.apply(form);
+        }
+        let after = single.apply(&current);
+        current = record(name, current, after);
     }
 
     let output = sanitize_ruthenian_ascii(&current);
-    let russian_yat_form = match (pre_yat_snapshot, yat_rule_idx) {
-        (Some(mut ru_cur), Some(idx)) => {
-            for rule in rules.get((idx + 1)..).unwrap_or(&[]) {
-                let single = Program::from_rules(std::slice::from_ref(rule));
-                ru_cur = single.apply(&ru_cur);
-            }
-            sanitize_ruthenian_ascii(&ru_cur)
-        }
-        _ => output.clone(),
-    };
-
-    (output, russian_yat_form, has_yat, steps)
-}
-
-/// Mjehaniczeski vyvodit rusinskuju formu iz praslavjanskoj, bjez
-/// iskljuczenijev.
-pub fn derive_psl_mechanical(proto: &str) -> DerivationTrace {
-    let normalized = normalize_psl(proto);
-    let (output, russian_yat_form, has_yat, steps) =
-        step_program_with_yat_fork(psl_program(), &normalized);
+    let has_yat = russian.is_some();
+    let russian_yat_form = russian
+        .as_deref()
+        .map_or_else(|| output.clone(), sanitize_ruthenian_ascii);
     DerivationTrace {
         input: proto.to_owned(),
         normalized,
@@ -862,6 +901,23 @@ pub fn derive_psl_mechanical(proto: &str) -> DerivationTrace {
         russian_yat_form,
         has_yat,
     }
+}
+
+/// Mjehaniczeski vyvodit rusinskuju formu iz praslavjanskoj, bjez
+/// iskljuczenijev.
+pub fn derive_psl_mechanical(proto: &str) -> DerivationTrace {
+    step_program_with_yat_fork(psl_program(), proto, &[])
+}
+
+/// Vyvodit formu iz praslavjanska etimona bjez vybranyh zvukovyh zakonov.
+/// `skip_laws` dajet nazvanija pravilov ili grupp po [`sound_law_label`].
+/// Pustoj spisok dajet [`derive_psl`] so vsimi iskljuczenijami; inacze
+/// ostaljnyje pravila rabotajut po porjadoku bjez iskljuczenijev.
+pub fn derive_psl_ablate(proto: &str, skip_laws: &[String]) -> DerivationTrace {
+    if skip_laws.is_empty() {
+        return derive_psl(proto);
+    }
+    step_program_with_yat_fork(psl_program(), proto, skip_laws)
 }
 
 /// Vyvodit rusinskuju formu iz praslavjanska etimona po zakonom §2.6. Funkcija
@@ -892,7 +948,36 @@ pub fn derive_psl(proto: &str) -> DerivationTrace {
 
 #[cfg(test)]
 mod tests {
-    use super::derive_psl;
+    use super::{derive_psl, derive_psl_ablate};
+
+    #[test]
+    fn ablation_replays_remaining_laws() {
+        for (proto, skip, expected) in [
+            ("*lěsъ", "yat_to_i", "ljes"),
+            ("*golvà", "Polnoglasije", "golva"),
+            ("*rǫka", "nasal_o", "ronka"),
+            ("*pętь", "Nosovyje glasnyje", "pjentj"),
+            ("*světъ", " JATJ V I ", "svjet"),
+            ("*sъdorvъ", "havlik", "sodorov"),
+            ("*světja", "nasal_o", "svitcza"),
+        ] {
+            let trace = derive_psl_ablate(proto, &[skip.into()]);
+            assert_eq!(trace.output, expected, "{proto}");
+            assert!(trace.override_reason.is_none());
+            assert_eq!(derive_psl_ablate(proto, &[]), derive_psl(proto));
+        }
+        let trace = derive_psl_ablate(
+            "*xlěbъ",
+            &[
+                "Jatj".into(),
+                "render_je".into(),
+                "render_hush_and_x".into(),
+            ],
+        );
+        assert_eq!(trace.output, "hljeb");
+        assert_eq!(trace.russian_yat_form, trace.output);
+        assert!(!trace.has_yat);
+    }
 
     #[test]
     fn go_stem_survives_prefixation() {
