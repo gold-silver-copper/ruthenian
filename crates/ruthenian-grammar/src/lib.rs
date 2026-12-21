@@ -17,11 +17,12 @@ use serde::Serialize;
 
 /// Pakjety, iz kotoryh sostoit jazyk, v porjadkje izlozzenija:
 /// pisjmo, slovoizmjenjenije, zvukovyje zakony, slovoobrazovanije i sintaksis.
-pub const CRATES: [&str; 4] = [
+pub const CRATES: [&str; 5] = [
     "ruthenian-orthography",
     "ruthenian-core",
     "slovnik-phonology",
     "slovnik-ling",
+    "slovnik-interface",
 ];
 
 /// Odno objavljenije koda s jego kommjentarijem.

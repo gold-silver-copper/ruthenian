@@ -1,17 +1,42 @@
-// Slovnik — Spjecialjnoje:* interactive WASM labs
+// Slovnik — Special interactive WASM labs.
 // Consolidates Search, Inflection/Morphology, Phonology/Orthography, and Syntax
-// into 4 compact, crisp Wiktionary Special pages.
+// into 4 compact Wiktionary Special pages.
 
 import { buildLiveParadigmHtml, layerBadgeClass } from './article.js';
+import { articleHash, articleLabel } from './data.js';
+import { specialHash, specialKey, t } from './strings.js';
 
-const GRAM_TAG = {
-  Noun: 'Suszczestvitjeljnoje', Verb: 'Glagol', Adjective: 'Prilagatjeljnoje', Adverb: 'Narjeczije',
-  Pronoun: 'Mjestoimjenije', Preposition: 'Prjedlog', Conjunction: 'Sojuz', Numeral: 'Czislitjeljnoje',
-  Particle: 'Czastica', Nominative: 'Im.', Vocative: 'Zv.', Accusative: 'Vin.', Genitive: 'Rod.',
-  Ablative: 'Otl.', Dative: 'Dat.', Instrumental: 'Tv.', Locative: 'Mist.',
-  Singular: 'Jed.', Dual: 'Dv.', Plural: 'Mn.', Masculine: 'M.', Feminine: 'Zz.', Neuter: 'Sr.',
-  Animate: 'Od.', Inanimate: 'Njeod.', Definite: 'Opr.', Indefinite: 'Njeopr.',
-  First: '1-je', Second: '2-je', Third: '3-je',
+const GRAM_KEY = {
+  Noun: 'gram.pos.Noun',
+  Verb: 'gram.pos.Verb',
+  Adjective: 'gram.pos.Adjective',
+  Adverb: 'gram.pos.Adverb',
+  Pronoun: 'gram.pos.Pronoun',
+  Preposition: 'gram.pos.Preposition',
+  Conjunction: 'gram.pos.Conjunction',
+  Numeral: 'gram.pos.Numeral',
+  Particle: 'gram.pos.Particle',
+  Nominative: 'gram.abbr.Nominative',
+  Vocative: 'gram.abbr.Vocative',
+  Accusative: 'gram.abbr.Accusative',
+  Genitive: 'gram.abbr.Genitive',
+  Ablative: 'gram.abbr.Ablative',
+  Dative: 'gram.abbr.Dative',
+  Instrumental: 'gram.abbr.Instrumental',
+  Locative: 'gram.abbr.Locative',
+  Singular: 'gram.abbr.Singular',
+  Dual: 'gram.abbr.Dual',
+  Plural: 'gram.abbr.Plural',
+  Masculine: 'gram.abbr.Masculine',
+  Feminine: 'gram.abbr.Feminine',
+  Neuter: 'gram.abbr.Neuter',
+  Animate: 'gram.abbr.Animate',
+  Inanimate: 'gram.abbr.Inanimate',
+  Definite: 'gram.abbr.Definite',
+  Indefinite: 'gram.abbr.Indefinite',
+  First: 'gram.person.First',
+  Second: 'gram.person.Second',
+  Third: 'gram.person.Third',
 };
 
 // Inherited layers first; 6 and above are English words respelled.
@@ -21,24 +46,18 @@ function fmtFeature(v) {
   if (!v) return '';
   const s = String(v);
   const cap = s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
-  return GRAM_TAG[s] || GRAM_TAG[cap] || s;
+  const key = GRAM_KEY[s] || GRAM_KEY[cap];
+  return key ? t(key) : s;
 }
 
-// Fixed Ruthenian wording for every diagnostic code of the VASM syntax checker.
-const SYNTAX_ISSUE = {
-  host: 'Klitika trjebujet udarnogo slova-opory.',
-  clitic: 'Njeizvjestnaja klitika.',
-  position: 'Klitiki dolzzny stojatj vmjestje.',
-  order: 'Porjadok klitik: li, by, datjeljnyj, vinitjeljnyj, sja.',
-  government: 'Prjedlog trjebujet drugogo padjezza (§9.2).',
-  verb: 'Glagol dolzzen soglasovatjsja s podljezzaszczim v licje i czislje.',
-  dual: 'Zdjesj trjebujetsja dvojstvjennoje czislo.',
-  pronoun: 'Mjestoimjenije nje soglasovano.',
-  numeral: 'Czislitjeljnoje trjebujet drugoj formy suszczestvitjeljnogo.',
-  negation: 'Naruszjeno pravilo otricanija.',
-  definiteness: 'Ukazatjeljnoje slovo trjebujet polnoj formy prilagatjeljnogo.',
-  agreement: 'Prilagatjeljnoje dolzzno soglasovatjsja v rodje, czislje i padjezzje.',
-};
+const SYNTAX_CODES = new Set([
+  'host', 'clitic', 'position', 'order', 'government', 'verb',
+  'dual', 'pronoun', 'numeral', 'negation', 'definiteness', 'agreement',
+]);
+
+function syntaxIssueText(code) {
+  return SYNTAX_CODES.has(code) ? t(`syntax.issue.${code}`) : t('syntax.issue.fallback');
+}
 
 function segmentRuthenianGraphemes(text) {
   const out = [];
@@ -67,23 +86,24 @@ function validateRuthenianAscii(text) {
 }
 
 export async function renderSpecial(container, ctx, tool, param) {
-  const { esc, fmtNum } = ctx;
-  const activeTool = tool || 'Poisk';
+  const activeKey = ['poisk', 'sklonjenije', 'fonologija', 'sintaksis'].includes(tool)
+    ? tool
+    : specialKey(tool);
 
   ctx.setTabs([
-    { label: 'Poisk', hash: '#/Spjecialjnoje:Poisk', active: activeTool === 'Poisk' },
-    { label: 'Sklonjenije', hash: '#/Spjecialjnoje:Sklonjenije', active: activeTool === 'Sklonjenije' },
-    { label: 'Fonologija', hash: '#/Spjecialjnoje:Fonologija', active: activeTool === 'Fonologija' },
-    { label: 'Sintaksis', hash: '#/Spjecialjnoje:Sintaksis', active: activeTool === 'Sintaksis' },
+    { label: t('route.special.poisk'), hash: specialHash('poisk'), active: activeKey === 'poisk' },
+    { label: t('route.special.sklonjenije'), hash: specialHash('sklonjenije'), active: activeKey === 'sklonjenije' },
+    { label: t('route.special.fonologija'), hash: specialHash('fonologija'), active: activeKey === 'fonologija' },
+    { label: t('route.special.sintaksis'), hash: specialHash('sintaksis'), active: activeKey === 'sintaksis' },
   ]);
 
-  if (activeTool === 'Poisk') {
+  if (activeKey === 'poisk') {
     await renderSearchSpecial(container, ctx, param);
-  } else if (activeTool === 'Sklonjenije') {
+  } else if (activeKey === 'sklonjenije') {
     await renderMorphologySpecial(container, ctx, param);
-  } else if (activeTool === 'Fonologija') {
+  } else if (activeKey === 'fonologija') {
     await renderPhonologySpecial(container, ctx, param);
-  } else if (activeTool === 'Sintaksis') {
+  } else if (activeKey === 'sintaksis') {
     await renderSyntaxSpecial(container, ctx, param);
   } else {
     await renderSearchSpecial(container, ctx, param);
@@ -94,19 +114,19 @@ async function renderSearchSpecial(container, ctx, initialQuery) {
   const { esc, fmtNum } = ctx;
   const featured = await ctx.data.loadStation('featured_entries').catch(() => []);
   container.innerHTML = `
-    <h1 class="article-title"><span>Spjecialjnoje:Poisk</span></h1>
-    <div class="article-sub">Mgnovjennyj poisk po vsjem rusinskim zaglavnym slovam</div>
+    <h1 class="article-title"><span>${esc(t('route.title.poisk'))}</span></h1>
+    <div class="article-sub">${esc(t('search.sub'))}</div>
     <div class="form-row">
-      <input id="sp-q" type="text" value="${esc(initialQuery || '')}" placeholder="Vvjeditje rusinskoje slovo…" style="flex:1;min-width:200px" />
-      <button type="button" class="btn" id="sp-go">Najti</button>
+      <input id="sp-q" type="text" value="${esc(initialQuery || '')}" placeholder="${esc(t('search.placeholder'))}" style="flex:1;min-width:200px" />
+      <button type="button" class="btn" id="sp-go">${esc(t('topbar.find'))}</button>
     </div>
     <div id="sp-results"></div>
-    <h2 class="wiki-h2">Izbrannyje statji po pjatim slojam</h2>
+    <h2 class="wiki-h2">${esc(t('search.featured_heading'))}</h2>
     <div class="scroll-x"><table class="wikitable">
-      <thead><tr><th>Slovo</th><th>Czastj rjeczi</th><th>Sloj</th><th>Oprjedjeljenije</th></tr></thead>
+      <thead><tr><th>${esc(t('common.word'))}</th><th>${esc(t('common.pos'))}</th><th>${esc(t('common.layer'))}</th><th>${esc(t('search.col_def'))}</th></tr></thead>
       <tbody>${featured.slice(0, 30).map((e) => `
         <tr>
-          <td><a class="wikilink" href="#/slovo/${encodeURIComponent(e.word)}"><b>${esc(e.word)}</b></a></td>
+          <td><a class="wikilink" href="${articleHash(e.word, e.h)}"><b>${esc(articleLabel(e.word, e.h))}</b></a></td>
           <td class="dim">${esc(e.pos_qru || ctx.posLabel(e.pos))}</td>
           <td><span class="layer-tag ${layerBadgeClass(e.provenance?.layer)}">${esc(e.provenance?.layer_short || 'S1')}</span></td>
           <td>${esc(e.gloss || '—')}</td>
@@ -122,16 +142,16 @@ async function renderSearchSpecial(container, ctx, initialQuery) {
     if (!q) { box.innerHTML = ''; return; }
     const rows = await ctx.data.search(q, 50);
     if (!rows.length) {
-      box.innerHTML = `<p class="dim">Po zaprosu <code>${esc(q)}</code> niczego nje najdjeno. <a href="#/slovo/${encodeURIComponent(q)}">Otkrytj zzivuju paradigmu</a>.</p>`;
+      box.innerHTML = `<p class="dim">${t('search.not_found', { q: `<code>${esc(q)}</code>` })} <a href="${articleHash(q)}">${esc(t('search.open_live'))}</a>.</p>`;
       return;
     }
     box.innerHTML = `
-      <p class="dim">Najdjeno: ${fmtNum(rows.length)}</p>
+      <p class="dim">${esc(t('search.found_count', { n: fmtNum(rows.length) }))}</p>
       <div class="scroll-x"><table class="wikitable">
-        <thead><tr><th>Slovo</th><th>Czastj rjeczi</th><th>Sloj</th><th>Oprjedjeljenije</th></tr></thead>
+        <thead><tr><th>${esc(t('common.word'))}</th><th>${esc(t('common.pos'))}</th><th>${esc(t('common.layer'))}</th><th>${esc(t('search.col_def'))}</th></tr></thead>
         <tbody>${rows.map((r) => `
           <tr>
-            <td><a class="wikilink" href="#/slovo/${encodeURIComponent(r.w)}"><b>${esc(r.w)}</b></a></td>
+            <td><a class="wikilink" href="${articleHash(r.w, r.h)}"><b>${esc(articleLabel(r.w, r.h))}</b></a></td>
             <td class="dim">${esc(ctx.posLabel(r.p))}</td>
             <td><span class="layer-tag ${layerBadgeClass(r.l)}">${esc(r.l)}</span></td>
             <td>${esc(r.g || '—')}</td>
@@ -146,6 +166,7 @@ async function renderSearchSpecial(container, ctx, initialQuery) {
 
 async function renderMorphologySpecial(container, ctx, param) {
   const { esc } = ctx;
+  // Linguistic playground preset inputs (not interface prose).
   const presets = {
     noun: ['dom', 'Drug', 'drug', "noczj'", 'noczj', "sluga'", 'zzena', 'okno', 'polje', 'konj', 'golova'],
     adj: ['dobryj', 'novyj', 'svjetlyj', 'sladkij'],
@@ -154,28 +175,27 @@ async function renderMorphologySpecial(container, ctx, param) {
     numeral: ['1', '2', '3', '4', '5', '11', '21', '1988'],
   };
   const posNames = {
-    noun: 'Suszczestvitjeljnoje', adj: 'Prilagatjeljnoje', verb: 'Glagol',
-    pronoun: 'Mjestoimjenije', numeral: 'Czislitjeljnoje',
+    noun: t('gram.pos.Noun'),
+    adj: t('gram.pos.Adjective'),
+    verb: t('gram.pos.Verb'),
+    pronoun: t('gram.pos.Pronoun'),
+    numeral: t('gram.pos.Numeral'),
   };
-  const pronNames = {
-    personal: 'Licznoje', clitic: 'Klitika', reflexive: 'Vozvratnoje',
-    this: 'Sjej', that: 'Tot',
-    moj: 'Moj', tvoj: 'Tvoj', svoj: 'Svoj', nasz: 'Nasz', vasz: 'Vasz',
-    who: 'Kto', what: 'Czto', whose: 'Czij', which: 'Kotoryj', what_kind: 'Jakij',
-    relative: 'Otnositjeljnoje',
-  };
+  const pronNames = Object.fromEntries(
+    presets.pronoun.map((k) => [k, t(`morph.pron.${k}`)])
+  );
 
   let curPos = param && /(tj'?|[^aeiouy]ti|czj)$/.test(param) ? 'verb' : param && /[yi]j$/.test(param) ? 'adj' : 'noun';
   container.innerHTML = `
-    <h1 class="article-title"><span>Spjecialjnoje:Sklonjenije</span><span class="layer-tag">VASM</span></h1>
-    <div class="article-sub">Zzivoje sklonjenije, sprjazzenije i obratnyj razbor form bjez slovnika</div>
+    <h1 class="article-title"><span>${esc(t('route.title.sklonjenije'))}</span><span class="layer-tag">VASM</span></h1>
+    <div class="article-sub">${esc(t('morph.sub'))}</div>
     <div class="chips" id="m-pos-bar">${Object.entries(posNames).map(([k, v]) => `<button type="button" data-pos="${k}" class="${k === curPos ? 'btn active' : 'btn'}">${esc(v)}</button>`).join('')}</div>
     <div id="m-ctrl"></div>
     <div id="m-out"></div>
-    <h2 class="wiki-h2">Obratnyj razbor formy</h2>
+    <h2 class="wiki-h2">${esc(t('morph.analyze_heading'))}</h2>
     <div class="form-row">
-      <input id="m-ana-in" type="text" value="doma" aria-label="Forma slova" />
-      <button type="button" class="btn" id="m-ana-go">Razobratj</button>
+      <input id="m-ana-in" type="text" value="doma" aria-label="${esc(t('morph.analyze_aria'))}" />
+      <button type="button" class="btn" id="m-ana-go">${esc(t('morph.analyze_btn'))}</button>
     </div>
     <div id="m-ana-out"></div>
   `;
@@ -191,13 +211,13 @@ async function renderMorphologySpecial(container, ctx, param) {
       <div class="form-row">
         ${pos === 'pronoun'
           ? `<select id="m-kind">${presets.pronoun.map((k) => `<option value="${k}">${esc(pronNames[k])}</option>`).join('')}</select>
-             <select id="m-person"><option value="First">1-je</option><option value="Second">2-je</option><option value="Third" selected>3-je</option></select>
-             <select id="m-num"><option value="Singular">Jedinstvjennoje</option><option value="Dual">Dvojstvjennoje</option><option value="Plural">Mnozzestvjennoje</option></select>
-             <select id="m-gen"><option value="Masculine">Muzzskoj</option><option value="Feminine">Zzjenskij</option><option value="Neuter">Srjednij</option></select>`
-          : `<input id="m-val" type="text" value="${esc(initVal || presets[pos][0])}" aria-label="Citatnaja forma" />`}
-        ${pos === 'adj' ? `<select id="m-style"><option value="long">Polnaja forma</option><option value="short">Kratkaja forma</option></select>` : ''}
-        ${['adj', 'pronoun', 'numeral'].includes(pos) ? `<select id="m-anim"><option value="Inanimate">Njeoduszjevljjennyj</option><option value="Animate">Oduszjevljjennyj</option></select>` : ''}
-        <button type="button" class="btn" id="m-run">Postrojitj</button>
+             <select id="m-person"><option value="First">${esc(t('gram.person.First'))}</option><option value="Second">${esc(t('gram.person.Second'))}</option><option value="Third" selected>${esc(t('gram.person.Third'))}</option></select>
+             <select id="m-num"><option value="Singular">${esc(t('gram.number.Singular'))}</option><option value="Dual">${esc(t('gram.number.Dual'))}</option><option value="Plural">${esc(t('gram.number.Plural'))}</option></select>
+             <select id="m-gen"><option value="Masculine">${esc(t('gram.gender.Masculine'))}</option><option value="Feminine">${esc(t('gram.gender.Feminine'))}</option><option value="Neuter">${esc(t('gram.gender.Neuter'))}</option></select>`
+          : `<input id="m-val" type="text" value="${esc(initVal || presets[pos][0])}" aria-label="${esc(t('morph.citation_aria'))}" />`}
+        ${pos === 'adj' ? `<select id="m-style"><option value="long">${esc(t('morph.style_long'))}</option><option value="short">${esc(t('morph.style_short'))}</option></select>` : ''}
+        ${['adj', 'pronoun', 'numeral'].includes(pos) ? `<select id="m-anim"><option value="Inanimate">${esc(t('gram.anim.Inanimate'))}</option><option value="Animate">${esc(t('gram.anim.Animate'))}</option></select>` : ''}
+        <button type="button" class="btn" id="m-run">${esc(t('morph.build'))}</button>
       </div>`;
 
     async function run(flash = false) {
@@ -211,8 +231,9 @@ async function renderMorphologySpecial(container, ctx, param) {
         animacy: ctrl.querySelector('#m-anim')?.value,
         flash,
       });
-      const hint = { noun: 'Nuzzno suszczestvitjeljnoje v imjenitjeljnom padjezzje.', adj: 'Nuzzna polnaja forma na -yj ili -ij.', verb: 'Nuzzen infinitiv na -tj, -ti ili -czj.', numeral: 'Nuzzno cjeloje czislo.' }[pos] || '';
-      out.innerHTML = html || `<div class="err-box">Nje udalosj postrojitj paradigmu dlja <code>${esc(val)}</code>. ${hint}</div>`;
+      const hintKeys = { noun: 'morph.hint_noun', adj: 'morph.hint_adj', verb: 'morph.hint_verb', numeral: 'morph.hint_numeral' };
+      const hint = hintKeys[pos] ? t(hintKeys[pos]) : '';
+      out.innerHTML = html || `<div class="err-box">${t('morph.err_build', { val: `<code>${esc(val)}</code>` })} ${esc(hint)}</div>`;
     }
     ctrl.querySelector('#m-run').onclick = () => run(true);
     ctrl.querySelector('#m-pre')?.addEventListener('click', (e) => {
@@ -238,14 +259,9 @@ async function renderMorphologySpecial(container, ctx, param) {
     try {
       const all = await ctx.wasm.call('analyze_form', { surface: anaIn.value.trim() });
       if (!all.length) {
-        anaOut.innerHTML = `<p class="dim">Razborov nje najdjeno.</p>`;
+        anaOut.innerHTML = `<p class="dim">${esc(t('morph.analyze_empty'))}</p>`;
         return;
       }
-      // The engine proposes every formally possible lemma. Those the dictionary
-      // has with the same part of speech are kept (all of them if it has none),
-      // one row per lemma, the inherited words first.
-      // Only a headword spelled exactly so counts: the lookup itself forgives
-      // case and the citation mark, which here would invent `Dom` and `kniga'`.
       const lemmas = [...new Set(all.map((r) => r.lemma))];
       const known = new Map(await Promise.all(lemmas.map(async (l) =>
         [l, (await ctx.data.loadEntry(l).catch(() => [])).filter((e) => e.word === l)])));
@@ -262,21 +278,20 @@ async function renderMorphologySpecial(container, ctx, param) {
       }
       const ranked = [...groups.values()].sort((x, y) => x.rank - y.rank);
       const best = ranked.length ? ranked[0].rank : 99;
-      // Respelled English words (layer 4) are dropped when a real word fits.
       const attested = ranked.filter((g) => g.rank < 99 && (best >= 6 || g.rank < 6));
       const list = attested.length ? attested : ranked;
-      anaOut.innerHTML = `${attested.length ? '' : '<p class="dim">V slovarje takoj osnovy njet; pokazany vsje formaljno vozmozznyje razbory.</p>'}<div class="scroll-x"><table class="wikitable">
-        <thead><tr><th>Osnova</th><th>Czastj rjeczi</th><th>Formy</th></tr></thead>
+      anaOut.innerHTML = `${attested.length ? '' : `<p class="dim">${esc(t('morph.analyze_unattested'))}</p>`}<div class="scroll-x"><table class="wikitable">
+        <thead><tr><th>${esc(t('morph.col_stem'))}</th><th>${esc(t('common.pos'))}</th><th>${esc(t('morph.col_forms'))}</th></tr></thead>
         <tbody>${list.slice(0, 8).map((g) => `
           <tr>
-            <td><a class="wikilink" href="#/slovo/${encodeURIComponent(g.lemma)}"><b>${esc(g.lemma)}</b></a></td>
+            <td><a class="wikilink" href="${articleHash(g.lemma)}"><b>${esc(g.lemma)}</b></a></td>
             <td>${esc(fmtFeature(g.pos))}</td>
             <td class="dim">${esc(g.feats.slice(0, 6).join(' · '))}${g.feats.length > 6 ? ' …' : ''}</td>
           </tr>`).join('')}
         </tbody>
       </table></div>`;
     } catch {
-      anaOut.innerHTML = `<div class="err-box">Oszibka razbora formy.</div>`;
+      anaOut.innerHTML = `<div class="err-box">${esc(t('morph.analyze_err'))}</div>`;
     }
   }
   container.querySelector('#m-ana-go').onclick = runAnalyze;
@@ -285,7 +300,7 @@ async function renderMorphologySpecial(container, ctx, param) {
 
 async function renderPhonologySpecial(container, ctx, param) {
   const { esc } = ctx;
-  // Each preset is named by the Ruthenian word the reconstruction yields.
+  // Linguistic playground preset inputs (not interface prose).
   const pslPresets = [
     { label: 'golova', psl: '*golvà' },
     { label: 'gorod', psl: '*gordъ' },
@@ -296,30 +311,31 @@ async function renderPhonologySpecial(container, ctx, param) {
     { label: 'noczj', psl: '*noťь' },
     { label: 'moloko', psl: '*melko' },
   ];
+  const ortPresets = [
+    'svjetcza',
+    "sz'czi",
+    'szczi',
+    "pod'jezd",
+    'V naczali sotvoril Bog njebo i zjemlju.',
+  ];
 
   container.innerHTML = `
-    <h1 class="article-title"><span>Spjecialjnoje:Fonologija</span><span class="layer-tag">§2 · VASM</span></h1>
-    <div class="article-sub">Praslavjanskije zvukovyje zakony, normativnaja orfografija ASKII i slogi</div>
+    <h1 class="article-title"><span>${esc(t('route.title.fonologija'))}</span><span class="layer-tag">§2 · VASM</span></h1>
+    <div class="article-sub">${esc(t('phon.sub'))}</div>
 
-    <h2 class="wiki-h2">Praslavjanskij vyvod (zvukovyje zakony)</h2>
+    <h2 class="wiki-h2">${esc(t('phon.psl_heading'))}</h2>
     <div class="chips" id="ph-psl-pre">${pslPresets.map((p, i) => `<button type="button" data-idx="${i}">${esc(p.label)}</button>`).join('')}</div>
     <div class="form-row">
-      <input id="ph-psl-in" type="text" value="*golvà" aria-label="Praslavjanskij korjenj" />
-      <button type="button" class="btn" id="ph-psl-go">Vyvjesti</button>
+      <input id="ph-psl-in" type="text" value="*golvà" aria-label="${esc(t('phon.psl_aria'))}" />
+      <button type="button" class="btn" id="ph-psl-go">${esc(t('phon.derive_btn'))}</button>
     </div>
     <div id="ph-psl-out"></div>
 
-    <h2 class="wiki-h2">Normativnaja orfografija (§2.1–§2.5) i slogi</h2>
-    <div class="chips" id="ph-ort-pre">
-      <button type="button">svjetcza</button>
-      <button type="button">sz'czi</button>
-      <button type="button">szczi</button>
-      <button type="button">pod'jezd</button>
-      <button type="button">V naczali sotvoril Bog njebo i zjemlju.</button>
-    </div>
+    <h2 class="wiki-h2">${esc(t('phon.ortho_heading'))}</h2>
+    <div class="chips" id="ph-ort-pre">${ortPresets.map((s) => `<button type="button">${esc(s)}</button>`).join('')}</div>
     <div class="form-row">
-      <input id="ph-ort-in" type="text" value="${esc(param || 'svjetcza')}" style="flex:1;min-width:220px" aria-label="Rusinskij tjekst" />
-      <button type="button" class="btn" id="ph-ort-go">Provjeritj</button>
+      <input id="ph-ort-in" type="text" value="${esc(param || ortPresets[0])}" style="flex:1;min-width:220px" aria-label="${esc(t('phon.ortho_aria'))}" />
+      <button type="button" class="btn" id="ph-ort-go">${esc(t('phon.check_btn'))}</button>
     </div>
     <div id="ph-ort-out"></div>
   `;
@@ -331,16 +347,15 @@ async function renderPhonologySpecial(container, ctx, param) {
       const res = await ctx.wasm.call('derive_psl', { proto });
       const outW = res.trace?.output || '—';
       const ocs = res.doublet?.learned && res.doublet.learned !== outW ? res.doublet.learned : null;
-      // The engine names each law in Ruthenian and leaves out steps that change nothing.
       const stepsQru = (res.steps || []).map((st) => `${st.law}: ${st.before} → ${st.after}`);
       pslOut.innerHTML = `
         <div class="said-box">
-          Rusinskij: <a class="wikilink" href="#/slovo/${encodeURIComponent(outW)}">${esc(outW)}</a>
-          ${ocs ? ` · Knizznyj dubljet (§2.6a): <a class="wikilink" href="#/slovo/${encodeURIComponent(ocs)}">${esc(ocs)}</a>` : ''}
+          ${esc(t('ui.lang.qru'))}: <a class="wikilink" href="${articleHash(outW)}">${esc(outW)}</a>
+          ${ocs ? ` · ${esc(t('phon.doublet_lbl'))}: <a class="wikilink" href="${articleHash(ocs)}">${esc(ocs)}</a>` : ''}
         </div>
         ${stepsQru.length ? `<ol class="def-list">${stepsQru.map((s) => `<li class="mono">${esc(s)}</li>`).join('')}</ol>` : ''}`;
     } catch {
-      pslOut.innerHTML = `<div class="err-box">Nje udalosj vyvjesti korjenj.</div>`;
+      pslOut.innerHTML = `<div class="err-box">${esc(t('phon.psl_err'))}</div>`;
     }
   }
   container.querySelector('#ph-psl-pre').onclick = (e) => {
@@ -359,7 +374,6 @@ async function renderPhonologySpecial(container, ctx, param) {
     const text = ortIn.value.trim();
     const v = validateRuthenianAscii(text);
     const graphemes = segmentRuthenianGraphemes(text);
-    // Every word is divided into syllables, not just the first.
     let phonHtml = '';
     const words = text.split(/\s+/).map((w) => w.replace(/[^A-Za-z']/g, '')).filter(Boolean).slice(0, 16);
     if (words.length && v.valid) {
@@ -367,16 +381,17 @@ async function renderPhonologySpecial(container, ctx, param) {
         const parts = await Promise.all(words.map((w) => ctx.wasm.call('syllabify', { word: w })));
         const ok = parts.every((ph) => ph.phonotactics?.valid);
         phonHtml = `<div class="meta-strip">
-          <span>Slogi: <b>${esc(parts.map((ph) => (ph.syllables || []).join('·')).join(' ') || '—')}</b></span>
-          <span>Fonotaktika: <b>${ok ? 'vjerno' : 'naruszjenije'}</b></span>
+          <span>${esc(t('phon.syllables_lbl'))}: <b>${esc(parts.map((ph) => (ph.syllables || []).join('·')).join(' ') || '—')}</b></span>
+          <span>${esc(t('phon.phonotactics_lbl'))}: <b>${esc(ok ? t('phon.valid_short') : t('phon.invalid_short'))}</b></span>
         </div>`;
       } catch {
         phonHtml = '';
       }
     }
+    const detail = `${v.badHush ? t('phon.ortho_bad_hush') : ''}${v.doubled ? t('phon.ortho_bad_dbl') : ''}`;
     ortOut.innerHTML = `
       <div class="${v.valid ? 'said-box' : 'err-box'}">
-        ${v.valid ? '✓ Normativnoje napisanije §2 ASKII vjerno.' : `✗ Naruszjenije normy §2${v.badHush ? ' (poslje szipjaszczih njelzja j)' : ''}${v.doubled ? ' (dvojnoj apostrof)' : ''}.`}
+        ${esc(v.valid ? t('phon.ortho_ok') : t('phon.ortho_bad', { detail }))}
       </div>
       ${phonHtml}
       <div class="alphabet-grid">${graphemes.slice(0, 48).map((g) => `<span class="alpha-cell"><b>${esc(g === ' ' ? '·' : g)}</b></span>`).join('')}</div>`;
@@ -391,6 +406,7 @@ async function renderPhonologySpecial(container, ctx, param) {
 
 async function renderSyntaxSpecial(container, ctx, param) {
   const { esc } = ctx;
+  // Linguistic playground preset sentences (including ungrammatical `*` contrast pairs).
   const synPresets = [
     'ta dobraja kniga',
     '*ta dobra kniga',
@@ -401,17 +417,16 @@ async function renderSyntaxSpecial(container, ctx, param) {
     'dobrjejszij brata',
   ];
   container.innerHTML = `
-    <h1 class="article-title"><span>Spjecialjnoje:Sintaksis</span><span class="layer-tag">§9 · VASM</span></h1>
-    <div class="article-sub">Provjerka soglasovanija i upravljenija padjezzami (§9.2)</div>
+    <h1 class="article-title"><span>${esc(t('route.title.sintaksis'))}</span><span class="layer-tag">§9 · VASM</span></h1>
+    <div class="article-sub">${esc(t('syntax.sub'))}</div>
 
-    <h2 class="wiki-h2">Sintaksis i soglasovanije (§9.2)</h2>
+    <h2 class="wiki-h2">${esc(t('syntax.heading'))}</h2>
     <div class="chips" id="sx-pre">${synPresets.map((s) => `<button type="button">${esc(s)}</button>`).join('')}</div>
     <div class="form-row">
-      <input id="sx-in" type="text" value="${esc(param || 'ta dobraja kniga')}" style="flex:1;min-width:220px" aria-label="Rusinskoje prjedlozzjenije" />
-      <button type="button" class="btn" id="sx-go">Provjeritj</button>
+      <input id="sx-in" type="text" value="${esc(param || synPresets[0])}" style="flex:1;min-width:220px" aria-label="${esc(t('syntax.input_aria'))}" />
+      <button type="button" class="btn" id="sx-go">${esc(t('phon.check_btn'))}</button>
     </div>
     <div id="sx-out"></div>
-
   `;
 
   const sxIn = container.querySelector('#sx-in');
@@ -426,24 +441,24 @@ async function renderSyntaxSpecial(container, ctx, param) {
       const bad = new Set(issues.map((it) => it.index));
       const msgs = issues.map((it) => ({
         word: tokens[it.index] || '',
-        text: SYNTAX_ISSUE[it.code] || 'Naruszjenije sintaksisa.',
+        text: syntaxIssueText(it.code),
       }));
       const misspelt = tokens.filter((tk) => !validateRuthenianAscii(tk).valid);
       if (misspelt.length) {
-        sxOut.innerHTML = `<div class="err-box">✗ ${misspelt.map((tk) => `<b>${esc(tk)}</b>`).join(', ')}: nje normativnoje napisanije §2; provjerka sintaksisa njevozmozzna.</div>`;
+        sxOut.innerHTML = `<div class="err-box">${t('syntax.misspelt', { words: misspelt.map((tk) => `<b>${esc(tk)}</b>`).join(', ') })}</div>`;
         return;
       }
       sxOut.innerHTML = `
         <p>${tokens.map((tk, i) => (bad.has(i)
           ? `<b class="copper">${esc(tk)}</b>`
-          : `<a class="wikilink" href="#/slovo/${encodeURIComponent(tk)}">${esc(tk)}</a>`)).join(' ')}</p>
+          : `<a class="wikilink" href="${articleHash(tk)}">${esc(tk)}</a>`)).join(' ')}</p>
         <div class="${msgs.length ? 'err-box' : 'said-box'}">
           ${msgs.length
             ? msgs.map((m) => `<div>✗ <b>${esc(m.word)}</b>: ${esc(m.text)}</div>`).join('')
-            : '✓ Oszibok soglasovanija i upravljenija nje najdjeno.'}
+            : esc(t('syntax.ok'))}
         </div>`;
     } catch {
-      sxOut.innerHTML = `<div class="err-box">Nje udalosj provjeritj prjedlozzjenije.</div>`;
+      sxOut.innerHTML = `<div class="err-box">${esc(t('syntax.err'))}</div>`;
     }
   }
   container.querySelector('#sx-pre').onclick = (e) => {

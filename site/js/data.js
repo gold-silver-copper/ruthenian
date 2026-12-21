@@ -1,4 +1,6 @@
-// Slovnik zagruzcik staticzeskih dannyh (iskljuczitjeljno rusinskij korpus)
+// Slovnik static data loader (qru corpus).
+
+import { ROUTES, t } from './strings.js';
 
 const LAYER_ORDER = {
   S1: 1,
@@ -18,9 +20,9 @@ const POS_ORDER = { noun: 1, verb: 2, adj: 3, adv: 4, pron: 5, num: 6, prep: 7, 
 const COMBINING_STRIP = /[\u0300\u0301\u0302\u0304\u0306\u0308\u030F\u0311]/g;
 
 // The hash belongs to the router, so section links must include the article.
-export function articleHash(word, h, tab = 'statja') {
-  const base = `#/slovo/${encodeURIComponent(word)}`;
-  return h ? `${base}/${tab}/${h}` : tab === 'statja' ? base : `${base}/${tab}`;
+export function articleHash(word, h, tab = ROUTES.sub.statja) {
+  const base = `#/${ROUTES.slovo}/${encodeURIComponent(word)}`;
+  return h ? `${base}/${tab}/${h}` : tab === ROUTES.sub.statja ? base : `${base}/${tab}`;
 }
 
 export function articleLabel(word, h) {
@@ -79,7 +81,7 @@ export function createDataClient(baseUrl = './data') {
 
     const promise = fetch(url).then(async (res) => {
       if (!res.ok) {
-        throw new Error(`Oszibka zagruzki dannyh: HTTP ${res.status} (${url})`);
+        throw new Error(t('data.err_http', { status: res.status, url }));
       }
       return res.json();
     }).catch((err) => {
@@ -141,7 +143,7 @@ export function createDataClient(baseUrl = './data') {
   }
 
   function langName(ui, code) {
-    return ui.languages?.[code] || 'Inoj jazyk';
+    return ui.languages?.[code] || t('data.other_lang');
   }
 
   function inflateEntry(raw, { ui, layerOfShort }) {
@@ -155,7 +157,7 @@ export function createDataClient(baseUrl = './data') {
     const sortedCounts = Object.fromEntries(Object.entries(counts).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
     return {
       ...raw,
-      pos_qru: ui.pos?.[raw.pos] || 'slovo',
+      pos_qru: ui.pos?.[raw.pos] || t('common.word_lower'),
       senses: (raw.senses || []).map((s) => ({
         ...s,
         source_langs: [...new Set((s.source_langs || []).map((c) => langName(ui, c)))].sort(),
@@ -173,8 +175,8 @@ export function createDataClient(baseUrl = './data') {
   }
 
   /**
-   * Poisk po rusinskim zaglavnym slovam (`search/qru/`).
-   * Poddjerzzivajet search(query, limit) i search('qru', query, limit).
+   * Search across qru headwords (`search/qru/`).
+   * Supports search(query, limit) and search('qru', query, limit).
    */
   async function search(arg1, arg2, arg3) {
     let query;

@@ -6,6 +6,16 @@ import { articleHash, articleLabel, createDataClient } from './data.js';
 import { renderArticle, layerBadgeClass } from './article.js';
 import { renderSpecial } from './special.js';
 import { renderAppendix } from './appendix.js';
+import {
+  ROUTES,
+  appendixHash,
+  appendixRouteId,
+  mainHash,
+  resolveNamespaceHead,
+  specialHash,
+  specialRouteId,
+  t,
+} from './strings.js';
 
 const wasm = createWasmClient('./wasm/slovnik_wasm.wasm');
 const data = createDataClient('./data');
@@ -39,10 +49,10 @@ export function fmtPct(n, digits = 1) {
 
 function posLabel(pos) {
   const k = String(pos || '').toLowerCase();
-  return uiCatalog?.pos?.[k] || k || 'slovo';
+  return uiCatalog?.pos?.[k] || k || t('common.word_lower');
 }
 function layerLabel(layer) {
-  return uiCatalog?.layers?.[layer] || uiCatalog?.layer_short?.[layer] || layer || 'Sloj';
+  return uiCatalog?.layers?.[layer] || uiCatalog?.layer_short?.[layer] || layer || t('common.layer');
 }
 function layerShort(layer) {
   const s = uiCatalog?.layer_short?.[layer];
@@ -64,59 +74,58 @@ function setActiveRail(routeKey) {
   });
 }
 
-// Backwards-compatible aliases from legacy station hashes -> Wiktionary namespaces
+// Backwards-compatible aliases from legacy station hashes -> canonical namespaces.
 const LEGACY_MAP = {
-  lexicography: (p) => (p ? { kind: 'slovo', word: p, sub: 'statja' } : { kind: 'glavnaja' }),
-  morphology: (p) => ({ kind: 'special', tool: 'Sklonjenije', param: p }),
-  historical: (p) => ({ kind: 'special', tool: 'Fonologija', param: p }),
-  phonetics: (p) => ({ kind: 'special', tool: 'Fonologija', param: p }),
-  orthography: (p) => ({ kind: 'special', tool: 'Fonologija', param: p }),
-  derivation: (p) => ({ kind: 'special', tool: 'Sklonjenije', param: p }),
-  syntax: (p) => ({ kind: 'special', tool: 'Sintaksis', param: p }),
-  mt: (p) => ({ kind: 'special', tool: 'Sintaksis', param: p }),
-  corpus: () => ({ kind: 'appendix', name: 'Biblija' }),
-  dialectometry: () => ({ kind: 'appendix', name: 'Sravnjenije' }),
-  semantics: () => ({ kind: 'appendix', name: 'Sravnjenije' }),
-  pie: () => ({ kind: 'appendix', name: 'Sravnjenije' }),
-  typology: () => ({ kind: 'appendix', name: 'Tipologija' }),
-  fst: () => ({ kind: 'appendix', name: 'Tipologija' }),
-  infotheory: () => ({ kind: 'appendix', name: 'Kolofon' }),
-  colophon: () => ({ kind: 'appendix', name: 'Kolofon' }),
+  lexicography: (p) => (p ? { kind: 'slovo', word: p, sub: ROUTES.sub.statja } : { kind: 'glavnaja' }),
+  morphology: (p) => ({ kind: 'special', tool: 'sklonjenije', param: p, canonical: specialHash('sklonjenije', p), redirected: true }),
+  historical: (p) => ({ kind: 'special', tool: 'fonologija', param: p, canonical: specialHash('fonologija', p), redirected: true }),
+  phonetics: (p) => ({ kind: 'special', tool: 'fonologija', param: p, canonical: specialHash('fonologija', p), redirected: true }),
+  orthography: (p) => ({ kind: 'special', tool: 'fonologija', param: p, canonical: specialHash('fonologija', p), redirected: true }),
+  derivation: (p) => ({ kind: 'special', tool: 'sklonjenije', param: p, canonical: specialHash('sklonjenije', p), redirected: true }),
+  syntax: (p) => ({ kind: 'special', tool: 'sintaksis', param: p, canonical: specialHash('sintaksis', p), redirected: true }),
+  mt: (p) => ({ kind: 'special', tool: 'sintaksis', param: p, canonical: specialHash('sintaksis', p), redirected: true }),
+  corpus: () => ({ kind: 'appendix', name: 'biblija', canonical: appendixHash('biblija'), redirected: true }),
+  dialectometry: () => ({ kind: 'appendix', name: 'sravnjenije', canonical: appendixHash('sravnjenije'), redirected: true }),
+  semantics: () => ({ kind: 'appendix', name: 'sravnjenije', canonical: appendixHash('sravnjenije'), redirected: true }),
+  pie: () => ({ kind: 'appendix', name: 'sravnjenije', canonical: appendixHash('sravnjenije'), redirected: true }),
+  typology: () => ({ kind: 'appendix', name: 'tipologija', canonical: appendixHash('tipologija'), redirected: true }),
+  fst: () => ({ kind: 'appendix', name: 'tipologija', canonical: appendixHash('tipologija'), redirected: true }),
+  infotheory: () => ({ kind: 'appendix', name: 'kolofon', canonical: appendixHash('kolofon'), redirected: true }),
+  colophon: () => ({ kind: 'appendix', name: 'kolofon', canonical: appendixHash('kolofon'), redirected: true }),
 };
 
 function parseRoute() {
   const raw = (window.location.hash || '').replace(/^#\/?/, '').trim();
-  if (!raw || raw === 'Glavnaja') return { kind: 'glavnaja' };
+  if (!raw || raw === ROUTES.glavnaja) return { kind: 'glavnaja' };
 
   const parts = raw.split('/').map((s) => {
     try { return decodeURIComponent(s); } catch { return s; }
   });
   const head = parts[0];
 
-  if (head === 'slovo') {
-    return { kind: 'slovo', word: parts[1] || 'golova', sub: parts[2] || 'statja', h: Number(parts[3]) || null };
+  if (head === ROUTES.slovo) {
+    return {
+      kind: 'slovo',
+      word: parts[1] || t('example.golova'),
+      sub: parts[2] || ROUTES.sub.statja,
+      h: Number(parts[3]) || null,
+    };
   }
-  if (head.startsWith('Spjecialjnoje:')) {
-    const tool = head.slice('Spjecialjnoje:'.length) || 'Poisk';
-    return { kind: 'special', tool, param: parts[1] || null };
-  }
-  if (head.startsWith('Prilozzjenije:')) {
-    const name = head.slice('Prilozzjenije:'.length) || 'Grammatika';
-    return { kind: 'appendix', name, param: parts.slice(1).join('/') || null };
-  }
+  const ns = resolveNamespaceHead(head, parts.slice(1));
+  if (ns) return ns;
   if (LEGACY_MAP[head]) {
     return LEGACY_MAP[head](parts[1] || null);
   }
-  return { kind: 'slovo', word: head, sub: 'statja' };
+  return { kind: 'slovo', word: head, sub: ROUTES.sub.statja };
 }
 
 async function pickRandomArticleHash() {
   // Draw from the search index, where every row carries its short definition,
   // so a random article is always one that actually defines its headword.
   try {
-    const manifest = await fetch('./data/search/manifest.json').then((r) => r.json());
-    const keys = Object.keys(manifest.languages?.qru?.shards || {});
-    for (let attempt = 0; attempt < 6 && keys.length; attempt += 1) {
+    const manifest = await data.loadSearchManifest();
+    const keys = Object.keys(manifest?.languages?.qru?.shards || {});
+    for (let tries = 0; tries < 6 && keys.length; tries += 1) {
       const shardKey = keys[Math.floor(Math.random() * keys.length)];
       const rows = await fetch(`./data/search/qru/${encodeURIComponent(shardKey)}.json`).then((r) => r.json());
       const defined = (Array.isArray(rows) ? rows : []).filter((r) => r.g && r.w && !r.w.includes(' ') && !r.w.includes('-'));
@@ -129,77 +138,76 @@ async function pickRandomArticleHash() {
     // Fallback to featured list
   }
   const f = featuredCache || [];
-  return articleHash(f.length ? f[Math.floor(Math.random() * f.length)].word : 'golova');
+  return articleHash(f.length ? f[Math.floor(Math.random() * f.length)].word : t('example.golova'));
 }
 
 async function renderMainPage(container, ctx) {
   setTabs([
-    { label: 'Glavnaja', hash: '#/Glavnaja', active: true },
-    { label: 'Poisk', hash: '#/Spjecialjnoje:Poisk', active: false },
-    { label: 'Grammatika', hash: '#/Prilozzjenije:Grammatika', active: false },
-    { label: 'Kolofon', hash: '#/Prilozzjenije:Kolofon', active: false },
+    { label: t('route.glavnaja'), hash: mainHash(), active: true },
+    { label: t('route.special.poisk'), hash: specialHash('poisk'), active: false },
+    { label: t('route.appendix.grammatika'), hash: appendixHash('grammatika'), active: false },
+    { label: t('route.appendix.kolofon'), hash: appendixHash('kolofon'), active: false },
   ]);
 
-  const [col, featured] = await Promise.all([
-    colophonCache ? Promise.resolve(colophonCache) : data.loadColophon().catch(() => ({})),
+  const [featured, colophon] = await Promise.all([
     featuredCache ? Promise.resolve(featuredCache) : data.loadStation('featured_entries').catch(() => []),
+    colophonCache ? Promise.resolve(colophonCache) : data.loadColophon().catch(() => null),
   ]);
-  colophonCache = col;
   featuredCache = featured;
+  colophonCache = colophon;
 
-  const audit = col.superset_audit || {};
+  const audit = colophon?.superset_audit || {};
   const dayIdx = Math.floor(Date.now() / 86400000) % Math.max(1, featured.length);
-  const wotd = featured[dayIdx] || { word: 'svjetcza', pos_qru: 'suszczestvitjeljnoje', gloss: 'svjetcza', provenance: { layer: 'Layer1ProtoSlavic', layer_short: 'S1' } };
-
+  const wotd = featured[dayIdx] || { word: t('example.golova'), pos: 'noun', gloss: '', provenance: { layer_short: 'S1' } };
   const wotdLink = document.getElementById('wotd-link');
-  if (wotdLink) wotdLink.href = `#/slovo/${encodeURIComponent(wotd.word)}`;
+  if (wotdLink) wotdLink.href = articleHash(wotd.word);
 
   container.innerHTML = `
     <h1 class="article-title">
-      <span>Dobro pozzalovatj v Slovnik</span>
-      <span class="layer-tag">${fmtNum(audit.total_qru_entries || 0)} statjej</span>
+      <span>${esc(t('home.welcome'))}</span>
+      <span class="layer-tag">${esc(t('home.entries_tag', { n: fmtNum(audit.total_qru_entries || 0) }))}</span>
     </h1>
-    <div class="article-sub">Svobodnyj pjatislojnyj rusinskij slovarj · normativnaja orfografija ASKII §2 · 100% avtonomno</div>
+    <div class="article-sub">${esc(t('home.sub'))}</div>
 
     <div class="form-row">
-      <input id="home-search" type="text" placeholder="Otkrytj statju ili najti slovo (napr. golova, svjetcza, Drug)…" style="flex:1;min-width:220px" />
-      <button type="button" class="btn" id="home-go">Otkrytj</button>
-      <a class="btn" href="#/Spjecialjnoje:Sluczajnaja">Sluczajnaja</a>
+      <input id="home-search" type="text" placeholder="${esc(t('home.search_placeholder'))}" style="flex:1;min-width:220px" />
+      <button type="button" class="btn" id="home-go">${esc(t('home.open_btn'))}</button>
+      <a class="btn" href="${specialHash('random')}">${esc(t('route.special.random'))}</a>
     </div>
 
     <div class="portal-grid">
       <div class="portal-box">
-        <h3>╬ Slovo dnja</h3>
+        <h3>╬ ${esc(t('rail.wotd'))}</h3>
         <p>
-          <a class="wikilink" href="#/slovo/${encodeURIComponent(wotd.word)}"><b style="font-size:17px">${esc(wotd.word)}</b></a>
+          <a class="wikilink" href="${articleHash(wotd.word)}"><b style="font-size:17px">${esc(wotd.word)}</b></a>
           <span class="layer-tag ${layerBadgeClass(wotd.provenance?.layer)}">${esc(wotd.provenance?.layer_short || 'S1')}</span>
           <span class="dim">(${esc(wotd.pos_qru || posLabel(wotd.pos))})</span>
         </p>
         ${wotd.syllables?.length ? `<p class="dim">${esc(wotd.syllables.join('·'))}</p>` : ''}
         <p>${esc(wotd.gloss || '—')}</p>
-        <p class="dim"><a href="#/slovo/${encodeURIComponent(wotd.word)}">Czitatj polnuju statju →</a></p>
+        <p class="dim"><a href="${articleHash(wotd.word)}">${esc(t('home.read_full'))}</a></p>
       </div>
 
       <div class="portal-box">
-        <h3>╬ Svodka korpusa</h3>
-        <p><b>${fmtNum(audit.total_qru_entries)}</b> slovarnyh statjej · <b>${fmtNum(audit.total_qru_unique_headwords)}</b> unikaljnyh slov.</p>
-        <p class="dim">Polnota ohvata: <b class="gold">${audit.totality_verified ? '✓ Provjerjena (100%)' : '—'}</b> · 8 padjezzej × 3 czisla · 27 opjeracij VASM.</p>
+        <h3>╬ ${esc(t('home.corpus_heading'))}</h3>
+        <p><b>${fmtNum(audit.total_qru_entries)}</b> ${esc(t('home.corpus_counts_entries'))} · <b>${fmtNum(audit.total_qru_unique_headwords)}</b> ${esc(t('home.corpus_counts_words'))}.</p>
+        <p class="dim">${t('home.corpus_meta', { status: `<b class="gold">${esc(audit.totality_verified ? t('home.verified_yes') : '—')}</b>` })}</p>
         <p>
-          <a href="#/Spjecialjnoje:Sklonjenije">Sklonjenije</a> ·
-          <a href="#/Spjecialjnoje:Fonologija">Fonologija</a> ·
-          <a href="#/Spjecialjnoje:Sintaksis">Sintaksis</a> ·
-          <a href="#/Prilozzjenije:Biblija">Biblija</a> ·
-          <a href="#/Prilozzjenije:Kolofon">Kolofon</a>
+          <a href="${specialHash('sklonjenije')}">${esc(t('route.special.sklonjenije'))}</a> ·
+          <a href="${specialHash('fonologija')}">${esc(t('route.special.fonologija'))}</a> ·
+          <a href="${specialHash('sintaksis')}">${esc(t('route.special.sintaksis'))}</a> ·
+          <a href="${appendixHash('biblija')}">${esc(t('route.appendix.biblija'))}</a> ·
+          <a href="${appendixHash('kolofon')}">${esc(t('route.appendix.kolofon'))}</a>
         </p>
       </div>
     </div>
 
-    <h2 class="wiki-h2">Izbrannyje statji Slovnika</h2>
+    <h2 class="wiki-h2">${esc(t('home.featured_heading'))}</h2>
     <div class="scroll-x"><table class="wikitable">
-      <thead><tr><th>Slovo</th><th>Czastj rjeczi</th><th>Sloj</th><th>Znaczenije</th></tr></thead>
+      <thead><tr><th>${esc(t('common.word'))}</th><th>${esc(t('common.pos'))}</th><th>${esc(t('common.layer'))}</th><th>${esc(t('common.meaning'))}</th></tr></thead>
       <tbody>${featured.slice(0, 24).map((e) => `
         <tr>
-          <td><a class="wikilink" href="#/slovo/${encodeURIComponent(e.word)}"><b>${esc(e.word)}</b></a></td>
+          <td><a class="wikilink" href="${articleHash(e.word, e.h)}"><b>${esc(articleLabel(e.word, e.h))}</b></a></td>
           <td class="dim">${esc(e.pos_qru || posLabel(e.pos))}</td>
           <td><span class="layer-tag ${layerBadgeClass(e.provenance?.layer)}">${esc(e.provenance?.layer_short || 'S1')}</span></td>
           <td>${esc(e.gloss || '—')}</td>
@@ -209,17 +217,17 @@ async function renderMainPage(container, ctx) {
 
     <div class="portal-grid">
       <div class="portal-box">
-        <h3>╬ Instrumjenty (Spjecialjnoje)</h3>
-        <p><a href="#/Spjecialjnoje:Sklonjenije"><b>Sklonjenije i razbor</b></a> — sklonjenije suszczestvitjeljnyh, prilagatjeljnyh, glagolov, mjestoimjenij i czislitjeljnyh v VASM.</p>
-        <p><a href="#/Spjecialjnoje:Fonologija"><b>Fonologija i pismo</b></a> — praslavjanskije zvukovyje zakony, normativnaja orfografija §2 ASKII i razdjeljenije na grafjemy.</p>
-        <p><a href="#/Spjecialjnoje:Sintaksis"><b>Sintaksis</b></a> — provjerka soglasovanija i upravljenija padjezzami §9.2.</p>
+        <h3>${esc(t('home.tools_heading'))}</h3>
+        <p><a href="${specialHash('sklonjenije')}"><b>${esc(t('rail.inflection_analysis'))}</b></a> — ${esc(t('home.tools_morph_desc'))}</p>
+        <p><a href="${specialHash('fonologija')}"><b>${esc(t('rail.phonology_script'))}</b></a> — ${esc(t('home.tools_phon_desc'))}</p>
+        <p><a href="${specialHash('sintaksis')}"><b>${esc(t('rail.syntax'))}</b></a> — ${esc(t('home.tools_syntax_desc'))}</p>
       </div>
       <div class="portal-box">
-        <h3>╬ Prilozzjenija</h3>
-        <p><a href="#/Prilozzjenije:Grammatika"><b>Grammatika</b></a> — pravila jazyka i ih objasnjenija, proczitannyje iz koda.</p>
-        <p><a href="#/Prilozzjenije:Biblija"><b>Biblija i korpus</b></a> — paralljeljnyje rusinskije pjerjevody, zakony Cipfa/Hipsa i poisk KWIC.</p>
-        <p><a href="#/Prilozzjenije:Sravnjenije"><b>Korjeni i dialjekty</b></a> — praindojevropjejskije korni, karta MDS, izoglossy i koljeksifikacija.</p>
-        <p><a href="#/Prilozzjenije:Kolofon"><b>Kolofon i mjetriki</b></a> — entropija paradigmy PCFP, kontroljnaja tocznostj i hjeszy SHA-256.</p>
+        <h3>${esc(t('home.app_heading'))}</h3>
+        <p><a href="${appendixHash('grammatika')}"><b>${esc(t('rail.grammar'))}</b></a> — ${esc(t('home.app_gram_desc'))}</p>
+        <p><a href="${appendixHash('biblija')}"><b>${esc(t('rail.bible_corpus'))}</b></a> — ${esc(t('home.app_bible_desc'))}</p>
+        <p><a href="${appendixHash('sravnjenije')}"><b>${esc(t('rail.roots_dialects'))}</b></a> — ${esc(t('home.app_cmp_desc'))}</p>
+        <p><a href="${appendixHash('kolofon')}"><b>${esc(t('rail.colophon_metrics'))}</b></a> — ${esc(t('home.app_col_desc'))}</p>
       </div>
     </div>
   `;
@@ -227,7 +235,7 @@ async function renderMainPage(container, ctx) {
   const inp = container.querySelector('#home-search');
   const go = () => {
     const q = inp.value.trim();
-    if (q) window.location.hash = `#/slovo/${encodeURIComponent(q)}`;
+    if (q) window.location.hash = articleHash(q);
   };
   container.querySelector('#home-go').onclick = go;
   inp.onkeydown = (e) => { if (e.key === 'Enter') go(); };
@@ -242,7 +250,12 @@ async function renderCurrentRoute() {
   const paper = document.getElementById('wiki-content');
   if (!paper) return;
 
-  if (route.kind === 'special' && route.tool === 'Sluczajnaja') {
+  if (route.redirected && route.canonical && window.location.hash !== route.canonical) {
+    window.location.replace(route.canonical);
+    return;
+  }
+
+  if (route.kind === 'special' && route.tool === 'random') {
     window.location.hash = await pickRandomArticleHash();
     return;
   }
@@ -255,7 +268,6 @@ async function renderCurrentRoute() {
     clothPart?.(clothIndex);
   }
 
-  // Trigger coarse-row demoscene decrunch animation on page switch
   paper.classList.remove('enter');
   void paper.offsetWidth;
   paper.classList.add('enter');
@@ -267,20 +279,22 @@ async function renderCurrentRoute() {
 
   try {
     if (route.kind === 'glavnaja') {
-      setActiveRail('Glavnaja');
-      document.title = 'SLOVNIK — Svobodnyj rusinskij slovarj';
+      setActiveRail(ROUTES.glavnaja);
+      document.title = t('site.title');
       await renderMainPage(paper, ctx);
     } else if (route.kind === 'slovo') {
       setActiveRail('');
-      document.title = `${route.word} — SLOVNIK`;
+      document.title = t('site.title_page', { page: route.word });
       await renderArticle(paper, ctx, route.word, route.sub, route.h);
     } else if (route.kind === 'special') {
-      setActiveRail(`Spjecialjnoje:${route.tool}`);
-      document.title = `Spjecialjnoje:${route.tool} — SLOVNIK`;
+      const id = specialRouteId(route.tool);
+      setActiveRail(id);
+      document.title = t('site.title_page', { page: id });
       await renderSpecial(paper, ctx, route.tool, route.param);
     } else if (route.kind === 'appendix') {
-      setActiveRail(`Prilozzjenije:${route.name}`);
-      document.title = `Prilozzjenije:${route.name} — SLOVNIK`;
+      const id = appendixRouteId(route.name);
+      setActiveRail(id);
+      document.title = t('site.title_page', { page: id });
       await renderAppendix(paper, ctx, route.name, route.param);
     }
     if (seq !== renderSeq) return;
@@ -289,8 +303,8 @@ async function renderCurrentRoute() {
     else window.scrollTo(0, 0);
   } catch (err) {
     if (seq !== renderSeq) return;
-    paper.innerHTML = `<div class="err-box"><strong>Oszibka zagruzki:</strong> ${esc(err.message || String(err))}</div>
-      <p><a class="btn" href="#/Glavnaja">Na glavnuju</a></p>`;
+    paper.innerHTML = `<div class="err-box"><strong>${esc(t('err.load_prefix'))}</strong> ${esc(err.message || String(err))}</div>
+      <p><a class="btn" href="${mainHash()}">${esc(t('err.to_main'))}</a></p>`;
   }
 }
 
@@ -308,7 +322,7 @@ function initSearchBox() {
     timer = setTimeout(async () => {
       const rows = await data.search(q, 14).catch(() => []);
       if (!rows.length) {
-        drop.innerHTML = `<a class="search-row" href="#/slovo/${encodeURIComponent(q)}"><span class="s-word">${esc(q)}</span><span class="layer-tag l-l5">VASM</span><span class="dim s-gloss">Otkrytj zzivuju paradigmu</span></a>`;
+        drop.innerHTML = `<a class="search-row" href="${articleHash(q)}"><span class="s-word">${esc(q)}</span><span class="layer-tag l-l5">VASM</span><span class="dim s-gloss">${esc(t('search.open_live'))}</span></a>`;
       } else {
         drop.innerHTML = rows.map((r) =>
           `<a class="search-row" href="${articleHash(r.w, r.h)}">
@@ -326,7 +340,7 @@ function initSearchBox() {
     e.preventDefault();
     const q = inp.value.trim();
     drop.hidden = true;
-    if (q) window.location.hash = `#/slovo/${encodeURIComponent(q)}`;
+    if (q) window.location.hash = articleHash(q);
   });
 
   drop.addEventListener('click', () => { drop.hidden = true; });
@@ -348,9 +362,6 @@ function initSearchBox() {
   });
 }
 
-// The background. Under the site's roof it is the site's own cloth (the
-// great-schema robe of cloth.js, two directories up); served alone, or where
-// the cloth cannot start, it is a plain woven grid.
 let clothPart = null;
 let clothPage = '';
 let clothIndex = 2;
@@ -367,12 +378,11 @@ async function initBackground() {
     weave = startWeave(document.getElementById('fx'));
   }
   const sync = () => {
-    // The cloth may have replaced the canvas, so it is looked up each time.
     const canvas = document.getElementById('fx');
     if (canvas) canvas.hidden = !enabled;
     weave?.setEnabled(enabled);
     toggle?.setAttribute('aria-pressed', String(enabled));
-    if (toggle) toggle.textContent = enabled ? 'Fon: vkl.' : 'Fon: vykl.';
+    if (toggle) toggle.textContent = enabled ? t('rail.bg_on') : t('rail.bg_off');
   };
   toggle?.addEventListener('click', () => { enabled = !enabled; sync(); });
   sync();
@@ -393,14 +403,14 @@ function startWeave(canvas) {
   resize();
   window.addEventListener('resize', resize);
 
-  function draw(t) {
+  function draw(now) {
     const w = canvas.width, h = canvas.height;
     ctx2d.fillStyle = '#050404';
     ctx2d.fillRect(0, 0, w, h);
     if (!enabled) return;
 
     const step = 36;
-    const phase = (t || 0) * 0.00025;
+    const phase = (now || 0) * 0.00025;
     ctx2d.strokeStyle = 'rgba(61, 59, 56, 0.24)';
     ctx2d.lineWidth = 1;
     ctx2d.beginPath();
@@ -414,7 +424,6 @@ function startWeave(canvas) {
     }
     ctx2d.stroke();
 
-    // Subtle shifting woven crosses (gold & copper stitches along the dark cloth)
     for (let gx = step; gx < w; gx += step * 2) {
       for (let gy = step; gy < h; gy += step * 2) {
         const wave = Math.sin(gx * 0.012 + phase * 3.0) * Math.cos(gy * 0.012 - phase * 2.2);
@@ -442,13 +451,13 @@ async function hydrateChrome() {
     const el = document.getElementById('wasm-pill');
     if (el) {
       el.className = 'wasm-line ready';
-      el.textContent = `VASM: gotov (${meta.ops.length || 27} op.)`;
+      el.textContent = t('rail.wasm_ready', { n: meta.ops.length || 27 });
     }
   }).catch(() => {
     const el = document.getElementById('wasm-pill');
     if (el) {
       el.className = 'wasm-line error';
-      el.textContent = 'VASM: oszibka';
+      el.textContent = t('rail.wasm_error');
     }
   });
 
@@ -458,8 +467,17 @@ async function hydrateChrome() {
     const audit = col.superset_audit || {};
     const rs = document.getElementById('rail-stats');
     const fs = document.getElementById('footer-stats');
-    if (rs) rs.textContent = `${fmtNum(audit.total_qru_entries)} statjej · ${fmtNum(audit.total_qru_unique_headwords)} slov`;
-    if (fs) fs.textContent = `${fmtNum(audit.total_qru_entries)} statjej`;
+    if (rs) {
+      rs.textContent = t('footer.stats_rail', {
+        entries: fmtNum(audit.total_qru_entries),
+        words: fmtNum(audit.total_qru_unique_headwords),
+      });
+    }
+    if (fs) {
+      fs.textContent = t('footer.stats_footer', {
+        entries: fmtNum(audit.total_qru_entries),
+      });
+    }
   }
 }
 
