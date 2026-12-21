@@ -42,10 +42,34 @@ export function layerBadgeClass(layer) {
   return 'l-l1';
 }
 
-export function wikilinkText(text, esc) {
+export const WORD = /([A-Za-z][A-Za-z']*)/g;
+
+export function wikilinkText(text, esc, highlight = '') {
   if (!text) return '';
-  return String(text).split(/([A-Za-z][A-Za-z']*)/g).map((tok, i) => i % 2
-    ? `<a class="wikilink" href="${articleHash(tok)}">${esc(tok)}</a>` : esc(tok)).join('');
+  return String(text).split(WORD).map((tok, i) => {
+    if (i % 2 === 0) return esc(tok);
+    const label = highlight && tok.toLowerCase() === highlight ? `<b class="gold">${esc(tok)}</b>` : esc(tok);
+    return `<a class="wikilink" href="${articleHash(tok)}">${label}</a>`;
+  }).join('');
+}
+
+async function reflexes(ctx, proto, word) {
+  const { esc } = ctx;
+  const d = await ctx.wasm.call('derive_psl', { proto }).catch(() => null);
+  if (!d) return '';
+  const link = w => `<a class="wikilink" href="${articleHash(w)}">${esc(w)}</a>`;
+  const columns = [
+    [t('ui.lang.sla-pro'), link(proto)],
+    [t('ui.lang.qru'), `<b>${esc(word)}</b>`],
+    [t('ui.lang.ru'), esc(d.russian)],
+    [t('ui.lang.uk'), esc(d.ukrainian)],
+    [t('ui.lang.pl'), esc(d.polish)],
+  ];
+  if (d.doublet?.learned) columns.push([t('ui.lang.cu'), link(d.doublet.learned)]);
+  return `<div class="scroll-x"><table class="wikitable">
+    <thead><tr>${columns.map(([label]) => `<th>${esc(label)}</th>`).join('')}</tr></thead>
+    <tbody><tr>${columns.map(([, value]) => `<td>${value}</td>`).join('')}</tr></tbody>
+  </table></div>`;
 }
 
 export function renderParadigmGrid(ctx, cells, rows = CASES, rowKey = 'case', cols = NUMBERS, colKey = 'number', flash = false) {
@@ -211,6 +235,9 @@ export async function renderArticle(container, ctx, rawWord, subTab = ROUTES.sub
         entry.syllables = [];
       }
     }
+    const proto = p.layer_short === 'S1' && p.source_etymon?.replace(/ \(\d+\)$/, '');
+    const reflexHtml = !ctx.nested && showZakon && proto && proto.startsWith('*')
+      ? await reflexes(ctx, proto, entry.word) : '';
     const steps = Array.isArray(p.derivation_steps) ? p.derivation_steps : [];
     const srcCounts = p.source_counts && typeof p.source_counts === 'object' ? Object.entries(p.source_counts) : [];
 
@@ -251,12 +278,13 @@ export async function renderArticle(container, ctx, rawWord, subTab = ROUTES.sub
             <span class="gold">${esc(layerFull)}</span>
             ${p.tier_qru ? ` · <span class="dim">${esc(p.tier_qru)}</span>` : ''}
             ${p.confidence_qru ? ` · <span class="dim">${esc(p.confidence_qru)}</span>` : ''}.
-            ${p.source_etymon ? ` ${esc(t('article.etym_root'))} ${p.layer_short === 'S1' ? `<a class="wikilink" href="${articleHash(p.source_etymon.replace(/ \(\d+\)$/, ''))}">${esc(p.source_etymon)}</a>` : `<code>${esc(p.source_etymon)}</code>`}.` : ''}
+            ${p.source_etymon ? ` ${esc(t('article.etym_root'))} ${proto ? `<a class="wikilink" href="${articleHash(proto)}">${esc(p.source_etymon)}</a>` : `<code>${esc(p.source_etymon)}</code>`}.` : ''}
             ${p.pie_root ? ` ${esc(t('article.etym_pie'))} <button type="button" data-root="${esc(p.pie_root)}">${esc(p.pie_root)}</button>.` : ''}
             ${p.pbs_etymon ? ` ${esc(t('article.etym_pbs'))} <button type="button" data-root="${esc(p.pbs_etymon)}">${esc(p.pbs_etymon)}</button>.` : ''}
             ${p.ocs_doublet ? ` ${esc(t('article.etym_ocs'))} <a class="wikilink" href="${articleHash(p.ocs_doublet)}">${esc(p.ocs_doublet)}</a>.` : ''}
             ${p.doublet_of ? ` ${esc(t('article.etym_doublet_of'))} <a class="wikilink" href="${articleHash(p.doublet_of)}">${esc(p.doublet_of)}</a>.` : ''}
           </p>
+          ${reflexHtml}
           ${srcCounts.length ? `<p class="dim">${esc(t('article.attested'))} ${srcCounts.map(([l, c]) => `${esc(l)} (${fmtNum(c)})`).join(' · ')}</p>` : ''}
           ${steps.length ? `
             <details class="wiki-box" ${subTab === ROUTES.sub.zakon ? 'open' : ''} ${subTab === ROUTES.sub.zakon && idx === 0 ? 'data-target' : ''}>
