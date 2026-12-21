@@ -150,7 +150,7 @@ async function renderMorphologySpecial(container, ctx, param) {
     noun: ['dom', 'Drug', 'drug', "noczj'", 'noczj', "sluga'", 'zzena', 'okno', 'polje', 'konj', 'golova'],
     adj: ['dobryj', 'novyj', 'svjetlyj', 'sladkij'],
     verb: ["pisatj'", 'czitatj', 'govoritj', 'vidjetj', 'njesti', 'moczj', 'idti', 'jisti', 'bytj'],
-    pronoun: ['personal', 'clitic', 'reflexive', 'this', 'that', 'who', 'what', 'relative'],
+    pronoun: ['personal', 'clitic', 'reflexive', 'this', 'that', 'moj', 'tvoj', 'svoj', 'nasz', 'vasz', 'who', 'what', 'whose', 'which', 'what_kind', 'relative'],
     numeral: ['1', '2', '3', '4', '5', '11', '21', '1988'],
   };
   const posNames = {
@@ -159,7 +159,10 @@ async function renderMorphologySpecial(container, ctx, param) {
   };
   const pronNames = {
     personal: 'Licznoje', clitic: 'Klitika', reflexive: 'Vozvratnoje',
-    this: 'Sjej', that: 'Tot', who: 'Kto', what: 'Czto', relative: 'Otnositjeljnoje',
+    this: 'Sjej', that: 'Tot',
+    moj: 'Moj', tvoj: 'Tvoj', svoj: 'Svoj', nasz: 'Nasz', vasz: 'Vasz',
+    who: 'Kto', what: 'Czto', whose: 'Czij', which: 'Kotoryj', what_kind: 'Jakij',
+    relative: 'Otnositjeljnoje',
   };
 
   let curPos = param && /(tj'?|[^aeiouy]ti|czj)$/.test(param) ? 'verb' : param && /[yi]j$/.test(param) ? 'adj' : 'noun';

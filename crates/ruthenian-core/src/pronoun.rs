@@ -1,5 +1,6 @@
 //! Mistoimjenija: licznyj rjad (§5.1), klitiki (§5.1a), vozvratnoje mistoimjenije
-//! (§5.2), ukazatjeljnyje (§5.4), voprositjeljnyje i otnositjeljnoje (§5.5).
+//! (§5.2), pritjazzatjeljnyje (§5.3), ukazatjeljnyje (§5.4), voprositjeljnyje i
+//! otnositjeljnoje (§5.5).
 //!
 //! Mistoimjenija sja sklonjajut **po mistoimjennomu sklonjeniju**. Polnoje
 //! prilagatjeljnoje jest vzjalo sje sklonjenije ot mistoimjenija (§4.2). Kazzdoje
@@ -57,26 +58,12 @@
 //!
 //! # Jeszcze nje v kodi
 //!
-//! **Pritjazzatjeljnyje mistoimjenija (§5.3).** Oni jesut prilagatjeljnyje i
-//! sklonjajut sja kak prilagatjeljnyje, v polnoj i v kratkoj formi.
-//!
-//! | | jedinstvjennoje | dvojstvjennoje | mnozzestvjennoje |
-//! |---|---|---|---|
-//! | 1 lico | `moj` | `naju` | `nasz` |
-//! | 2 lico | `tvoj` | `vaju` | `vasz` |
-//! | vozvratnoje | `svoj` (`one's own`), dlja kazzdogo licogo | | |
-//!
-//! `svoj` jest objazatjeljno, kogda vladjeljec jest podljezzaszczeje:
+//! **Objazatjeljnostj `svoj` (§5.3).** Vozvratnoje pritjazzatjeljnoje jest
+//! objazatjeljno, kogda vladjeljec jest podljezzaszczeje:
 //! `on czitajet svoju knigu` (`he reads his own book`) protiv
-//! `on czitajet jego knigu` (`he reads someone else's`).
-//!
-//! Trjetoje lico **nje imit** pritjazzatjeljnogo prilagatjeljnogo. Vmjesto jego
-//! jest roditjeljnyj padjezz licznogo mistoimjenijego, i on sja nje sklonjajet:
-//! `jego dom`, `jeje dom`, `jih dom`.
-//!
-//! **Voprositjeljnyje prilagatjeljnyje (§5.5).** `czij` (`whose`), `kotoryj`
-//! (`which`), `kakyj` (`what kind of`) jesut prilagatjeljnyje. V sjem modulji jih
-//! nje jest.
+//! `on czitajet jego knigu` (`he reads someone else's`). Sje jest sintaksis;
+//! funkcijy [`reflexive_possessive`] i [`short_reflexive_possessive`] strojat
+//! toljko formy.
 //!
 //! **Otricatjeljnyje i njeoprjedjeljennyje mistoimjenija (§5.6).** Oni sja strojat
 //! pristavkoj ot voprositjeljnym mistoimjenijem, cjelikom praviljno, bjez
@@ -84,19 +71,20 @@
 //!
 //! | pristavka | smysl | primjer |
 //! |---|---|---|
-//! | `ni-` | otricanije | `nikto`, `nicztozze`, `niczij`, `nikakyj` |
-//! | `nje-` | njeoprjedjeljennoje, no izvjestnoje (`a certain`) | `njekto`, `njeczto`, `njekyj` |
+//! | `ni-` | otricanije | `nikto`, `niczto`, `niczij`, `nijakij` |
+//! | `nje-` | njeoprjedjeljennoje, no izvjestnoje (`a certain`) | `njekto`, `njeczto`, `njejakij` |
 //! | `-libo` | njeoprjedjeljennoje, ljuboje (`any`) | `kto-libo`, `czto-libo` |
-//! | `vjesj-` | obszczeje | `vsjakyj` (`every`) |
+//! | `vjesj-` | obszczeje | `vsjakij` (`every`) |
 //!
 //! Otricatjeljnyje mistoimjenija trjebujut **dvojnogo otricanijego**:
 //! `nikto nje czitajet` (`nobody reads`). Otricatjeljnaja czastica sja ostavajet pri glagoli.
 //! Sje pravilo jest obszczeslavjanskoje i objazatjeljnoje.
 //!
 //! Kogda mjezzdu pristavkoj i mistoimjenijem jest prjedlog, pristavka sja
-//! otdjeljajet, kak v starocjerkovnoslavjanskom i v russkom jazyci: `ni u kogo`
-//! (`at nobody's`). Funkcija [`who`] pokazyvajet toljko prostoje slozzenije:
-//! `nikogo` jest `ni` i roditjeljnyj padjezz `kogo`.
+//! otdjeljajet, jak v starocjerkovnoslavjanskom i v russkom jazyci: `ni u kogo`
+//! (`at nobody's`). Funkcijy [`who`], [`what`], [`whose`] i [`what_kind`]
+//! pokazyvajut toljko prostoje slozzenije pristavkoj (`nikogo`, `niczijego`,
+//! `nijakij`).
 //!
 //! **Misto klitikov (§5.1a).** Pravila o vtorom misti i o porjadoci klitikov
 //! jesut opisana pri [`clitic_pronoun`]. Oni jesut sintaksis, i sjej modulj jih nje
@@ -848,4 +836,369 @@ pub fn relative(case: Case, number: Number, gender: Gender) -> String {
         _ => pronoun(Person::Third, number, gender, case),
     };
     format!("{base}zze")
+}
+
+/// Osnova pritjazzatjeljnogo prilagatjeljnogo dlja licogo i czislogo vladjeljca
+/// (§5.3), ili `None`, jesli mistoimjenije jest njeizminjajemyj roditjeljnyj
+/// padjezz iz §5.1 (dvojstvjennoje czislo `naju`, `vaju` i ciloje trjetoje lico).
+fn possessive_stem(person: Person, number: Number) -> Option<&'static str> {
+    match (person, number) {
+        (Person::First, Number::Singular) => Some("moj"),
+        (Person::Second, Number::Singular) => Some("tvoj"),
+        (Person::First, Number::Plural) => Some("nasz"),
+        (Person::Second, Number::Plural) => Some("vasz"),
+        _ => None,
+    }
+}
+
+/// Pritjazzatjeljnoje mistoimjenije, **polnaja forma** (§5.3).
+///
+/// | | jedinstvjennoje | dvojstvjennoje | mnozzestvjennoje |
+/// |---|---|---|---|
+/// | 1 lico | `moj` | `naju` | `nasz` |
+/// | 2 lico | `tvoj` | `vaju` | `vasz` |
+/// | trjetoje lico | `jego` / `jeje` | `jeju` | `jih` |
+/// | vozvratnoje | [`reflexive_possessive`] (`svoj`), dlja kazzdogo licogo | | |
+///
+/// Osnovy `moj`, `tvoj`, `nasz`, `vasz` jesut prilagatjeljnyje i sklonjajut sja
+/// czerjez [`crate::adjective`] bjez osobogo sklonjenijego i bjez njepraviljnyh
+/// formov. Poslje osnovy na `j` (`moj`, `tvoj`) pravilo §3.2 piszet `o`
+/// okonczanijego kak `e` (`mojego`, `mojemu`, `mojem`, `mojej`, `mojeje`), a
+/// poslje `sz` (`nasz`, `vasz`) pravilo 1 iz §3.8 piszet `y` kak `i`
+/// (`naszij`, `naszim`, `naszije`, `naszih`). Kazzdaja jaczejka, kotoroj §5.3
+/// nje nazyvajet otdjeljno, sja vyvodit po pravilu prilagatjeljnogo (§4.2).
+///
+/// **Trjetoje lico nje imit pritjazzatjeljnogo prilagatjeljnogo.** Vmjesto jego
+/// stojit njeizminjajemyj roditjeljnyj padjezz licznogo mistoimjenijego iz
+/// [`pronoun`] (§5.1): `jego`, `jeje`, `jeju`, `jih`. Dvojstvjennoje czislo
+/// pjervogo i vtorogo licogo (`naju`, `vaju`) jest takzze roditjeljnyj padjezz
+/// iz §5.1 i sja nje sklonjajet.
+///
+/// ```
+/// use ruthenian_core::{possessive, Animacy, Case, Gender, Number, Person};
+/// use Animacy::Inanimate as In;
+/// use Gender::{Feminine as F, Masculine as M, Neuter as N};
+/// use Number::{Dual, Plural, Singular};
+/// use Person::{First, Second, Third};
+///
+/// // 1st singular (`moj-`) through the long soft adjective rule (§4.2, §3.2).
+/// assert_eq!(possessive(First, Singular, M, Case::Nominative, Singular, M, In), "mojyj");
+/// assert_eq!(possessive(First, Singular, M, Case::Nominative, Singular, N, In), "mojeje");
+/// assert_eq!(possessive(First, Singular, M, Case::Nominative, Singular, F, In), "mojaja");
+/// assert_eq!(possessive(First, Singular, M, Case::Genitive, Singular, M, In), "mojego");
+/// assert_eq!(possessive(First, Singular, M, Case::Ablative, Singular, M, In), "moja");
+/// assert_eq!(possessive(First, Singular, M, Case::Dative, Singular, M, In), "mojemu");
+/// assert_eq!(possessive(First, Singular, M, Case::Instrumental, Singular, M, In), "mojym");
+/// assert_eq!(possessive(First, Singular, M, Case::Locative, Singular, M, In), "mojem");
+/// assert_eq!(possessive(First, Singular, M, Case::Genitive, Singular, F, In), "mojej");
+///
+/// // 1st plural (`nasz-`) through the long adjective rule (§3.8 rule 1 after `sz`).
+/// assert_eq!(possessive(First, Plural, M, Case::Nominative, Singular, M, In), "naszij");
+/// assert_eq!(possessive(First, Plural, M, Case::Genitive, Singular, M, In), "naszogo");
+/// assert_eq!(possessive(First, Plural, M, Case::Instrumental, Singular, M, In), "naszim");
+///
+/// // 1st/2nd dual (`naju`, `vaju`) and all 3rd person (`jego`, `jeje`, `jeju`, `jih`)
+/// // are indeclinable genitives of the personal pronoun.
+/// assert_eq!(possessive(First, Dual, M, Case::Dative, Plural, F, In), "naju");
+/// assert_eq!(possessive(Second, Dual, M, Case::Instrumental, Singular, N, In), "vaju");
+/// assert_eq!(possessive(Third, Singular, M, Case::Accusative, Singular, F, In), "jego");
+/// assert_eq!(possessive(Third, Singular, F, Case::Locative, Plural, M, In), "jeje");
+/// assert_eq!(possessive(Third, Dual, M, Case::Genitive, Singular, M, In), "jeju");
+/// assert_eq!(possessive(Third, Plural, M, Case::Nominative, Singular, M, In), "jih");
+/// ```
+pub fn possessive(
+    person: Person,
+    possessor_number: Number,
+    possessor_gender: Gender,
+    case: Case,
+    number: Number,
+    gender: Gender,
+    animacy: Animacy,
+) -> String {
+    match possessive_stem(person, possessor_number) {
+        Some(stem) => crate::adjective::adjective(stem, case, number, gender, animacy),
+        None => pronoun(person, possessor_number, possessor_gender, Case::Genitive),
+    }
+}
+
+/// Pritjazzatjeljnoje mistoimjenije, **kratkaja forma** (§5.3, §4.1).
+///
+/// Sklonjajet osnovy `moj`, `tvoj`, `nasz`, `vasz` czerjez
+/// [`crate::short_adjective`]. Dvojstvjennoje czislo (`naju`, `vaju`) i trjetoje
+/// lico (`jego`, `jeje`, `jeju`, `jih`) jesut njeizminjajemyj roditjeljnyj
+/// padjezz iz [`pronoun`], toczno kak v [`possessive`].
+///
+/// ```
+/// use ruthenian_core::{short_possessive, Animacy, Case, Gender, Number, Person};
+/// use Animacy::Inanimate as In;
+/// use Gender::{Feminine as F, Masculine as M, Neuter as N};
+/// use Number::{Dual, Plural, Singular};
+/// use Person::{First, Second, Third};
+///
+/// assert_eq!(short_possessive(First, Singular, M, Case::Nominative, Singular, M, In), "moj");
+/// assert_eq!(short_possessive(First, Singular, M, Case::Nominative, Singular, F, In), "moja");
+/// assert_eq!(short_possessive(First, Singular, M, Case::Nominative, Singular, N, In), "moje");
+/// assert_eq!(short_possessive(First, Singular, M, Case::Accusative, Singular, F, In), "moju");
+/// assert_eq!(short_possessive(Second, Singular, M, Case::Nominative, Singular, M, In), "tvoj");
+/// assert_eq!(short_possessive(First, Plural, M, Case::Nominative, Singular, M, In), "nasz");
+/// assert_eq!(short_possessive(Second, Plural, M, Case::Nominative, Singular, F, In), "vasza");
+/// assert_eq!(short_possessive(First, Dual, M, Case::Nominative, Singular, F, In), "naju");
+/// assert_eq!(short_possessive(Third, Singular, F, Case::Nominative, Singular, M, In), "jeje");
+/// ```
+pub fn short_possessive(
+    person: Person,
+    possessor_number: Number,
+    possessor_gender: Gender,
+    case: Case,
+    number: Number,
+    gender: Gender,
+    animacy: Animacy,
+) -> String {
+    match possessive_stem(person, possessor_number) {
+        Some(stem) => crate::adjective::short_adjective(stem, case, number, gender, animacy),
+        None => pronoun(person, possessor_number, possessor_gender, Case::Genitive),
+    }
+}
+
+/// Vozvratnoje pritjazzatjeljnoje mistoimjenije `svoj` (`one's own`, §5.3),
+/// **polnaja forma**.
+///
+/// Sklonjajet osnovu `svoj` czerjez [`crate::adjective`] dlja kazzdogo licogo,
+/// czislogo i rodogo vladjeljca. Kratkaja forma jest [`short_reflexive_possessive`].
+///
+/// ```
+/// use ruthenian_core::{reflexive_possessive, Animacy, Case, Gender, Number};
+/// use Animacy::Inanimate as In;
+/// use Gender::{Feminine as F, Masculine as M, Neuter as N};
+/// use Number::Singular;
+///
+/// assert_eq!(reflexive_possessive(Case::Nominative, Singular, M, In), "svojyj");
+/// assert_eq!(reflexive_possessive(Case::Nominative, Singular, N, In), "svojeje");
+/// assert_eq!(reflexive_possessive(Case::Nominative, Singular, F, In), "svojaja");
+/// assert_eq!(reflexive_possessive(Case::Genitive, Singular, M, In), "svojego");
+/// assert_eq!(reflexive_possessive(Case::Locative, Singular, N, In), "svojem");
+/// assert_eq!(reflexive_possessive(Case::Genitive, Singular, F, In), "svojej");
+/// assert_eq!(reflexive_possessive(Case::Accusative, Singular, M, Animacy::Animate), "svoja");
+/// ```
+pub fn reflexive_possessive(
+    case: Case,
+    number: Number,
+    gender: Gender,
+    animacy: Animacy,
+) -> String {
+    crate::adjective::adjective("svoj", case, number, gender, animacy)
+}
+
+/// Vozvratnoje pritjazzatjeljnoje mistoimjenije `svoj` (`one's own`, §5.3),
+/// **kratkaja forma**.
+///
+/// Sklonjajet osnovu `svoj` czerjez [`crate::short_adjective`]:
+/// `on czitajet svoju knigu` (`he reads his own book`).
+///
+/// ```
+/// use ruthenian_core::{short_reflexive_possessive, Animacy::Inanimate as In, Case, Gender, Number};
+///
+/// assert_eq!(short_reflexive_possessive(Case::Nominative, Number::Singular, Gender::Masculine, In), "svoj");
+/// assert_eq!(short_reflexive_possessive(Case::Nominative, Number::Singular, Gender::Feminine, In), "svoja");
+/// assert_eq!(short_reflexive_possessive(Case::Nominative, Number::Singular, Gender::Neuter, In), "svoje");
+/// assert_eq!(short_reflexive_possessive(Case::Accusative, Number::Singular, Gender::Feminine, In), "svoju");
+/// ```
+pub fn short_reflexive_possessive(
+    case: Case,
+    number: Number,
+    gender: Gender,
+    animacy: Animacy,
+) -> String {
+    crate::adjective::short_adjective("svoj", case, number, gender, animacy)
+}
+
+/// `czij` (`whose`, §5.5), voprositjeljnoje prilagatjeljnoje na mjagkoj osnovi
+/// `czij-`.
+///
+/// Sklonjajet osnovu `czij` czerjez [`crate::adjective`] po mjagkomu pravilu
+/// §3.2 (`o` okonczanijego poslje `j` sja piszet `e`: `czijego`, `czijemu`,
+/// `czijem`, `czijej`, `czijeje`). Kazzdaja jaczejka sja vyvodit po pravilu
+/// prilagatjeljnogo bjez iskljuczenijev. Kratkaja forma (`czij`, `czija`,
+/// `czije`, `cziju`) jest [`crate::short_adjective`] na toj zze osnovi.
+///
+/// Otricatjeljnyj rjad §5.6 sja stroit prostoj pristavkoj: `niczijego`.
+///
+/// ```
+/// use ruthenian_core::{whose, short_adjective, Animacy, Case, Gender, Number};
+/// use Animacy::Inanimate as In;
+/// use Gender::{Feminine as F, Masculine as M, Neuter as N};
+/// use Number::Singular;
+///
+/// assert_eq!(whose(Case::Nominative, Singular, M, In), "czijyj");
+/// assert_eq!(whose(Case::Accusative, Singular, M, Animacy::Animate), "czija");
+/// assert_eq!(whose(Case::Genitive, Singular, M, In), "czijego");
+/// assert_eq!(whose(Case::Ablative, Singular, M, In), "czija");
+/// assert_eq!(whose(Case::Dative, Singular, M, In), "czijemu");
+/// assert_eq!(whose(Case::Instrumental, Singular, M, In), "czijym");
+/// assert_eq!(whose(Case::Locative, Singular, M, In), "czijem");
+/// assert_eq!(whose(Case::Nominative, Singular, N, In), "czijeje");
+/// assert_eq!(whose(Case::Nominative, Singular, F, In), "czijaja");
+/// assert_eq!(whose(Case::Accusative, Singular, F, In), "czijuju");
+/// assert_eq!(whose(Case::Genitive, Singular, F, In), "czijej");
+///
+/// // Short (indefinite) forms on the same stem `czij-`.
+/// assert_eq!(short_adjective("czij", Case::Nominative, Singular, M, In), "czij");
+/// assert_eq!(short_adjective("czij", Case::Nominative, Singular, F, In), "czija");
+/// assert_eq!(short_adjective("czij", Case::Nominative, Singular, N, In), "czije");
+///
+/// // §5.6 negative series by prefix composition.
+/// assert_eq!(format!("ni{}", whose(Case::Genitive, Singular, M, In)), "niczijego");
+/// ```
+pub fn whose(case: Case, number: Number, gender: Gender, animacy: Animacy) -> String {
+    crate::adjective::adjective("czij", case, number, gender, animacy)
+}
+
+/// `kotoryj` (`which`, §5.5), voprositjeljnoje i njeograniczitjeljnoje
+/// otnositjeljnoje prilagatjeljnoje na tvjerdoj osnovi `kotor-`.
+///
+/// Sklonjajet osnovu `kotor` czerjez [`crate::adjective`]. Ograniczitjeljnoje
+/// otnositjeljnoje mistoimjenije jest [`relative`] (`izze`).
+///
+/// ```
+/// use ruthenian_core::{which, Animacy, Case, Gender, Number};
+/// use Animacy::Inanimate as In;
+/// use Gender::{Feminine as F, Masculine as M, Neuter as N};
+/// use Number::Singular;
+///
+/// assert_eq!(which(Case::Nominative, Singular, M, In), "kotoryj");
+/// assert_eq!(which(Case::Accusative, Singular, M, Animacy::Animate), "kotora");
+/// assert_eq!(which(Case::Genitive, Singular, M, In), "kotorogo");
+/// assert_eq!(which(Case::Ablative, Singular, M, In), "kotora");
+/// assert_eq!(which(Case::Dative, Singular, M, In), "kotoromu");
+/// assert_eq!(which(Case::Instrumental, Singular, M, In), "kotorym");
+/// assert_eq!(which(Case::Locative, Singular, M, In), "kotorom");
+/// assert_eq!(which(Case::Nominative, Singular, N, In), "kotoroje");
+/// assert_eq!(which(Case::Nominative, Singular, F, In), "kotoraja");
+/// assert_eq!(which(Case::Genitive, Singular, F, In), "kotoroj");
+/// ```
+pub fn which(case: Case, number: Number, gender: Gender, animacy: Animacy) -> String {
+    crate::adjective::adjective("kotor", case, number, gender, animacy)
+}
+
+/// `jakij` (`what kind of`, §5.5), voprositjeljnoje prilagatjeljnoje na osnovi
+/// `jak-`.
+///
+/// Korjenj jest `jak-` (a nje `kak-`), ot kotorogo takzze idut narjeczije `jak`
+/// (`how`) i rjad §5.6 (`nijakij`, `njejakij`). Sklonjajet osnovu `jak` czerjez
+/// [`crate::adjective`]; po pravilu 1 iz §3.8 bukva `y` poslje zadnjejazycznogo
+/// `k` sja piszet `i` (`jakij`, `jakim`, `jakije`, `jakih`, kak `vjelikij` i
+/// `sladkij`).
+///
+/// ```
+/// use ruthenian_core::{what_kind, Animacy, Case, Gender, Number};
+/// use Animacy::Inanimate as In;
+/// use Gender::{Feminine as F, Masculine as M, Neuter as N};
+/// use Number::{Plural, Singular};
+///
+/// assert_eq!(what_kind(Case::Nominative, Singular, M, In), "jakij");
+/// assert_eq!(what_kind(Case::Accusative, Singular, M, Animacy::Animate), "jaka");
+/// assert_eq!(what_kind(Case::Genitive, Singular, M, In), "jakogo");
+/// assert_eq!(what_kind(Case::Ablative, Singular, M, In), "jaka");
+/// assert_eq!(what_kind(Case::Dative, Singular, M, In), "jakomu");
+/// assert_eq!(what_kind(Case::Instrumental, Singular, M, In), "jakim");
+/// assert_eq!(what_kind(Case::Locative, Singular, M, In), "jakom");
+/// assert_eq!(what_kind(Case::Nominative, Singular, N, In), "jakoje");
+/// assert_eq!(what_kind(Case::Nominative, Singular, F, In), "jakaja");
+/// assert_eq!(what_kind(Case::Genitive, Singular, F, In), "jakoj");
+/// assert_eq!(what_kind(Case::Nominative, Plural, M, In), "jakije");
+/// assert_eq!(what_kind(Case::Genitive, Plural, M, In), "jakih");
+///
+/// // §5.6 negative and indefinite series by prefix composition.
+/// assert_eq!(format!("ni{}", what_kind(Case::Nominative, Singular, M, In)), "nijakij");
+/// assert_eq!(format!("nje{}", what_kind(Case::Nominative, Singular, M, In)), "njejakij");
+/// ```
+pub fn what_kind(case: Case, number: Number, gender: Gender, animacy: Animacy) -> String {
+    crate::adjective::adjective("jak", case, number, gender, animacy)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn third_person_and_dual_possessives_are_indeclinable_genitives() {
+        for (person, poss_num, poss_gen, want) in [
+            (Person::Third, Number::Singular, Gender::Masculine, "jego"),
+            (Person::Third, Number::Singular, Gender::Neuter, "jego"),
+            (Person::Third, Number::Singular, Gender::Feminine, "jeje"),
+            (Person::Third, Number::Dual, Gender::Masculine, "jeju"),
+            (Person::Third, Number::Dual, Gender::Feminine, "jeju"),
+            (Person::Third, Number::Plural, Gender::Masculine, "jih"),
+            (Person::Third, Number::Plural, Gender::Feminine, "jih"),
+            (Person::First, Number::Dual, Gender::Masculine, "naju"),
+            (Person::Second, Number::Dual, Gender::Masculine, "vaju"),
+        ] {
+            assert_eq!(
+                pronoun(person, poss_num, poss_gen, Case::Genitive),
+                want,
+                "must match §5.1 genitive"
+            );
+            for case in Case::ALL {
+                for number in Number::ALL {
+                    for gender in Gender::ALL {
+                        for animacy in Animacy::ALL {
+                            assert_eq!(
+                                possessive(
+                                    person, poss_num, poss_gen, case, number, gender, animacy
+                                ),
+                                want
+                            );
+                            assert_eq!(
+                                short_possessive(
+                                    person, poss_num, poss_gen, case, number, gender, animacy
+                                ),
+                                want
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn all_possessive_and_interrogative_forms_are_valid_orthography() {
+        for case in Case::ALL {
+            for number in Number::ALL {
+                for gender in Gender::ALL {
+                    for animacy in Animacy::ALL {
+                        for form in [
+                            reflexive_possessive(case, number, gender, animacy),
+                            short_reflexive_possessive(case, number, gender, animacy),
+                            whose(case, number, gender, animacy),
+                            which(case, number, gender, animacy),
+                            what_kind(case, number, gender, animacy),
+                        ] {
+                            assert!(
+                                ruthenian_orthography::Ruthenian::parse(&form).is_ok(),
+                                "invalid orthography: {form}"
+                            );
+                        }
+                        for person in Person::ALL {
+                            for pn in Number::ALL {
+                                for pg in Gender::ALL {
+                                    for form in [
+                                        possessive(person, pn, pg, case, number, gender, animacy),
+                                        short_possessive(
+                                            person, pn, pg, case, number, gender, animacy,
+                                        ),
+                                    ] {
+                                        assert!(
+                                            ruthenian_orthography::Ruthenian::parse(&form).is_ok(),
+                                            "invalid orthography: {form}"
+                                        );
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
