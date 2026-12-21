@@ -7,7 +7,8 @@
 
 use slovnik_phonology::{
     LoanDeclension, LoanGender, adapt_greek, adapt_latin, adapt_modern_ipa, adapt_sanskrit,
-    be_to_ruthenian, derive_psl, derive_psl_mechanical, generate_nonce_words, generate_ocs_doublet,
+    be_to_ruthenian, derive_psl, derive_psl_ablate, derive_psl_mechanical, generate_nonce_words,
+    generate_ocs_doublet,
     is_eligible_for_ocs_doublet, is_valid_ruthenian_ascii, levenshtein_chars, normalize_psl,
     ocs_doublet::{OCS_DOUBLET_LAWS, ocs_doublet_program},
     phoneme_stats, project_to_polish_approx, project_to_russian, project_to_ukrainian,
@@ -1134,6 +1135,59 @@ fn psl_override_reasons_are_ruthenian_and_cite_sections() {
                 ov.normalized_proto,
                 ov.reason
             );
+        }
+    }
+}
+
+#[test]
+fn law_9_ablation_idempotence_and_subset_invariants() {
+    let protos = [
+        "*golvà",
+        "*gordъ",
+        "*lěsъ",
+        "*rǫka",
+        "*pętь",
+        "*světъ",
+        "*svěťa",
+        "*medja",
+        "*noťь",
+        "*melko",
+    ];
+
+    for proto in protos {
+        let base = derive_psl(proto);
+        // Empty skip set equals derive_psl identically.
+        let empty = derive_psl_ablate(proto, &[]);
+        assert_eq!(empty, base, "empty skip must equal derive_psl for {proto}");
+
+        // Skipping non-firing / unknown rules equals mechanical derivation (without overrides).
+        let noop = derive_psl_ablate(proto, &["nonexistent_rule".into(), "bogus_law".into()]);
+        assert_eq!(
+            noop,
+            derive_psl_mechanical(proto),
+            "non-firing skip must equal derive_psl_mechanical for {proto}"
+        );
+
+        // Duplicate and reversed skip lists produce identical traces.
+        let firing: Vec<String> = base
+            .steps
+            .iter()
+            .filter(|s| !s.rule.starts_with("render_") && !s.rule.starts_with("clean_"))
+            .map(|s| s.rule.clone())
+            .collect();
+        if firing.len() >= 2 {
+            let a = vec![firing[0].clone(), firing[1].clone()];
+            let rev = vec![firing[1].clone(), firing[0].clone()];
+            let dup = vec![firing[0].clone(), firing[1].clone(), firing[0].clone()];
+            let tr_a = derive_psl_ablate(proto, &a);
+            assert_eq!(tr_a, derive_psl_ablate(proto, &rev), "skip order invariance for {proto}");
+            assert_eq!(tr_a, derive_psl_ablate(proto, &dup), "skip idempotence for {proto}");
+            for skipped in &a {
+                assert!(
+                    tr_a.steps.iter().all(|s| &s.rule != skipped),
+                    "skipped rule {skipped} still appeared for {proto}"
+                );
+            }
         }
     }
 }
