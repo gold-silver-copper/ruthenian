@@ -11,6 +11,8 @@
     )
 )]
 
+/// Diagnosticzeskij kornjeslov.
+pub mod kornjeslov;
 /// Slovarj i upravljenije.
 pub mod lexicon;
 /// Ritm stihogo.
@@ -26,6 +28,7 @@ pub mod showcase;
 /// Strojenije prjedlozzenijego.
 pub mod syntax;
 
+pub use kornjeslov::*;
 pub use lexicon::*;
 pub use meter::*;
 pub use optics::*;

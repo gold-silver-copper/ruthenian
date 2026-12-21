@@ -40,7 +40,7 @@ use std::fmt;
 pub use compiler::{CompileConfig, CompiledLexicon, compile_lexicon};
 pub use emit::{emit_colophon, emit_jsonl, emit_search_and_entry_shards};
 pub use qru_site::emit_ui_qru_catalog;
-pub use stations::emit_all_stations;
+pub use stations::{emit_all_stations, emit_kornjeslov_basis_from_site_data};
 
 /// Structured error returned by compilation or emission stages.
 #[derive(Debug)]

@@ -3,8 +3,8 @@ use std::collections::BTreeSet;
 use ruthenian_core::{Animacy, Case, Gender, Number, Person, adjective, noun, verb};
 use ruthenian_orthography::Ruthenian;
 use slovnik_ling::{
-    EastSlavicLang, Pos, TransducerLexicon, compound, generate_word_family, segment_slavic_word,
-    transduce_east_slavic,
+    DeriveStep, EastSlavicLang, Pos, TransducerLexicon, compound, derive_chain,
+    generate_word_family, segment_slavic_word, transduce_east_slavic,
 };
 
 fn has_hushing_j_vowel(word: &str) -> bool {
@@ -186,5 +186,83 @@ fn law_mt_east_slavic_purity_and_determinism() {
             r1.stats.lexicon + r1.stats.morph_rule + r1.stats.fallback,
             "MT stats conservation law violated for {lang:?}"
         );
+    }
+}
+
+#[test]
+fn law_derive_chain_orthography_and_inflectability() {
+    type ChainSpec<'a> = (&'a str, Pos, &'a [(&'a str, Pos)]);
+    let chains: &[ChainSpec<'_>] = &[
+        (
+            "svit",
+            Pos::Noun,
+            &[
+                ("-i-", Pos::Verb),
+                ("pro-", Pos::Verb),
+                ("-nije", Pos::Noun),
+            ],
+        ),
+        (
+            "gorod",
+            Pos::Noun,
+            &[("-sk-", Pos::Adjective), ("-ostj", Pos::Noun)],
+        ),
+        (
+            "pisatj'",
+            Pos::Verb,
+            &[("pjerje-", Pos::Verb), ("-tjelj", Pos::Noun)],
+        ),
+        (
+            "dom",
+            Pos::Noun,
+            &[("-n-", Pos::Adjective), ("nje-", Pos::Adjective)],
+        ),
+    ];
+
+    for &(root, pos, raw_steps) in chains {
+        let steps: Vec<DeriveStep> = raw_steps
+            .iter()
+            .map(|(rule, target_pos)| DeriveStep {
+                rule: (*rule).to_owned(),
+                target_pos: *target_pos,
+            })
+            .collect();
+        let chain = derive_chain(root, pos, &steps);
+        assert_eq!(
+            chain.len(),
+            steps.len(),
+            "derive_chain stopped early for {root}: {chain:?}"
+        );
+        for (i, item) in chain.iter().enumerate() {
+            assert_eq!(item.step, i + 1);
+            let ctx = format!("chain({root}) step {} {}", item.step, item.rule);
+            assert_legal_ruthenian_word(&ctx, &item.word);
+            match item.pos {
+                Pos::Noun => {
+                    let g = noun(&item.word, Case::Genitive, Number::Singular);
+                    assert_legal_ruthenian_word(&format!("{ctx}[Gen.Sg]"), &g);
+                }
+                Pos::Adjective => {
+                    let st = item
+                        .word
+                        .strip_suffix("yj")
+                        .or_else(|| item.word.strip_suffix("ij"))
+                        .unwrap_or(&item.word);
+                    let f = adjective(
+                        st,
+                        Case::Nominative,
+                        Number::Singular,
+                        Gender::Feminine,
+                        Animacy::Inanimate,
+                    );
+                    assert_legal_ruthenian_word(&format!("{ctx}[Adj.Nom.Sg.F]"), &f);
+                }
+                Pos::Verb => {
+                    let v = verb(item.word.as_str(), Person::Third, Number::Singular);
+                    assert_legal_ruthenian_word(&format!("{ctx}[Verb.3Sg]"), &v);
+                }
+                _ => {}
+            }
+        }
     }
 }

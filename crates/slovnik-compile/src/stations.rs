@@ -12,13 +12,13 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use slovnik_ling::{
     CorpusStats, EastSlavicLang, FstComplexityReport, MdsPoint, NjTree, ParadigmTable, PcfpReport,
     Pos, TransducerLexicon, TypologyTable, analyze_corpus, analyze_morph_complexity, classical_mds,
     compute_pcfp, distance_matrix, generate_word_family, gloss_alternatives, is_morph_rule_source,
-    neighbor_joining, sanitize_ruthenian_ascii, transduce_east_slavic, translate_en_to_qru,
-    typology_profile,
+    neighbor_joining, sanitize_ruthenian_ascii, segment_slavic_word, transduce_east_slavic,
+    translate_en_to_qru, typology_profile,
 };
 use slovnik_phonology::{
     PhonemeStats, derive_psl, is_valid_ruthenian_ascii, phoneme_stats, project_trace_to_russian,
@@ -1812,6 +1812,376 @@ fn build_mt_lexicon(lexicon: &CompiledLexicon) -> TransducerLexicon {
     mt_lex
 }
 
+#[derive(Debug, Serialize)]
+struct BasisCoveragePoint {
+    top_roots: usize,
+    entries_covered: usize,
+    pct: f64,
+}
+
+#[derive(Debug, Serialize)]
+struct EmpiricalRootSummary {
+    root: String,
+    pos: String,
+    pos_qru: &'static str,
+    layer: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    source_etymon: Option<String>,
+    family_size: usize,
+    attested_sample: Vec<String>,
+    rule_sample: Vec<String>,
+}
+
+#[derive(Debug, Serialize)]
+struct KornjeslovBasisReport {
+    total_entries: usize,
+    irreducible_roots: usize,
+    derived_entries: usize,
+    roots_by_layer: BTreeMap<String, usize>,
+    coverage_curve: Vec<BasisCoveragePoint>,
+    top_roots: Vec<EmpiricalRootSummary>,
+}
+
+struct BasisEntry {
+    word: String,
+    pos: String,
+    layer: String,
+    source_etymon: Option<String>,
+    word_family_root: Option<String>,
+    doublet_of: Option<String>,
+    rank: (u8, usize),
+}
+
+fn layer_sort_rank(layer: &str) -> u8 {
+    match layer {
+        "S1" => 0,
+        "S1a" => 1,
+        "S2" => 2,
+        "S2m" => 3,
+        "S3" => 4,
+        "S4f" => 5,
+        "S4o" => 6,
+        "S5v" => 7,
+        _ => 8,
+    }
+}
+
+fn pos_basis_rank(pos: &str) -> u8 {
+    match pos {
+        "noun" => 0,
+        "verb" => 1,
+        "adj" => 2,
+        "adv" => 3,
+        "num" => 4,
+        "pron" => 5,
+        _ => 6,
+    }
+}
+
+fn pick_basis_rep<'a>(
+    by_word_low: &BTreeMap<String, Vec<&'a BasisEntry>>,
+    root_low: &str,
+    members: &[&'a BasisEntry],
+) -> Option<&'a BasisEntry> {
+    let cmp_entries = |a: &&BasisEntry, b: &&BasisEntry| {
+        let a_exact = !a.word.eq_ignore_ascii_case(root_low);
+        let b_exact = !b.word.eq_ignore_ascii_case(root_low);
+        let au = a.word.chars().next().is_some_and(char::is_uppercase);
+        let bu = b.word.chars().next().is_some_and(char::is_uppercase);
+        (a.rank.0, a_exact, pos_basis_rank(&a.pos), au, a.rank.1, a.word.as_str()).cmp(&(
+            b.rank.0,
+            b_exact,
+            pos_basis_rank(&b.pos),
+            bu,
+            b.rank.1,
+            b.word.as_str(),
+        ))
+    };
+    let exact_best = by_word_low
+        .get(root_low)
+        .and_then(|list| list.iter().copied().min_by(cmp_entries));
+    let member_best = members.iter().copied().min_by(cmp_entries);
+    match (exact_best, member_best) {
+        (Some(a), Some(b)) => Some(if cmp_entries(&a, &b).is_le() { a } else { b }),
+        (a, b) => a.or(b),
+    }
+}
+
+fn build_kornjeslov_basis_report(entries: &[BasisEntry]) -> KornjeslovBasisReport {
+    // Collect S1 Proto-Slavic root inventory (4+ letters) for conservative
+    // morphological segmentation fallback on unlinked Slavic entries.
+    let known_s1_roots: BTreeSet<String> = entries
+        .iter()
+        .filter(|e| e.layer == "S1")
+        .map(|e| e.word.trim_end_matches('\'').to_ascii_lowercase())
+        .filter(|w| w.len() >= 4 && !w.contains(' ') && !w.contains('-'))
+        .collect();
+
+    // Map lowercase headword -> parent root pointer (word_family_root, doublet_of,
+    // or morphological segmentation onto a known S1 root).
+    let mut parent_of: BTreeMap<String, String> = BTreeMap::new();
+    for entry in entries {
+        let low = entry.word.to_ascii_lowercase();
+        let parent = entry
+            .word_family_root
+            .as_deref()
+            .or(entry.doublet_of.as_deref())
+            .map(str::to_ascii_lowercase)
+            .filter(|p| !p.is_empty() && p != &low && !p.ends_with('-') && !p.starts_with('-'));
+        if let Some(p) = parent {
+            parent_of.entry(low).or_insert(p);
+        }
+    }
+    for entry in entries {
+        let low = entry.word.to_ascii_lowercase();
+        let bare = low.trim_end_matches('\'');
+        let is_slavic_unlinked = matches!(entry.layer.as_str(), "S2" | "S2m" | "S5v" | "S5o");
+        if !is_slavic_unlinked
+            || parent_of.contains_key(&low)
+            || known_s1_roots.contains(bare)
+            || bare.len() < 5
+            || bare.contains(' ')
+            || bare.contains('-')
+        {
+            continue;
+        }
+        if let Some(seg) = segment_slavic_word(bare, &known_s1_roots)
+            && (!seg.prefix.is_empty() || !seg.suffix.is_empty())
+            && seg.root.len() >= 4
+            && seg.root != bare
+        {
+            parent_of.entry(low).or_insert(seg.root);
+        }
+    }
+
+    let resolve_root = |word: &str| -> String {
+        let mut cur = word.to_ascii_lowercase();
+        let mut seen = BTreeSet::new();
+        while seen.insert(cur.clone()) {
+            if let Some(next) = parent_of.get(&cur) {
+                cur = next.clone();
+            } else {
+                break;
+            }
+        }
+        cur
+    };
+
+    // Index representative entries by lowercase headword for deterministic lookup.
+    let mut by_word_low: BTreeMap<String, Vec<&BasisEntry>> = BTreeMap::new();
+    for entry in entries {
+        by_word_low
+            .entry(entry.word.to_ascii_lowercase())
+            .or_default()
+            .push(entry);
+    }
+
+    let mut groups: BTreeMap<String, Vec<&BasisEntry>> = BTreeMap::new();
+    for entry in entries {
+        let root = resolve_root(&entry.word);
+        groups.entry(root).or_default().push(entry);
+    }
+
+    let total_entries = entries.len();
+    let irreducible_roots = groups.len();
+    let derived_entries = total_entries.saturating_sub(irreducible_roots);
+
+    let mut roots_by_layer: BTreeMap<String, usize> = BTreeMap::new();
+    let mut ranked: Vec<(usize, String, Vec<&BasisEntry>)> = Vec::with_capacity(groups.len());
+    for (root, members) in groups {
+        if let Some(r) = pick_basis_rep(&by_word_low, &root, &members) {
+            *roots_by_layer.entry(r.layer.clone()).or_default() += 1;
+        }
+        ranked.push((members.len(), root, members));
+    }
+    ranked.sort_by(|a, b| (Reverse(a.0), &a.1).cmp(&(Reverse(b.0), &b.1)));
+
+    let mut coverage_curve = Vec::new();
+    for limit in [100usize, 500, 2_000] {
+        let covered: usize = ranked.iter().take(limit).map(|(n, _, _)| *n).sum();
+        let pct = if total_entries == 0 {
+            0.0
+        } else {
+            ((covered as f64 / total_entries as f64) * 10_000.0).round() / 100.0
+        };
+        coverage_curve.push(BasisCoveragePoint {
+            top_roots: limit.min(irreducible_roots),
+            entries_covered: covered,
+            pct,
+        });
+    }
+
+    let mut top_roots = Vec::new();
+    for (family_size, root_low, members) in ranked {
+        if root_low.starts_with('-') || root_low.ends_with('-') || root_low.len() < 2 {
+            continue;
+        }
+        let rep = pick_basis_rep(&by_word_low, &root_low, &members);
+        let display_root = rep.map_or(root_low.as_str(), |e| e.word.as_str()).to_owned();
+        if display_root.starts_with('-') || display_root.ends_with('-') {
+            continue;
+        }
+        let pos = rep.map_or("noun", |e| e.pos.as_str()).to_owned();
+        let layer = rep.map_or_else(|| "S5o".to_owned(), |e| e.layer.clone());
+        let source_etymon = rep
+            .and_then(|e| e.source_etymon.as_deref())
+            .map(sanitize_etymon_ascii)
+            .filter(|s| !s.is_empty());
+
+        let mut attested_sample = Vec::new();
+        let mut seen_w = BTreeSet::new();
+        let mut sorted_members = members;
+        sorted_members.sort_by(|a, b| (a.rank, &a.word).cmp(&(b.rank, &b.word)));
+        for e in sorted_members {
+            if e.word.eq_ignore_ascii_case(&display_root) {
+                continue;
+            }
+            if seen_w.insert(e.word.clone()) {
+                attested_sample.push(e.word.clone());
+                if attested_sample.len() >= 12 {
+                    break;
+                }
+            }
+        }
+        if attested_sample.is_empty() {
+            continue;
+        }
+        let rule_sample: Vec<String> = generate_word_family(&display_root, pos_to_ling(&pos))
+            .into_iter()
+            .take(8)
+            .map(|d| d.word)
+            .collect();
+
+        top_roots.push(EmpiricalRootSummary {
+            root: display_root,
+            pos_qru: pos_to_ruthenian(&pos),
+            pos,
+            layer,
+            source_etymon,
+            family_size,
+            attested_sample,
+            rule_sample,
+        });
+        if top_roots.len() >= 100 {
+            break;
+        }
+    }
+
+    KornjeslovBasisReport {
+        total_entries,
+        irreducible_roots,
+        derived_entries,
+        roots_by_layer,
+        coverage_curve,
+        top_roots,
+    }
+}
+
+fn emit_kornjeslov_basis(
+    stations_dir: &Path,
+    lexicon: &CompiledLexicon,
+) -> Result<(), CompileError> {
+    let basis_entries: Vec<BasisEntry> = lexicon
+        .entries
+        .values()
+        .map(|e| {
+            let layer = short_layer_qru(e.provenance.layer).to_owned();
+            BasisEntry {
+                word: e.word.clone(),
+                pos: e.pos.clone(),
+                rank: (layer_sort_rank(&layer), e.word.len()),
+                layer,
+                source_etymon: e.provenance.source_etymon.clone(),
+                word_family_root: e.word_family_root.clone(),
+                doublet_of: e.provenance.doublet_of.clone(),
+            }
+        })
+        .collect();
+    let report = build_kornjeslov_basis_report(&basis_entries);
+    write_station_json(stations_dir, "kornjeslov_basis.json", &report)
+}
+
+#[derive(Deserialize)]
+struct EmittedProvenanceSlim {
+    #[serde(default)]
+    layer: String,
+    #[serde(default)]
+    source_etymon: Option<String>,
+    #[serde(default)]
+    doublet_of: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct EmittedEntrySlim {
+    word: String,
+    pos: String,
+    #[serde(default)]
+    word_family_root: Option<String>,
+    provenance: EmittedProvenanceSlim,
+}
+
+/// Recompute `stations/kornjeslov_basis.json` directly from already-emitted
+/// `site-data/entries/*.json` shards without re-parsing multi-GB raw dumps.
+pub fn emit_kornjeslov_basis_from_site_data(site_data_dir: &Path) -> Result<usize, CompileError> {
+    let entries_dir = site_data_dir.join("entries");
+    let mut shard_paths = Vec::new();
+    let rd = fs::read_dir(&entries_dir).map_err(|source| CompileError::Io {
+        path: entries_dir.display().to_string(),
+        source,
+    })?;
+    for item in rd {
+        let item = item.map_err(|source| CompileError::Io {
+            path: entries_dir.display().to_string(),
+            source,
+        })?;
+        let p = item.path();
+        if p.extension().and_then(|s| s.to_str()) == Some("json")
+            && p.file_name().and_then(|s| s.to_str()) != Some("manifest.json")
+        {
+            shard_paths.push(p);
+        }
+    }
+    shard_paths.sort();
+
+    let mut basis_entries = Vec::new();
+    for path in shard_paths {
+        let raw = fs::read_to_string(&path).map_err(|source| CompileError::Io {
+            path: path.display().to_string(),
+            source,
+        })?;
+        let rows: Vec<EmittedEntrySlim> =
+            serde_json::from_str(&raw).map_err(|source| CompileError::Serialize {
+                path: path.display().to_string(),
+                source,
+            })?;
+        for r in rows {
+            let layer = if r.provenance.layer.is_empty() {
+                "S5o".to_owned()
+            } else {
+                r.provenance.layer
+            };
+            basis_entries.push(BasisEntry {
+                rank: (layer_sort_rank(&layer), r.word.len()),
+                word: r.word,
+                pos: r.pos,
+                layer,
+                source_etymon: r.provenance.source_etymon,
+                word_family_root: r.word_family_root,
+                doublet_of: r.provenance.doublet_of,
+            });
+        }
+    }
+
+    let report = build_kornjeslov_basis_report(&basis_entries);
+    let roots = report.irreducible_roots;
+    write_station_json(
+        &site_data_dir.join("stations"),
+        "kornjeslov_basis.json",
+        &report,
+    )?;
+    Ok(roots)
+}
+
 /// Emit station datasets and offline analyses.
 pub fn emit_all_stations(
     site_data_dir: &Path,
@@ -1828,6 +2198,7 @@ pub fn emit_all_stations(
     emit_pie_roots(&stations_dir, lexicon)?;
     emit_typology(&stations_dir, lexicon)?;
     emit_featured_entries(&stations_dir, lexicon)?;
+    emit_kornjeslov_basis(&stations_dir, lexicon)?;
 
     // Analyses no page reads are kept beside the site data, not shipped in it.
     let analysis_dir = site_data_dir

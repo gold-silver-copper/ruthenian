@@ -213,6 +213,7 @@ macro_rules! define_tokens {
 define_tokens! {
     Ascii => "ASCII", Vasm => "VASM", Pie => "PIE", Kwic => "KWIC", Fst => "FST",
     Mds => "MDS", Pcfp => "PCFP", Sha256 => "SHA-256", Http => "HTTP", MiB => "MiB",
+    Json => "JSON", Markdown => "Markdown",
     Rust => "Rust", Grift => "Grift", Ratatui => "Ratatui", Log10 => "log10",
     Zipf => "Zipf", Heaps => "Heaps", Ogijenko => "Ogijenko",
     S1 => "S1", S1a => "S1a", S2 => "S2", S2m => "S2m", S3 => "S3",

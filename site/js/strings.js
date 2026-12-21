@@ -36,6 +36,7 @@ export const ROUTES = {
     sklonjenije: t('route.special.sklonjenije'),
     fonologija: t('route.special.fonologija'),
     sintaksis: t('route.special.sintaksis'),
+    kornjeslov: t('route.special.kornjeslov'),
   },
   appendix: {
     grammatika: t('route.appendix.grammatika'),
@@ -52,6 +53,7 @@ const SPECIAL_BY_SEGMENT = new Map([
   [ROUTES.special.sklonjenije, 'sklonjenije'],
   [ROUTES.special.fonologija, 'fonologija'],
   [ROUTES.special.sintaksis, 'sintaksis'],
+  [ROUTES.special.kornjeslov, 'kornjeslov'],
   ['Sluczajnaja', 'random'],
 ]);
 

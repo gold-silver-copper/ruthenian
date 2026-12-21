@@ -58,9 +58,14 @@ fn all_advertised_operations_are_deterministic() {
         "optimize_stanza".into(),
         json!({ "clauses": [sample_clause], "foot": "Iamb", "feet": 4, "rhyme": "Couplet" }),
     );
+    requests.insert("kornjeslov_showcase".into(), json!({}));
+    requests.insert(
+        "kornjeslov_ablate".into(),
+        json!({ "id": "yat_lis", "skip": ["yat_to_i"] }),
+    );
     let ping = call("ping", json!({}));
     let ops = ping["ops"].as_array().unwrap();
-    assert_eq!(ops.len(), 34);
+    assert_eq!(ops.len(), 36);
     for (op, req) in &requests {
         assert!(ops.contains(&json!(op)), "{op}");
         assert_eq!(call(op, req.clone()), call(op, req.clone()), "{op}");
@@ -142,6 +147,17 @@ fn ast_showcase_realize_and_meter_work_over_json() {
         json!({ "clauses": clauses, "foot": "Iamb", "feet": 4, "rhyme": "Alternate" }),
     );
     assert_eq!(stanza["lines"].as_array().unwrap().len(), 4);
+
+    let ks = call("kornjeslov_showcase", json!({}));
+    assert_eq!(ks["axes"].as_array().unwrap().len(), 8);
+    assert!(ks["entries"].as_array().unwrap().len() >= 60);
+    let abl = call(
+        "kornjeslov_ablate",
+        json!({ "id": "yat_svjetcza", "skip": ["override"] }),
+    );
+    assert_eq!(abl["baseline"], "svjetcza");
+    assert_eq!(abl["ablated"], "svitcza");
+    assert_eq!(abl["changed"], true);
 }
 
 #[test]
