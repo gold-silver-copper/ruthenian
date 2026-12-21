@@ -122,26 +122,32 @@ export async function renderQuery(host, ctx, raw, sub, h) {
 }
 
 async function examples(ctx, form) {
-  const [parallel, corpus] = await Promise.all(['bible_parallel', 'corpus_stats'].map(k => ctx.data.loadStation(k).catch(() => null)));
-  const target = form.toLowerCase();
+  const target = String(form || '').toLowerCase();
   const hits = new Map();
   function add(text, reference = '') {
     if (!text || hits.size >= 6) return;
     const key = text.trim().toLowerCase();
     if (hits.has(key) || !key.match(WORD)?.includes(target)) return;
     const label = reference ? `<span class="dim">${ctx.esc(reference)}</span> ` : '';
-    hits.set(key, `<p>${label}${wikilinkText(text, ctx.esc, target)}</p>`);
+    hits.set(key, `<p>${label}${wikilinkText(text, ctx.esc, target)} <button type="button" class="mini-btn speak-btn" data-speak="${ctx.esc(text)}" aria-pressed="false" aria-label="${ctx.esc(text)}">♪</button></p>`);
   }
-  for (const passage of parallel?.passages || []) {
-    for (const v of passage.verses) {
-      const reference = `${passage.reference} · ${t('appendix.bible.col_verse')} ${v.verse}`;
-      add(v.ruthenian_from_ru, reference);
-      add(v.ruthenian_from_uk, reference);
+  const indexed = (await ctx.data.loadCorpusMatches?.(target).catch(() => [])) || [];
+  for (const pair of indexed) {
+    if (Array.isArray(pair)) add(pair[1], pair[0]);
+  }
+  if (hits.size < 6) {
+    const [parallel, corpus] = await Promise.all(['bible_parallel', 'corpus_stats'].map(k => ctx.data.loadStation(k).catch(() => null)));
+    for (const passage of parallel?.passages || []) {
+      for (const v of passage.verses) {
+        const reference = `${passage.reference} · ${t('appendix.bible.col_verse')} ${v.verse}`;
+        add(v.ruthenian_from_ru, reference);
+        add(v.ruthenian_from_uk, reference);
+      }
     }
-  }
-  for (const text of corpus?.kwic_corpus_verses || []) {
-    if (hits.size >= 6) break;
-    add(text);
+    for (const text of corpus?.kwic_corpus_verses || []) {
+      if (hits.size >= 6) break;
+      add(text);
+    }
   }
   return hits.size ? [...hits.values()].join('') : `<p class="dim">${ctx.esc(t('appendix.bible.kwic_empty'))}</p>`;
 }

@@ -394,8 +394,9 @@ fn shared_glosses(
     marked_form: &[bool],
     definitions: &mut [Vec<CompiledSense>],
 ) {
-    let mut index: BTreeMap<(&str, String, String), Vec<(usize, &CompiledSense, bool)>> =
-        BTreeMap::new();
+    type GlossPairKey<'a> = (&'a str, String, String);
+    type GlossPairHit<'a> = (usize, &'a CompiledSense, bool);
+    let mut index: BTreeMap<GlossPairKey<'_>, Vec<GlossPairHit<'_>>> = BTreeMap::new();
     for (i, entry) in list.iter().enumerate() {
         for sense in &entry.senses {
             let is_east_slavic = sense

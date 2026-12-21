@@ -31,6 +31,7 @@ fn all_advertised_operations_are_deterministic() {
         "ortho_convert":{"script":"ru","direction":"to_qru","text":"подъезд"},
         "mt_transduce":{"source_lang":"ru","text":"дом"},
         "syntax_check":{"sentence":"Ja czitaju."},
+        "syntax_fix":{"sentence":"iz domogo"},
         "clitic_place":{"clause":["Ja","czitaju"],"clitics":["li"]},
         "generate_sentence":{"seed":7,"spec":{"number":"du"}},
         "pcfp_compute":{"paradigms":[{"lemma":"dom","cells":{"nom":"dom","gen":"domogo"}}]},
@@ -42,10 +43,24 @@ fn all_advertised_operations_are_deterministic() {
     });
     let ping = call("ping", json!({}));
     let ops = ping["ops"].as_array().unwrap();
-    assert_eq!(ops.len(), 28);
+    assert_eq!(ops.len(), 29);
     for (op, req) in requests.as_object().unwrap() {
         assert!(ops.contains(&json!(op)), "{op}");
         assert_eq!(call(op, req.clone()), call(op, req.clone()), "{op}");
+    }
+}
+
+#[test]
+fn syntax_fix_reports_verified_repairs() {
+    for (sentence, fixed) in [
+        ("iz domogo", "iz doma"),
+        ("dva doma jesut", "dva doma jestje"),
+    ] {
+        let data = call("syntax_fix", json!({"sentence": sentence}));
+        assert_eq!(data["original"], sentence);
+        assert_eq!(data["fixed"], fixed);
+        assert_eq!(data["changed"], true);
+        assert_eq!(data["remaining_issues"], json!([]));
     }
 }
 

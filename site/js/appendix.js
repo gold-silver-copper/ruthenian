@@ -3,6 +3,7 @@
 // PIE/Dialectometry/Colexification, PCFP/Flexion/Colophon) in dense tables.
 
 import { wikilinkText } from './article.js';
+import { renderColexGraphSvg } from './atlas.js';
 import { articleHash, articleLabel } from './data.js';
 import { renderGrammar } from './grammar.js';
 import { appendixHash, appendixKey, t } from './strings.js';
@@ -294,15 +295,19 @@ async function renderComparativeAppendix(container, ctx) {
     <details class="wiki-box">
       <summary>${esc(t('appendix.cmp.colex_summary', { n: fmtNum(colex.total_concepts) }))}</summary>
       <div class="box-body">
+        ${(() => {
+          const pairs = (colex.colexification_pairs || []).filter((p) => p.concept_a.length > 2 && p.concept_b.length > 2 && p.concept_a !== p.concept_b);
+          return `${renderColexGraphSvg(pairs, esc)}
         <div class="scroll-x"><table class="wikitable">
           <thead><tr><th>${esc(t('appendix.cmp.col_concept_a'))}</th><th>${esc(t('appendix.cmp.col_concept_b'))}</th><th>${esc(t('appendix.cmp.col_weight'))}</th><th>${esc(t('appendix.cmp.col_shared'))}</th></tr></thead>
-          <tbody>${(colex.colexification_pairs || []).filter((p) => p.concept_a.length > 2 && p.concept_b.length > 2 && p.concept_a !== p.concept_b).slice(0, 25).map((p) => `
+          <tbody>${pairs.slice(0, 25).map((p) => `
             <tr>
               <td>${esc(p.concept_a)}</td><td>${esc(p.concept_b)}</td><td>${p.weight}</td>
               <td>${(p.shared_headwords || []).map((w) => `<a class="wikilink" href="${articleHash(w)}">${esc(w)}</a>`).join(', ')}</td>
             </tr>`).join('')}
           </tbody>
-        </table></div>
+        </table></div>`;
+        })()}
       </div>
     </details>
   `;

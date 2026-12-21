@@ -18,18 +18,19 @@ use slovnik_ling::{
     CorpusStats, EastSlavicLang, FstComplexityReport, MdsPoint, NjTree, ParadigmTable, PcfpReport,
     Pos, TransducerLexicon, TypologyTable, analyze_corpus, analyze_morph_complexity, classical_mds,
     compute_pcfp, distance_matrix, generate_word_family, gloss_alternatives, is_morph_rule_source,
-    neighbor_joining, sanitize_ruthenian_ascii, translate_en_to_qru, typology_profile,
+    neighbor_joining, sanitize_ruthenian_ascii, transduce_east_slavic, translate_en_to_qru,
+    typology_profile,
 };
 use slovnik_phonology::{
     PhonemeStats, derive_psl, is_valid_ruthenian_ascii, phoneme_stats, project_trace_to_russian,
-    project_trace_to_ukrainian, uk_to_ruthenian,
+    project_trace_to_ukrainian,
 };
 
 use crate::CompileError;
 use crate::compiler::CompiledLexicon;
 use crate::layer1::CommutingSplitMetrics;
 use crate::model::{CompiledEntry, Layer};
-use crate::ortho::{ru_to_ruthenian, slavic_ortho_to_ruthenian};
+use crate::ortho::slavic_ortho_to_ruthenian;
 use crate::paradigm::{ruthenian_noun_pcfp_12, ruthenian_noun_pcfp_24};
 use crate::qru_site::{
     PureProvenanceOut, failure_category_to_ruthenian, lang_name_to_ruthenian, layer_to_ruthenian,
@@ -389,41 +390,189 @@ fn extract_uk_chapter(
     out
 }
 
-fn transduce_ru_sentence(ru: &str) -> String {
-    let mut out = String::with_capacity(ru.len() * 2);
-    for token in ru.split_whitespace() {
-        if !out.is_empty() {
-            out.push(' ');
-        }
-        let (lead, body, trail) = split_punct(token);
-        out.push_str(lead);
-        if !body.is_empty() {
-            out.push_str(&ru_to_ruthenian(body));
-        }
-        out.push_str(trail);
+const CORPUS_SHARD_DEPTH: usize = 2;
+const CORPUS_MAX_POSTINGS_PER_WORD: usize = 6;
+
+#[derive(Debug, Serialize)]
+struct CorpusIndexManifest {
+    max_depth: usize,
+    verses: usize,
+    words: usize,
+    shards: BTreeMap<String, usize>,
+}
+
+fn format_bible_book_abbrev(raw: &str) -> String {
+    let trimmed = raw.trim();
+    let known = match trimmed {
+        "Бытие" => Some("Byt."),
+        "Исход" => Some("Ish."),
+        "Левит" => Some("Ljev."),
+        "Числа" => Some("Czis."),
+        "Второзаконие" => Some("Vtor."),
+        "Книга Иисуса Навина" => Some("Nav."),
+        "Книга Судей израилевых" => Some("Sud."),
+        "Книга Руфи" => Some("Rufj"),
+        "Первая книга Царств" => Some("1 Car."),
+        "Вторая книга Царств" => Some("2 Car."),
+        "Третья книга Царств" => Some("3 Car."),
+        "Четвертая книга Царств" => Some("4 Car."),
+        "Первая книга Паралипоменон" => Some("1 Par."),
+        "Вторая книга Паралипоменон" => Some("2 Par."),
+        "Первая книга Ездры" => Some("1 Jezd."),
+        "Книга Неемии" => Some("Njejem."),
+        "Вторая книга Ездры" => Some("2 Jezd."),
+        "Книга Товита" => Some("Tov."),
+        "Книга Иудифи" => Some("Iudif."),
+        "Книга Есфири" => Some("Jesf."),
+        "Книга Иова" => Some("Iov"),
+        "Псалтирь" => Some("Ps."),
+        "Притчи Соломона" => Some("Prit."),
+        "Книга Екклезиаста" => Some("Jekkl."),
+        "Песнь песней Соломона" => Some("Pjesn."),
+        "Книга Премудрости Соломона" => Some("Prjem."),
+        "Книга Премудрости Иисуса, сына Сирахова" => Some("Sir."),
+        "Книга пророка Исаии" => Some("Is."),
+        "Книга пророка Иеремии" => Some("Ijer."),
+        "Плач Иеремии" => Some("Placz"),
+        "Послание Иеремии" => Some("Posl. Ijer."),
+        "Книга пророка Варуха" => Some("Var."),
+        "Книга пророка Иезекииля" => Some("Ijez."),
+        "Книга пророка Даниила" => Some("Dan."),
+        "Книга пророка Осии" => Some("Os."),
+        "Книга пророка Иоиля" => Some("Ioil."),
+        "Книга пророка Амоса" => Some("Am."),
+        "Книга пророка Авдия" => Some("Avd."),
+        "Книга пророка Ионы" => Some("Ion."),
+        "Книга пророка Михея" => Some("Mih."),
+        "Книга пророка Наума" => Some("Naum"),
+        "Книга пророка Аввакума" => Some("Avv."),
+        "Книга пророка Софонии" => Some("Sof."),
+        "Книга пророка Аггея" => Some("Agg."),
+        "Книга пророка Захарии" => Some("Zah."),
+        "Книга пророка Малахии" => Some("Mal."),
+        "Первая книга Маккавейская" => Some("1 Makk."),
+        "Вторая книга Маккавейская" => Some("2 Makk."),
+        "Третья книга Маккавейская" => Some("3 Makk."),
+        "Третья книга Ездры" => Some("3 Jezd."),
+        "От Матфея святое благовествование" | "От Матфея" => Some("Mf."),
+        "От Марка святое благовествование" | "От Марка" => Some("Mk."),
+        "От Луки святое благовествование" | "От Луки" => Some("Lk."),
+        "От Иоанна святое благовествование" | "От Иоанна" => Some("In."),
+        "Деяния святых апостолов" => Some("Djejan."),
+        "Соборное послание святого апостола Иакова" => Some("Iak."),
+        "Первое соборное послание святого апостола Петра" => Some("1 Pjet."),
+        "Второе соборное послание святого апостола Петра" => Some("2 Pjet."),
+        "Первое соборное послание святого апостола Иоанна" => Some("1 In."),
+        "Второе соборное послание святого апостола Иоанна" => Some("2 In."),
+        "Третье соборное послание святого апостола Иоанна" => Some("3 In."),
+        "Соборное послание святого апостола Иуды" => Some("Iud."),
+        "Послание к Римлянам святого апостола Павла" => Some("Rim."),
+        "Первое послание к Коринфянам святого апостола Павла" => Some("1 Kor."),
+        "Второе послание к Коринфянам святого апостола Павла" => Some("2 Kor."),
+        "Послание к Галатам святого апостола Павла" => Some("Gal."),
+        "Послание к Ефесянам святого апостола Павла" => Some("Jef."),
+        "Послание к Филиппийцам святого апостола Павла" => Some("Flp."),
+        "Послание к Колоссянам святого апостола Павла" => Some("Kol."),
+        "Первое послание к Фессалоникийцам (Солунянам) святого апостола Павла" => Some("1 Fjes."),
+        "Второе послание к Фессалоникийцам (Солунянам) святого апостола Павла" => Some("2 Fjes."),
+        "Первое послание к Тимофею святого апостола Павла" => Some("1 Tim."),
+        "Второе послание к Тимофею святого апостола Павла" => Some("2 Tim."),
+        "Послание к Титу святого апостола Павла" => Some("Tit."),
+        "Послание к Филимону святого апостола Павла" => Some("Flm."),
+        "Послание к Евреям святого апостола Павла" => Some("Jevr."),
+        "Откровение святого Иоанна Богослова" => Some("Otkr."),
+        _ => None,
+    };
+    if let Some(abbrev) = known {
+        return abbrev.to_owned();
     }
+    sanitize_ruthenian_ascii(trimmed)
+}
+
+fn format_bible_chapter(raw: &str) -> String {
+    let trimmed = raw.trim();
+    if !trimmed.is_empty() && trimmed.chars().all(|c| c.is_ascii_digit()) {
+        return trimmed.to_owned();
+    }
+    match trimmed {
+        "Предисловие" => "Prjed.".to_owned(),
+        "Примечания" => "Prim.".to_owned(),
+        other => sanitize_ruthenian_ascii(other),
+    }
+}
+
+fn format_bible_ref(book: &str, chapter: &str, verse: usize) -> String {
+    match (book.is_empty(), chapter.is_empty()) {
+        (false, false) => format!("{book} {chapter}:{verse}"),
+        (false, true) => format!("{book} {verse}"),
+        (true, false) => format!("Bibl. {chapter}:{verse}"),
+        (true, true) => format!("Bibl. {verse}"),
+    }
+}
+
+fn extract_corpus_tokens(verse: &str) -> BTreeSet<String> {
+    let mut tokens = BTreeSet::new();
+    let mut current = String::new();
+    for ch in verse.chars() {
+        if ch.is_ascii_alphabetic() {
+            current.push(ch.to_ascii_lowercase());
+        } else if ch == '\'' && !current.is_empty() {
+            current.push('\'');
+        } else if current.len() >= 2 {
+            tokens.insert(std::mem::take(&mut current));
+        } else {
+            current.clear();
+        }
+    }
+    if current.len() >= 2 {
+        tokens.insert(current);
+    }
+    tokens
+}
+
+fn emit_corpus_index(
+    site_data_dir: &Path,
+    verses: usize,
+    inverted_index: BTreeMap<String, Vec<[String; 2]>>,
+) -> Result<(), CompileError> {
+    let corpus_dir = site_data_dir.join("corpus");
+    let idx_dir = corpus_dir.join("idx");
+    fs::create_dir_all(&idx_dir).map_err(|e| CompileError::Io {
+        path: idx_dir.display().to_string(),
+        source: e,
+    })?;
+
+    let words = inverted_index.len();
+    let mut shards: BTreeMap<String, BTreeMap<String, Vec<[String; 2]>>> = BTreeMap::new();
+    for (word, postings) in inverted_index {
+        let key = crate::emit::shard_prefix(&word, CORPUS_SHARD_DEPTH, true);
+        shards.entry(key).or_default().insert(word, postings);
+    }
+
+    let mut shard_counts: BTreeMap<String, usize> = BTreeMap::new();
+    for (key, bucket) in &shards {
+        crate::emit::write_json_compact(&idx_dir.join(format!("{key}.json")), bucket)?;
+        shard_counts.insert(key.clone(), bucket.len());
+    }
+
+    let manifest = CorpusIndexManifest {
+        max_depth: CORPUS_SHARD_DEPTH,
+        verses,
+        words,
+        shards: shard_counts,
+    };
+    write_station_json(&corpus_dir, "manifest.json", &manifest)
+}
+
+fn transduce_ru_sentence(ru: &str, mt_lex: &TransducerLexicon) -> String {
+    let out = transduce_east_slavic(ru, EastSlavicLang::Ru, mt_lex).output;
     sanitize_ruthenian_ascii(&out)
 }
 
-fn transduce_uk_sentence(uk: &str) -> String {
+fn transduce_uk_sentence(uk: &str, mt_lex: &TransducerLexicon) -> String {
     let clean = strip_footnotes_and_stress(uk);
-    sanitize_ruthenian_ascii(&uk_to_ruthenian(&clean))
-}
-
-fn split_punct(tok: &str) -> (&str, &str, &str) {
-    let start = tok
-        .char_indices()
-        .find(|(_, c)| c.is_alphabetic())
-        .map_or(tok.len(), |(i, _)| i);
-    let end = tok
-        .char_indices()
-        .rev()
-        .find(|(_, c)| c.is_alphabetic())
-        .map_or(start, |(i, c)| i + c.len_utf8());
-    let lead = tok.get(..start).unwrap_or("");
-    let body = tok.get(start..end).unwrap_or("");
-    let trail = tok.get(end..).unwrap_or("");
-    (lead, body, trail)
+    let out = transduce_east_slavic(&clean, EastSlavicLang::Uk, mt_lex).output;
+    sanitize_ruthenian_ascii(&out)
 }
 
 fn build_passage(
@@ -433,6 +582,7 @@ fn build_passage(
     ru_verses: &BTreeMap<usize, String>,
     uk_verses: &BTreeMap<usize, String>,
     verse_range: std::ops::RangeInclusive<usize>,
+    mt_lex: &TransducerLexicon,
 ) -> ParallelPassage {
     let mut verses = Vec::new();
     for v in verse_range {
@@ -444,12 +594,12 @@ fn build_passage(
         let qru_ru = if ru.is_empty() {
             String::new()
         } else {
-            transduce_ru_sentence(&ru)
+            transduce_ru_sentence(&ru, mt_lex)
         };
         let qru_uk = if uk.is_empty() {
             String::new()
         } else {
-            transduce_uk_sentence(&uk)
+            transduce_uk_sentence(&uk, mt_lex)
         };
         verses.push(ParallelVerse {
             verse: v,
@@ -467,7 +617,9 @@ fn build_passage(
 
 fn emit_bible_and_corpus_stations(
     bibles_dir: &Path,
+    site_data_dir: &Path,
     stations_dir: &Path,
+    mt_lex: &TransducerLexicon,
 ) -> Result<(), CompileError> {
     let ru_path = bibles_dir.join("biblija_ru.txt");
     let uk_path = bibles_dir.join("biblija_ukr.txt");
@@ -493,14 +645,44 @@ fn emit_bible_and_corpus_stations(
     let uk_lines: Vec<&str> = uk_text.lines().collect();
 
     let mut ru_verse_lines = 0usize;
+    let mut indexed_verses = 0usize;
     let mut qru_corpus = String::with_capacity(ru_text.len());
     let mut kwic_verses: Vec<String> = Vec::new();
+    let mut inverted_index: BTreeMap<String, Vec<[String; 2]>> = BTreeMap::new();
+    let mut current_book = String::new();
+    let mut current_chapter = String::new();
     for &line in &ru_lines {
-        if let Some((_, body)) = parse_leading_verse_num(line) {
+        let trimmed = line.trim();
+        if let Some(ch) = trimmed
+            .strip_prefix("=== ")
+            .and_then(|r| r.strip_suffix(" ==="))
+        {
+            current_chapter = format_bible_chapter(ch);
+            continue;
+        }
+        if let Some(book) = trimmed
+            .strip_prefix("== ")
+            .and_then(|r| r.strip_suffix(" =="))
+        {
+            current_book = format_bible_book_abbrev(book);
+            current_chapter.clear();
+            continue;
+        }
+        if let Some((vnum, body)) = parse_leading_verse_num(line) {
             ru_verse_lines += 1;
             let clean = strip_footnotes_and_stress(body);
-            let qru = transduce_ru_sentence(&clean);
+            let qru = transduce_ru_sentence(&clean, mt_lex);
             if !qru.is_empty() {
+                indexed_verses += 1;
+                let reference = format_bible_ref(&current_book, &current_chapter, vnum);
+                for token in extract_corpus_tokens(&qru) {
+                    let postings = inverted_index.entry(token).or_default();
+                    if postings.len() < CORPUS_MAX_POSTINGS_PER_WORD
+                        && !postings.iter().any(|[_, existing]| existing == &qru)
+                    {
+                        postings.push([reference.clone(), qru.clone()]);
+                    }
+                }
                 qru_corpus.push_str(&qru);
                 qru_corpus.push('\n');
                 if kwic_verses.len() < 2_000 {
@@ -516,7 +698,7 @@ fn emit_bible_and_corpus_stations(
         if let Some((_, body)) = parse_leading_verse_num(line) {
             uk_verse_lines += 1;
             let clean = strip_footnotes_and_stress(body);
-            let qru = transduce_uk_sentence(&clean);
+            let qru = transduce_uk_sentence(&clean, mt_lex);
             uk_qru_tokens += qru.split_whitespace().count();
         }
     }
@@ -543,6 +725,7 @@ fn emit_bible_and_corpus_stations(
             &gen1_ru,
             &gen1_uk,
             1..=10,
+            mt_lex,
         ),
         build_passage(
             "matthew-5",
@@ -551,6 +734,7 @@ fn emit_bible_and_corpus_stations(
             &mat5_ru,
             &mat5_uk,
             3..=12,
+            mt_lex,
         ),
         build_passage(
             "matthew-6",
@@ -559,6 +743,7 @@ fn emit_bible_and_corpus_stations(
             &mat6_ru,
             &mat6_uk,
             9..=13,
+            mt_lex,
         ),
         build_passage(
             "john-1",
@@ -567,6 +752,7 @@ fn emit_bible_and_corpus_stations(
             &john1_ru,
             &john1_uk,
             1..=14,
+            mt_lex,
         ),
     ];
 
@@ -618,6 +804,8 @@ fn emit_bible_and_corpus_stations(
         kwic_corpus_verses: kwic_verses,
     };
     write_station_json(stations_dir, "corpus_stats.json", &corpus_report)?;
+
+    emit_corpus_index(site_data_dir, indexed_verses, inverted_index)?;
 
     Ok(())
 }
@@ -1527,7 +1715,7 @@ fn mt_source(raw: &str, lang: EastSlavicLang, pos: Pos) -> Option<String> {
 
 /// A source has exactly one winner across both lookup tables. In particular a
 /// lower-ranked exact form must not shadow a higher-ranked inflectable lemma.
-fn emit_mt_lexicon(stations_dir: &Path, lexicon: &CompiledLexicon) -> Result<(), CompileError> {
+fn build_mt_lexicon(lexicon: &CompiledLexicon) -> TransducerLexicon {
     let mut ranked: Vec<_> = lexicon
         .entries
         .values()
@@ -1594,7 +1782,7 @@ fn emit_mt_lexicon(stations_dir: &Path, lexicon: &CompiledLexicon) -> Result<(),
             }
         }
     }
-    write_station_json(stations_dir, MT_LEXICON, &mt_lex)
+    mt_lex
 }
 
 /// Emit station datasets and offline analyses.
@@ -1604,14 +1792,15 @@ pub fn emit_all_stations(
     lexicon: &CompiledLexicon,
 ) -> Result<(), CompileError> {
     let stations_dir = site_data_dir.join("stations");
-    emit_bible_and_corpus_stations(bibles_dir, &stations_dir)?;
+    let mt_lex = build_mt_lexicon(lexicon);
+    write_station_json(&stations_dir, MT_LEXICON, &mt_lex)?;
+    emit_bible_and_corpus_stations(bibles_dir, site_data_dir, &stations_dir, &mt_lex)?;
     emit_dialectometry(&stations_dir, lexicon)?;
     emit_colexification(&stations_dir, lexicon)?;
     emit_pcfp_comparison(&stations_dir, lexicon)?;
     emit_pie_roots(&stations_dir, lexicon)?;
     emit_typology(&stations_dir, lexicon)?;
     emit_featured_entries(&stations_dir, lexicon)?;
-    emit_mt_lexicon(&stations_dir, lexicon)?;
 
     // Analyses no page reads are kept beside the site data, not shipped in it.
     let analysis_dir = site_data_dir
@@ -1643,5 +1832,133 @@ mod tests {
         for bad in ["", "і", "дві мови", "miсто"] {
             assert_eq!(mt_source(bad, Uk, Pos::Noun), None);
         }
+    }
+
+    #[test]
+    fn bible_corpus_index_is_deterministic_capped_and_pure_ruthenian() {
+        let base = std::env::temp_dir().join(format!(
+            "slovnik_corpus_idx_test_{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&base);
+        let bibles_dir = base.join("bibles");
+        let empty_bibles = base.join("empty_bibles");
+        let out_a = base.join("site_a");
+        let out_b = base.join("site_b");
+        let out_empty = base.join("site_empty");
+        fs::create_dir_all(&bibles_dir).unwrap();
+        fs::create_dir_all(&empty_bibles).unwrap();
+
+        fs::write(
+            bibles_dir.join("biblija_ru.txt"),
+            concat!(
+                "== Бытие ==\n",
+                "=== 1 ===\n",
+                "1 В начале сотворил Бог небо и землю.\n",
+                "2 Свет и лес над водою.\n",
+                "3 Свет воссиял первый раз.\n",
+                "4 Свет второй раз.\n",
+                "5 Свет третий раз.\n",
+                "6 Свет четвертый раз.\n",
+                "7 Свет пятый раз.\n",
+                "8 Свет шестой раз.\n",
+                "9 Свет седьмой раз.\n",
+                "== Псалтирь ==\n",
+                "=== 22 ===\n",
+                "1 Господь — Пастырь мой.\n",
+                "== От Матфея святое благовествование ==\n",
+                "=== 5 ===\n",
+                "3 Блаженны нищие духом.\n",
+                "== От Иоанна святое благовествование ==\n",
+                "=== 1 ===\n",
+                "1 В начале было Слово.\n",
+            ),
+        )
+        .unwrap();
+
+        let mut mt_lex = TransducerLexicon::default();
+        mt_lex.insert_lemma(EastSlavicLang::Ru, "бог", "Bog", Pos::Noun);
+        mt_lex.insert_lemma(EastSlavicLang::Ru, "лес", "lis", Pos::Noun);
+        mt_lex.insert_lemma(EastSlavicLang::Ru, "слово", "slovo", Pos::Noun);
+
+        emit_bible_and_corpus_stations(&bibles_dir, &out_a, &out_a.join("stations"), &mt_lex)
+            .unwrap();
+        emit_bible_and_corpus_stations(&bibles_dir, &out_b, &out_b.join("stations"), &mt_lex)
+            .unwrap();
+
+        let manifest_a = fs::read(out_a.join("corpus/manifest.json")).unwrap();
+        let manifest_b = fs::read(out_b.join("corpus/manifest.json")).unwrap();
+        assert_eq!(manifest_a, manifest_b);
+
+        let manifest: serde_json::Value = serde_json::from_slice(&manifest_a).unwrap();
+        assert_eq!(manifest["max_depth"], 2);
+        assert_eq!(manifest["verses"], 12);
+        let shards = manifest["shards"].as_object().unwrap();
+        let total_shard_words: usize = shards
+            .values()
+            .map(|v| usize::try_from(v.as_u64().unwrap()).unwrap())
+            .sum();
+        assert_eq!(manifest["words"].as_u64().unwrap(), total_shard_words as u64);
+
+        let mut violations = Vec::new();
+        crate::qru_site::audit_pure_ruthenian_json_value(
+            &manifest,
+            "corpus/manifest.json",
+            &mut violations,
+        );
+        for key in shards.keys() {
+            let rel = format!("corpus/idx/{key}.json");
+            let bytes_a = fs::read(out_a.join(&rel)).unwrap();
+            let bytes_b = fs::read(out_b.join(&rel)).unwrap();
+            assert_eq!(bytes_a, bytes_b, "non-deterministic shard {rel}");
+            let shard_val: serde_json::Value = serde_json::from_slice(&bytes_a).unwrap();
+            crate::qru_site::audit_pure_ruthenian_json_value(&shard_val, &rel, &mut violations);
+        }
+        assert!(
+            violations.is_empty(),
+            "purity violations in corpus index: {violations:?}"
+        );
+
+        let bo: serde_json::Value =
+            serde_json::from_slice(&fs::read(out_a.join("corpus/idx/bo.json")).unwrap()).unwrap();
+        assert_eq!(bo["bog"][0][0], "Byt. 1:1");
+
+        let li: serde_json::Value =
+            serde_json::from_slice(&fs::read(out_a.join("corpus/idx/li.json")).unwrap()).unwrap();
+        assert_eq!(li["lis"][0][0], "Byt. 1:2");
+
+        let pa: serde_json::Value =
+            serde_json::from_slice(&fs::read(out_a.join("corpus/idx/pa.json")).unwrap()).unwrap();
+        assert_eq!(pa["pastyrj"][0][0], "Ps. 22:1");
+
+        let du: serde_json::Value =
+            serde_json::from_slice(&fs::read(out_a.join("corpus/idx/du.json")).unwrap()).unwrap();
+        assert_eq!(du["duhom"][0][0], "Mf. 5:3");
+
+        let sl: serde_json::Value =
+            serde_json::from_slice(&fs::read(out_a.join("corpus/idx/sl.json")).unwrap()).unwrap();
+        assert_eq!(sl["slovo"][0][0], "In. 1:1");
+
+        let sv: serde_json::Value =
+            serde_json::from_slice(&fs::read(out_a.join("corpus/idx/sv.json")).unwrap()).unwrap();
+        assert_eq!(sv["svjet"].as_array().unwrap().len(), 6);
+
+        // Missing biblija_ru.txt must still emit a valid empty manifest.
+        emit_bible_and_corpus_stations(
+            &empty_bibles,
+            &out_empty,
+            &out_empty.join("stations"),
+            &mt_lex,
+        )
+        .unwrap();
+        let empty_manifest: serde_json::Value =
+            serde_json::from_slice(&fs::read(out_empty.join("corpus/manifest.json")).unwrap())
+                .unwrap();
+        assert_eq!(empty_manifest["max_depth"], 2);
+        assert_eq!(empty_manifest["verses"], 0);
+        assert_eq!(empty_manifest["words"], 0);
+        assert!(empty_manifest["shards"].as_object().unwrap().is_empty());
+
+        let _ = fs::remove_dir_all(&base);
     }
 }

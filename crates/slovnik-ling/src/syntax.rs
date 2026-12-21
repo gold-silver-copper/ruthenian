@@ -163,6 +163,34 @@ pub struct SyntaxReport {
     pub issues: Vec<SyntaxIssue>,
 }
 
+/// Odina zamina slovogo; zaminy idut v porjadoci jih priminjenijego.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct SyntaxEdit {
+    /// Nomjer slovogo ot nolja, jako v [`SyntaxIssue`].
+    pub index: usize,
+    /// Slovo do zaminy.
+    pub before: String,
+    /// Slovo po zamini.
+    pub after: String,
+    /// Kod oszibki, iz-za jejezze jest zamina.
+    pub code: String,
+}
+
+/// Otvit funkcijy [`fix_sentence`].
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct SyntaxFixReport {
+    /// Ishodnyj tjekst.
+    pub original: String,
+    /// Tjekst po zamjenah.
+    pub fixed: String,
+    /// Jest `true`, jesli tjekst sja jest izminil.
+    pub changed: bool,
+    /// Vsje zaminy, takzze pri pjerjestanovci klitikov.
+    pub edits: Vec<SyntaxEdit>,
+    /// Oszibki, jihzze [`check_sentence`] nahodit v novom tjeksti.
+    pub remaining_issues: Vec<SyntaxIssue>,
+}
+
 /// Otvit funkcijy [`place_clitics`]: prjedlozzenije s gruppoj klitikov na
 /// vtorom misti.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -567,7 +595,12 @@ fn agrees(w: &Word<'_>, head: &MorphAnalysis, long: bool) -> bool {
 /// izvistnom suszczestvitjeljnom. V kosvjennom padjezzi sja czislitjeljnoje
 /// prosto soglasujet s glavnym slovom; pravilo sczetogo tam nje djejstvujet.
 /// Slovo `dva` provirjajet `check_clause`.
-fn check_complements(words: &[Word<'_>], base: usize, issues: &mut Vec<SyntaxIssue>) {
+fn check_complements(
+    words: &[Word<'_>],
+    base: usize,
+    issues: &mut Vec<SyntaxIssue>,
+    mut fix: Option<&mut FixPass<'_>>,
+) {
     let negated = words.iter().any(|w| w.text == "nje");
     for (i, w) in words.iter().enumerate() {
         if !negated
@@ -620,6 +653,9 @@ fn check_complements(words: &[Word<'_>], base: usize, issues: &mut Vec<SyntaxIss
                     "numeral",
                     &format!("Expected {case:?} plural after {}", w.text),
                 ));
+                if let Some(pass) = fix.as_deref_mut() {
+                    pass.nominal(i + 1, head, case, Some(Plural), "numeral");
+                }
             }
         }
         if i > 0
@@ -667,8 +703,15 @@ fn check_complements(words: &[Word<'_>], base: usize, issues: &mut Vec<SyntaxIss
 /// - **Soglasovanije v gruppi (§10.2).** Kazzdyj oprjedjelitjelj sja soglasujet
 ///   s glavnym slovom (`agrees`). Oszibka jest `definiteness`, jesli gruppa
 ///   imit ukazatjeljnoje mistoimjenije, inako `agreement`.
-fn check_clause(words: &[Word<'_>], base: usize, issues: &mut Vec<SyntaxIssue>) {
-    check_complements(words, base, issues);
+fn check_clause(
+    words: &[Word<'_>],
+    base: usize,
+    issues: &mut Vec<SyntaxIssue>,
+    mut fix: Option<&mut FixPass<'_>>,
+) {
+    let first_issue = issues.len();
+    check_complements(words, base, issues, fix.as_deref_mut());
+    let mut clitics = vec![];
     let mut subjects = Vec::new();
     let mut previous = None;
     let mut start = 0;
@@ -712,6 +755,9 @@ fn check_clause(words: &[Word<'_>], base: usize, issues: &mut Vec<SyntaxIssue>) 
                 }
                 _ => {}
             }
+            if fix.is_some() && !alt_li {
+                clitics.push(i);
+            }
             previous = Some((i, r));
             continue;
         }
@@ -722,6 +768,23 @@ fn check_clause(words: &[Word<'_>], base: usize, issues: &mut Vec<SyntaxIssue>) 
                     "verb",
                     "Agree with the subject in person and number",
                 ));
+                if let (Some(pass), Some(&(person, number))) =
+                    (fix.as_deref_mut(), subjects.first())
+                {
+                    let form = ["copula", "future", "irregular_present", "present"]
+                        .into_iter()
+                        .find_map(|kind| {
+                            w.forms.iter().filter(|m| m.form == kind).find_map(|m| {
+                                MorphAnalysis {
+                                    person: Some(person),
+                                    number: Some(number),
+                                    ..m.clone()
+                                }
+                                .inflect()
+                            })
+                        });
+                    pass.inflected(i, form, "verb");
+                }
             }
             subjects.clear();
         }
@@ -732,13 +795,13 @@ fn check_clause(words: &[Word<'_>], base: usize, issues: &mut Vec<SyntaxIssue>) 
                     .any(|m| m.pos == Pos::Noun && m.case == Some(Ablative))
             });
         if w.modifier() && !standard && words.get(i + 1).is_some() {
-            mods.push(w);
+            mods.push((i, w));
             continue;
         }
         let compatible = |h: &MorphAnalysis| {
             [false, true]
                 .into_iter()
-                .any(|long| mods.iter().all(|m| agrees(m, h, long)))
+                .any(|long| mods.iter().all(|(_, m)| agrees(m, h, long)))
         };
         if cases.is_empty() && i == mods.len() {
             subjects.extend(
@@ -759,22 +822,43 @@ fn check_clause(words: &[Word<'_>], base: usize, issues: &mut Vec<SyntaxIssue>) 
                 .filter(|m| matches!(m.pos, Pos::Noun | Pos::Pronoun))
                 .filter(|m| cases.is_empty() || m.case.is_some_and(|c| cases.contains(&c)))
                 .collect();
-            let two = mods.iter().any(|m| dual(m.text));
+            let two = mods.iter().find(|(_, m)| dual(m.text));
             if heads.is_empty() && !cases.is_empty() {
                 issues.push(issue(
                     index,
                     "government",
                     &format!("Expected {cases:?} after the preposition"),
                 ));
-            } else if two && !heads.iter().any(|h| h.number == Some(Dual)) {
+                if let (Some(pass), Some(&case)) = (fix.as_deref_mut(), cases.first()) {
+                    pass.nominal(i, w, case, None, "government");
+                }
+            } else if let Some((_, numeral)) =
+                two.filter(|_| !heads.iter().any(|h| h.number == Some(Dual)))
+            {
                 issues.push(issue(
                     index,
                     "dual",
                     "Two requires a dual noun and modifiers",
                 ));
+                if let Some(pass) = fix.as_deref_mut() {
+                    let case = cases.first().copied().unwrap_or(match numeral.text {
+                        "dvu" | "obu" => Genitive,
+                        "dvoma" | "oboma" => Dative,
+                        _ => Nominative,
+                    });
+                    pass.nominal(i, w, case, Some(Dual), "dual");
+                }
             } else if !heads.iter().any(|h| compatible(h)) {
-                let definite = mods.iter().any(|m| demonstrative(m.text));
-                issues.push(issue(index,if definite{"definiteness"}else{"agreement"},"Agree in gender, number, case and definiteness; demonstratives require long adjectives"));
+                let definite = mods.iter().any(|(_, m)| demonstrative(m.text));
+                let code = if definite {
+                    "definiteness"
+                } else {
+                    "agreement"
+                };
+                issues.push(issue(index, code,"Agree in gender, number, case and definiteness; demonstratives require long adjectives"));
+                if let Some(pass) = fix.as_deref_mut() {
+                    pass.adjectives(&mods, &heads, definite, code);
+                }
             }
         }
         cases = &[];
@@ -788,6 +872,15 @@ fn check_clause(words: &[Word<'_>], base: usize, issues: &mut Vec<SyntaxIssue>) 
             "Missing prepositional object",
         ));
     }
+    if let Some(pass) = fix.filter(|_| !clitics.is_empty()) {
+        if let Some(problem) = issues
+            .iter()
+            .skip(first_issue)
+            .find(|issue| matches!(issue.code.as_str(), "order" | "position"))
+        {
+            pass.reorder(&clitics, &problem.code);
+        }
+    }
 }
 
 /// Provirjajet tjekst i vozvraszczajet [`SyntaxReport`]. Znaki `.`, `,`, `!`,
@@ -795,19 +888,205 @@ fn check_clause(words: &[Word<'_>], base: usize, issues: &mut Vec<SyntaxIssue>) 
 /// provirjajet `check_clause` otdjeljno. Kod nje razliczajet vjelikih i malyh
 /// bukvov.
 pub fn check_sentence(sentence: &str) -> SyntaxReport {
+    inspect(sentence, None)
+}
+
+/// Znaki granicy prostogo prjedlozzenijego.
+const BOUNDARIES: [char; 6] = ['.', ',', '!', '?', ':', ';'];
+
+/// Odina provirka; pri `edits` kod minjajet slova, no razbirajet ishodnyj tjekst.
+fn inspect(sentence: &str, mut edits: Option<&mut Vec<SyntaxEdit>>) -> SyntaxReport {
     let mut report = SyntaxReport {
         tokens: vec![],
         issues: vec![],
     };
-    for clause in sentence.split(['.', ',', '!', '?', ':', ';']) {
+    for clause in sentence.split(BOUNDARIES) {
         let lower = clause.to_ascii_lowercase();
         let words: Vec<_> = lower.split_whitespace().map(Word::new).collect();
-        check_clause(&words, report.tokens.len(), &mut report.issues);
+        let base = report.tokens.len();
         report
             .tokens
             .extend(clause.split_whitespace().map(String::from));
+        let mut pass = edits.as_deref_mut().map(|edits| FixPass {
+            base,
+            tokens: report.tokens.split_at_mut(base).1,
+            edits,
+        });
+        check_clause(&words, base, &mut report.issues, pass.as_mut());
     }
     report
+}
+
+/// Zaminy v odinom prostom prjedlozzeniji.
+struct FixPass<'a> {
+    /// Nomjer pjervogo slovogo v cilom tjeksti.
+    base: usize,
+    /// Slova v nynisznjem porjadoci.
+    tokens: &'a mut [String],
+    /// Spisok vsjeh zamjen v tjeksti.
+    edits: &'a mut Vec<SyntaxEdit>,
+}
+
+impl FixPass<'_> {
+    /// Zaminjajet slovo i zapisivajet toljko djejstvitjeljnuju izminu.
+    fn replace(&mut self, i: usize, after: String, code: &str) {
+        if let Some(token) = self.tokens.get_mut(i).filter(|token| **token != after) {
+            self.edits.push(SyntaxEdit {
+                index: self.base + i,
+                before: std::mem::replace(token, after.clone()),
+                after,
+                code: code.into(),
+            });
+        }
+    }
+
+    /// Sohranjajet pjervuju vjelikuju bukvu i czasticu `-to`.
+    fn inflected(&mut self, i: usize, form: Option<String>, code: &str) {
+        if let (Some(token), Some(mut after)) = (self.tokens.get(i), form) {
+            if let Some(first) = after
+                .get_mut(..1)
+                .filter(|_| token.starts_with(char::is_uppercase))
+            {
+                first.make_ascii_uppercase();
+            }
+            if token.to_ascii_lowercase().ends_with("-to") {
+                after.push_str("-to");
+            }
+            self.replace(i, after, code);
+        }
+    }
+
+    /// Minjajet padjezz i, pri czislitjeljnom, czislo. Polnoje mistoimjenije
+    /// imit pjerjednesjenije pjerjed vymyszljennym suszczestvitjeljnym.
+    fn nominal(
+        &mut self,
+        i: usize,
+        head: &Word<'_>,
+        case: Case,
+        number: Option<r::Number>,
+        code: &str,
+    ) {
+        let form = [Pos::Pronoun, Pos::Noun].into_iter().find_map(|pos| {
+            head.forms
+                .iter()
+                .filter(|m| m.pos == pos && !m.form.starts_with("clitic"))
+                .find_map(|m| {
+                    MorphAnalysis {
+                        case: Some(case),
+                        number: number.or(m.number),
+                        ..m.clone()
+                    }
+                    .inflect()
+                })
+        });
+        self.inflected(i, form, code);
+    }
+
+    /// Vybirajet razbor glavnoj formy po ukazatjeljnom mistoimjeniji i
+    /// czislitjeljnom; s nim soglasujet vsje prilagatjeljnyje gruppy.
+    fn adjectives(
+        &mut self,
+        mods: &[(usize, &Word<'_>)],
+        heads: &[&MorphAnalysis],
+        definite: bool,
+        code: &str,
+    ) {
+        let Some(head) = heads.iter().find(|h| {
+            mods.iter()
+                .all(|(_, m)| !(dual(m.text) || demonstrative(m.text)) || agrees(m, h, true))
+        }) else {
+            return;
+        };
+        for &(i, word) in mods {
+            if dual(word.text) || demonstrative(word.text) {
+                continue;
+            }
+            if let Some(adj) = word
+                .forms
+                .iter()
+                .find(|m| m.pos == Pos::Adjective && matches!(m.form.as_str(), "short" | "long"))
+            {
+                let mut form = adj.clone();
+                if definite {
+                    form.form = "long".into();
+                }
+                form.case = head.case;
+                form.number = head.number;
+                form.gender = head.gender;
+                form.animacy = Some(head.animacy.unwrap_or(Animacy::Inanimate));
+                self.inflected(i, form.inflect(), code);
+            }
+        }
+    }
+
+    /// Stavit toljko slabyje formy po obpori; polnyje ostavajut na misti.
+    fn reorder(&mut self, indices: &[usize], code: &str) {
+        let mut clause = vec![];
+        let mut cluster = vec![];
+        let mut positions = indices.iter().copied().peekable();
+        for (i, token) in self.tokens.iter().enumerate() {
+            if positions.next_if_eq(&i).is_some() {
+                cluster.push(token.as_str());
+            } else {
+                clause.push(token.as_str());
+            }
+        }
+        let placed = place_clitics(&clause, &cluster);
+        if placed.issues.is_empty() {
+            let capital = self
+                .tokens
+                .first()
+                .is_some_and(|s| s.starts_with(char::is_uppercase));
+            for (i, mut token) in placed.tokens.into_iter().enumerate() {
+                if let Some(first) = token.get_mut(..1).filter(|_| i == 0 && capital) {
+                    first.make_ascii_uppercase();
+                }
+                self.replace(i, token, code);
+            }
+        }
+    }
+}
+
+/// Ispravljajet upravljenije, soglasovanije i porjadok klitikov. Tri provirki
+/// dopuskajut izminu suszczestvitjeljnogo, potom prilagatjeljnogo i glagologo.
+/// Prjobily i znaki prjepinanijego ostavajut bjez izminy.
+pub fn fix_sentence(sentence: &str) -> SyntaxFixReport {
+    let mut fixed = sentence.to_owned();
+    let mut edits = vec![];
+    let mut remaining_issues = check_sentence(sentence).issues;
+    for _ in 0..3 {
+        if remaining_issues.is_empty() {
+            break;
+        }
+        let count = edits.len();
+        let pass = inspect(&fixed, Some(&mut edits));
+        if edits.len() == count {
+            break;
+        }
+        let mut tokens = pass.tokens.iter();
+        let mut next = String::with_capacity(fixed.len());
+        let mut in_word = false;
+        for c in fixed.chars() {
+            if c.is_whitespace() || BOUNDARIES.contains(&c) {
+                next.push(c);
+                in_word = false;
+            } else if !in_word {
+                if let Some(token) = tokens.next() {
+                    next.push_str(token);
+                }
+                in_word = true;
+            }
+        }
+        fixed = next;
+        remaining_issues = check_sentence(&fixed).issues;
+    }
+    SyntaxFixReport {
+        original: sentence.into(),
+        changed: fixed != sentence,
+        fixed,
+        edits,
+        remaining_issues,
+    }
 }
 
 /// Vybor imjennoj gruppy v fokusi i skazujemogo. Kazzdoje polje bjez
@@ -1211,6 +1490,55 @@ pub fn generate_sentence(seed: u64, spec: SentenceSpec) -> GlossedSentence {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn fixes_inflection_and_clitic_placement() {
+        for (before, after, index, code) in [
+            ("iz domogo", "iz doma", 1, "government"),
+            ("ta dobra kniga", "ta dobraja kniga", 1, "definiteness"),
+            ("dobryj kniga", "dobraja kniga", 0, "agreement"),
+            ("dva doma jesut", "dva doma jestje", 2, "verb"),
+            ("dva domy jesut", "dva doma jestje", 1, "dual"),
+            ("tri doma", "tri domy", 1, "numeral"),
+            ("pjatj domy", "pjatj domov", 1, "numeral"),
+            ("ja czitajet", "ja czitaju", 1, "verb"),
+            ("Ivan ju mi dal", "Ivan mi ju dal", 1, "order"),
+            ("mi Ivan dal", "Ivan mi dal", 0, "position"),
+            (
+                "Ta dobraja kniga, iz\tDomogo!",
+                "Ta dobraja kniga, iz\tDoma!",
+                4,
+                "government",
+            ),
+        ] {
+            let report = fix_sentence(before);
+            assert_eq!(report.original, before);
+            assert_eq!(report.fixed, after, "{report:?}");
+            assert!(report.changed);
+            assert_eq!(report.edits[0].index, index);
+            assert_eq!(report.edits[0].code, code);
+            assert!(report.remaining_issues.is_empty(), "{report:?}");
+            assert_eq!(report, fix_sentence(before));
+        }
+    }
+
+    #[test]
+    fn leaves_valid_and_unrepairable_text_intact() {
+        for text in ["ta dobraja kniga", "", "iz!", "nikto czitajet"] {
+            let report = fix_sentence(text);
+            assert!(!report.changed);
+            assert_eq!(report.fixed, text);
+            assert!(report.edits.is_empty());
+            assert_eq!(report.remaining_issues, check_sentence(text).issues);
+        }
+        let partial = fix_sentence("iz domogo; iz!");
+        assert_eq!(partial.fixed, "iz doma; iz!");
+        assert!(!partial.remaining_issues.is_empty());
+        assert_eq!(
+            partial.remaining_issues,
+            check_sentence(&partial.fixed).issues
+        );
+    }
+
     #[test]
     fn constraints() {
         for s in [
