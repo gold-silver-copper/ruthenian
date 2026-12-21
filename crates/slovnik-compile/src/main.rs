@@ -18,24 +18,40 @@ use std::env;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use slovnik_compile::{CompileConfig, CompileError, run_full_build};
+use slovnik_compile::{
+    CompileConfig, CompileError, emit_kornjeslov_basis_from_site_data, run_full_build,
+};
 
 fn print_usage() {
     eprintln!(
-        "Usage: slovnik-compile --dumps-dir <dir> --bibles-dir <dir> --out-dir <dir> [--verify-manifest] [--max-entries-per-lang N]"
+        "Usage: slovnik-compile --dumps-dir <dir> --bibles-dir <dir> --out-dir <dir> [--verify-manifest] [--max-entries-per-lang N]\n       slovnik-compile --emit-kornjeslov-basis <site-data-dir>"
     );
 }
 
-fn parse_args() -> Result<CompileConfig, CompileError> {
+enum CliAction {
+    Full(CompileConfig),
+    BasisOnly(PathBuf),
+}
+
+fn parse_args() -> Result<CliAction, CompileError> {
     let mut dumps_dir: Option<PathBuf> = None;
     let mut bibles_dir: Option<PathBuf> = None;
     let mut out_dir: Option<PathBuf> = None;
+    let mut basis_dir: Option<PathBuf> = None;
     let mut verify_manifest = false;
     let mut max_entries_per_lang: Option<usize> = None;
 
     let mut args = env::args().skip(1);
     while let Some(arg) = args.next() {
         match arg.as_str() {
+            "--emit-kornjeslov-basis" => {
+                let val = args.next().ok_or_else(|| {
+                    CompileError::CliUsage(
+                        "--emit-kornjeslov-basis requires a path argument".to_owned(),
+                    )
+                })?;
+                basis_dir = Some(PathBuf::from(val));
+            }
             "--dumps-dir" => {
                 let val = args.next().ok_or_else(|| {
                     CompileError::CliUsage("--dumps-dir requires a path argument".to_owned())
@@ -78,6 +94,10 @@ fn parse_args() -> Result<CompileConfig, CompileError> {
         }
     }
 
+    if let Some(dir) = basis_dir {
+        return Ok(CliAction::BasisOnly(dir));
+    }
+
     let dumps_dir = dumps_dir
         .ok_or_else(|| CompileError::CliUsage("missing required --dumps-dir".to_owned()))?;
     let bibles_dir = bibles_dir
@@ -85,17 +105,17 @@ fn parse_args() -> Result<CompileConfig, CompileError> {
     let out_dir =
         out_dir.ok_or_else(|| CompileError::CliUsage("missing required --out-dir".to_owned()))?;
 
-    Ok(CompileConfig {
+    Ok(CliAction::Full(CompileConfig {
         dumps_dir,
         bibles_dir,
         out_dir,
         verify_manifest,
         max_entries_per_lang,
-    })
+    }))
 }
 
 fn main() -> ExitCode {
-    let config = match parse_args() {
+    let action = match parse_args() {
         Ok(c) => c,
         Err(e) => {
             eprintln!("error: {e}");
@@ -104,22 +124,37 @@ fn main() -> ExitCode {
         }
     };
 
-    match run_full_build(&config) {
-        Ok(lex) => {
-            println!(
-                "slovnik-compile complete: {} qru entries ({} unique headwords), totality_verified={}",
-                lex.audit.total_qru_entries,
-                lex.audit.total_qru_unique_headwords,
-                lex.audit.totality_verified
-            );
-            for (layer, count) in &lex.audit.layer_counts {
-                println!("  {layer}: {count}");
+    match action {
+        CliAction::BasisOnly(site_data_dir) => match emit_kornjeslov_basis_from_site_data(&site_data_dir) {
+            Ok(roots) => {
+                println!(
+                    "slovnik-compile kornjeslov_basis complete: {roots} irreducible roots written to {}/stations/kornjeslov_basis.json",
+                    site_data_dir.display()
+                );
+                ExitCode::SUCCESS
             }
-            ExitCode::SUCCESS
-        }
-        Err(e) => {
-            eprintln!("error: {e}");
-            ExitCode::FAILURE
-        }
+            Err(e) => {
+                eprintln!("error: {e}");
+                ExitCode::FAILURE
+            }
+        },
+        CliAction::Full(config) => match run_full_build(&config) {
+            Ok(lex) => {
+                println!(
+                    "slovnik-compile complete: {} qru entries ({} unique headwords), totality_verified={}",
+                    lex.audit.total_qru_entries,
+                    lex.audit.total_qru_unique_headwords,
+                    lex.audit.totality_verified
+                );
+                for (layer, count) in &lex.audit.layer_counts {
+                    println!("  {layer}: {count}");
+                }
+                ExitCode::SUCCESS
+            }
+            Err(e) => {
+                eprintln!("error: {e}");
+                ExitCode::FAILURE
+            }
+        },
     }
 }

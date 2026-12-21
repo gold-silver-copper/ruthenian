@@ -727,3 +727,53 @@ fn law_prose_primitives_stanza_and_reader_closure() {
         }
     }
 }
+
+/// Paninian Kornjeslov laws: all 8 axes and >=60 diagnostic roots derive non-empty legal
+/// Ruthenian words, exact Cyrillic round-trips, inflections, derivatives, and counterfactual
+/// ablation produces verified alternate roots and derivative trees.
+#[test]
+fn law_kornjeslov_diagnostic_basis_and_ablation() {
+    use std::collections::BTreeSet;
+    let ks = build_kornjeslov_showcase();
+    assert_eq!(ks.axes.len(), 8);
+    assert!(ks.entries.len() >= 60);
+
+    let axis_ids: BTreeSet<&str> = ks.axes.iter().map(|a| a.id.as_str()).collect();
+    let mut seen_ids = BTreeSet::new();
+    for entry in &ks.entries {
+        assert!(seen_ids.insert(entry.id.as_str()), "duplicate root id {}", entry.id);
+        assert!(axis_ids.contains(entry.axis.as_str()), "unknown axis {}", entry.axis);
+        assert!(!entry.ruthenian.is_empty(), "empty output for {}", entry.id);
+        let bare = entry.ruthenian.trim_end_matches('\'');
+        let parsed = Ruthenian::parse(bare)
+            .unwrap_or_else(|e| panic!("invalid Ruthenian {} ({}): {e:?}", entry.id, entry.ruthenian));
+        assert_eq!(to_cyrillic(&parsed).as_str(), entry.cyrillic.as_str());
+        assert!(!entry.inflections.is_empty(), "no inflections for {}", entry.id);
+        assert!(!entry.derivatives.is_empty(), "no derivatives for {}", entry.id);
+        for d in &entry.derivatives {
+            let db = d.word.trim_end_matches('\'');
+            assert!(
+                Ruthenian::parse(db).is_ok(),
+                "invalid derivative {} for {}",
+                d.word,
+                entry.id
+            );
+        }
+    }
+
+    // Counterfactual ablation: skipping `yat_to_i` on `*lěsъ` gives `ljes` (not `lis`),
+    // and skipping `override` on `*svěťa` gives mechanical `svitcza`.
+    let lis = ablate_kornjeslov_root("yat_lis", &["yat_to_i".into()]).unwrap();
+    assert_eq!(lis.baseline, "lis");
+    assert_ne!(lis.ablated, "lis");
+    assert!(lis.changed);
+    assert!(!lis.derivatives.is_empty());
+
+    let sv = ablate_kornjeslov_root("yat_svjetcza", &["override".into()]).unwrap();
+    assert_eq!(sv.baseline, "svjetcza");
+    assert_eq!(sv.ablated, "svitcza");
+    assert!(sv.changed);
+
+    // Non-PSL loan root is not ablatable via PSL ablation.
+    assert!(ablate_kornjeslov_root("cls_natio", &[]).is_none());
+}

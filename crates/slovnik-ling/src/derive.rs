@@ -549,6 +549,39 @@ pub fn generate_word_family(root: &str, pos: Pos) -> Vec<DerivedWord> {
     out
 }
 
+/// Odin szag cjepoczki slovoobrazovanijego: nazvanije pravila i cjeljevaja czastj rjeczi.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DeriveStep {
+    /// Nazvanije pravila, jako v [`DerivedWord::rule`].
+    pub rule: String,
+    /// Cjeljevaja czastj rjeczi.
+    pub target_pos: Pos,
+}
+
+/// Primjenjajet rjad szagov slovoobrazovanijego po porjadoku (`korjenj → glagol →
+/// suszczestvitjeljnoje → prilagatjeljnoje`), vozvraszczaja kazzduju stupjenj.
+///
+/// Jesli kakyj-libo szag nje jest dostupjen dlja tjecuszcej czasti rjeczi,
+/// cjepoczka sja ostanavlivajet na poslidnej vozmozznoj stupjeni.
+pub fn derive_chain(root: &str, pos: Pos, steps: &[DeriveStep]) -> Vec<DerivedWord> {
+    let mut cur_word = root.to_owned();
+    let mut cur_pos = pos;
+    let mut out = Vec::with_capacity(steps.len());
+    for (idx, step) in steps.iter().enumerate() {
+        let Some(mut hit) = generate_word_family(&cur_word, cur_pos)
+            .into_iter()
+            .find(|d| d.rule == step.rule && d.pos == step.target_pos)
+        else {
+            break;
+        };
+        hit.step = idx + 1;
+        cur_word = hit.word.clone();
+        cur_pos = hit.pos;
+        out.push(hit);
+    }
+    out
+}
+
 /// Razdjeljajet slovo na pristavku, korjenj i suffiks po spisku izvistnyh korjenjev.
 ///
 /// Funkcija vybirajet najdlinnjejszuju pristavku, izze dajet razbor. Potom ona

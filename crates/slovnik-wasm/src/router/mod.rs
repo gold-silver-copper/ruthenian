@@ -264,4 +264,13 @@ routes! {
         };
         Ok(json!(ast::optimize_stanza(&clauses, &ast::DirectLexicon, &cfg, &spec)))
     },
+    "kornjeslov_showcase" {} => Ok(json!(ast::build_kornjeslov_showcase())),
+    "kornjeslov_ablate" {
+        id: String,
+        skip: Vec<String>
+    } => {
+        ast::ablate_kornjeslov_root(&id, &skip)
+            .map(|r| json!(r))
+            .ok_or_else(|| format!("unknown or non-ablatable root: {id}"))
+    },
 }

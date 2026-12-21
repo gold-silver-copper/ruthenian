@@ -298,6 +298,10 @@ define_lemmas! {
     Svoboda: Noun = psl("*svoboda");
     Naczalo: Noun = psl("*načędlo");
     Korjenj: Noun = psl("*korenь");
+    Kornjeslov: Noun = psl("*korьneslovъ");
+    Djerjevo: Noun = psl("*dervo");
+    Opyt: Noun = psl("*opytъ");
+    Zamitka: Noun = psl("*zamětъka");
     Kniga: Noun = psl("*kъniga");
     Slog: Noun = psl("*sъlogъ");
     Znak: Noun = psl("*znakъ");
@@ -382,6 +386,10 @@ define_lemmas! {
     Idti: Verb = psl("*idti");
     Proidti: Verb = psl("*projьti");
     Otkrytj: Verb = psl("*otъkryti");
+    Skrytj: Verb = psl("*sъkryti");
+    Ostavitj: Verb = psl("*ostaviti");
+    Podumatj: Verb = psl("*podumati");
+    Oczistitj: Verb = psl("*očistiti");
     Vjesti: Verb = psl("*vesti");
     Vvjesti: Verb = psl("*vъvesti");
     Viritj: Verb = psl("*věriti");
@@ -574,6 +582,7 @@ define_lemmas! {
     Izbratj: Verb = aff(LemmaId::Bratj, "iz-", Pos::Verb);
     Izbratyj: Adjective = part(LemmaId::Izbratj, ParticipleKind::PastPassive);
     Zagruzitj: Verb = aff(LemmaId::Gruzitj, "za-", Pos::Verb);
+    Vygruzitj: Verb = aff(LemmaId::Gruzitj, "vy-", Pos::Verb);
     Zagruzjenije: Noun = aff(LemmaId::Zagruzitj, "-nije", Pos::Noun);
     Zagruzjenyj: Adjective = part(LemmaId::Zagruzitj, ParticipleKind::PastPassive);
     Proviritj: Verb = aff(LemmaId::Viritj, "pro-", Pos::Verb);
@@ -701,6 +710,7 @@ define_lemmas! {
     Srjednyj: Adjective = aff(LemmaId::Srjeda, "-n-", Pos::Adjective);
     Licznyc: Adjective = aff(LemmaId::Lico, "-n-", Pos::Adjective);
     Slovnyj: Adjective = aff(LemmaId::Slovo, "-n-", Pos::Adjective);
+    Korjennyj: Adjective = aff(LemmaId::Korjenj, "-n-", Pos::Adjective);
     Slovarnyj: Adjective = aff(LemmaId::Slovarj, "-n-", Pos::Adjective);
     Zvukovyj: Adjective = aff(LemmaId::Zvuk, "-ov-", Pos::Adjective);
     Konjecznyj: Adjective = aff(LemmaId::Konjec, "-n-", Pos::Adjective);
