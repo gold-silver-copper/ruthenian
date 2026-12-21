@@ -393,7 +393,7 @@ async function renderSyntaxSpecial(container, ctx, param) {
     '*ta dobra kniga',
     '*iz domogo',
     'iz doma',
-    'ta dobraja knizi jesta',
+    'ta dobraja knizi jestje',
     '*dva doma jesut',
     'dobrjejszij brata',
   ];
