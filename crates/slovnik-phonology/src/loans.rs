@@ -387,7 +387,11 @@ fn infer_gender_declension(word: &str, pos: &str) -> (Option<LoanGender>, Option
         (Some(LoanGender::Feminine), Some(LoanDeclension::III))
     } else if clean.ends_with('a') {
         (Some(LoanGender::Feminine), Some(LoanDeclension::I))
-    } else if clean.ends_with('o') || clean.ends_with('u') || clean.ends_with('i') || clean.ends_with('e') {
+    } else if clean.ends_with('o')
+        || clean.ends_with('u')
+        || clean.ends_with('i')
+        || clean.ends_with('e')
+    {
         (Some(LoanGender::Neuter), Some(LoanDeclension::II))
     } else {
         (Some(LoanGender::Masculine), Some(LoanDeclension::II))
@@ -405,11 +409,21 @@ fn strip_latin_diacritics(s: &str) -> String {
     let mut out = String::with_capacity(composed.len());
     for c in composed.chars() {
         match c {
-            'ā' | 'ă' | 'á' | 'à' | 'â' | 'ä' | 'Ā' | 'Ă' | 'Á' | 'À' | 'Â' | 'Ä' => out.push('a'),
-            'ē' | 'ĕ' | 'é' | 'è' | 'ê' | 'ë' | 'Ē' | 'Ĕ' | 'É' | 'È' | 'Ê' | 'Ë' => out.push('e'),
-            'ī' | 'ĭ' | 'í' | 'ì' | 'î' | 'ï' | 'Ī' | 'Ĭ' | 'Í' | 'Ì' | 'Î' | 'Ï' => out.push('i'),
-            'ō' | 'ŏ' | 'ó' | 'ò' | 'ô' | 'ö' | 'Ō' | 'Ŏ' | 'Ó' | 'Ò' | 'Ô' | 'Ö' => out.push('o'),
-            'ū' | 'ŭ' | 'ú' | 'ù' | 'û' | 'ü' | 'Ū' | 'Ŭ' | 'Ú' | 'Ù' | 'Û' | 'Ü' => out.push('u'),
+            'ā' | 'ă' | 'á' | 'à' | 'â' | 'ä' | 'Ā' | 'Ă' | 'Á' | 'À' | 'Â' | 'Ä' => {
+                out.push('a')
+            }
+            'ē' | 'ĕ' | 'é' | 'è' | 'ê' | 'ë' | 'Ē' | 'Ĕ' | 'É' | 'È' | 'Ê' | 'Ë' => {
+                out.push('e')
+            }
+            'ī' | 'ĭ' | 'í' | 'ì' | 'î' | 'ï' | 'Ī' | 'Ĭ' | 'Í' | 'Ì' | 'Î' | 'Ï' => {
+                out.push('i')
+            }
+            'ō' | 'ŏ' | 'ó' | 'ò' | 'ô' | 'ö' | 'Ō' | 'Ŏ' | 'Ó' | 'Ò' | 'Ô' | 'Ö' => {
+                out.push('o')
+            }
+            'ū' | 'ŭ' | 'ú' | 'ù' | 'û' | 'ü' | 'Ū' | 'Ŭ' | 'Ú' | 'Ù' | 'Û' | 'Ü' => {
+                out.push('u')
+            }
             'ȳ' | 'ý' | 'Ȳ' | 'Ý' => out.push('y'),
             'æ' | 'Æ' | 'œ' | 'Œ' => out.push('e'),
             other if other.is_ascii_alphabetic() => out.push(other.to_ascii_lowercase()),
@@ -591,9 +605,7 @@ pub fn adapt_latin(lemma: &str, genitive: Option<&str>, pos: &str) -> LoanAdapta
             after: res.clone(),
         });
         (res, "Latin -or/-orem -> -or (masc., II)")
-    } else if norm.ends_with("or")
-        || gen_norm.as_deref().is_some_and(|g| g.ends_with("oris"))
-    {
+    } else if norm.ends_with("or") || gen_norm.as_deref().is_some_and(|g| g.ends_with("oris")) {
         (phono.clone(), "Latin -or/-orem -> -or (masc., II)")
     } else if norm.ends_with("um") {
         (phono.clone(), "Latin -um -> -um unchanged (masc., II)")
@@ -662,7 +674,8 @@ fn greek_to_roman_base(s: &str) -> String {
     while let Some(&ch) = chars.get(i) {
         // Normalize Greek polytonic/monotonic vowels & consonants.
         let base = match ch {
-            'α' | 'Α' | 'ά' | 'Ά' | 'ἀ' | 'ἁ' | 'ἂ' | 'ἃ' | 'ἄ' | 'ἅ' | 'ἆ' | 'ἇ' | 'ὰ' | 'ᾶ' | 'ᾳ' => Some("a"),
+            'α' | 'Α' | 'ά' | 'Ά' | 'ἀ' | 'ἁ' | 'ἂ' | 'ἃ' | 'ἄ' | 'ἅ' | 'ἆ' | 'ἇ' | 'ὰ' | 'ᾶ'
+            | 'ᾳ' => Some("a"),
             'β' | 'Β' => Some("b"),
             'γ' | 'Γ' => {
                 let next = chars.get(i + 1).copied();
@@ -673,11 +686,15 @@ fn greek_to_roman_base(s: &str) -> String {
                 }
             }
             'δ' | 'Δ' => Some("d"),
-            'ε' | 'Ε' | 'έ' | 'Έ' | 'ἐ' | 'ἑ' | 'ἒ' | 'ἓ' | 'ἔ' | 'ἕ' | 'ὲ' => Some("e"),
+            'ε' | 'Ε' | 'έ' | 'Έ' | 'ἐ' | 'ἑ' | 'ἒ' | 'ἓ' | 'ἔ' | 'ἕ' | 'ὲ' => {
+                Some("e")
+            }
             'ζ' | 'Ζ' => Some("z"),
-            'η' | 'Η' | 'ή' | 'Ή' | 'ἠ' | 'ἡ' | 'ἢ' | 'ἣ' | 'ἤ' | 'ἥ' | 'ἦ' | 'ἧ' | 'ὴ' | 'ῆ' | 'ῃ' => Some("e"),
+            'η' | 'Η' | 'ή' | 'Ή' | 'ἠ' | 'ἡ' | 'ἢ' | 'ἣ' | 'ἤ' | 'ἥ' | 'ἦ' | 'ἧ' | 'ὴ' | 'ῆ'
+            | 'ῃ' => Some("e"),
             'θ' | 'Θ' => Some("t"),
-            'ι' | 'Ι' | 'ί' | 'Ί' | 'ϊ' | 'ΐ' | 'ἰ' | 'ἱ' | 'ἲ' | 'ἳ' | 'ἴ' | 'ἵ' | 'ἶ' | 'ἷ' | 'ὶ' | 'ῖ' => Some("i"),
+            'ι' | 'Ι' | 'ί' | 'Ί' | 'ϊ' | 'ΐ' | 'ἰ' | 'ἱ' | 'ἲ' | 'ἳ' | 'ἴ' | 'ἵ' | 'ἶ' | 'ἷ'
+            | 'ὶ' | 'ῖ' => Some("i"),
             'κ' | 'Κ' => Some("k"),
             'λ' | 'Λ' => Some("l"),
             'μ' | 'Μ' => Some("m"),
@@ -695,11 +712,13 @@ fn greek_to_roman_base(s: &str) -> String {
             'ρ' | 'Ρ' | 'ῤ' | 'ῥ' => Some("r"),
             'σ' | 'ς' | 'Σ' => Some("s"),
             'τ' | 'Τ' => Some("t"),
-            'υ' | 'Υ' | 'ύ' | 'Ύ' | 'ϋ' | 'ΰ' | 'ὐ' | 'ὑ' | 'ὒ' | 'ὓ' | 'ὔ' | 'ὕ' | 'ὖ' | 'ὗ' | 'ὺ' | 'ῦ' => Some("i"),
+            'υ' | 'Υ' | 'ύ' | 'Ύ' | 'ϋ' | 'ΰ' | 'ὐ' | 'ὑ' | 'ὒ' | 'ὓ' | 'ὔ' | 'ὕ' | 'ὖ' | 'ὗ'
+            | 'ὺ' | 'ῦ' => Some("i"),
             'φ' | 'Φ' => Some("f"),
             'χ' | 'Χ' => Some("h"),
             'ψ' | 'Ψ' => Some("ps"),
-            'ω' | 'Ω' | 'ώ' | 'Ώ' | 'ὠ' | 'ὡ' | 'ὢ' | 'ὣ' | 'ὤ' | 'ὥ' | 'ὦ' | 'ὧ' | 'ὼ' | 'ῶ' | 'ῳ' => Some("o"),
+            'ω' | 'Ω' | 'ώ' | 'Ώ' | 'ὠ' | 'ὡ' | 'ὢ' | 'ὣ' | 'ὤ' | 'ὥ' | 'ὦ' | 'ὧ' | 'ὼ' | 'ῶ'
+            | 'ῳ' => Some("o"),
             // Romanized Greek macrons/diacritics
             'ā' | 'á' | 'à' | 'â' | 'Ā' | 'Á' | 'À' | 'Â' => Some("a"),
             'ē' | 'é' | 'è' | 'ê' | 'Ē' | 'É' | 'È' | 'Ê' => Some("e"),
@@ -1222,12 +1241,20 @@ pub fn adapt_modern_ipa(ipa: &str, spelling: &str, pos: &str) -> LoanAdaptation 
         let ruthenian = apply_citation_marks(&sanitized, pos);
         let steps = vec![DerivationStep {
             rule: "modern_tion_to_cija".to_owned(),
-            before: if ipa_clean.is_empty() { sp.clone() } else { ipa_clean },
+            before: if ipa_clean.is_empty() {
+                sp.clone()
+            } else {
+                ipa_clean
+            },
             after: ruthenian.clone(),
         }];
         let (gender, declension) = infer_gender_declension(&ruthenian, pos);
         return LoanAdaptation {
-            source: if spelling.is_empty() { ipa.to_owned() } else { spelling.to_owned() },
+            source: if spelling.is_empty() {
+                ipa.to_owned()
+            } else {
+                spelling.to_owned()
+            },
             source_lang: "modern".to_owned(),
             ruthenian,
             gender,
@@ -1257,7 +1284,11 @@ pub fn adapt_modern_ipa(ipa: &str, spelling: &str, pos: &str) -> LoanAdaptation 
     let sanitized = sanitize_ruthenian_ascii(&raw_out);
     if !sanitized.chars().any(|c| c.is_ascii_alphabetic()) {
         return LoanAdaptation {
-            source: if spelling.is_empty() { ipa.to_owned() } else { spelling.to_owned() },
+            source: if spelling.is_empty() {
+                ipa.to_owned()
+            } else {
+                spelling.to_owned()
+            },
             source_lang: "modern".to_owned(),
             ruthenian: String::new(),
             gender: None,
@@ -1311,7 +1342,11 @@ pub fn adapt_modern_ipa(ipa: &str, spelling: &str, pos: &str) -> LoanAdaptation 
     };
 
     LoanAdaptation {
-        source: if spelling.is_empty() { ipa.to_owned() } else { spelling.to_owned() },
+        source: if spelling.is_empty() {
+            ipa.to_owned()
+        } else {
+            spelling.to_owned()
+        },
         source_lang: "modern".to_owned(),
         ruthenian,
         gender,

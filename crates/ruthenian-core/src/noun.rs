@@ -823,6 +823,20 @@ pub(crate) fn nominal(
     table(set).cell(resolve(set, case, number, animacy), number)
 }
 
+/// Czto citatnaja forma suszczestvitjeljnogo govorit o slovi (§3.2, §3.7). Vsje
+/// czetyrje fakty sja czitajut iz napisanija; niczto nje jest hranjeno otdjeljno.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Reading {
+    /// Njeizminnaja osnova malymi bukvami (§2.5); `?` dlja njeczitajemoj stroki.
+    pub stem: String,
+    /// Rod, po kotoromu sja s slovom soglasujut drugije slova.
+    pub gender: Gender,
+    /// Oduszevljenostj: boljszaja pjervaja bukva citatnoj formy (§3.7).
+    pub animacy: Animacy,
+    /// Nomjer sklonjenija: `1`, `2` ili `3` (§3.2).
+    pub declension: u8,
+}
+
 /// Suszczestvitjeljnoje s svojimi slovarnymi faktami, tak czto pri vyzovi
 /// nudzzna toljko grammatika.
 ///
@@ -872,6 +886,40 @@ impl Noun {
     /// ```
     pub fn lemma(&self) -> &str {
         &self.lemma
+    }
+
+    /// To, czto dvizzok czitajet iz citatnoj formy: osnova, rod, oduszevljenostj
+    /// i sklonjenije (§3.2, §3.7).
+    ///
+    /// Funkcija jest polna (zakon 4): dlja stroki, kotoraja nje jest citatnaja
+    /// forma, osnova jest `?`, kak v [`Noun::form`], i ostaljnyje polja znaczenija
+    /// nje imut.
+    ///
+    /// ```
+    /// use ruthenian_core::{Gender, Noun};
+    /// let r = Noun::new("czudoviszcze").reading();
+    /// assert_eq!((r.stem.as_str(), r.gender, r.declension), ("czudoviszcz", Gender::Neuter, 2));
+    /// assert_eq!(Noun::new("").reading().stem, "?");
+    /// ```
+    pub fn reading(&self) -> Reading {
+        match Nominal::read(&self.lemma) {
+            Some(n) => Reading {
+                stem: n.stem,
+                gender: n.gender,
+                animacy: n.animacy,
+                declension: match n.declension {
+                    Declension::I => 1,
+                    Declension::II => 2,
+                    Declension::III => 3,
+                },
+            },
+            None => Reading {
+                stem: UNREADABLE.to_string(),
+                gender: Gender::Masculine,
+                animacy: Animacy::Inanimate,
+                declension: 2,
+            },
+        }
     }
 
     /// Odina jaczejka. To jest tot zze putj kodogo, czto v [`noun`], jako to

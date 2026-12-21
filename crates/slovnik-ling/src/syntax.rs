@@ -696,9 +696,8 @@ fn check_clause(words: &[Word<'_>], base: usize, issues: &mut Vec<SyntaxIssue>) 
                     || (words.iter().any(|x| x.text == "nje") && i != host(words))));
         if let Some(r) = rank(w.text).filter(|_| !strong) {
             // Alternative `li…li` (§9.4): a second `li` after a new stressed constituent.
-            let alt_li = w.text == "li"
-                && cases.is_empty()
-                && matches!(previous, Some((j, 0)) if i > j + 1);
+            let alt_li =
+                w.text == "li" && cases.is_empty() && matches!(previous, Some((j, 0)) if i > j + 1);
             match previous {
                 None if i == 0 || i != host(words) || !cases.is_empty() => issues.push(issue(
                     index,

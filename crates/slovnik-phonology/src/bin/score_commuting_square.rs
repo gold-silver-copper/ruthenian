@@ -180,8 +180,7 @@ fn classify_failure(psl: &str, pos: &str, pred: &str, att: &str, dist: usize) ->
     {
         return "init_or_ol_acute_ra_la";
     }
-    if (pred.ends_with('ь') && !att.ends_with('ь'))
-        || (!pred.ends_with('ь') && att.ends_with('ь'))
+    if (pred.ends_with('ь') && !att.ends_with('ь')) || (!pred.ends_with('ь') && att.ends_with('ь'))
     {
         return "final_soft_sign_diff";
     }
@@ -437,7 +436,8 @@ fn main() {
             let cands = russian_candidates(&entry.word, &ru_yat, &entry.pos);
             let (dist, best_pred, best_att) = best_distance(&cands, ru_words);
             if dist > 0 {
-                let cat = classify_failure(&trace.normalized, &entry.pos, &best_pred, &best_att, dist);
+                let cat =
+                    classify_failure(&trace.normalized, &entry.pos, &best_pred, &best_att, dist);
                 *failure_cats.entry(cat.to_owned()).or_insert(0) += 1;
                 let samples = failure_samples.entry(cat.to_owned()).or_default();
                 if samples.len() < 8 {
@@ -492,45 +492,81 @@ fn main() {
         "ALL entries -> RU (n={}):     strict exact={} ({:.1}%), POS-aware exact={} ({:.1}%), ED<=1={} ({:.1}%), plain-no-yat exact={} ({:.1}%)",
         report.all_entries.ru_with_words,
         report.all_entries.ru_exact_strict,
-        pct(report.all_entries.ru_exact_strict, report.all_entries.ru_with_words),
+        pct(
+            report.all_entries.ru_exact_strict,
+            report.all_entries.ru_with_words
+        ),
         report.all_entries.ru_exact_pos_aware,
-        pct(report.all_entries.ru_exact_pos_aware, report.all_entries.ru_with_words),
+        pct(
+            report.all_entries.ru_exact_pos_aware,
+            report.all_entries.ru_with_words
+        ),
         report.all_entries.ru_ed1_pos_aware,
-        pct(report.all_entries.ru_ed1_pos_aware, report.all_entries.ru_with_words),
+        pct(
+            report.all_entries.ru_ed1_pos_aware,
+            report.all_entries.ru_with_words
+        ),
         report.all_entries.ru_plain_exact_pos_aware,
-        pct(report.all_entries.ru_plain_exact_pos_aware, report.all_entries.ru_with_words),
+        pct(
+            report.all_entries.ru_plain_exact_pos_aware,
+            report.all_entries.ru_with_words
+        ),
     );
     println!(
         "ALL entries -> UK (n={}):     POS-aware exact={} ({:.1}%), ED<=1={} ({:.1}%)",
         report.all_entries.uk_with_words,
         report.all_entries.uk_exact_pos_aware,
-        pct(report.all_entries.uk_exact_pos_aware, report.all_entries.uk_with_words),
+        pct(
+            report.all_entries.uk_exact_pos_aware,
+            report.all_entries.uk_with_words
+        ),
         report.all_entries.uk_ed1_pos_aware,
-        pct(report.all_entries.uk_ed1_pos_aware, report.all_entries.uk_with_words),
+        pct(
+            report.all_entries.uk_ed1_pos_aware,
+            report.all_entries.uk_with_words
+        ),
     );
     println!(
         "RU+UK+PL subset -> RU (n={}): strict exact={} ({:.1}%), POS-aware exact={} ({:.1}%), ED<=1={} ({:.1}%)",
         report.ru_uk_pl_subset.ru_with_words,
         report.ru_uk_pl_subset.ru_exact_strict,
-        pct(report.ru_uk_pl_subset.ru_exact_strict, report.ru_uk_pl_subset.ru_with_words),
+        pct(
+            report.ru_uk_pl_subset.ru_exact_strict,
+            report.ru_uk_pl_subset.ru_with_words
+        ),
         report.ru_uk_pl_subset.ru_exact_pos_aware,
-        pct(report.ru_uk_pl_subset.ru_exact_pos_aware, report.ru_uk_pl_subset.ru_with_words),
+        pct(
+            report.ru_uk_pl_subset.ru_exact_pos_aware,
+            report.ru_uk_pl_subset.ru_with_words
+        ),
         report.ru_uk_pl_subset.ru_ed1_pos_aware,
-        pct(report.ru_uk_pl_subset.ru_ed1_pos_aware, report.ru_uk_pl_subset.ru_with_words),
+        pct(
+            report.ru_uk_pl_subset.ru_ed1_pos_aware,
+            report.ru_uk_pl_subset.ru_with_words
+        ),
     );
     println!(
         "RU+UK+PL subset -> UK (n={}): POS-aware exact={} ({:.1}%), ED<=1={} ({:.1}%)",
         report.ru_uk_pl_subset.uk_with_words,
         report.ru_uk_pl_subset.uk_exact_pos_aware,
-        pct(report.ru_uk_pl_subset.uk_exact_pos_aware, report.ru_uk_pl_subset.uk_with_words),
+        pct(
+            report.ru_uk_pl_subset.uk_exact_pos_aware,
+            report.ru_uk_pl_subset.uk_with_words
+        ),
         report.ru_uk_pl_subset.uk_ed1_pos_aware,
-        pct(report.ru_uk_pl_subset.uk_ed1_pos_aware, report.ru_uk_pl_subset.uk_with_words),
+        pct(
+            report.ru_uk_pl_subset.uk_ed1_pos_aware,
+            report.ru_uk_pl_subset.uk_with_words
+        ),
     );
     println!(
         "RU+UK+PL subset -> PL (n={}): approx ED<=2={} ({:.1}%)",
         report.ru_uk_pl_subset.pl_with_words,
         report.ru_uk_pl_subset.pl_ed2_approx,
-        pct(report.ru_uk_pl_subset.pl_ed2_approx, report.ru_uk_pl_subset.pl_with_words),
+        pct(
+            report.ru_uk_pl_subset.pl_ed2_approx,
+            report.ru_uk_pl_subset.pl_with_words
+        ),
     );
     println!("\n=== Top RU Failure Categories ===");
     let mut sorted_cats: Vec<(&String, &usize)> = report.top_ru_failure_categories.iter().collect();

@@ -1014,7 +1014,10 @@ mod tests {
                 "iz ot s do pjerjed u bjez dlja k po v na o pri",
                 Pos::Preposition,
             ),
-            ("i a no ili ni jesli czto cztoby kogda poka jako da", Pos::Conjunction),
+            (
+                "i a no ili ni jesli czto cztoby kogda poka jako da",
+                Pos::Conjunction,
+            ),
             ("li by nje ni -to zze vot pustj nehaj da", Pos::Particle),
             ("tu tam zdjesj sjemo tamo dobro", Pos::Adverb),
         ] {
@@ -1045,10 +1048,16 @@ mod tests {
             assert_eq!((a.person, a.number), (Some(person), Some(number)));
         }
         require("hotisz", "hotjetj", Pos::Verb, "present");
-        for inf in ["itj", "njesti", "vjesti", "vjezti", "moczj", "pomoczj", "pjeczj", "tjeczj"] {
+        for inf in [
+            "itj", "njesti", "vjesti", "vjezti", "moczj", "pomoczj", "pjeczj", "tjeczj",
+        ] {
             require(inf, inf, Pos::Verb, "infinitive");
         }
-        assert!(!analyze_form("njestj", None).iter().any(|a| a.lemma == "njesti"));
+        assert!(
+            !analyze_form("njestj", None)
+                .iter()
+                .any(|a| a.lemma == "njesti")
+        );
         assert!(!analyze_form("idu", None).iter().any(|a| a.lemma == "idti"));
         for (word, lemma) in [
             ("mogl", "moczj"),
@@ -1060,7 +1069,10 @@ mod tests {
             ("tjekl", "tjeczj"),
         ] {
             let a = require(word, lemma, Pos::Verb, "l_participle");
-            assert_eq!((a.gender, a.number), (Some(Gender::Masculine), Some(Number::Singular)));
+            assert_eq!(
+                (a.gender, a.number),
+                (Some(Gender::Masculine), Some(Number::Singular))
+            );
         }
         assert!(
             !analyze_form("pomog", None)

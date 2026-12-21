@@ -82,8 +82,8 @@ fn parse_args() -> Result<CompileConfig, CompileError> {
         .ok_or_else(|| CompileError::CliUsage("missing required --dumps-dir".to_owned()))?;
     let bibles_dir = bibles_dir
         .ok_or_else(|| CompileError::CliUsage("missing required --bibles-dir".to_owned()))?;
-    let out_dir = out_dir
-        .ok_or_else(|| CompileError::CliUsage("missing required --out-dir".to_owned()))?;
+    let out_dir =
+        out_dir.ok_or_else(|| CompileError::CliUsage("missing required --out-dir".to_owned()))?;
 
     Ok(CompileConfig {
         dumps_dir,

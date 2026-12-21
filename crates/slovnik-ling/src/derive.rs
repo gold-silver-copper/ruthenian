@@ -599,10 +599,7 @@ pub fn segment_slavic_word(word: &str, known_roots: &BTreeSet<String>) -> Option
                 if !known_roots.contains(&root) {
                     continue;
                 }
-                let noun_match = NOMINAL
-                    .iter()
-                    .chain(DEVERBAL)
-                    .any(|n| suffix == n.suffix);
+                let noun_match = NOMINAL.iter().chain(DEVERBAL).any(|n| suffix == n.suffix);
                 let other_match = ADJECTIVAL
                     .iter()
                     .chain(VERBAL)
@@ -692,10 +689,26 @@ mod tests {
             "czitatjelja"
         );
         // §3.8 rule 1 and invariant stems (§2.5/§3.9): old irregular outputs are gone.
-        assert!(!generate_word_family("russ", Noun).iter().any(|x| x.word == "russkyj"));
-        assert!(!generate_word_family("otjec", Noun).iter().any(|x| x.word == "otcov"));
-        assert!(!generate_word_family("okno", Noun).iter().any(|x| x.word == "okoncze"));
-        assert!(!generate_word_family("dvig-", Noun).iter().any(|x| x.word == "dvinutj"));
+        assert!(
+            !generate_word_family("russ", Noun)
+                .iter()
+                .any(|x| x.word == "russkyj")
+        );
+        assert!(
+            !generate_word_family("otjec", Noun)
+                .iter()
+                .any(|x| x.word == "otcov")
+        );
+        assert!(
+            !generate_word_family("okno", Noun)
+                .iter()
+                .any(|x| x.word == "okoncze")
+        );
+        assert!(
+            !generate_word_family("dvig-", Noun)
+                .iter()
+                .any(|x| x.word == "dvinutj")
+        );
         // §7.2: po- is delimitative ("for a while"), not an empty perfectivizer.
         let po = generate_word_family("czitatj", Verb)
             .into_iter()

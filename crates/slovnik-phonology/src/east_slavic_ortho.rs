@@ -65,39 +65,204 @@ struct CyrLetter {
 /// `е` jest `e`, `є` jest `je`; `и` jest `y`, `і` jest `i`, `ї` jest `ji`. `ґ` dajet `g`, kak i
 /// `г`; potomu `ґ` sja obratno nje vosstanavlivajet.
 const UK_LETTERS: &[CyrLetter] = &[
-    CyrLetter { lower: 'а', upper: 'А', latin: "a", class: CharClass::Vowel },
-    CyrLetter { lower: 'б', upper: 'Б', latin: "b", class: CharClass::Consonant },
-    CyrLetter { lower: 'в', upper: 'В', latin: "v", class: CharClass::Consonant },
-    CyrLetter { lower: 'г', upper: 'Г', latin: "g", class: CharClass::Consonant },
-    CyrLetter { lower: 'ґ', upper: 'Ґ', latin: "g", class: CharClass::Consonant },
-    CyrLetter { lower: 'д', upper: 'Д', latin: "d", class: CharClass::Consonant },
-    CyrLetter { lower: 'е', upper: 'Е', latin: "e", class: CharClass::Vowel },
-    CyrLetter { lower: 'є', upper: 'Є', latin: "je", class: CharClass::Vowel },
-    CyrLetter { lower: 'ж', upper: 'Ж', latin: "zz", class: CharClass::Consonant },
-    CyrLetter { lower: 'з', upper: 'З', latin: "z", class: CharClass::Consonant },
-    CyrLetter { lower: 'и', upper: 'И', latin: "y", class: CharClass::Vowel },
-    CyrLetter { lower: 'і', upper: 'І', latin: "i", class: CharClass::Vowel },
-    CyrLetter { lower: 'ї', upper: 'Ї', latin: "ji", class: CharClass::Vowel },
-    CyrLetter { lower: 'й', upper: 'Й', latin: "j", class: CharClass::ShortI },
-    CyrLetter { lower: 'к', upper: 'К', latin: "k", class: CharClass::Consonant },
-    CyrLetter { lower: 'л', upper: 'Л', latin: "l", class: CharClass::Consonant },
-    CyrLetter { lower: 'м', upper: 'М', latin: "m", class: CharClass::Consonant },
-    CyrLetter { lower: 'н', upper: 'Н', latin: "n", class: CharClass::Consonant },
-    CyrLetter { lower: 'о', upper: 'О', latin: "o", class: CharClass::Vowel },
-    CyrLetter { lower: 'п', upper: 'П', latin: "p", class: CharClass::Consonant },
-    CyrLetter { lower: 'р', upper: 'Р', latin: "r", class: CharClass::Consonant },
-    CyrLetter { lower: 'с', upper: 'С', latin: "s", class: CharClass::Consonant },
-    CyrLetter { lower: 'т', upper: 'Т', latin: "t", class: CharClass::Consonant },
-    CyrLetter { lower: 'у', upper: 'У', latin: "u", class: CharClass::Vowel },
-    CyrLetter { lower: 'ф', upper: 'Ф', latin: "f", class: CharClass::Consonant },
-    CyrLetter { lower: 'х', upper: 'Х', latin: "h", class: CharClass::Consonant },
-    CyrLetter { lower: 'ц', upper: 'Ц', latin: "c", class: CharClass::Consonant },
-    CyrLetter { lower: 'ч', upper: 'Ч', latin: "cz", class: CharClass::Consonant },
-    CyrLetter { lower: 'ш', upper: 'Ш', latin: "sz", class: CharClass::Consonant },
-    CyrLetter { lower: 'щ', upper: 'Щ', latin: "szcz", class: CharClass::Consonant },
-    CyrLetter { lower: 'ь', upper: 'Ь', latin: "j", class: CharClass::SoftSign },
-    CyrLetter { lower: 'ю', upper: 'Ю', latin: "ju", class: CharClass::Vowel },
-    CyrLetter { lower: 'я', upper: 'Я', latin: "ja", class: CharClass::Vowel },
+    CyrLetter {
+        lower: 'а',
+        upper: 'А',
+        latin: "a",
+        class: CharClass::Vowel,
+    },
+    CyrLetter {
+        lower: 'б',
+        upper: 'Б',
+        latin: "b",
+        class: CharClass::Consonant,
+    },
+    CyrLetter {
+        lower: 'в',
+        upper: 'В',
+        latin: "v",
+        class: CharClass::Consonant,
+    },
+    CyrLetter {
+        lower: 'г',
+        upper: 'Г',
+        latin: "g",
+        class: CharClass::Consonant,
+    },
+    CyrLetter {
+        lower: 'ґ',
+        upper: 'Ґ',
+        latin: "g",
+        class: CharClass::Consonant,
+    },
+    CyrLetter {
+        lower: 'д',
+        upper: 'Д',
+        latin: "d",
+        class: CharClass::Consonant,
+    },
+    CyrLetter {
+        lower: 'е',
+        upper: 'Е',
+        latin: "e",
+        class: CharClass::Vowel,
+    },
+    CyrLetter {
+        lower: 'є',
+        upper: 'Є',
+        latin: "je",
+        class: CharClass::Vowel,
+    },
+    CyrLetter {
+        lower: 'ж',
+        upper: 'Ж',
+        latin: "zz",
+        class: CharClass::Consonant,
+    },
+    CyrLetter {
+        lower: 'з',
+        upper: 'З',
+        latin: "z",
+        class: CharClass::Consonant,
+    },
+    CyrLetter {
+        lower: 'и',
+        upper: 'И',
+        latin: "y",
+        class: CharClass::Vowel,
+    },
+    CyrLetter {
+        lower: 'і',
+        upper: 'І',
+        latin: "i",
+        class: CharClass::Vowel,
+    },
+    CyrLetter {
+        lower: 'ї',
+        upper: 'Ї',
+        latin: "ji",
+        class: CharClass::Vowel,
+    },
+    CyrLetter {
+        lower: 'й',
+        upper: 'Й',
+        latin: "j",
+        class: CharClass::ShortI,
+    },
+    CyrLetter {
+        lower: 'к',
+        upper: 'К',
+        latin: "k",
+        class: CharClass::Consonant,
+    },
+    CyrLetter {
+        lower: 'л',
+        upper: 'Л',
+        latin: "l",
+        class: CharClass::Consonant,
+    },
+    CyrLetter {
+        lower: 'м',
+        upper: 'М',
+        latin: "m",
+        class: CharClass::Consonant,
+    },
+    CyrLetter {
+        lower: 'н',
+        upper: 'Н',
+        latin: "n",
+        class: CharClass::Consonant,
+    },
+    CyrLetter {
+        lower: 'о',
+        upper: 'О',
+        latin: "o",
+        class: CharClass::Vowel,
+    },
+    CyrLetter {
+        lower: 'п',
+        upper: 'П',
+        latin: "p",
+        class: CharClass::Consonant,
+    },
+    CyrLetter {
+        lower: 'р',
+        upper: 'Р',
+        latin: "r",
+        class: CharClass::Consonant,
+    },
+    CyrLetter {
+        lower: 'с',
+        upper: 'С',
+        latin: "s",
+        class: CharClass::Consonant,
+    },
+    CyrLetter {
+        lower: 'т',
+        upper: 'Т',
+        latin: "t",
+        class: CharClass::Consonant,
+    },
+    CyrLetter {
+        lower: 'у',
+        upper: 'У',
+        latin: "u",
+        class: CharClass::Vowel,
+    },
+    CyrLetter {
+        lower: 'ф',
+        upper: 'Ф',
+        latin: "f",
+        class: CharClass::Consonant,
+    },
+    CyrLetter {
+        lower: 'х',
+        upper: 'Х',
+        latin: "h",
+        class: CharClass::Consonant,
+    },
+    CyrLetter {
+        lower: 'ц',
+        upper: 'Ц',
+        latin: "c",
+        class: CharClass::Consonant,
+    },
+    CyrLetter {
+        lower: 'ч',
+        upper: 'Ч',
+        latin: "cz",
+        class: CharClass::Consonant,
+    },
+    CyrLetter {
+        lower: 'ш',
+        upper: 'Ш',
+        latin: "sz",
+        class: CharClass::Consonant,
+    },
+    CyrLetter {
+        lower: 'щ',
+        upper: 'Щ',
+        latin: "szcz",
+        class: CharClass::Consonant,
+    },
+    CyrLetter {
+        lower: 'ь',
+        upper: 'Ь',
+        latin: "j",
+        class: CharClass::SoftSign,
+    },
+    CyrLetter {
+        lower: 'ю',
+        upper: 'Ю',
+        latin: "ju",
+        class: CharClass::Vowel,
+    },
+    CyrLetter {
+        lower: 'я',
+        upper: 'Я',
+        latin: "ja",
+        class: CharClass::Vowel,
+    },
 ];
 
 /// Rusinskije digrafy dlja obratnogo cztjenijego v ukrainskuju kirilicu; samyj dolgij digraf stoit
@@ -199,9 +364,9 @@ pub fn uk_to_ruthenian(uk: &str) -> String {
         }
         let run = chars.get(start..idx).unwrap_or(&[]);
         let all_upper = run.len() >= 2
-            && run.iter().all(|&ch| {
-                find_uk(ch).is_some_and(|l| l.upper == ch)
-            });
+            && run
+                .iter()
+                .all(|&ch| find_uk(ch).is_some_and(|l| l.upper == ch));
 
         for (i, &ch) in run.iter().enumerate() {
             if let Some(letter) = find_uk(ch) {
@@ -333,7 +498,9 @@ pub fn verify_uk_round_trip(uk: &str) -> RoundTripReport {
             differences.push("Ukrainian ґ/Ґ merges with г/Г into Ruthenian g/G".to_owned());
         }
         if differences.is_empty() {
-            differences.push(format!("expected `{normalized_orig}`, got `{round_tripped}`"));
+            differences.push(format!(
+                "expected `{normalized_orig}`, got `{round_tripped}`"
+            ));
         }
     }
     RoundTripReport {
@@ -354,38 +521,198 @@ pub fn verify_uk_round_trip(uk: &str) -> RoundTripReport {
 /// `е` jest `je`, `ё` jest `jo`, `э` jest `e`. `ў` dajet `u`, kak i `у`; jih razliczajet
 /// razdjelitjelj.
 const BE_LETTERS: &[CyrLetter] = &[
-    CyrLetter { lower: 'а', upper: 'А', latin: "a", class: CharClass::Vowel },
-    CyrLetter { lower: 'б', upper: 'Б', latin: "b", class: CharClass::Consonant },
-    CyrLetter { lower: 'в', upper: 'В', latin: "v", class: CharClass::Consonant },
-    CyrLetter { lower: 'г', upper: 'Г', latin: "g", class: CharClass::Consonant },
-    CyrLetter { lower: 'д', upper: 'Д', latin: "d", class: CharClass::Consonant },
-    CyrLetter { lower: 'е', upper: 'Е', latin: "je", class: CharClass::Vowel },
-    CyrLetter { lower: 'ё', upper: 'Ё', latin: "jo", class: CharClass::Vowel },
-    CyrLetter { lower: 'ж', upper: 'Ж', latin: "zz", class: CharClass::Consonant },
-    CyrLetter { lower: 'з', upper: 'З', latin: "z", class: CharClass::Consonant },
-    CyrLetter { lower: 'і', upper: 'І', latin: "i", class: CharClass::Vowel },
-    CyrLetter { lower: 'й', upper: 'Й', latin: "j", class: CharClass::ShortI },
-    CyrLetter { lower: 'к', upper: 'К', latin: "k", class: CharClass::Consonant },
-    CyrLetter { lower: 'л', upper: 'Л', latin: "l", class: CharClass::Consonant },
-    CyrLetter { lower: 'м', upper: 'М', latin: "m", class: CharClass::Consonant },
-    CyrLetter { lower: 'н', upper: 'Н', latin: "n", class: CharClass::Consonant },
-    CyrLetter { lower: 'о', upper: 'О', latin: "o", class: CharClass::Vowel },
-    CyrLetter { lower: 'п', upper: 'П', latin: "p", class: CharClass::Consonant },
-    CyrLetter { lower: 'р', upper: 'Р', latin: "r", class: CharClass::Consonant },
-    CyrLetter { lower: 'с', upper: 'С', latin: "s", class: CharClass::Consonant },
-    CyrLetter { lower: 'т', upper: 'Т', latin: "t", class: CharClass::Consonant },
-    CyrLetter { lower: 'у', upper: 'У', latin: "u", class: CharClass::Vowel },
-    CyrLetter { lower: 'ў', upper: 'Ў', latin: "u", class: CharClass::Consonant },
-    CyrLetter { lower: 'ф', upper: 'Ф', latin: "f", class: CharClass::Consonant },
-    CyrLetter { lower: 'х', upper: 'Х', latin: "h", class: CharClass::Consonant },
-    CyrLetter { lower: 'ц', upper: 'Ц', latin: "c", class: CharClass::Consonant },
-    CyrLetter { lower: 'ч', upper: 'Ч', latin: "cz", class: CharClass::Consonant },
-    CyrLetter { lower: 'ш', upper: 'Ш', latin: "sz", class: CharClass::Consonant },
-    CyrLetter { lower: 'ы', upper: 'Ы', latin: "y", class: CharClass::Vowel },
-    CyrLetter { lower: 'ь', upper: 'Ь', latin: "j", class: CharClass::SoftSign },
-    CyrLetter { lower: 'э', upper: 'Э', latin: "e", class: CharClass::Vowel },
-    CyrLetter { lower: 'ю', upper: 'Ю', latin: "ju", class: CharClass::Vowel },
-    CyrLetter { lower: 'я', upper: 'Я', latin: "ja", class: CharClass::Vowel },
+    CyrLetter {
+        lower: 'а',
+        upper: 'А',
+        latin: "a",
+        class: CharClass::Vowel,
+    },
+    CyrLetter {
+        lower: 'б',
+        upper: 'Б',
+        latin: "b",
+        class: CharClass::Consonant,
+    },
+    CyrLetter {
+        lower: 'в',
+        upper: 'В',
+        latin: "v",
+        class: CharClass::Consonant,
+    },
+    CyrLetter {
+        lower: 'г',
+        upper: 'Г',
+        latin: "g",
+        class: CharClass::Consonant,
+    },
+    CyrLetter {
+        lower: 'д',
+        upper: 'Д',
+        latin: "d",
+        class: CharClass::Consonant,
+    },
+    CyrLetter {
+        lower: 'е',
+        upper: 'Е',
+        latin: "je",
+        class: CharClass::Vowel,
+    },
+    CyrLetter {
+        lower: 'ё',
+        upper: 'Ё',
+        latin: "jo",
+        class: CharClass::Vowel,
+    },
+    CyrLetter {
+        lower: 'ж',
+        upper: 'Ж',
+        latin: "zz",
+        class: CharClass::Consonant,
+    },
+    CyrLetter {
+        lower: 'з',
+        upper: 'З',
+        latin: "z",
+        class: CharClass::Consonant,
+    },
+    CyrLetter {
+        lower: 'і',
+        upper: 'І',
+        latin: "i",
+        class: CharClass::Vowel,
+    },
+    CyrLetter {
+        lower: 'й',
+        upper: 'Й',
+        latin: "j",
+        class: CharClass::ShortI,
+    },
+    CyrLetter {
+        lower: 'к',
+        upper: 'К',
+        latin: "k",
+        class: CharClass::Consonant,
+    },
+    CyrLetter {
+        lower: 'л',
+        upper: 'Л',
+        latin: "l",
+        class: CharClass::Consonant,
+    },
+    CyrLetter {
+        lower: 'м',
+        upper: 'М',
+        latin: "m",
+        class: CharClass::Consonant,
+    },
+    CyrLetter {
+        lower: 'н',
+        upper: 'Н',
+        latin: "n",
+        class: CharClass::Consonant,
+    },
+    CyrLetter {
+        lower: 'о',
+        upper: 'О',
+        latin: "o",
+        class: CharClass::Vowel,
+    },
+    CyrLetter {
+        lower: 'п',
+        upper: 'П',
+        latin: "p",
+        class: CharClass::Consonant,
+    },
+    CyrLetter {
+        lower: 'р',
+        upper: 'Р',
+        latin: "r",
+        class: CharClass::Consonant,
+    },
+    CyrLetter {
+        lower: 'с',
+        upper: 'С',
+        latin: "s",
+        class: CharClass::Consonant,
+    },
+    CyrLetter {
+        lower: 'т',
+        upper: 'Т',
+        latin: "t",
+        class: CharClass::Consonant,
+    },
+    CyrLetter {
+        lower: 'у',
+        upper: 'У',
+        latin: "u",
+        class: CharClass::Vowel,
+    },
+    CyrLetter {
+        lower: 'ў',
+        upper: 'Ў',
+        latin: "u",
+        class: CharClass::Consonant,
+    },
+    CyrLetter {
+        lower: 'ф',
+        upper: 'Ф',
+        latin: "f",
+        class: CharClass::Consonant,
+    },
+    CyrLetter {
+        lower: 'х',
+        upper: 'Х',
+        latin: "h",
+        class: CharClass::Consonant,
+    },
+    CyrLetter {
+        lower: 'ц',
+        upper: 'Ц',
+        latin: "c",
+        class: CharClass::Consonant,
+    },
+    CyrLetter {
+        lower: 'ч',
+        upper: 'Ч',
+        latin: "cz",
+        class: CharClass::Consonant,
+    },
+    CyrLetter {
+        lower: 'ш',
+        upper: 'Ш',
+        latin: "sz",
+        class: CharClass::Consonant,
+    },
+    CyrLetter {
+        lower: 'ы',
+        upper: 'Ы',
+        latin: "y",
+        class: CharClass::Vowel,
+    },
+    CyrLetter {
+        lower: 'ь',
+        upper: 'Ь',
+        latin: "j",
+        class: CharClass::SoftSign,
+    },
+    CyrLetter {
+        lower: 'э',
+        upper: 'Э',
+        latin: "e",
+        class: CharClass::Vowel,
+    },
+    CyrLetter {
+        lower: 'ю',
+        upper: 'Ю',
+        latin: "ju",
+        class: CharClass::Vowel,
+    },
+    CyrLetter {
+        lower: 'я',
+        upper: 'Я',
+        latin: "ja",
+        class: CharClass::Vowel,
+    },
 ];
 
 /// Rusinskije digrafy dlja obratnogo cztjenijego v bjelorusskuju kirilicu; samyj dolgij digraf
@@ -455,9 +782,9 @@ pub fn be_to_ruthenian(be: &str) -> String {
         }
         let run = chars.get(start..idx).unwrap_or(&[]);
         let all_upper = run.len() >= 2
-            && run.iter().all(|&ch| {
-                find_be(ch).is_some_and(|l| l.upper == ch)
-            });
+            && run
+                .iter()
+                .all(|&ch| find_be(ch).is_some_and(|l| l.upper == ch));
 
         for (i, &ch) in run.iter().enumerate() {
             if let Some(letter) = find_be(ch) {
@@ -545,7 +872,9 @@ fn decode_be_chars(s: &str, initial_prev: Option<CharClass>) -> Vec<char> {
             }
         }
         if let Some((len, cyr_str, cls)) = matched_digraph {
-            let all_caps = rest.get(..len).is_some_and(|tok| tok.chars().all(char::is_uppercase));
+            let all_caps = rest
+                .get(..len)
+                .is_some_and(|tok| tok.chars().all(char::is_uppercase));
             if cyr_str.chars().count() == 2 && !all_caps && c.is_uppercase() {
                 let mut cs = cyr_str.chars();
                 if let Some(first) = cs.next() {
@@ -636,7 +965,9 @@ pub fn verify_be_round_trip(be: &str) -> RoundTripReport {
     let exact = normalized_orig == round_tripped;
     let mut differences = Vec::new();
     if !exact {
-        differences.push(format!("expected `{normalized_orig}`, got `{round_tripped}`"));
+        differences.push(format!(
+            "expected `{normalized_orig}`, got `{round_tripped}`"
+        ));
     }
     RoundTripReport {
         original: be.to_owned(),

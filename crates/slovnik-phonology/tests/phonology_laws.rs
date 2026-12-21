@@ -11,9 +11,11 @@ use slovnik_phonology::{
     is_eligible_for_ocs_doublet, is_valid_ruthenian_ascii, levenshtein_chars, normalize_psl,
     ocs_doublet::{OCS_DOUBLET_LAWS, ocs_doublet_program},
     phoneme_stats, project_to_polish_approx, project_to_russian, project_to_ukrainian,
-    project_trace_to_russian, project_trace_to_ukrainian, psl::PSL_LAWS, psl_overrides,
-    psl_program, run_custom_rules, ruthenian_to_be, ruthenian_to_uk, sound_law_label, syllabify,
-    uk_to_ruthenian, validate_phonotactics, verify_be_round_trip, verify_uk_round_trip,
+    project_trace_to_russian, project_trace_to_ukrainian,
+    psl::PSL_LAWS,
+    psl_overrides, psl_program, run_custom_rules, ruthenian_to_be, ruthenian_to_uk,
+    sound_law_label, syllabify, uk_to_ruthenian, validate_phonotactics, verify_be_round_trip,
+    verify_uk_round_trip,
 };
 
 #[test]
@@ -193,7 +195,10 @@ fn commuting_square_projections_work_for_ru_uk_pl() {
 
     // Levenshtein metric laws: identity, symmetry, triangle inequality
     assert_eq!(levenshtein_chars("голова", "голова"), 0);
-    assert_eq!(levenshtein_chars("голова", "глава"), levenshtein_chars("глава", "голова"));
+    assert_eq!(
+        levenshtein_chars("голова", "глава"),
+        levenshtein_chars("глава", "голова")
+    );
     assert!(
         levenshtein_chars("город", "граде")
             <= levenshtein_chars("город", "град") + levenshtein_chars("град", "граде")
@@ -204,12 +209,48 @@ fn commuting_square_projections_work_for_ru_uk_pl() {
 fn section_12_3_loans_latin_greek_sanskrit_modern() {
     // Latin (§12.3)
     let lat_cases = [
-        ("natio", Some("nationis"), "nacija", LoanGender::Feminine, LoanDeclension::I),
-        ("universitas", Some("universitatis"), "universitet", LoanGender::Masculine, LoanDeclension::II),
-        ("doctor", Some("doctoris"), "doktor", LoanGender::Masculine, LoanDeclension::II),
-        ("circus", None, "cirk", LoanGender::Masculine, LoanDeclension::II),
-        ("museum", None, "museum", LoanGender::Masculine, LoanDeclension::II),
-        ("forma", None, "forma", LoanGender::Feminine, LoanDeclension::I),
+        (
+            "natio",
+            Some("nationis"),
+            "nacija",
+            LoanGender::Feminine,
+            LoanDeclension::I,
+        ),
+        (
+            "universitas",
+            Some("universitatis"),
+            "universitet",
+            LoanGender::Masculine,
+            LoanDeclension::II,
+        ),
+        (
+            "doctor",
+            Some("doctoris"),
+            "doktor",
+            LoanGender::Masculine,
+            LoanDeclension::II,
+        ),
+        (
+            "circus",
+            None,
+            "cirk",
+            LoanGender::Masculine,
+            LoanDeclension::II,
+        ),
+        (
+            "museum",
+            None,
+            "museum",
+            LoanGender::Masculine,
+            LoanDeclension::II,
+        ),
+        (
+            "forma",
+            None,
+            "forma",
+            LoanGender::Feminine,
+            LoanDeclension::I,
+        ),
     ];
     for (lemma, genitive, expected, gender, decl) in lat_cases {
         let res = adapt_latin(lemma, genitive, "noun");
@@ -226,12 +267,42 @@ fn section_12_3_loans_latin_greek_sanskrit_modern() {
 
     // Greek (§12.3) — both romanized and Unicode Greek script
     let gk_cases = [
-        ("organismos", "organizm", LoanGender::Masculine, LoanDeclension::II),
-        ("ὀργανισμός", "organizm", LoanGender::Masculine, LoanDeclension::II),
-        ("philosophia", "filosofija", LoanGender::Feminine, LoanDeclension::I),
-        ("φιλοσοφία", "filosofija", LoanGender::Feminine, LoanDeclension::I),
-        ("poiētēs", "pojet", LoanGender::Masculine, LoanDeclension::II),
-        ("ποιητής", "pojet", LoanGender::Masculine, LoanDeclension::II),
+        (
+            "organismos",
+            "organizm",
+            LoanGender::Masculine,
+            LoanDeclension::II,
+        ),
+        (
+            "ὀργανισμός",
+            "organizm",
+            LoanGender::Masculine,
+            LoanDeclension::II,
+        ),
+        (
+            "philosophia",
+            "filosofija",
+            LoanGender::Feminine,
+            LoanDeclension::I,
+        ),
+        (
+            "φιλοσοφία",
+            "filosofija",
+            LoanGender::Feminine,
+            LoanDeclension::I,
+        ),
+        (
+            "poiētēs",
+            "pojet",
+            LoanGender::Masculine,
+            LoanDeclension::II,
+        ),
+        (
+            "ποιητής",
+            "pojet",
+            LoanGender::Masculine,
+            LoanDeclension::II,
+        ),
     ];
     for (lemma, expected, gender, decl) in gk_cases {
         let res = adapt_greek(lemma, "noun");
@@ -244,16 +315,41 @@ fn section_12_3_loans_latin_greek_sanskrit_modern() {
     // Sanskrit (§12.3)
     let skt_cases = [
         ("dharma", "dharm", LoanGender::Masculine, LoanDeclension::II),
-        ("karman", "karman", LoanGender::Masculine, LoanDeclension::II),
-        ("śūnyatā", "szunjostj'", LoanGender::Feminine, LoanDeclension::III),
-        ("mahātva", "mahastvo", LoanGender::Neuter, LoanDeclension::II),
+        (
+            "karman",
+            "karman",
+            LoanGender::Masculine,
+            LoanDeclension::II,
+        ),
+        (
+            "śūnyatā",
+            "szunjostj'",
+            LoanGender::Feminine,
+            LoanDeclension::III,
+        ),
+        (
+            "mahātva",
+            "mahastvo",
+            LoanGender::Neuter,
+            LoanDeclension::II,
+        ),
         ("phalam", "palo", LoanGender::Neuter, LoanDeclension::II),
         ("vidyā", "vidja", LoanGender::Feminine, LoanDeclension::I),
     ];
     for (lemma, _hint, gender, decl) in skt_cases {
         let res = adapt_sanskrit(lemma, "noun");
-        assert_eq!(res.gender, Some(gender), "adapt_sanskrit({lemma}) -> {}", res.ruthenian);
-        assert_eq!(res.declension, Some(decl), "adapt_sanskrit({lemma}) -> {}", res.ruthenian);
+        assert_eq!(
+            res.gender,
+            Some(gender),
+            "adapt_sanskrit({lemma}) -> {}",
+            res.ruthenian
+        );
+        assert_eq!(
+            res.declension,
+            Some(decl),
+            "adapt_sanskrit({lemma}) -> {}",
+            res.ruthenian
+        );
         assert!(is_valid_ruthenian_ascii(&res.ruthenian));
     }
     assert_eq!(adapt_sanskrit("yoga", "noun").ruthenian, "jog");
@@ -263,15 +359,63 @@ fn section_12_3_loans_latin_greek_sanskrit_modern() {
 
     // Modern / English IPA & orthographic fallback (§12.3)
     let modern_cases = [
-        ("/kəmˈpjuːtər/", "computer", "kompjutjer", LoanGender::Masculine, LoanDeclension::II),
-        ("/ˈpiːtsə/", "pizza", "pica", LoanGender::Feminine, LoanDeclension::I),
-        ("/ˈmɛtroʊ/", "metro", "mjetro", LoanGender::Neuter, LoanDeclension::II),
-        ("/ˈmɑːrkɪtɪŋ/", "marketing", "markjeting", LoanGender::Masculine, LoanDeclension::II),
-        ("/ˈstɛɪʃən/", "station", "stacija", LoanGender::Feminine, LoanDeclension::I),
-        ("", "computer", "kompjutjer", LoanGender::Masculine, LoanDeclension::II),
+        (
+            "/kəmˈpjuːtər/",
+            "computer",
+            "kompjutjer",
+            LoanGender::Masculine,
+            LoanDeclension::II,
+        ),
+        (
+            "/ˈpiːtsə/",
+            "pizza",
+            "pica",
+            LoanGender::Feminine,
+            LoanDeclension::I,
+        ),
+        (
+            "/ˈmɛtroʊ/",
+            "metro",
+            "mjetro",
+            LoanGender::Neuter,
+            LoanDeclension::II,
+        ),
+        (
+            "/ˈmɑːrkɪtɪŋ/",
+            "marketing",
+            "markjeting",
+            LoanGender::Masculine,
+            LoanDeclension::II,
+        ),
+        (
+            "/ˈstɛɪʃən/",
+            "station",
+            "stacija",
+            LoanGender::Feminine,
+            LoanDeclension::I,
+        ),
+        (
+            "",
+            "computer",
+            "kompjutjer",
+            LoanGender::Masculine,
+            LoanDeclension::II,
+        ),
         ("", "pizza", "pica", LoanGender::Feminine, LoanDeclension::I),
-        ("", "metro", "mjetro", LoanGender::Neuter, LoanDeclension::II),
-        ("", "marketing", "markjeting", LoanGender::Masculine, LoanDeclension::II),
+        (
+            "",
+            "metro",
+            "mjetro",
+            LoanGender::Neuter,
+            LoanDeclension::II,
+        ),
+        (
+            "",
+            "marketing",
+            "markjeting",
+            LoanGender::Masculine,
+            LoanDeclension::II,
+        ),
     ];
     for (ipa, sp, expected, gender, decl) in modern_cases {
         let res = adapt_modern_ipa(ipa, sp, "noun");
@@ -285,7 +429,14 @@ fn section_12_3_loans_latin_greek_sanskrit_modern() {
 #[test]
 fn synchronic_syllabification_phonotactics_nonce_and_stats() {
     // Syllabification preserves all characters and respects MOP/CCCVCC
-    for w in ["golova", "strana", "bjerjeg", "svjetcza", "kompjutjer", "sjestra"] {
+    for w in [
+        "golova",
+        "strana",
+        "bjerjeg",
+        "svjetcza",
+        "kompjutjer",
+        "sjestra",
+    ] {
         let syls = syllabify(w);
         assert!(!syls.is_empty());
         assert_eq!(syls.concat(), w);
@@ -304,16 +455,27 @@ fn synchronic_syllabification_phonotactics_nonce_and_stats() {
     assert_eq!(run1, run2, "nonce generation must be deterministic");
     assert_eq!(run1.len(), 40);
     for nw in &run1 {
-        assert!(is_valid_ruthenian_ascii(&nw.word), "nonce {} invalid ASCII", nw.word);
+        assert!(
+            is_valid_ruthenian_ascii(&nw.word),
+            "nonce {} invalid ASCII",
+            nw.word
+        );
         let rep = validate_phonotactics(&nw.word);
-        assert!(rep.valid, "nonce {} failed phonotactics: {:?}", nw.word, rep.issues);
+        assert!(
+            rep.valid,
+            "nonce {} failed phonotactics: {:?}",
+            nw.word, rep.issues
+        );
     }
 
     // Phoneme stats are deterministic and structurally consistent
     let corpus = ["golova", "gorod", "moloko", "bjerjeg", "mylo"];
     let stats = phoneme_stats(&corpus);
     assert_eq!(stats.word_count, 5);
-    assert_eq!(stats.total_phonemes, stats.consonant_count + stats.vowel_count);
+    assert_eq!(
+        stats.total_phonemes,
+        stats.consonant_count + stats.vowel_count
+    );
     assert!(stats.cv_ratio > 0.5 && stats.cv_ratio < 3.0);
     assert!(stats.mean_syllables_per_word >= 2.0);
     assert_eq!(phoneme_stats(&corpus), stats);
@@ -391,8 +553,8 @@ fn playground_runs_custom_rules_and_enforces_dos_bounds() {
         pal_h: h => sz / _ {V_FRONT}
         final_o: o => a / _ $
     "#;
-    let out = run_custom_rules(script, &["ruki", "drugi", "duhi", "selo"])
-        .expect("valid rules must run");
+    let out =
+        run_custom_rules(script, &["ruki", "drugi", "duhi", "selo"]).expect("valid rules must run");
     assert_eq!(out.class_count, 1);
     assert_eq!(out.rule_count, 4);
     assert_eq!(out.results[0].output, "ruczi");
@@ -437,8 +599,14 @@ fn law_1_nfd_nfc_equivalence_for_psl_and_loans() {
         let t_nfd = derive_psl(nfd);
         let t_nfc = derive_psl(nfc);
         assert_eq!(t_nfd.output, expected, "NFD derive_psl({nfd:?})");
-        assert_eq!(t_nfd.output, t_nfc.output, "NFD/NFC output mismatch for {nfc:?}");
-        assert_eq!(t_nfd.normalized, t_nfc.normalized, "NFD/NFC normalization mismatch for {nfc:?}");
+        assert_eq!(
+            t_nfd.output, t_nfc.output,
+            "NFD/NFC output mismatch for {nfc:?}"
+        );
+        assert_eq!(
+            t_nfd.normalized, t_nfc.normalized,
+            "NFD/NFC normalization mismatch for {nfc:?}"
+        );
     }
 
     // Sanskrit NFD inputs must preserve long ā -> feminine I / -tā -> fem III -ostj.
@@ -597,12 +765,48 @@ fn law_4_class_5_verb_infinitive_eti_gives_jetj_while_root_yat_stays_i() {
 #[test]
 fn law_6_latin_accusative_oblique_forms_match_section_12_3() {
     let cases = [
-        ("natiōnem", "natio", "nacija", LoanGender::Feminine, LoanDeclension::I),
-        ("nationem", "natio", "nacija", LoanGender::Feminine, LoanDeclension::I),
-        ("universitātem", "universitas", "universitet", LoanGender::Masculine, LoanDeclension::II),
-        ("universitatem", "universitas", "universitet", LoanGender::Masculine, LoanDeclension::II),
-        ("doctōrem", "doctor", "doktor", LoanGender::Masculine, LoanDeclension::II),
-        ("doctorem", "doctor", "doktor", LoanGender::Masculine, LoanDeclension::II),
+        (
+            "natiōnem",
+            "natio",
+            "nacija",
+            LoanGender::Feminine,
+            LoanDeclension::I,
+        ),
+        (
+            "nationem",
+            "natio",
+            "nacija",
+            LoanGender::Feminine,
+            LoanDeclension::I,
+        ),
+        (
+            "universitātem",
+            "universitas",
+            "universitet",
+            LoanGender::Masculine,
+            LoanDeclension::II,
+        ),
+        (
+            "universitatem",
+            "universitas",
+            "universitet",
+            LoanGender::Masculine,
+            LoanDeclension::II,
+        ),
+        (
+            "doctōrem",
+            "doctor",
+            "doktor",
+            LoanGender::Masculine,
+            LoanDeclension::II,
+        ),
+        (
+            "doctorem",
+            "doctor",
+            "doktor",
+            LoanGender::Masculine,
+            LoanDeclension::II,
+        ),
     ];
     for (acc, nom, expected, gender, decl) in cases {
         let r_acc = adapt_latin(acc, None, "noun");
@@ -649,29 +853,49 @@ fn law_8_empty_and_unsupported_non_ascii_inputs_never_claim_valid_noun() {
     for bad in ["", "   ", "🐺", "---"] {
         let lat = adapt_latin(bad, None, "noun");
         assert!(lat.ruthenian.is_empty() && !is_valid_ruthenian_ascii(&lat.ruthenian));
-        assert_eq!(lat.gender, None, "adapt_latin({bad:?}) must not claim a gender");
-        assert_eq!(lat.declension, None, "adapt_latin({bad:?}) must not claim a declension");
+        assert_eq!(
+            lat.gender, None,
+            "adapt_latin({bad:?}) must not claim a gender"
+        );
+        assert_eq!(
+            lat.declension, None,
+            "adapt_latin({bad:?}) must not claim a declension"
+        );
 
         let gk = adapt_greek(bad, "noun");
         assert!(gk.ruthenian.is_empty() && !is_valid_ruthenian_ascii(&gk.ruthenian));
-        assert_eq!(gk.gender, None, "adapt_greek({bad:?}) must not claim a gender");
-        assert_eq!(gk.declension, None, "adapt_greek({bad:?}) must not claim a declension");
+        assert_eq!(
+            gk.gender, None,
+            "adapt_greek({bad:?}) must not claim a gender"
+        );
+        assert_eq!(
+            gk.declension, None,
+            "adapt_greek({bad:?}) must not claim a declension"
+        );
 
         let skt = adapt_sanskrit(bad, "noun");
         assert!(skt.ruthenian.is_empty() && !is_valid_ruthenian_ascii(&skt.ruthenian));
-        assert_eq!(skt.gender, None, "adapt_sanskrit({bad:?}) must not claim a gender");
-        assert_eq!(skt.declension, None, "adapt_sanskrit({bad:?}) must not claim a declension");
+        assert_eq!(
+            skt.gender, None,
+            "adapt_sanskrit({bad:?}) must not claim a gender"
+        );
+        assert_eq!(
+            skt.declension, None,
+            "adapt_sanskrit({bad:?}) must not claim a declension"
+        );
 
         let mod_ipa = adapt_modern_ipa(bad, bad, "noun");
         assert!(mod_ipa.ruthenian.is_empty() && !is_valid_ruthenian_ascii(&mod_ipa.ruthenian));
-        assert_eq!(mod_ipa.gender, None, "adapt_modern_ipa({bad:?}) must not claim a gender");
+        assert_eq!(
+            mod_ipa.gender, None,
+            "adapt_modern_ipa({bad:?}) must not claim a gender"
+        );
         assert_eq!(
             mod_ipa.declension, None,
             "adapt_modern_ipa({bad:?}) must not claim a declension"
         );
     }
 }
-
 
 // ---------------------------------------------------------------------------
 // Regression tests for loan citation forms, regular -tion, sound_law_label,
@@ -692,41 +916,128 @@ fn all_four_loan_adapters_emit_self_describing_citation_forms() {
     // 2. Animate capital & sex-marked citation marks work uniformly across ALL FOUR adapters.
     let anim_and_sex_cases = [
         // Latin
-        (adapt_latin("doctor", Some("doctoris"), "noun anim"), "Doktor", LoanGender::Masculine, LoanDeclension::II),
-        (adapt_latin("doctor", Some("doctoris"), "noun masc"), "Doktor", LoanGender::Masculine, LoanDeclension::II),
-        (adapt_latin("nauta", None, "noun masc"), "Nauta'", LoanGender::Masculine, LoanDeclension::I),
-        (adapt_latin("nauta", None, "noun masc inan"), "nauta'", LoanGender::Masculine, LoanDeclension::I),
-        (adapt_latin("Seneca", None, "noun masc"), "Seneka'", LoanGender::Masculine, LoanDeclension::I),
-        (adapt_latin("Ceres", None, "noun fem"), "Ceresj'", LoanGender::Feminine, LoanDeclension::III),
+        (
+            adapt_latin("doctor", Some("doctoris"), "noun anim"),
+            "Doktor",
+            LoanGender::Masculine,
+            LoanDeclension::II,
+        ),
+        (
+            adapt_latin("doctor", Some("doctoris"), "noun masc"),
+            "Doktor",
+            LoanGender::Masculine,
+            LoanDeclension::II,
+        ),
+        (
+            adapt_latin("nauta", None, "noun masc"),
+            "Nauta'",
+            LoanGender::Masculine,
+            LoanDeclension::I,
+        ),
+        (
+            adapt_latin("nauta", None, "noun masc inan"),
+            "nauta'",
+            LoanGender::Masculine,
+            LoanDeclension::I,
+        ),
+        (
+            adapt_latin("Seneca", None, "noun masc"),
+            "Seneka'",
+            LoanGender::Masculine,
+            LoanDeclension::I,
+        ),
+        (
+            adapt_latin("Ceres", None, "noun fem"),
+            "Ceresj'",
+            LoanGender::Feminine,
+            LoanDeclension::III,
+        ),
         // Greek
-        (adapt_greek("poiētēs", "noun anim"), "Pojet", LoanGender::Masculine, LoanDeclension::II),
-        (adapt_greek("Artemis", "noun fem"), "Artemisj'", LoanGender::Feminine, LoanDeclension::III),
+        (
+            adapt_greek("poiētēs", "noun anim"),
+            "Pojet",
+            LoanGender::Masculine,
+            LoanDeclension::II,
+        ),
+        (
+            adapt_greek("Artemis", "noun fem"),
+            "Artemisj'",
+            LoanGender::Feminine,
+            LoanDeclension::III,
+        ),
         // Sanskrit
-        (adapt_sanskrit("deva", "noun anim"), "Dev", LoanGender::Masculine, LoanDeclension::II),
-        (adapt_sanskrit("rājā", "noun masc"), "Radzza'", LoanGender::Masculine, LoanDeclension::I),
+        (
+            adapt_sanskrit("deva", "noun anim"),
+            "Dev",
+            LoanGender::Masculine,
+            LoanDeclension::II,
+        ),
+        (
+            adapt_sanskrit("rājā", "noun masc"),
+            "Radzza'",
+            LoanGender::Masculine,
+            LoanDeclension::I,
+        ),
         // Modern
-        (adapt_modern_ipa("", "hacker", "noun anim"), "Hakjer", LoanGender::Masculine, LoanDeclension::II),
-        (adapt_modern_ipa("", "pasha", "noun masc"), "Pasza'", LoanGender::Masculine, LoanDeclension::I),
-        (adapt_modern_ipa("", "madam", "noun fem"), "Madamj'", LoanGender::Feminine, LoanDeclension::III),
-        (adapt_modern_ipa("", "madam", "noun fem inan"), "madamj'", LoanGender::Feminine, LoanDeclension::III),
+        (
+            adapt_modern_ipa("", "hacker", "noun anim"),
+            "Hakjer",
+            LoanGender::Masculine,
+            LoanDeclension::II,
+        ),
+        (
+            adapt_modern_ipa("", "pasha", "noun masc"),
+            "Pasza'",
+            LoanGender::Masculine,
+            LoanDeclension::I,
+        ),
+        (
+            adapt_modern_ipa("", "madam", "noun fem"),
+            "Madamj'",
+            LoanGender::Feminine,
+            LoanDeclension::III,
+        ),
+        (
+            adapt_modern_ipa("", "madam", "noun fem inan"),
+            "madamj'",
+            LoanGender::Feminine,
+            LoanDeclension::III,
+        ),
     ];
 
     for (res, expected, gender, decl) in anim_and_sex_cases {
         assert_eq!(res.ruthenian, expected, "source={}", res.source);
         assert_eq!(res.gender, Some(gender), "gender for {}", res.ruthenian);
-        assert_eq!(res.declension, Some(decl), "declension for {}", res.ruthenian);
+        assert_eq!(
+            res.declension,
+            Some(decl),
+            "declension for {}",
+            res.ruthenian
+        );
         assert!(is_valid_ruthenian_ascii(&res.ruthenian));
 
         // Contract: citation form shape itself agrees with (gender, declension).
         let w = &res.ruthenian;
         if w.ends_with("a'") {
-            assert_eq!((res.gender, res.declension), (Some(LoanGender::Masculine), Some(LoanDeclension::I)));
+            assert_eq!(
+                (res.gender, res.declension),
+                (Some(LoanGender::Masculine), Some(LoanDeclension::I))
+            );
         } else if w.ends_with("j'") {
-            assert_eq!((res.gender, res.declension), (Some(LoanGender::Feminine), Some(LoanDeclension::III)));
+            assert_eq!(
+                (res.gender, res.declension),
+                (Some(LoanGender::Feminine), Some(LoanDeclension::III))
+            );
         } else if w.to_ascii_lowercase().ends_with('a') {
-            assert_eq!((res.gender, res.declension), (Some(LoanGender::Feminine), Some(LoanDeclension::I)));
+            assert_eq!(
+                (res.gender, res.declension),
+                (Some(LoanGender::Feminine), Some(LoanDeclension::I))
+            );
         } else {
-            assert_eq!((res.gender, res.declension), (Some(LoanGender::Masculine), Some(LoanDeclension::II)));
+            assert_eq!(
+                (res.gender, res.declension),
+                (Some(LoanGender::Masculine), Some(LoanDeclension::II))
+            );
         }
     }
 
@@ -785,7 +1096,16 @@ fn every_psl_and_ocs_rule_gets_a_specific_sound_law_label_and_dead_arms_are_gone
 
 #[test]
 fn psl_override_reasons_are_ruthenian_and_cite_sections() {
-    let english = ["the", "and", "with", "prescribe", "keeping", "rather", "class", "mechanical"];
+    let english = [
+        "the",
+        "and",
+        "with",
+        "prescribe",
+        "keeping",
+        "rather",
+        "class",
+        "mechanical",
+    ];
     for ov in psl_overrides() {
         assert!(!ov.reason.is_empty());
         assert!(
@@ -807,8 +1127,9 @@ fn psl_override_reasons_are_ruthenian_and_cite_sections() {
                 ov.reason
             );
             assert!(
-                word.chars()
-                    .all(|c| c == '\'' || (c.is_ascii_alphabetic() && !matches!(c.to_ascii_lowercase(), 'q' | 'w' | 'x'))),
+                word.chars().all(|c| c == '\''
+                    || (c.is_ascii_alphabetic()
+                        && !matches!(c.to_ascii_lowercase(), 'q' | 'w' | 'x'))),
                 "override {} reason contains non-Ruthenian word `{word}`: {:?}",
                 ov.normalized_proto,
                 ov.reason

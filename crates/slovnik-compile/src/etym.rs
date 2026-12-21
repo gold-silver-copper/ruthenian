@@ -155,7 +155,10 @@ pub fn extract_classical_etymon(entry: &RawEntry) -> Option<ClassicalEtymon> {
                         via_template: name.to_owned(),
                     };
                     // Prefer direct `bor`/`lbor` over distant `der`
-                    if matches!(name, "bor" | "bor+" | "lbor" | "slbor" | "learned borrowing") {
+                    if matches!(
+                        name,
+                        "bor" | "bor+" | "lbor" | "slbor" | "learned borrowing"
+                    ) {
                         return Some(cand);
                     }
                     if best.is_none() {

@@ -432,9 +432,13 @@ mod tests {
         let modules = read_grammar(&root()).expect("sources are readable");
         let mut bad = Vec::new();
         for m in &modules {
-            let docs = std::iter::once((0, &m.doc)).chain(m.entries.iter().map(|e| (e.line, &e.doc)));
+            let docs =
+                std::iter::once((0, &m.doc)).chain(m.entries.iter().map(|e| (e.line, &e.doc)));
             for (line, doc) in docs {
-                for word in orthography_violations(doc).into_iter().chain(english_words(doc)) {
+                for word in orthography_violations(doc)
+                    .into_iter()
+                    .chain(english_words(doc))
+                {
                     bad.push(format!("{}/{}:{line}: {word}", m.krate, m.file));
                 }
             }

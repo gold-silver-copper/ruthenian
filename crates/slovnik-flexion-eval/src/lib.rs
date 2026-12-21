@@ -92,11 +92,16 @@ fn diagnose(
     if regular != expected {
         return (
             "spec_edge",
-            format!("Korpus raszhoditsja s jadrom ({regular}); provjertje istocznik ili gjenerator."),
+            format!(
+                "Korpus raszhoditsja s jadrom ({regular}); provjertje istocznik ili gjenerator."
+            ),
         );
     }
     if bare(lemma) == "bytj" && matches!(cell, Cell::Imperative(..)) {
-        return ("spec_edge", "§7.9 suppljetivnoje povjelitjeljnoje bud-.".into());
+        return (
+            "spec_edge",
+            "§7.9 suppljetivnoje povjelitjeljnoje bud-.".into(),
+        );
     }
     // Only attribute a miss to a lost bit when flipping that bit actually
     // produces the predicted answer. Never infer ambiguity from rarity alone.

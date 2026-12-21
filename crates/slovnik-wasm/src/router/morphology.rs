@@ -1,6 +1,5 @@
 use super::{Response, Value, json};
 use ruthenian_core::*;
-use ruthenian_orthography::Ruthenian;
 use std::fmt::Debug;
 
 fn label(feature: impl Debug) -> String {
@@ -12,38 +11,18 @@ pub(super) fn noun_table(lemma: &str) -> Response {
     if fallback::is_unreadable(&n.form(Case::Nominative, Number::Singular)) {
         return Err(format!("invalid noun: {lemma}"));
     }
-    // Nominal::read is private. Reflect §3.2 only for the metadata;
-    // the core remains responsible for every surface form.
-    let parsed = Ruthenian::parse(lemma).map_err(|e| e.to_string())?;
-    let marked = parsed.is_marked();
-    let lower = parsed.word().to_ascii_lowercase();
-    let animacy = if lemma.starts_with(char::is_uppercase) {
-        Animacy::Animate
-    } else {
-        Animacy::Inanimate
+    // The engine reads the citation form; the router only reports its reading.
+    let Reading {
+        stem,
+        gender,
+        animacy,
+        declension,
+    } = n.reading();
+    let declension = match declension {
+        1 => "I",
+        2 => "II",
+        _ => "III",
     };
-    let (stem, gender, declension) =
-        if let Some(stem) = lower.strip_suffix("ja").or_else(|| lower.strip_suffix('a')) {
-            (
-                stem,
-                if marked {
-                    Gender::Masculine
-                } else {
-                    Gender::Feminine
-                },
-                "I",
-            )
-        } else if let Some(stem) = lower.strip_suffix("je").or_else(|| lower.strip_suffix('o')) {
-            (stem, Gender::Neuter, "II")
-        } else if let Some(stem) = lower.strip_suffix('j').filter(|_| marked) {
-            (stem, Gender::Feminine, "III")
-        } else {
-            (
-                lower.strip_suffix('j').unwrap_or(&lower),
-                Gender::Masculine,
-                "II",
-            )
-        };
     let paradigm: Vec<_> = n
         .paradigm()
         .into_iter()

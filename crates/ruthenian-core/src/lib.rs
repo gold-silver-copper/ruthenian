@@ -278,7 +278,7 @@ pub mod verb;
 
 pub use adjective::{Adjective, adjective, comparative, short_adjective, superlative};
 pub use grammar::{Animacy, Case, Gender, Number, Person};
-pub use noun::{Noun, noun};
+pub use noun::{Noun, Reading, noun};
 pub use numeral::{numeral, ordinal};
 pub use pronoun::{
     clitic_pronoun, clitic_reflexive, pronominal, pronoun, pronoun_paradigm, reflexive, relative,
