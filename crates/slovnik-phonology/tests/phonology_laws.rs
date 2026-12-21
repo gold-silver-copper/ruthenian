@@ -1336,3 +1336,38 @@ fn law_10_east_slavic_exhaustive_singles_and_pairs_round_trip() {
         &be_triples[..be_triples.len().min(20)]
     );
 }
+
+#[test]
+fn law_11_ocs_doublet_idempotence_and_orthography() {
+    let words = [
+        "golova", "gorod", "moloko", "bjerjeg", "djerjevo", "svjetcza", "mjedzza", "odin",
+        "oljenj", "dom", "kniga", "voda", "polje", "ruka", "noczj", "lis", "svit", "vorota",
+        "zoloto", "poroh",
+    ];
+    for w in words {
+        let d1 = generate_ocs_doublet(w);
+        assert!(
+            is_valid_ruthenian_ascii(&d1.learned),
+            "OCS doublet of {w:?} is not valid Ruthenian ASCII: {:?}",
+            d1.learned
+        );
+        if d1.eligible {
+            assert_ne!(
+                d1.learned, d1.native,
+                "eligible OCS doublet of {w:?} must differ from native"
+            );
+            // Applying OCS doublet conversion a second time is idempotent.
+            let d2 = generate_ocs_doublet(&d1.learned);
+            assert_eq!(
+                d2.learned, d1.learned,
+                "OCS doublet not idempotent for {w:?} -> {:?} -> {:?}",
+                d1.learned, d2.learned
+            );
+        } else {
+            assert_eq!(
+                d1.learned, d1.native,
+                "ineligible word {w:?} must return native unchanged"
+            );
+        }
+    }
+}

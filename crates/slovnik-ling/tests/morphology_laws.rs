@@ -145,17 +145,17 @@ fn law_adjective_paradigm_round_trip() {
 #[test]
 fn law_verb_paradigm_round_trip() {
     let regular_verbs = [
-        "czitatj",   // class 1 (-atj)
-        "njesti",    // consonant stem (-ti)
-        "moczj",     // velar stem (-czj)
-        "risovatj",  // class 2 (-ovatj)
-        "dvinutj",   // class 3 (-nutj)
-        "govoritj",  // class 4 (-itj)
-        "vidjetj",   // class 5 (-jetj)
-        "pisatj'",   // class 6 marked (-atj')
-        "idti",      // irregular
-        "jisti",     // irregular
-        "hotjetj",   // irregular
+        "czitatj",  // class 1 (-atj)
+        "njesti",   // consonant stem (-ti)
+        "moczj",    // velar stem (-czj)
+        "risovatj", // class 2 (-ovatj)
+        "dvinutj",  // class 3 (-nutj)
+        "govoritj", // class 4 (-itj)
+        "vidjetj",  // class 5 (-jetj)
+        "pisatj'",  // class 6 marked (-atj')
+        "idti",     // irregular
+        "jisti",    // irregular
+        "hotjetj",  // irregular
     ];
 
     let mut failures = Vec::new();
@@ -334,10 +334,9 @@ fn law_pronoun_paradigm_round_trip() {
             for &gender in &Gender::ALL {
                 for &case in &Case::ALL {
                     let full = pronoun(person, number, gender, case);
-                    if !analyze_form(&full, None)
-                        .iter()
-                        .any(|a| a.pos == Pos::Pronoun && a.case == Some(case) && a.number == Some(number))
-                    {
+                    if !analyze_form(&full, None).iter().any(|a| {
+                        a.pos == Pos::Pronoun && a.case == Some(case) && a.number == Some(number)
+                    }) {
                         failures.push(format!(
                             "pronoun({person:?}, {number:?}, {gender:?}, {case:?}) = {full:?} not recovered"
                         ));
@@ -388,10 +387,9 @@ fn law_pronoun_paradigm_round_trip() {
                         ),
                     ),
                 ] {
-                    if !analyze_form(&form, None)
-                        .iter()
-                        .any(|a| a.pos == Pos::Pronoun && a.case == Some(case) && a.number == Some(number))
-                    {
+                    if !analyze_form(&form, None).iter().any(|a| {
+                        a.pos == Pos::Pronoun && a.case == Some(case) && a.number == Some(number)
+                    }) {
                         failures.push(format!(
                             "{name}({case:?}, {number:?}, {gender:?}) = {form:?} not recovered"
                         ));
@@ -407,4 +405,49 @@ fn law_pronoun_paradigm_round_trip() {
         failures.len(),
         failures.join("\n")
     );
+}
+
+#[test]
+fn law_numeral_paradigm_and_ordinals() {
+    use ruthenian_core::{numeral, ordinal};
+    use ruthenian_orthography::Ruthenian;
+
+    let nums = [
+        0u64, 1, 2, 3, 4, 5, 6, 10, 11, 12, 19, 20, 21, 22, 40, 90, 100, 101, 200, 500, 1000, 1001,
+        2000, 1_000_000,
+    ];
+    for &n in &nums {
+        for &case in &Case::ALL {
+            for &gender in &Gender::ALL {
+                let form = numeral(n, case, gender, Animacy::Inanimate);
+                assert!(
+                    !form.is_empty() && form != "?",
+                    "numeral({n}, {case:?}, {gender:?}) = {form:?}"
+                );
+                for word in form.split_whitespace() {
+                    assert!(
+                        Ruthenian::parse(word).is_ok(),
+                        "numeral({n}, {case:?}, {gender:?}) invalid orthography token {word:?} in {form:?}"
+                    );
+                }
+                if (1..=20).contains(&n) || matches!(n, 30 | 40 | 50 | 100 | 1000) {
+                    let analyses = analyze_form(&form, None);
+                    assert!(
+                        analyses
+                            .iter()
+                            .any(|a| a.pos == Pos::Numeral && a.value == Some(n)),
+                        "analyze_form failed to recover numeral {n} ({case:?}, {gender:?}) = {form:?}: {analyses:?}"
+                    );
+                }
+            }
+        }
+        let ord = ordinal(n);
+        assert!(!ord.is_empty() && ord != "?", "ordinal({n}) = {ord:?}");
+        for word in ord.split_whitespace() {
+            assert!(
+                Ruthenian::parse(word).is_ok(),
+                "ordinal({n}) invalid orthography token {word:?} in {ord:?}"
+            );
+        }
+    }
 }
