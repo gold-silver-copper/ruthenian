@@ -298,6 +298,107 @@ mod tests {
     }
 
     #[test]
+    fn reconstruction_identity_normalizes_accents_not_yat_or_page_number() {
+        use crate::layer1::psl_identity;
+        assert_eq!(
+            psl_identity("*pàsti", Some(2)),
+            psl_identity("pasti", Some(2))
+        );
+        assert_ne!(
+            psl_identity("*pasti", Some(1)),
+            psl_identity("pasti", Some(2))
+        );
+        assert_ne!(psl_identity("lisъ", None), psl_identity("lěsъ", None));
+        assert_eq!(psl_identity("bez", None), psl_identity("bez(ъ)", None));
+    }
+
+    #[test]
+    fn homonyms_keep_their_own_sources_hints_stems_and_equivalents() {
+        let work = make_temp_dir("homonyms");
+        fs::write(work.join("ProtoSlavic.jsonl"),r#"{"word":"*lisъ","pos":"noun","senses":[{"glosses":["fox"]}],"descendants":[{"lang_code":"ru","word":"лис"}]}
+{"word":"*lěsъ","pos":"noun","senses":[{"glosses":["forest, woods"]}],"descendants":[{"lang_code":"ru","word":"лес"}]}
+{"word":"*listopadъ","pos":"noun","senses":[{"glosses":["November"]}],"descendants":[{"lang_code":"pl","word":"listopad"}]}
+{"word":"*viděti","pos":"verb","senses":[{"glosses":["to see"]}],"descendants":[{"lang_code":"ru","word":"видеть"}]}
+{"word":"*věděti","pos":"verb","senses":[{"glosses":["to know"]}],"descendants":[{"lang_code":"ru","word":"ведать"}]}
+{"word":"*znati","pos":"verb","senses":[{"glosses":["to know"]}],"descendants":[{"lang_code":"ru","word":"знать"}]}
+{"word":"pasti","pos":"verb","etymology_number":"1","forms":[{"form":"paslъ","tags":["l-participle"]}],"senses":[{"glosses":["to pasture"]}],"descendants":[{"lang_code":"uk","word":"пасти"}]}
+{"word":"pàsti","pos":"verb","etymology_number":2,"forms":[{"form":"padlъ","tags":["l-participle"]}],"senses":[{"glosses":["to fall"]}],"descendants":[{"lang_code":"uk","word":"пасти"}]}
+{"word":"pьsati","pos":"verb","senses":[{"glosses":["to write"]}],"descendants":[{"lang_code":"ru","word":"писать"}]}
+"#).unwrap();
+        fs::write(work.join("Polish.jsonl"),r#"{"word":"lis","pos":"noun","senses":[{"glosses":["abbreviation of listopad"],"tags":["abbreviation","alt-of"],"alt_of":[{"word":"listopad"}]}]}
+"#).unwrap();
+        fs::write(work.join("Russian.jsonl"),r#"{"word":"лис","pos":"noun","senses":[{"glosses":["fox"],"tags":["animate"]}]}
+{"word":"лес","pos":"noun","senses":[{"glosses":["forest, woods"],"tags":["inanimate"]}]}
+{"word":"писать","pos":"verb","etymology_number":"1","senses":[{"glosses":["to write"]}]}
+{"word":"писать","pos":"verb","etymology_number":"2","senses":[{"glosses":["to urinate, to pee, to piss"]}],"etymology_templates":[{"name":"bor+","args":{"2":"de","3":"pissen"}},{"name":"der","args":{"2":"la-vul","3":"*pissiāre"}}]}
+"#).unwrap();
+        fs::write(work.join("English.jsonl"),r#"{"word":"know","pos":"verb","senses":[{"glosses":["know"]}],"translations":[{"code":"ru","word":"знать"},{"code":"ru","word":"ведать"}]}
+{"word":"fall","pos":"verb","senses":[{"glosses":["fall"]}],"translations":[{"code":"uk","word":"пасти"}]}
+{"word":"write","pos":"verb","senses":[{"glosses":["write"]}],"translations":[{"code":"ru","word":"писать"}]}
+{"word":"urinate","pos":"verb","senses":[{"glosses":["urinate"]}],"translations":[{"code":"ru","word":"писать"}]}
+"#).unwrap();
+        let lex = compile_lexicon(&CompileConfig {
+            dumps_dir: work.clone(),
+            bibles_dir: work.clone(),
+            out_dir: work.clone(),
+            verify_manifest: false,
+            max_entries_per_lang: None,
+        })
+        .unwrap();
+        let lookup =
+            |w: &str, p: &str, id: &str| &lex.entries[&(w.to_owned(), p.to_owned(), id.to_owned())];
+        assert_eq!(
+            lookup("Lis", "noun", "*lisъ").provenance.attested_sources["ru"],
+            ["лис"]
+        );
+        assert_eq!(
+            lookup("lis", "noun", "*lěsъ").provenance.attested_sources["ru"],
+            ["лес"]
+        );
+        assert!(
+            !lookup("lis", "noun", "*lěsъ")
+                .provenance
+                .attested_sources
+                .contains_key("pl")
+        );
+        assert!(
+            lookup("listopad", "noun", "*listopadъ")
+                .provenance
+                .attested_sources["pl"]
+                .iter()
+                .any(|w| w == "lis")
+        );
+        let see = lookup("vidjetj", "verb", "*viděti");
+        let know = lookup("vidjetj", "verb", "*věděti");
+        assert_ne!(see.h, know.h);
+        assert_eq!(know.first_gloss(), "znatj");
+        assert!(see.senses.is_empty());
+        assert_eq!(lex.first("znatj", "verb").unwrap().synonyms[0].h, know.h);
+        let graze = lookup("pasti", "verb", "*pasti#1");
+        let fall = lookup("pasti", "verb", "*pasti#2");
+        assert_eq!(
+            (graze.hidden_stem, fall.hidden_stem),
+            (Some('s'), Some('d'))
+        );
+        assert!(!graze.provenance.attested_sources.contains_key("en"));
+        assert_eq!(fall.provenance.attested_sources["en"], ["fall"]);
+        assert_eq!(
+            lookup("pisatj'", "verb", "*pьsati")
+                .provenance
+                .attested_sources["en"],
+            ["write"]
+        );
+        assert_eq!(
+            lex.first("pisiare", "verb")
+                .unwrap()
+                .provenance
+                .attested_sources["en"],
+            ["urinate"]
+        );
+        fs::remove_dir_all(work).unwrap();
+    }
+
+    #[test]
     fn synthetic_5layer_invariants_and_cognate_merging() {
         let work = make_temp_dir("invariants");
         let dumps = work.join("dumps");
@@ -349,8 +450,7 @@ mod tests {
 
         // 4. Cognate merging: PSl *golvà merges RU голова + UK голова + PL głowa + EN head into ONE `golova`!
         let golova = lex
-            .entries
-            .get(&("golova".to_owned(), "noun".to_owned()))
+            .first("golova", "noun")
             .expect("golova entry must exist");
         assert_eq!(golova.provenance.layer, Layer::Layer1ProtoSlavic);
         assert!(golova.provenance.attested_sources.contains_key("ru"));
@@ -367,8 +467,7 @@ mod tests {
 
         // 5. §2.6a productive OCS doublet `glava` generated AND linked, NOT deleted!
         let glava = lex
-            .entries
-            .get(&("glava".to_owned(), "noun".to_owned()))
+            .first("glava", "noun")
             .expect("glava §2.6a OCS doublet must exist");
         assert_eq!(glava.provenance.layer, Layer::Layer1OcsDoublet);
         assert_eq!(glava.provenance.doublet_of.as_deref(), Some("golova"));
@@ -388,40 +487,34 @@ mod tests {
 
         // 7. §12.3 Learned loans directly from Latin/Greek etymons using Layer 0 genitive stems!
         let nacija = lex
-            .entries
-            .get(&("nacija".to_owned(), "noun".to_owned()))
+            .first("nacija", "noun")
             .expect("Latin natio -> nacija must exist");
         assert_eq!(nacija.provenance.layer, Layer::Layer3LearnedLoan);
 
         let univ = lex
-            .entries
-            .get(&("universitet".to_owned(), "noun".to_owned()))
+            .first("universitet", "noun")
             .expect("Latin universitas -> universitet must exist");
         assert_eq!(univ.provenance.layer, Layer::Layer3LearnedLoan);
 
         let museum = lex
-            .entries
-            .get(&("museum".to_owned(), "noun".to_owned()))
+            .first("museum", "noun")
             .expect("Latin museum -> museum must exist");
         assert_eq!(museum.provenance.layer, Layer::Layer3LearnedLoan);
 
         let philo = lex
-            .entries
-            .get(&("filosofija".to_owned(), "noun".to_owned()))
+            .first("filosofija", "noun")
             .expect("Greek φιλοσοφία -> filosofija must exist");
         assert_eq!(philo.provenance.layer, Layer::Layer3LearnedLoan);
 
         // 8. Polish Etymology tree citing Proto-Slavic *lěsъ -> `lis`!
         let lis = lex
-            .entries
-            .get(&("lis".to_owned(), "noun".to_owned()))
+            .first("lis", "noun")
             .expect("Polish las via Etymology tree *lěsъ -> lis must exist");
         assert_eq!(lis.provenance.layer, Layer::Layer1ProtoSlavic);
 
         // 9. Layer 5 cognate-aligned yat recovery: RU `хлеб` + UK `хліб` joined via EN `bread` -> `hlib`!
         let hlib = lex
-            .entries
-            .get(&("hlib".to_owned(), "noun".to_owned()))
+            .first("hlib", "noun")
             .expect("RU хлеб aligned with UK хліб must recover yat -> hlib!");
         assert_eq!(hlib.provenance.layer, Layer::Layer5FallbackAligned);
         assert!(hlib.provenance.attested_sources.contains_key("ru"));
@@ -568,6 +661,8 @@ mod tests {
                 prov.add_source(l, w);
             }
             CompiledEntry {
+                h: None,
+                hidden_stem: None,
                 word: word.to_owned(),
                 pos: "noun".to_owned(),
                 provenance: prov,
@@ -668,10 +763,7 @@ mod tests {
             max_entries_per_lang: None,
         };
         let lex = run_full_build(&cfg).unwrap();
-        let dom = lex
-            .entries
-            .get(&("dom".to_owned(), "noun".to_owned()))
-            .expect("dom must exist");
+        let dom = lex.first("dom", "noun").expect("dom must exist");
         assert_eq!(
             dom.provenance.layer,
             Layer::Layer1ProtoSlavic,
@@ -679,8 +771,7 @@ mod tests {
         );
         // Untemplated `бездомный` -> `bjezdomnyj` must be caught by Layer 2 morphological segmentation!
         let bjezdomnyj = lex
-            .entries
-            .get(&("bjezdomnyj".to_owned(), "adj".to_owned()))
+            .first("bjezdomnyj", "adj")
             .expect("bjezdomnyj must exist");
         assert_eq!(bjezdomnyj.provenance.layer, Layer::Layer2MorphSegmentation);
         assert_eq!(bjezdomnyj.word_family_root.as_deref(), Some("dom"));
@@ -751,8 +842,7 @@ mod tests {
 
         // 1. Masculine hushing nouns drop trailing -j, animate capitalized (`Muzz`, `nozz`)
         let muzz = lex
-            .entries
-            .get(&("Muzz".to_owned(), "noun".to_owned()))
+            .first("Muzz", "noun")
             .expect("masculine animate hushing noun must normalize to `Muzz`");
         assert!(
             muzz.forms
@@ -762,8 +852,7 @@ mod tests {
         );
 
         let nozz = lex
-            .entries
-            .get(&("nozz".to_owned(), "noun".to_owned()))
+            .first("nozz", "noun")
             .expect("masculine inanimate hushing noun must normalize to `nozz`");
         assert!(
             nozz.forms
@@ -797,8 +886,7 @@ mod tests {
         );
 
         let mysz = lex
-            .entries
-            .get(&("Myszj'".to_owned(), "noun".to_owned()))
+            .first("Myszj'", "noun")
             .expect("animate feminine i-stem *myšь must normalize to `Myszj'`");
         assert!(
             mysz.forms
@@ -808,8 +896,7 @@ mod tests {
         );
 
         let kost = lex
-            .entries
-            .get(&("kostj'".to_owned(), "noun".to_owned()))
+            .first("kostj'", "noun")
             .expect("feminine i-stem *kostь must normalize to `kostj'`");
         assert!(
             kost.forms
@@ -873,8 +960,7 @@ mod tests {
 
         // 4. Animate velar noun capitalized (`Drug`) -> acc sg = druga
         let drug = lex
-            .entries
-            .get(&("Drug".to_owned(), "noun".to_owned()))
+            .first("Drug", "noun")
             .expect("animate *drugъ must normalize to `Drug`");
         assert!(
             drug.forms

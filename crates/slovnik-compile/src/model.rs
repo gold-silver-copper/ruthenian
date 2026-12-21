@@ -198,6 +198,8 @@ impl Provenance {
 /// One merged sense on a compiled Ruthenian entry.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CompiledSense {
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub sections: BTreeMap<String, usize>,
     pub glosses: Vec<String>,
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub source_langs: BTreeSet<String>,
@@ -210,6 +212,8 @@ pub struct CompiledSense {
 /// A §12.4-ranked synonym sharing a concept with another headword.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RankedSynonym {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub h: Option<usize>,
     pub word: String,
     pub pos: String,
     pub layer: Layer,
@@ -225,9 +229,20 @@ pub struct WiktextractForm {
     pub tags: Vec<String>,
 }
 
+/// Slovo, czastj rjeczi i etimon. Novuju statju dajut raznyje praslavjanskije
+/// etimony (i raznyje nomjera etimologiji), klassiczeskije etimony ili
+/// zasvidjetjeljstvovannyje zaimstvovanija iz njeslavjanskih jazykov.
+/// Inoje napisanije, transliteracija ili povtornoje slovotvorjenije samo
+/// po sjebje nje razdjeljajet slova. Nomjer statji nje vhodit v kljucz.
+pub type EntryKey = (String, String, String);
+
 /// Complete compiled Ruthenian (`qru`) dictionary entry.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CompiledEntry {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hidden_stem: Option<char>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub h: Option<usize>,
     pub word: String,
     pub pos: String,
     pub provenance: Provenance,
@@ -248,6 +263,29 @@ pub struct CompiledEntry {
 pub type EntryRankKey = (u8, u8, Reverse<usize>, String, String);
 
 impl CompiledEntry {
+    // Evidence for disambiguating the source spelling of a translation.
+    // Do not let a previous English join supply its own evidence.
+    pub fn gloss_support(&self, english: &str) -> u8 {
+        self.senses
+            .iter()
+            .filter(|s| s.source_langs.iter().any(|l| l != "en"))
+            .filter(|s| {
+                s.glosses
+                    .iter()
+                    .flat_map(|g| slovnik_ling::gloss_alternatives(g))
+                    .any(|alt| alt.eq_ignore_ascii_case(english))
+            })
+            .map(|s| {
+                if s.source_langs.contains("sla-pro") {
+                    2
+                } else {
+                    1
+                }
+            })
+            .max()
+            .unwrap_or(0)
+    }
+
     /// Documented deterministic total-order ranking key per §12.4:
     /// `(layer_rank, tier_rank, Reverse(attestation_count), lemma_ascii, pos)`.
     pub fn rank_key(&self) -> EntryRankKey {

@@ -28,7 +28,9 @@ use crate::raw::pos_to_ling;
 /// evidence that only comes from the English dump (3).
 ///
 /// Definitions do not use this table: see `equivalents`.
-pub fn build_en_qru_lexicon(entries: &BTreeMap<(String, String), CompiledEntry>) -> EnQruLexicon {
+pub fn build_en_qru_lexicon(
+    entries: &BTreeMap<crate::model::EntryKey, CompiledEntry>,
+) -> EnQruLexicon {
     type Ranked = (u8, crate::model::EntryRankKey);
 
     fn lexicon_key(en_raw: &str, entry: &CompiledEntry) -> Option<String> {
@@ -352,6 +354,11 @@ pub fn sanitize_etymon_ascii(etymon: &str) -> String {
     if trimmed.is_empty() {
         return String::new();
     }
+    if let Some((root, n)) = trimmed.rsplit_once('#')
+        && n.parse::<u32>().is_ok()
+    {
+        return format!("{} ({n})", sanitize_etymon_ascii(root));
+    }
     if let Some((prefix, rest)) = trimmed.split_once(':') {
         let p_low = prefix.trim().to_ascii_lowercase();
         let is_code = matches!(
@@ -554,6 +561,8 @@ pub struct SiteProvenanceOut {
 /// Compact sense of an entry shard: source languages are codes.
 #[derive(Debug, Clone, Serialize)]
 pub struct SiteSenseOut {
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub sections: BTreeMap<String, usize>,
     pub glosses: Vec<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub source_langs: Vec<String>,
@@ -592,6 +601,7 @@ pub fn site_senses(senses: &[CompiledSense], en_lex: &EnQruLexicon) -> Vec<SiteS
         .into_iter()
         .zip(senses)
         .map(|(pure, sense)| SiteSenseOut {
+            sections: sense.sections.clone(),
             glosses: pure.glosses,
             source_langs: sense.source_langs.iter().cloned().collect(),
             tags: pure.tags,

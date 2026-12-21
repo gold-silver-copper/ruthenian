@@ -6,6 +6,15 @@ use std::collections::BTreeMap;
 use serde::Deserialize;
 use slovnik_ling::Pos;
 
+// Wiktextract dumps encode the page-local number as a decimal string.
+fn etymology_number<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<u32>, D::Error> {
+    let value = serde_json::Value::deserialize(d)?;
+    Ok(value
+        .as_str()
+        .and_then(|s| s.parse().ok())
+        .or_else(|| value.as_u64().and_then(|n| u32::try_from(n).ok())))
+}
+
 /// Minimal deserialization of one Kaikki Wiktextract JSONL record.
 /// Deliberately omits unused large fields (`head_templates`, `examples`, etc.)
 /// to keep streaming over 7.3 GB of dumps fast and low-memory.
@@ -19,6 +28,8 @@ pub struct RawEntry {
     pub lang_code: String,
     #[serde(default)]
     pub categories: Vec<String>,
+    #[serde(default, deserialize_with = "etymology_number")]
+    pub etymology_number: Option<u32>,
     #[serde(default)]
     pub etymology_text: Option<String>,
     #[serde(default)]
@@ -67,6 +78,8 @@ pub struct RawSense {
     pub tags: Vec<String>,
     #[serde(default)]
     pub form_of: Vec<RawFormOf>,
+    #[serde(default)]
+    pub alt_of: Vec<RawFormOf>,
     #[serde(default)]
     pub categories: Vec<String>,
     #[serde(default)]
@@ -341,7 +354,7 @@ pub fn extract_grammatical_hints(entry: &RawEntry, weight: u32) -> GrammaticalHi
                     "masculine" => saw_masc = true,
                     "feminine" => saw_fem = true,
                     "neuter" => saw_neut = true,
-                    "animate" => saw_anim = true,
+                    "animate" | "animal-not-person" | "person" => saw_anim = true,
                     "inanimate" => saw_inan = true,
                     _ => {}
                 }
@@ -355,7 +368,7 @@ pub fn extract_grammatical_hints(entry: &RawEntry, weight: u32) -> GrammaticalHi
                 "masculine" => saw_masc = true,
                 "feminine" => saw_fem = true,
                 "neuter" => saw_neut = true,
-                "animate" => saw_anim = true,
+                "animate" | "animal-not-person" | "person" => saw_anim = true,
                 "inanimate" => saw_inan = true,
                 _ => {}
             }

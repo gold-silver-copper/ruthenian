@@ -3,6 +3,8 @@
 // clickable wikilinks inside every definition, boxed Sodjerzzanije TOC, live
 // collapsible WASM paradigms, derivation proofs, families, and Katjegoriji.
 
+import { articleHash, articleLabel } from './data.js';
+
 const CASES = ['Nominative', 'Vocative', 'Accusative', 'Genitive', 'Ablative', 'Dative', 'Instrumental', 'Locative'];
 const NUMBERS = ['Singular', 'Dual', 'Plural'];
 const GENDERS = ['Masculine', 'Feminine', 'Neuter'];
@@ -15,13 +17,6 @@ const GRAM = {
   Masculine: 'Muzzskoj', Feminine: 'Zzjenskij', Neuter: 'Srjednij',
   First: '1-je', Second: '2-je', Third: '3-je',
   Animate: 'Oduszjevljjennyj', Inanimate: 'Njeoduszjevljjennyj',
-};
-
-const POS_PRIORITY = { noun: 1, verb: 2, adj: 3, adv: 4, pron: 5, num: 6, prep: 7, conj: 8 };
-const LAYER_PRIORITY = {
-  Layer1ProtoSlavic: 1, Layer1OcsDoublet: 2, Layer2DerivationReplay: 3, Layer2MorphSegmentation: 4,
-  Layer3LearnedLoan: 5, Layer4ModernIpaLoan: 6, Layer4ModernSpellingLoan: 7,
-  Layer5FallbackAligned: 8, Layer5FallbackOrtho: 9,
 };
 
 export function layerBadgeClass(layer) {
@@ -38,7 +33,7 @@ export function wikilinkText(text, esc) {
   return String(text).replace(/[A-Za-z][A-Za-z']{1,}/g, (tok) => {
     const clean = tok.replace(/^'+|'+$/g, '');
     if (clean.length < 2) return esc(tok);
-    return `<a class="wikilink" href="#/slovo/${encodeURIComponent(clean.toLowerCase())}">${esc(tok)}</a>`;
+    return `<a class="wikilink" href="#/slovo/${encodeURIComponent(clean)}">${esc(tok)}</a>`;
   });
 }
 
@@ -66,6 +61,7 @@ export async function buildLiveParadigmHtml(ctx, pos, lemma, opts = {}) {
   if (!['noun', 'adj', 'verb', 'pronoun', 'numeral'].includes(p)) return '';
   try {
     const payload = p === 'pronoun' ? opts : p === 'numeral' ? { value: Number(lemma) } : { lemma };
+    if (p === 'verb' && opts.hidden_stem) payload.hidden_stem = opts.hidden_stem;
     const d = await ctx.wasm.call(`inflect_${p}`, payload);
     const anim = opts.animacy || 'Inanimate';
     const flash = Boolean(opts.flash);
@@ -103,34 +99,24 @@ export async function buildLiveParadigmHtml(ctx, pos, lemma, opts = {}) {
   }
 }
 
-function rankEntries(list) {
-  return [...list].sort((a, b) => {
-    const la = LAYER_PRIORITY[a.provenance?.layer] ?? 99;
-    const lb = LAYER_PRIORITY[b.provenance?.layer] ?? 99;
-    if (la !== lb) return la - lb;
-    const pa = POS_PRIORITY[a.pos] ?? 50;
-    const pb = POS_PRIORITY[b.pos] ?? 50;
-    if (pa !== pb) return pa - pb;
-    return (a.word || '').localeCompare(b.word || '');
-  });
-}
-
-export async function renderArticle(container, ctx, rawWord, subTab = 'statja') {
+export async function renderArticle(container, ctx, rawWord, subTab = 'statja', h = null) {
   const { esc, fmtNum } = ctx;
   const word = String(rawWord || 'golova').trim();
 
   ctx.setTabs([
-    { label: 'Statja', hash: `#/slovo/${encodeURIComponent(word)}`, active: subTab === 'statja' },
-    { label: 'Paradigma', hash: `#/slovo/${encodeURIComponent(word)}/paradigma`, active: subTab === 'paradigma' },
-    { label: 'Zakon', hash: `#/slovo/${encodeURIComponent(word)}/zakon`, active: subTab === 'zakon' },
+    { label: 'Statja', hash: articleHash(word, h), active: subTab === 'statja' },
+    { label: 'Paradigma', hash: articleHash(word, h, 'paradigma'), active: subTab === 'paradigma' },
+    { label: 'Zakon', hash: articleHash(word, h, 'zakon'), active: subTab === 'zakon' },
   ]);
 
-  // A part of speech that is only an English word respelled (layer 4) and has
-  // no definition is left out when the headword has a better one.
-  const hasGloss = (e) => (e.senses || []).some((s) => (s.glosses || []).join('').trim());
-  const isRespelling = (e) => !hasGloss(e) && String(e.provenance?.layer || '').startsWith('Layer4');
-  const allEntries = rankEntries(await ctx.data.loadEntry(word));
-  const entries = allEntries.some((e) => !isRespelling(e)) ? allEntries.filter((e) => !isRespelling(e)) : allEntries;
+  // The compiler assigns the same section numbers in all three indexes.
+  const other = word.replace(/^[A-Za-z]/, (c) => c === c.toLowerCase() ? c.toUpperCase() : c.toLowerCase());
+  const [entries, alternate] = await Promise.all([
+    ctx.data.loadEntry(word),
+    other !== word ? ctx.data.loadEntry(other) : [],
+  ]);
+  const seeAlso = alternate.length ? `<p>Sm. takzze: <a class="wikilink" href="${articleHash(other)}">${esc(other)}</a>.</p>` : '';
+  entries.sort((a, b) => (a.h || 1) - (b.h || 1));
 
   if (!entries.length) {
     // An inherited adjective is entered in its short form (`dobr`, not `dobryj`).
@@ -145,11 +131,12 @@ export async function renderArticle(container, ctx, rawWord, subTab = 'statja') 
     container.innerHTML = `
       <h1 class="article-title"><span>${esc(word)}</span><span class="layer-tag l-l5">Nje v slovarje</span></h1>
       <div class="article-sub">Iz Slovnika, svobodnogo rusinskogo slovarja</div>
+      ${seeAlso}
       <p>Statji <strong>${esc(word)}</strong> v slovarje njet. ${liveHtml ? 'Nizze pokazano zzivoje slovoizmjenjenije po pravilam jadra VASM:' : ''}</p>
       ${liveHtml ? `<details class="wiki-box" open><summary>Zzivaja paradigma VASM</summary><div class="box-body">${liveHtml}</div></details>` : ''}
       ${near.length ? `
         <h2 class="wiki-h2">Blizkije statji</h2>
-        <div class="chips">${near.map((r) => `<a class="btn" href="#/slovo/${encodeURIComponent(r.w)}">${esc(r.w)}</a>`).join('')}</div>
+        <div class="chips">${near.map((r) => `<a class="btn" href="${articleHash(r.w, r.h)}">${esc(articleLabel(r.w, r.h))}</a>`).join('')}</div>
       ` : ''}
     `;
     return;
@@ -157,18 +144,20 @@ export async function renderArticle(container, ctx, rawWord, subTab = 'statja') 
 
   const primary = entries[0];
   const prov = primary.provenance || {};
-  const hasDoublet = Boolean(prov.ocs_doublet || prov.doublet_of);
+  const hasDoublet = entries.some((e) => e.provenance?.ocs_doublet || e.provenance?.doublet_of);
 
   // Build compact Wiktionary TOC
   const tocItems = entries.map((e, idx) => {
     const n = idx + 1;
     const posQ = e.pos_qru || ctx.posLabel(e.pos);
-    return `<li><a href="#sec-pos-${n}">${esc(posQ)}</a></li>`;
+    const gloss = e.senses?.[0]?.glosses?.[0];
+    const hint = entries.length > 1 && gloss ? `: ${esc(gloss.slice(0, 48))}${gloss.length > 48 ? '...' : ''}` : '';
+    return `<li><a href="${articleHash(e.word, e.h || n)}">${esc(posQ)}${hint}</a></li>`;
   }).join('');
 
-  // Render each POS section on this headword
+  // Multiple homonyms can share a part of speech.
   const sectionsHtml = await Promise.all(entries.map(async (entry, idx) => {
-    const n = idx + 1;
+    const n = entry.h || idx + 1;
     const p = entry.provenance || {};
     const posQ = entry.pos_qru || ctx.posLabel(entry.pos);
     const layerShort = p.layer_short || ctx.layerShort(p.layer);
@@ -192,10 +181,10 @@ export async function renderArticle(container, ctx, rawWord, subTab = 'statja') 
     const steps = Array.isArray(p.derivation_steps) ? p.derivation_steps : [];
     const srcCounts = p.source_counts && typeof p.source_counts === 'object' ? Object.entries(p.source_counts) : [];
 
-    // Live WASM paradigm (open automatically on primary section or Paradigma tab)
+    // Open the selected paradigm, or the first one on an unqualified visit.
     const canInflect = ['noun', 'adj', 'adjective', 'verb'].includes(entry.pos);
-    const openParadigm = subTab === 'paradigma' || (subTab === 'statja' && idx === 0);
-    const paradigmHtml = canInflect ? await buildLiveParadigmHtml(ctx, entry.pos, entry.word) : '';
+    const openParadigm = subTab === 'paradigma' || (subTab === 'statja' && n === (h || 1));
+    const paradigmHtml = canInflect ? await buildLiveParadigmHtml(ctx, entry.pos, entry.word, { hidden_stem: entry.hidden_stem }) : '';
 
     // Filter view if user clicked a focused namespace tab
     const showAll = subTab === 'statja';
@@ -204,7 +193,7 @@ export async function renderArticle(container, ctx, rawWord, subTab = 'statja') 
 
     return `
       <section id="sec-pos-${n}">
-        <h2 class="wiki-h2">${esc(posQ)} <span class="layer-tag ${layerBadgeClass(p.layer)}">${esc(layerShort)}</span></h2>
+        <h2 class="wiki-h2">${entries.length > 1 ? `${n}. ` : ''}${esc(posQ)} <span class="layer-tag ${layerBadgeClass(p.layer)}">${esc(layerShort)}</span></h2>
 
         <div class="meta-strip">
           <span><b>${esc(entry.word)}</b></span>
@@ -219,7 +208,12 @@ export async function renderArticle(container, ctx, rawWord, subTab = 'statja') 
             const langs = sl.length
               ? ` <span class="dim" title="${esc(sl.join(', '))}">[${esc(sl.slice(0, 3).join(', '))}${sl.length > 3 ? ` +${sl.length - 3}` : ''}]</span>`
               : '';
-            const text = (s.glosses || []).map((g) => wikilinkText(g, esc)).join('; ');
+            // A definition is a list of whole equivalents. Do not strip the
+            // citation apostrophe or lose the intended homonym when linking.
+            const text = (s.glosses || []).map((g) => g.split(', ').map((word) => {
+              const target = s.sections?.[word];
+              return `<a class="wikilink" href="${articleHash(word, target)}">${esc(articleLabel(word, target))}</a>`;
+            }).join(', ')).join('; ');
             return `<li>${tags}${text || '<span class="dim">—</span>'}${langs}</li>`;
           }).join('')}</ol>` : `<p class="dim">Slovarnyh sootvjetstvij njet; sm. etimologiju i paradigmu nizze.</p>`}
         ` : ''}
@@ -279,9 +273,11 @@ export async function renderArticle(container, ctx, rawWord, subTab = 'statja') 
   container.innerHTML = `
     <h1 class="article-title">
       <span>${esc(primary.word)}</span>
-      <span class="layer-tag ${layerBadgeClass(prov.layer)}">${esc(prov.layer_short || ctx.layerShort(prov.layer))}</span>
+      ${entries.length === 1 ? `<span class="layer-tag ${layerBadgeClass(prov.layer)}">${esc(prov.layer_short || ctx.layerShort(prov.layer))}</span>` : ''}
     </h1>
-    <div class="article-sub">Iz Slovnika, svobodnogo rusinskogo slovarja · ${entries.length > 1 ? `${entries.length} czasti rjeczi` : esc(primary.pos_qru || ctx.posLabel(primary.pos))}</div>
+    <div class="article-sub">Iz Slovnika, svobodnogo rusinskogo slovarja · ${entries.length > 1 ? `Razdjely: ${entries.length}` : esc(primary.pos_qru || ctx.posLabel(primary.pos))}</div>
+
+    ${seeAlso}
 
     ${subTab === 'statja' ? `
       <nav class="wiki-toc" aria-label="Sodjerzzanije">
