@@ -1,7 +1,7 @@
 // Slovnik — Wiktionary article renderer (`#/slovo/<headword>`)
 // Renders authentic MediaWiki Wiktionary entries in 100% pure Ruthenian with
 // clickable wikilinks inside every definition, boxed Sodjerzzanije TOC, live
-// collapsible WASM paradigms, derivation proofs, synonyms, families, and Katjegoriji.
+// collapsible WASM paradigms, derivation proofs, families, and Katjegoriji.
 
 const CASES = ['Nominative', 'Vocative', 'Accusative', 'Genitive', 'Ablative', 'Dative', 'Instrumental', 'Locative'];
 const NUMBERS = ['Singular', 'Dual', 'Plural'];
@@ -177,17 +177,12 @@ export async function renderArticle(container, ctx, rawWord, subTab = 'statja') 
       seenDerived.add(k);
       return true;
     }).slice(0, 24);
-    // The compiler has already chosen which synonyms are worth showing.
-    const syns = Array.isArray(entry.synonyms) ? entry.synonyms : [];
-    // Pronunciation and syllables come from the engine, not from the data.
-    if (!entry.ipa_broad) {
+    // The division into syllables comes from the engine, not from the data.
+    if (!entry.syllables) {
       try {
-        const ph = await ctx.wasm.call('to_ipa', { word: entry.word });
-        entry.ipa_broad = ph.ipa?.broad || '';
-        entry.ipa_narrow = ph.ipa?.narrow || '';
-        entry.syllables = ph.syllables || [];
+        entry.syllables = (await ctx.wasm.call('syllabify', { word: entry.word })).syllables || [];
       } catch {
-        entry.ipa_broad = '';
+        entry.syllables = [];
       }
     }
     const steps = Array.isArray(p.derivation_steps) ? p.derivation_steps : [];
@@ -209,8 +204,6 @@ export async function renderArticle(container, ctx, rawWord, subTab = 'statja') 
 
         <div class="meta-strip">
           <span><b>${esc(entry.word)}</b></span>
-          <span class="ipa-inline">${esc(entry.ipa_broad || '—')}</span>
-          ${entry.ipa_narrow && entry.ipa_narrow !== entry.ipa_broad ? `<span class="dim ipa-inline">${esc(entry.ipa_narrow)}</span>` : ''}
           ${entry.syllables?.length ? `<span class="dim">Slogi: <span class="bone">${esc(entry.syllables.join('·'))}</span></span>` : ''}
         </div>
 
@@ -258,11 +251,6 @@ export async function renderArticle(container, ctx, rawWord, subTab = 'statja') 
           </details>
         ` : ''}
 
-        ${showAll && syns.length ? `
-          <h3 class="wiki-h3">Sinonimy (§12.4)</h3>
-          <p>${syns.map((w) => `<a class="wikilink" href="#/slovo/${encodeURIComponent(w)}">${esc(w)}</a>`).join(' · ')}</p>
-        ` : ''}
-
         ${showAll && (entry.word_family_root || derived.length) ? `
           <h3 class="wiki-h3">Rodstvjennyje slova</h3>
           <p>
@@ -298,7 +286,7 @@ export async function renderArticle(container, ctx, rawWord, subTab = 'statja') 
         <div class="rope" aria-hidden="true">─•─╬─•─</div>
         <div class="dim">
           <a href="#/Spjecialjnoje:Sklonjenije/${encodeURIComponent(primary.word)}">Izmjenitj</a> ·
-          <a href="#/Spjecialjnoje:Fonologija/${encodeURIComponent(primary.word)}">Fonjetika</a>
+          <a href="#/Spjecialjnoje:Fonologija/${encodeURIComponent(primary.word)}">Zvukovyje zakony</a>
         </div>
       </nav>
     ` : ''}

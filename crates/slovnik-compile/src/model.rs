@@ -234,8 +234,6 @@ pub struct CompiledEntry {
     pub senses: Vec<CompiledSense>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub synonyms: Vec<RankedSynonym>,
-    pub ipa_broad: String,
-    pub ipa_narrow: String,
     pub syllables: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub forms: Vec<WiktextractForm>,

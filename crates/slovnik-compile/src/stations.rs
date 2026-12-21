@@ -26,8 +26,8 @@ use slovnik_ling::{
     CorpusStats, FstComplexityReport, MdsPoint, NjTree, ParadigmTable, PcfpReport, TypologyTable,
     analyze_corpus, analyze_morph_complexity, classical_mds, compute_pcfp, distance_matrix,
     generate_word_family, lang_name_to_ruthenian, layer_to_ruthenian, neighbor_joining,
-    pos_to_ruthenian, project_gloss_any_pos, sanitize_ruthenian_ascii,
-    translate_en_to_qru, typology_profile,
+    pos_to_ruthenian, project_gloss_any_pos, sanitize_ruthenian_ascii, translate_en_to_qru,
+    typology_profile,
 };
 use slovnik_phonology::{PhonemeStats, phoneme_stats, uk_to_ruthenian};
 
@@ -39,8 +39,7 @@ use crate::ortho::{ru_to_ruthenian, slavic_ortho_to_ruthenian};
 use crate::paradigm::{ruthenian_noun_pcfp_12, ruthenian_noun_pcfp_24};
 use crate::qru_site::{
     PureProvenanceOut, PureSynonymOut, failure_category_to_ruthenian, pure_provenance,
-    pure_synonyms, sanitize_etymon_ascii, translate_cell_name, translate_concept_key,
-    translate_derivation_step,
+    sanitize_etymon_ascii, translate_cell_name, translate_concept_key, translate_derivation_step,
 };
 use crate::raw::pos_to_ling;
 
@@ -1367,12 +1366,9 @@ struct FeaturedEntryOut<'a> {
     word: &'a str,
     pos: &'a str,
     pos_qru: &'static str,
-    ipa_broad: &'a str,
-    ipa_narrow: &'a str,
     syllables: &'a [String],
     gloss: String,
     provenance: PureProvenanceOut,
-    synonyms: Vec<PureSynonymOut>,
 }
 
 fn emit_featured_entries(
@@ -1386,9 +1382,19 @@ fn emit_featured_entries(
         if selected.len() >= 40 {
             break;
         }
+        // Animate nouns are cited with a capital (`Drug`), so the noun is looked
+        // up in both spellings before any other part of speech of the word.
+        let capitalized: String = {
+            let mut chars = target.chars();
+            chars
+                .next()
+                .map(|c| c.to_ascii_uppercase().to_string() + chars.as_str())
+                .unwrap_or_default()
+        };
         let found = lexicon
             .entries
             .get(&(target.to_owned(), "noun".to_owned()))
+            .or_else(|| lexicon.entries.get(&(capitalized, "noun".to_owned())))
             .or_else(|| lexicon.entries.get(&(target.to_owned(), "verb".to_owned())))
             .or_else(|| lexicon.entries.get(&(target.to_owned(), "adj".to_owned())))
             .or_else(|| {
@@ -1443,12 +1449,9 @@ fn emit_featured_entries(
             word: &e.word,
             pos: &e.pos,
             pos_qru: pos_to_ruthenian(&e.pos),
-            ipa_broad: &e.ipa_broad,
-            ipa_narrow: &e.ipa_narrow,
             syllables: &e.syllables,
             gloss: e.first_gloss(),
             provenance: pure_provenance(&e.provenance, en_lex),
-            synonyms: pure_synonyms(&e.synonyms, en_lex),
         })
         .collect();
 

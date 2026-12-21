@@ -154,7 +154,6 @@ export function createDataClient(baseUrl = './data') {
         ...s,
         source_langs: [...new Set((s.source_langs || []).map((c) => langName(ui, c)))].sort(),
       })),
-      synonyms: raw.synonyms || [],
       provenance: {
         ...p,
         layer,

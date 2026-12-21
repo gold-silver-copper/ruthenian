@@ -1,19 +1,10 @@
-//! Synchronic Ruthenian phonetics: G2P → IPA (broad and narrow), syllabification
+//! Synchronic Ruthenian phonology: syllabification
 //! (Maximal Onset + Sonority Sequencing within §2.5 `CCCVCC`), phonotactic
 //! validation, deterministic nonce-word generation, and corpus phoneme statistics.
 
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
-
-/// Broad phonemic and narrow phonetic IPA transcription of a Ruthenian word.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct IpaTranscription {
-    pub input: String,
-    pub broad: String,
-    pub narrow: String,
-    pub syllables_ipa: Vec<String>,
-}
 
 /// Detailed phonotactic validation report for a Ruthenian word.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -29,8 +20,6 @@ pub struct PhonotacticReport {
 pub struct NonceWord {
     pub word: String,
     pub syllables: Vec<String>,
-    pub ipa_broad: String,
-    pub ipa_narrow: String,
 }
 
 /// Deterministic corpus-level phonological statistics.
@@ -263,90 +252,6 @@ fn base_consonant(s: &str) -> &str {
     }
 }
 
-fn is_voiced_obstruent(c: &str) -> bool {
-    matches!(c, "b" | "d" | "g" | "v" | "z" | "zz" | "dzz")
-}
-
-/// Obstruents that trigger regressive voicing (in Slavic, `v` undergoes
-/// devoicing but does not trigger voicing of a preceding voiceless obstruent).
-fn triggers_voicing(c: &str) -> bool {
-    matches!(c, "b" | "d" | "g" | "z" | "zz" | "dzz")
-}
-
-fn is_voiceless_obstruent(c: &str) -> bool {
-    matches!(c, "p" | "t" | "k" | "f" | "s" | "sz" | "cz" | "szcz" | "c" | "h")
-}
-
-fn devoice_obstruent(c: &str) -> &'static str {
-    match c {
-        "b" => "p",
-        "d" => "t",
-        "g" => "k",
-        "v" => "f",
-        "z" => "s",
-        "zz" => "sz",
-        "dzz" => "cz",
-        _ => "",
-    }
-}
-
-fn voice_obstruent(c: &str) -> &'static str {
-    match c {
-        "p" => "b",
-        "t" => "d",
-        "k" => "g",
-        "f" => "v",
-        "s" => "z",
-        "sz" => "zz",
-        "cz" => "dzz",
-        "c" => "dz",
-        "h" => "gh",
-        _ => "",
-    }
-}
-
-fn consonant_to_ipa(base: &str, soft: bool) -> String {
-    let mut s = match base {
-        "c" => "t͡s".to_owned(),
-        "dz" => "d͡z".to_owned(),
-        "cz" => "t͡ɕ".to_owned(),
-        "dzz" => "d͡ʒ".to_owned(),
-        "sz" => "ʂ".to_owned(),
-        "zz" => "ʐ".to_owned(),
-        "szcz" => "ɕː".to_owned(),
-        "h" => "x".to_owned(),
-        "gh" => "ɣ".to_owned(),
-        other => other.to_owned(),
-    };
-    if soft && is_palatalizable(base) && base != "dz" && base != "gh" {
-        s.push('ʲ');
-    }
-    s
-}
-
-fn vowel_to_ipa(v: char, iotated: bool, after_soft_jy: bool) -> String {
-    let sym = match v {
-        'a' => "a",
-        'e' => "e",
-        'i' => "i",
-        'o' => "o",
-        'u' => "u",
-        'y' => {
-            if after_soft_jy {
-                "i"
-            } else {
-                "ɨ"
-            }
-        }
-        _ => "",
-    };
-    if iotated {
-        format!("j{sym}")
-    } else {
-        sym.to_owned()
-    }
-}
-
 /// Determine whether a consonant slice forms a legal Slavic syllable onset
 /// (≤ 3 consonant phonemes, obeying Sonority Sequencing or permissible `s/z/sz/v`
 /// extrametrical initial clusters).
@@ -354,8 +259,12 @@ fn is_valid_onset(cluster: &[&Segment]) -> bool {
     match cluster.len() {
         0 | 1 => true,
         2 => {
-            let Some(a) = cluster.first() else { return false };
-            let Some(b) = cluster.get(1) else { return false };
+            let Some(a) = cluster.first() else {
+                return false;
+            };
+            let Some(b) = cluster.get(1) else {
+                return false;
+            };
             let ba = base_consonant(&a.text);
             let bb = base_consonant(&b.text);
             if ba == bb {
@@ -367,12 +276,23 @@ fn is_valid_onset(cluster: &[&Segment]) -> bool {
             // Slavic allows sibilant/labiodental + obstruent (`st`, `sk`, `sp`, `sv`, `zd`, `zg`, `szk`, `vd`, `vz`)
             // and stop + stop (`pt`, `kt`, `gd`, `tk`, `db`).
             matches!(ba, "s" | "z" | "sz" | "zz" | "v" | "f") && b.sonority <= 2
-                || (a.sonority == 0 && b.sonority == 0 && matches!((ba, bb), ("p", "t") | ("k", "t") | ("t", "k") | ("g", "d") | ("k", "n")))
+                || (a.sonority == 0
+                    && b.sonority == 0
+                    && matches!(
+                        (ba, bb),
+                        ("p", "t") | ("k", "t") | ("t", "k") | ("g", "d") | ("k", "n")
+                    ))
         }
         3 => {
-            let Some(a) = cluster.first() else { return false };
-            let Some(b) = cluster.get(1) else { return false };
-            let Some(c) = cluster.get(2) else { return false };
+            let Some(a) = cluster.first() else {
+                return false;
+            };
+            let Some(b) = cluster.get(1) else {
+                return false;
+            };
+            let Some(c) = cluster.get(2) else {
+                return false;
+            };
             let ba = base_consonant(&a.text);
             // Classic Slavic CCC onsets: sibilant/v + stop + liquid/nasal/v (`str`, `skr`, `spr`, `zdr`, `skl`, `spl`, `stv`, `vzg`, `vstr`).
             matches!(ba, "s" | "z" | "sz" | "v") && b.sonority <= 1 && c.sonority >= 2
@@ -457,10 +377,7 @@ pub fn syllabify(qru: &str) -> Vec<String> {
             }
         }
 
-        let seg_boundary = between_indices
-            .get(chosen_split_pos)
-            .copied()
-            .unwrap_or(v2);
+        let seg_boundary = between_indices.get(chosen_split_pos).copied().unwrap_or(v2);
         starts.push(seg_boundary);
     }
 
@@ -474,175 +391,6 @@ pub fn syllabify(qru: &str) -> Vec<String> {
         out.push(syl);
     }
     out
-}
-
-/// Convert a Ruthenian word (or space-separated words) to broad phonemic `/.../`
-/// and narrow phonetic `[...]` IPA transcriptions.
-pub fn to_ipa(qru: &str) -> IpaTranscription {
-    let words: Vec<&str> = qru.split_whitespace().collect();
-    if words.len() > 1 {
-        let mut broad_parts = Vec::with_capacity(words.len());
-        let mut narrow_parts = Vec::with_capacity(words.len());
-        let mut syls = Vec::new();
-        for w in words {
-            let sub = to_ipa_single_word(w);
-            broad_parts.push(sub.broad.trim_matches('/').to_owned());
-            narrow_parts.push(sub.narrow.trim_matches(['[', ']']).to_owned());
-            syls.extend(sub.syllables_ipa);
-        }
-        return IpaTranscription {
-            input: qru.to_owned(),
-            broad: format!("/{}/", broad_parts.join(" ")),
-            narrow: format!("[{}]", narrow_parts.join(" ")),
-            syllables_ipa: syls,
-        };
-    }
-    to_ipa_single_word(qru)
-}
-
-fn to_ipa_single_word(qru: &str) -> IpaTranscription {
-    let segs = tokenize_word(qru);
-
-    // Broad transcription (phonemic, no final devoicing or voicing assimilation).
-    let mut broad_body = String::new();
-    for (idx, seg) in segs.iter().enumerate() {
-        match seg.kind {
-            SegKind::Separator => {}
-            SegKind::Consonant => {
-                let base = base_consonant(&seg.text);
-                broad_body.push_str(&consonant_to_ipa(base, seg.soft));
-            }
-            SegKind::Vowel => {
-                if let Some(v) = seg.vowel {
-                    let after_soft_jy = v == 'y'
-                        && idx > 0
-                        && segs.get(idx - 1).is_some_and(|p| p.kind == SegKind::Consonant && p.soft);
-                    broad_body.push_str(&vowel_to_ipa(v, seg.iotated, after_soft_jy));
-                }
-            }
-        }
-    }
-
-    // Narrow transcription: apply regressive voicing assimilation & word-final obstruent devoicing.
-    let mut narrow_bases: Vec<String> = segs
-        .iter()
-        .map(|s| base_consonant(&s.text).to_owned())
-        .collect();
-
-    // Right-to-left voicing assimilation across obstruent clusters.
-    let mut last_obstruent_state: Option<bool> = None; // Some(true)=voiced, Some(false)=voiceless
-    let mut seen_trailing_segment = false;
-    for idx in (0..segs.len()).rev() {
-        let Some(seg) = segs.get(idx) else { continue };
-        match seg.kind {
-            SegKind::Separator => {}
-            SegKind::Vowel => {
-                last_obstruent_state = None;
-                seen_trailing_segment = true;
-            }
-            SegKind::Consonant => {
-                let base = narrow_bases.get(idx).map(String::as_str).unwrap_or("");
-                if !seen_trailing_segment {
-                    // Word-final obstruent devoicing (§2.5).
-                    if is_voiced_obstruent(base) {
-                        let dev = devoice_obstruent(base);
-                        if !dev.is_empty()
-                            && let Some(slot) = narrow_bases.get_mut(idx)
-                        {
-                            *slot = dev.to_owned();
-                        }
-                        last_obstruent_state = Some(false);
-                    } else if is_voiceless_obstruent(base) {
-                        last_obstruent_state = Some(false);
-                    } else {
-                        last_obstruent_state = None;
-                    }
-                    seen_trailing_segment = true;
-                } else {
-                    match last_obstruent_state {
-                        Some(false) if is_voiced_obstruent(base) => {
-                            let dev = devoice_obstruent(base);
-                            if !dev.is_empty()
-                                && let Some(slot) = narrow_bases.get_mut(idx)
-                            {
-                                *slot = dev.to_owned();
-                            }
-                        }
-                        Some(true) if is_voiceless_obstruent(base) => {
-                            let voi = voice_obstruent(base);
-                            if !voi.is_empty()
-                                && let Some(slot) = narrow_bases.get_mut(idx)
-                            {
-                                *slot = voi.to_owned();
-                            }
-                        }
-                        _ => {
-                            if triggers_voicing(base) {
-                                last_obstruent_state = Some(true);
-                            } else if is_voiceless_obstruent(base) {
-                                last_obstruent_state = Some(false);
-                            } else {
-                                last_obstruent_state = None;
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    let mut narrow_body = String::new();
-    for (idx, seg) in segs.iter().enumerate() {
-        match seg.kind {
-            SegKind::Separator => {}
-            SegKind::Consonant => {
-                let base = narrow_bases.get(idx).map(String::as_str).unwrap_or("");
-                narrow_body.push_str(&consonant_to_ipa(base, seg.soft));
-            }
-            SegKind::Vowel => {
-                if let Some(v) = seg.vowel {
-                    let after_soft_jy = v == 'y'
-                        && idx > 0
-                        && segs.get(idx - 1).is_some_and(|p| p.kind == SegKind::Consonant && p.soft);
-                    narrow_body.push_str(&vowel_to_ipa(v, seg.iotated, after_soft_jy));
-                }
-            }
-        }
-    }
-
-    let syllables_ipa: Vec<String> = syllabify(qru)
-        .into_iter()
-        .map(|syl| {
-            let sub_segs = tokenize_word(&syl);
-            let mut out = String::new();
-            for (idx, seg) in sub_segs.iter().enumerate() {
-                match seg.kind {
-                    SegKind::Separator => {}
-                    SegKind::Consonant => {
-                        out.push_str(&consonant_to_ipa(base_consonant(&seg.text), seg.soft));
-                    }
-                    SegKind::Vowel => {
-                        if let Some(v) = seg.vowel {
-                            let after_soft_jy = v == 'y'
-                                && idx > 0
-                                && sub_segs
-                                    .get(idx - 1)
-                                    .is_some_and(|p| p.kind == SegKind::Consonant && p.soft);
-                            out.push_str(&vowel_to_ipa(v, seg.iotated, after_soft_jy));
-                        }
-                    }
-                }
-            }
-            out
-        })
-        .collect();
-
-    IpaTranscription {
-        input: qru.to_owned(),
-        broad: format!("/{broad_body}/"),
-        narrow: format!("[{narrow_body}]"),
-        syllables_ipa,
-    }
 }
 
 /// Validate a Ruthenian word against the §2.1–§2.5 orthography and phonotactic rules.
@@ -686,7 +434,8 @@ pub fn validate_phonotactics(qru: &str) -> PhonotacticReport {
     // 3. No triple identical letters (note `zz` is one phoneme `ж`, so `zzz` is illegal).
     let chars: Vec<char> = lower.chars().collect();
     for win in chars.windows(3) {
-        if win.first() == win.get(1) && win.get(1) == win.get(2)
+        if win.first() == win.get(1)
+            && win.get(1) == win.get(2)
             && let Some(&c) = win.first()
         {
             issues.push(format!("triple repeated character `{c}{c}{c}`"));
@@ -776,14 +525,16 @@ const SINGLE_ONSETS: &[&str] = &[
 ];
 
 const CLUSTER_ONSETS: &[&str] = &[
-    "pr", "tr", "kr", "br", "dr", "gr", "pl", "kl", "bl", "gl", "sl", "sv", "st", "sk", "sp",
-    "sn", "sm", "vr", "vl", "zv", "zn", "ml", "kn", "str", "skr", "spr", "zdr",
+    "pr", "tr", "kr", "br", "dr", "gr", "pl", "kl", "bl", "gl", "sl", "sv", "st", "sk", "sp", "sn",
+    "sm", "vr", "vl", "zv", "zn", "ml", "kn", "str", "skr", "spr", "zdr",
 ];
 
 const PLAIN_VOWELS: &[&str] = &["a", "o", "u", "i", "y", "a", "o", "i"];
 const IOTATED_VOWELS: &[&str] = &["je", "ja", "ju", "je"];
 const HUSH_VOWELS: &[&str] = &["a", "e", "i", "o", "u"];
-const CODAS: &[&str] = &["n", "r", "l", "m", "s", "t", "k", "d", "v", "z", "p", "b", "cz", "sz"];
+const CODAS: &[&str] = &[
+    "n", "r", "l", "m", "s", "t", "k", "d", "v", "z", "p", "b", "cz", "sz",
+];
 const FINAL_SOFT_CODAS: &[&str] = &["nj", "lj", "rj", "tj", "sj", "dj", "vj"];
 
 /// Generate `count` deterministic, phonotactically valid Ruthenian nonce words.
@@ -819,7 +570,10 @@ pub fn generate_nonce_words(
             if let (Some(prev_ch), Some(first_ch)) = (word.chars().last(), onset.chars().next())
                 && matches!(
                     (prev_ch, first_ch),
-                    ('s', 'z') | ('z', 'z') | ('c', 'z') | ('j', 'a' | 'e' | 'i' | 'o' | 'u' | 'y' | 'j')
+                    ('s', 'z')
+                        | ('z', 'z')
+                        | ('c', 'z')
+                        | ('j', 'a' | 'e' | 'i' | 'o' | 'u' | 'y' | 'j')
                 )
             {
                 word.push('\'');
@@ -877,12 +631,9 @@ pub fn generate_nonce_words(
 
         let report = validate_phonotactics(&word);
         if report.valid && !word.is_empty() {
-            let ipa = to_ipa(&word);
             results.push(NonceWord {
                 word,
                 syllables: report.syllables,
-                ipa_broad: ipa.broad,
-                ipa_narrow: ipa.narrow,
             });
         }
     }
@@ -910,7 +661,7 @@ pub fn phoneme_stats(words: &[&str]) -> PhonemeStats {
                     consonant_count += 1;
                     total_phonemes += 1;
                     let key = if seg.soft && is_palatalizable(base_consonant(&seg.text)) {
-                        format!("{}ʲ", base_consonant(&seg.text))
+                        format!("{}j", base_consonant(&seg.text))
                     } else {
                         base_consonant(&seg.text).to_owned()
                     };

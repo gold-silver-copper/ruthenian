@@ -275,7 +275,7 @@ async function renderPhonologySpecial(container, ctx, param) {
 
   container.innerHTML = `
     <h1 class="article-title"><span>Spjecialjnoje:Fonologija</span><span class="layer-tag">§2 · VASM</span></h1>
-    <div class="article-sub">Praslavjanskije zvukovyje zakony, normativnaja orfografija ASKII i fonjetika</div>
+    <div class="article-sub">Praslavjanskije zvukovyje zakony, normativnaja orfografija ASKII i slogi</div>
 
     <h2 class="wiki-h2">Praslavjanskij vyvod (zvukovyje zakony)</h2>
     <div class="chips" id="ph-psl-pre">${pslPresets.map((p, i) => `<button type="button" data-idx="${i}">${esc(p.label)}</button>`).join('')}</div>
@@ -285,7 +285,7 @@ async function renderPhonologySpecial(container, ctx, param) {
     </div>
     <div id="ph-psl-out"></div>
 
-    <h2 class="wiki-h2">Normativnaja orfografija (§2.1–§2.5) i fonjetika</h2>
+    <h2 class="wiki-h2">Normativnaja orfografija (§2.1–§2.5) i slogi</h2>
     <div class="chips" id="ph-ort-pre">
       <button type="button">svjetcza</button>
       <button type="button">sz'czi</button>
@@ -344,9 +344,8 @@ async function renderPhonologySpecial(container, ctx, param) {
     const firstWord = text.split(/\s+/)[0]?.replace(/[^A-Za-z']/g, '') || '';
     if (firstWord && v.valid) {
       try {
-        const ph = await ctx.wasm.call('to_ipa', { word: firstWord });
+        const ph = await ctx.wasm.call('syllabify', { word: firstWord });
         phonHtml = `<div class="meta-strip">
-          <span>MFA: <span class="ipa-inline">${esc(ph.ipa?.broad || '—')}</span> / <span class="ipa-inline">${esc(ph.ipa?.narrow || '—')}</span></span>
           <span>Slogi: <b>${esc((ph.syllables || []).join('·') || '—')}</b></span>
           <span>Fonotaktika: <b>${ph.phonotactics?.valid ? 'Vierno' : 'Naruszjenije'}</b></span>
         </div>`;
