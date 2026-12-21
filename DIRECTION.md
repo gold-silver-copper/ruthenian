@@ -219,6 +219,7 @@ The last two are filled rather than excluded:
 | `imperative(w, Third, Singular)` | the present indicative, `idjet` | It is exactly the form §7.10's periphrastic imperative is built from; the caller prefixes `da`, `nehaj` or `pustj`. |
 | `imperative(w, First, Singular)` | the present indicative, `czitaju` | Same rule, though the construction is rarer. |
 | `reflexive(Nominative, ..)` | `sjebja` | The form the reflexive is cited by, standing in for a cell the language lacks. |
+| the present participles, present gerund and past passive participle of `bytj` | `fallback::ABSENT`, `-` | The copula has no such forms (§7.9, §7.12). `-` is not a word and is distinct from `?`, which marks unreadable input; consumers drop it. |
 
 **The cost, stated once.** A caller can ask a question the language does not have
 an answer to and get a plausible-looking string back. That is a deliberate trade:

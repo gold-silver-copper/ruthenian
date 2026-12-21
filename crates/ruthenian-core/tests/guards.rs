@@ -83,12 +83,6 @@ fn corpus_row_count() {
 fn no_option_no_result() {
     let mut offenders = Vec::new();
     for (name, text) in sources() {
-        // render.rs is tooling, not grammar: it regenerates the spec's tables,
-        // and a broken marker must be an error the caller sees, not a form.
-        // Law 4 binds the functions that answer grammatical queries.
-        if name == "render.rs" {
-            continue;
-        }
         for (n, line) in text.lines().enumerate() {
             let line = line.trim();
             if !line.starts_with("pub fn") {

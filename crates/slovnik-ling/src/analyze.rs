@@ -49,134 +49,30 @@ pub enum Pos {
     Other,
 }
 
-/// Glagol so skrytoj osnovoj ili osnovoj na soglasnyj (§7.2a, §7.3).
-struct HiddenVerb {
-    /// Citatnaja forma: `-ti` pri osnovi na `s`, `z`, `d` (`njesti`, `vjesti`,
-    /// `vjezti`), `-czj` pri osnovi na zadnjejazycznyj soglasnyj (`moczj`,
-    /// `pomoczj`, `pjeczj`, `tjeczj`), `-tj` po glasnom (`itj`, `zzitj`, `plytj`).
-    lemma: &'static str,
-    /// Nastojaszczaja osnova pjervogo sprjazzenijego.
-    present: &'static str,
-    /// Osnova `l`-priczastijego dlja glagolov na soglasnyj; `None`, jesli
-    /// `l`-priczastije dajet obycznoje pravilo jadrogo ili suppletivnaja forma.
-    l_stem: Option<&'static str>,
+/// Glagoly pjervogo klassa na soglasnyj, kotoryh citatnuju formu njeljzja
+/// vosstanovitj iz liczna okonczanija, i kotoryje `ruthenian_core` nje hranit v
+/// tablici skrytyh osnovov: `njesti` (`njes-`), `vjezti` (`vjez-`) i pristavocznyj
+/// `pomoczj` (`pomog-`).
+const CONSONANT_VERBS: &[&str] = &["njesti", "vjezti", "pomoczj"];
+
+/// Zamknutyj spisok glagolov, kotoryh formy analizator iszczet po tablici:
+/// glagoly so skrytoj osnovoj iz dvizzka (`hidden_stem_verbs`: `zzitj`, `itj`,
+/// `vjesti`, `moczj`…) i `CONSONANT_VERBS`. Analizator hranit toljko citatnyje
+/// formy; kazzduju formu strojit dvizzok (§7.3), potomu v `l`-priczastiji `l`
+/// sja sohranjajet po kazzdom soglasnom (`mogl`, `njesl`, `pjekl`), kromje `d` i
+/// `t` (`vjel`).
+fn hidden_verbs() -> impl Iterator<Item = &'static str> {
+    ruthenian_core::verb::hidden_stem_verbs()
+        .into_iter()
+        .chain(CONSONANT_VERBS.iter().copied())
 }
 
-/// Zamknutyj spisok glagolov so skrytoj osnovoj ili osnovoj na soglasnyj
-/// (§7.2a, §7.3).
-///
-/// - `zzitj` (`zziv-`), `plytj` (`plyv-`): odnoslozznyje osnovy so skrytym `v`.
-/// - `itj` (`id-`), `njesti` (`njes-`), `vjesti` (`vjed-`), `vjezti` (`vjez-`):
-///   glagoly dvizzenijego. Infinitiv osnovy na soglasnyj imit `-ti`; `itj` imit
-///   `-tj` po glasnom.
-/// - `moczj` (`mog-`), `pomoczj` (`pomog-`), `pjeczj` (`pjek-`), `tjeczj`
-///   (`tjek-`): osnovy na zadnjejazycznyj soglasnyj (`*kt`/`*gt` → `-czj`).
-///
-/// V `l`-priczastiji bukva `l` sja sohranjajet po kazzdom soglasnom (`mogl`,
-/// `pomogl`, `njesl`, `pjekl`, `vjezl`, `tjekl`), kromje `d` i `t`, izze
-/// otpadajetje pjerjed `l` (`vjed` + `-l` → `vjel`).
-const HIDDEN_VERBS: &[HiddenVerb] = &[
-    HiddenVerb {
-        lemma: "zzitj",
-        present: "zziv",
-        l_stem: None,
-    },
-    HiddenVerb {
-        lemma: "plytj",
-        present: "plyv",
-        l_stem: None,
-    },
-    HiddenVerb {
-        lemma: "itj",
-        present: "id",
-        l_stem: None,
-    },
-    HiddenVerb {
-        lemma: "njesti",
-        present: "njes",
-        l_stem: Some("njes"),
-    },
-    HiddenVerb {
-        lemma: "vjesti",
-        present: "vjed",
-        l_stem: Some("vjed"),
-    },
-    HiddenVerb {
-        lemma: "vjezti",
-        present: "vjez",
-        l_stem: Some("vjez"),
-    },
-    HiddenVerb {
-        lemma: "moczj",
-        present: "mog",
-        l_stem: Some("mog"),
-    },
-    HiddenVerb {
-        lemma: "pomoczj",
-        present: "pomog",
-        l_stem: Some("pomog"),
-    },
-    HiddenVerb {
-        lemma: "pjeczj",
-        present: "pjek",
-        l_stem: Some("pjek"),
-    },
-    HiddenVerb {
-        lemma: "tjeczj",
-        present: "tjek",
-        l_stem: Some("tjek"),
-    },
-];
-
-/// Otdjeljnyje njepraviljnyje formy nastojaszczego vrjemjy vnje `HIDDEN_VERBS`:
+/// Otdjeljnyje njepraviljnyje formy nastojaszczego vrjemjy vnje `hidden_verbs`:
 /// `hotjetj` → `hoczu`, `hoczesz`.
 const IRREGULAR: &[(&str, Person, &str)] = &[
     ("hotjetj", Person::First, "hoczu"),
     ("hotjetj", Person::Second, "hoczesz"),
 ];
-
-/// Njeproszedszeje vrjemja glagologo iz `HIDDEN_VERBS` po pjervomu sprjazzeniju
-/// (§7.4): pjerjed `-je-` na zadnjejazycznom soglasnom djejstvujet pjervaja
-/// palatalizacija (§2.4), i potom pravila szovogo (§3.8).
-fn hidden_present(stem: &str, person: Person, number: Number) -> String {
-    use Number::*;
-    use Person::*;
-    match (person, number) {
-        (First, Singular) => spelling::join(stem, "u"),
-        (Third, Plural) => spelling::join(stem, "ut"),
-        _ => {
-            let pal = spelling::palatalize(stem, spelling::Palatal::First);
-            let ending = match (person, number) {
-                (Second, Singular) => "jesz",
-                (Third, Singular) => "jet",
-                (First, Dual) => "jevje",
-                (Second, Dual) => "jeta",
-                (Third, Dual) => "jetje",
-                (First, Plural) => "jemy",
-                (Second, Plural) => "jetje",
-                _ => "",
-            };
-            spelling::join(&pal, ending)
-        }
-    }
-}
-
-/// `l`-priczastije glagologo s osnovoj na soglasnyj: `d` i `t` otpadajetje
-/// pjerjed `l` (`vjed` → `vjel`), po kazzdom inom soglasnom `l` ostajet
-/// (`mogl`, `pomogl`, `njesl`, `pjekl`).
-fn consonant_l_participle(stem: &str, gender: Gender, number: Number) -> String {
-    let base = stem.strip_suffix(['d', 't']).unwrap_or(stem);
-    let ending = match number {
-        Number::Dual => "la",
-        Number::Plural => "li",
-        Number::Singular => match gender {
-            Gender::Masculine => "l",
-            Gender::Feminine => "la",
-            Gender::Neuter => "lo",
-        },
-    };
-    spelling::join(base, ending)
-}
 
 // Only these derivations return a stem which can take long adjective agreement.
 /// Funkcija jadrogo dlja proizvodnoj osnovy po nazvaniju formy: dvje stjepjeni
@@ -264,13 +160,8 @@ impl MorphAnalysis {
     ///
     /// Osobyje sluczajy:
     ///
-    /// - `irregular_present` czitajet `HIDDEN_VERBS` (vsje djevjatj jaczejkov
-    ///   pjervogo sprjazzenijego) i `IRREGULAR`;
-    /// - infinitiv glagolov iz `HIDDEN_VERBS` jest sama citatnaja forma (`itj`,
-    ///   `njesti`, `vjesti`, `vjezti`, `moczj`, `pomoczj`, `pjeczj`, `tjeczj`,
-    ///   `zzitj`, `plytj`);
-    /// - `l`-priczastije glagolov na soglasnyj iz `HIDDEN_VERBS` strojit
-    ///   `consonant_l_participle` (`mogl`, `pomogl`, `njesl`, `pjekl`, `vjel`);
+    /// - `irregular_present` strojit dvizzok dlja glagolov iz `hidden_verbs`
+    ///   (vsje djevjatj jaczejkov pjervogo sprjazzenijego) i czitajet `IRREGULAR`;
     /// - mistoimjennyje osnovy `drug`, `kak`, `tak`, `nikak`, `njekak`, `vsjak`
     ///   sohranjajut `y` po zadnjenjebnom soglasnom v citatnoj formi (§5.5–§5.6):
     ///   `drugyj`;
@@ -293,8 +184,8 @@ impl MorphAnalysis {
             "present" => verb(w, p?, n?),
             "irregular_present" => {
                 let (person, number) = (p?, n?);
-                if let Some(v) = HIDDEN_VERBS.iter().find(|v| v.lemma == w) {
-                    hidden_present(v.present, person, number)
+                if hidden_verbs().any(|v| v == w) {
+                    verb(w, person, number)
                 } else if number == Number::Singular {
                     IRREGULAR
                         .iter()
@@ -308,19 +199,8 @@ impl MorphAnalysis {
             "imperative" => imperative(w, p?, n?),
             "copula" => bytj(p?, n?),
             "future" => future_auxiliary(p?, n?),
-            "infinitive" if HIDDEN_VERBS.iter().any(|v| v.lemma == w) => w.clone(),
             "infinitive" => infinitive(w),
-            "l_participle" => {
-                if let Some(stem) = HIDDEN_VERBS
-                    .iter()
-                    .find(|v| v.lemma == w)
-                    .and_then(|v| v.l_stem)
-                {
-                    consonant_l_participle(stem, g?, n?)
-                } else {
-                    l_participle(w, g?, n?)
-                }
-            }
+            "l_participle" => l_participle(w, g?, n?),
             "present_gerund" => present_gerund(w),
             "past_gerund" => past_gerund(w),
             "personal" => pronoun(p?, n?, g?, c?),
@@ -554,7 +434,7 @@ type Index = BTreeMap<String, Vec<MorphAnalysis>>;
 ///
 /// # Glagoly
 ///
-/// Tablica takzze imit formy glagolov iz `HIDDEN_VERBS` (infinitiv, vsje
+/// Tablica takzze imit formy glagolov iz `hidden_verbs` (infinitiv, vsje
 /// djevjatj jaczejkov nastojaszczego vrjemjy i `l`-priczastije dlja osnovov na
 /// soglasnyj), formy iz `IRREGULAR` i polnuju paradigmu svjazki `bytj` (§7.9).
 ///
@@ -624,24 +504,22 @@ static CLOSED: LazyLock<Index> = LazyLock::new(|| {
             add(MorphAnalysis::new(w, pos, "invariant"));
         }
     }
-    for v in HIDDEN_VERBS {
-        add(MorphAnalysis::new(v.lemma, Pos::Verb, "infinitive"));
+    for lemma in hidden_verbs() {
+        add(MorphAnalysis::new(lemma, Pos::Verb, "infinitive"));
         for n in Number::ALL {
             for p in Person::ALL {
                 add(MorphAnalysis {
                     person: Some(p),
                     number: Some(n),
-                    ..MorphAnalysis::new(v.lemma, Pos::Verb, "irregular_present")
+                    ..MorphAnalysis::new(lemma, Pos::Verb, "irregular_present")
                 });
             }
-            if v.l_stem.is_some() {
-                for g in Gender::ALL {
-                    add(MorphAnalysis {
-                        gender: Some(g),
-                        number: Some(n),
-                        ..MorphAnalysis::new(v.lemma, Pos::Verb, "l_participle")
-                    });
-                }
+            for g in Gender::ALL {
+                add(MorphAnalysis {
+                    gender: Some(g),
+                    number: Some(n),
+                    ..MorphAnalysis::new(lemma, Pos::Verb, "l_participle")
+                });
             }
         }
     }

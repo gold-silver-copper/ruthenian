@@ -149,7 +149,7 @@ async function renderMorphologySpecial(container, ctx, param) {
   const presets = {
     noun: ['dom', 'Drug', 'drug', "noczj'", 'noczj', "sluga'", 'zzena', 'okno', 'polje', 'konj', 'golova'],
     adj: ['dobryj', 'novyj', 'svjetlyj', 'sladkij'],
-    verb: ["pisatj'", 'pisatj', 'czitatj', 'govoritj', 'vidjetj', 'bytj'],
+    verb: ["pisatj'", 'czitatj', 'govoritj', 'vidjetj', 'njesti', 'moczj', 'itj', 'bytj'],
     pronoun: ['personal', 'clitic', 'reflexive', 'this', 'that', 'who', 'what', 'relative'],
     numeral: ['1', '2', '3', '4', '5', '11', '21', '1988'],
   };
@@ -162,7 +162,7 @@ async function renderMorphologySpecial(container, ctx, param) {
     this: 'Sjej', that: 'Tot', who: 'Kto', what: 'Czto', relative: 'Otnositjeljnoje',
   };
 
-  let curPos = param && /tj'?$/.test(param) ? 'verb' : param && /[yi]j$/.test(param) ? 'adj' : 'noun';
+  let curPos = param && /(tj'?|[^aeiouy]ti|czj)$/.test(param) ? 'verb' : param && /[yi]j$/.test(param) ? 'adj' : 'noun';
   container.innerHTML = `
     <h1 class="article-title"><span>Spjecialjnoje:Sklonjenije</span><span class="layer-tag">VASM</span></h1>
     <div class="article-sub">Zzivoje sklonjenije, sprjazzenije i obratnyj razbor form bjez slovnika</div>
@@ -208,7 +208,7 @@ async function renderMorphologySpecial(container, ctx, param) {
         animacy: ctrl.querySelector('#m-anim')?.value,
         flash,
       });
-      const hint = { noun: 'Nuzzno suszczestvitjeljnoje v imjenitjeljnom padjezzje.', adj: 'Nuzzna polnaja forma na -yj ili -ij.', verb: 'Nuzzen infinitiv na -tj.', numeral: 'Nuzzno cjeloje czislo.' }[pos] || '';
+      const hint = { noun: 'Nuzzno suszczestvitjeljnoje v imjenitjeljnom padjezzje.', adj: 'Nuzzna polnaja forma na -yj ili -ij.', verb: 'Nuzzen infinitiv na -tj, -ti ili -czj.', numeral: 'Nuzzno cjeloje czislo.' }[pos] || '';
       out.innerHTML = html || `<div class="err-box">Nje udalosj postrojitj paradigmu dlja <code>${esc(val)}</code>. ${hint}</div>`;
     }
     ctrl.querySelector('#m-run').onclick = () => run(true);

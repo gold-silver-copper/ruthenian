@@ -418,6 +418,20 @@ const HIDDEN_STEMS: &[(&str, &str, &str)] = &[
     ("tjeczj", "tjek", "tjek"),
 ];
 
+/// Citatnyje formy glagolov so skrytym soglasnym osnovy (§7.3), bjez pristavok.
+///
+/// Iz liczna okonczanija njeljzja vosstanovitj jih infinitiv (`idu` → `itj`,
+/// `mogu` → `moczj`), potomu obratnyj analiz iszczet jih po tomu spisku.
+///
+/// ```
+/// use ruthenian_core::verb::hidden_stem_verbs;
+/// assert!(hidden_stem_verbs().contains(&"moczj"));
+/// assert!(!hidden_stem_verbs().contains(&"njesti"));
+/// ```
+pub fn hidden_stem_verbs() -> Vec<&'static str> {
+    HIDDEN_STEMS.iter().map(|&(lemma, ..)| lemma).collect()
+}
+
 impl Verb {
     /// Czitajet citatnuju formu: nahodit infinitivnuju osnovu i klass.
     ///
