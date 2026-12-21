@@ -67,29 +67,37 @@ export async function renderQuery(host, ctx, raw, sub, h) {
   }
   const pair = word.split(',').map(s => s.trim());
   if (pair.length === 2 && pair.every(s => s && !/\s/.test(s)) && !/[.!?]$/.test(word)) {
+    if (!ctx.nested) ctx.setTabs?.([{ label: t('article.tab_article'), hash: articleHash(word), active: true }]);
     host.innerHTML = '<div class="comparison"><article></article><article></article></div>';
     await Promise.all([...host.querySelectorAll('article')].map((el,i) => renderQuery(el, {...ctx, nested:true}, pair[i])));
     return;
   }
   if (/\s/.test(word) && !(await data.loadEntry(word)).length) {
+    if (!ctx.nested) {
+      ctx.setTabs?.([
+        { label: t('article.tab_article'), hash: articleHash(word), active: true },
+        { label: t('rail.syntax'), hash: specialHash('sintaksis', word), active: false },
+      ]);
+    }
     const { tokens, issues } = await wasm.call('syntax_check', { sentence: word });
-    host.innerHTML = `<h1 class="article-title">${tokens.map(w => link(ctx,w)).join(' ')}</h1>
-      ${issues.length ? issues.map(i => `<p>${esc(tokens[i.index])}: ${esc(syntaxIssueText(i.code))}</p>`).join('') : esc(t('syntax.ok'))}
-      <p><a href="${specialHash('sintaksis',word)}">${esc(t('rail.syntax'))}</a></p>`;
+    host.innerHTML = `<h1 class="article-title"><span>${tokens.map(w => link(ctx,w)).join(' ')}</span></h1>
+      <div class="${issues.length ? 'err-box' : 'said-box'}">${issues.length ? issues.map(i => `<div>✗ <b>${esc(tokens[i.index])}</b>: ${esc(syntaxIssueText(i.code))}</div>`).join('') : esc(t('syntax.ok'))}</div>
+      <p><a class="btn" href="${specialHash('sintaksis',word)}">${esc(t('rail.syntax'))}</a></p>`;
     return;
   }
   let intro = '';
   if (word.startsWith('*')) {
     const d = await wasm.call('derive_psl', { proto: word });
-    intro = `<p>${esc(word)} → ${link(ctx,d.trace.output)} ${d.doublet?.learned ? ` · ${esc(t('phon.doublet_lbl'))} ${link(ctx,d.doublet.learned)}` : ''}</p>` +
-      d.steps.map(s => `<p><button type="button" data-law="${esc(s.law)}">${esc(s.law)}: ${esc(s.before)} → ${esc(s.after)}</button></p>`).join('');
+    intro = `<details class="wiki-box" open><summary>${esc(word)} → ${esc(d.trace.output)}</summary><div class="box-body">` +
+      `<p>${esc(word)} → ${link(ctx,d.trace.output)}${d.doublet?.learned ? ` · ${esc(t('phon.doublet_lbl'))} ${link(ctx,d.doublet.learned)}` : ''}</p>` +
+      `<ol class="def-list">${d.steps.map(s => `<li><button type="button" data-law="${esc(s.law)}">${esc(s.law)}: ${esc(s.before)} → ${esc(s.after)}</button></li>`).join('')}</ol></div></details>`;
     word = d.trace.output;
   } else if (!h) {
     const exact = await data.loadEntry(word);
     const hits = await readings(ctx, word).catch(() => []);
     if (hits.length) {
       const alternatives = hits.map(e => `<p>${link(ctx, e.word, e.h)} · ${esc(e.features)}</p>`).join('');
-      intro = `<details><summary>${esc(t('morph.analyze_heading'))} · ${esc(word)} (${hits.length})</summary>${alternatives}</details>`;
+      intro = `<details class="wiki-box"><summary>${esc(t('morph.analyze_heading'))} · ${esc(word)} (${hits.length})</summary><div class="box-body">${alternatives}</div></details>`;
       if (!exact.length) {
         ctx = { ...ctx, surface: word };
         word = hits[0].word;
@@ -98,11 +106,11 @@ export async function renderQuery(host, ctx, raw, sub, h) {
     }
   }
   await renderArticle(host, ctx, word, sub, h);
-  host.insertAdjacentHTML('afterbegin', intro);
+  if (intro) host.insertAdjacentHTML('afterbegin', intro);
   for (const box of host.querySelectorAll('[data-corpus], [data-compare]')) {
     box.addEventListener('toggle', async () => {
       const html = box.dataset.compare ? comparisons(ctx, box.dataset.compare) : examples(ctx, box.dataset.corpus);
-      box.insertAdjacentHTML('beforeend', await html.catch(() => esc(t('err.load_prefix'))));
+      box.insertAdjacentHTML('beforeend', `<div class="box-body">${await html.catch(() => esc(t('err.load_prefix')))}</div>`);
     }, { once: true });
   }
 }
@@ -151,6 +159,7 @@ export async function inspectClick(event, ctx) {
   if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   const control = event.target.closest('a.wikilink, [data-cell], [data-law], [data-category], [data-root]');
   if (!control || (control.hash && !control.hash.startsWith(articleHash('')))) return;
+  if (control.matches('.wikilink') && control.closest('.portal-box, .wiki-toc, .catlinks, .wikitable:not(.paradigm)')) return;
   event.preventDefault();
   const anchor = control.closest('.scroll-x, li, p, h1') || control;
   const previous = anchor.nextElementSibling;

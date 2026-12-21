@@ -124,6 +124,14 @@ export async function renderArticle(container, ctx, rawWord, subTab = ROUTES.sub
   const { esc, fmtNum } = ctx;
   const word = String(rawWord || t('example.golova')).trim();
 
+  if (!ctx.nested) {
+    ctx.setTabs?.([
+      { label: t('article.tab_article'), hash: articleHash(word, h), active: subTab === ROUTES.sub.statja },
+      { label: t('article.tab_paradigm'), hash: articleHash(word, h, ROUTES.sub.paradigma), active: subTab === ROUTES.sub.paradigma },
+      { label: t('article.tab_law'), hash: articleHash(word, h, ROUTES.sub.zakon), active: subTab === ROUTES.sub.zakon },
+    ]);
+  }
+
   // The compiler assigns the same section numbers in all three indexes.
   const other = word.replace(/^[A-Za-z]/, (c) => (c === c.toLowerCase() ? c.toUpperCase() : c.toLowerCase()));
   const [entries, alternate] = await Promise.all([
@@ -159,6 +167,7 @@ export async function renderArticle(container, ctx, rawWord, subTab = ROUTES.sub
   }
 
   const primary = entries[0];
+  const prov = primary.provenance || {};
   const tables = await Promise.all(entries.map(async (e) => {
     if (!['noun', 'verb', 'adj'].includes(e.pos)) return null;
     return ctx.wasm.call(`inflect_${e.pos}`, { lemma: word, hidden_stem: e.hidden_stem }).catch(() => null);
@@ -172,8 +181,13 @@ export async function renderArticle(container, ctx, rawWord, subTab = ROUTES.sub
     const posQ = e.pos_qru || ctx.posLabel(e.pos);
     const gloss = e.senses?.[0]?.glosses?.[0];
     const hint = entries.length > 1 && gloss ? `: ${esc(gloss.slice(0, 48))}${gloss.length > 48 ? '...' : ''}` : '';
-    return `<li value="${n}"><a href="${articleHash(e.word, n)}">${esc(posQ)}${hint} <b>${esc(diagnostics[idx])}</b></a></li>`;
+    const diag = diagnostics[idx] ? ` <b>${esc(diagnostics[idx])}</b>` : '';
+    return `<li value="${n}"><a href="${articleHash(e.word, n)}">${esc(posQ)}${hint}${diag}</a></li>`;
   }).join('');
+
+  const showAll = subTab === ROUTES.sub.statja;
+  const showPara = showAll || subTab === ROUTES.sub.paradigma;
+  const showZakon = showAll || subTab === ROUTES.sub.zakon;
 
   // Multiple homonyms can share a part of speech.
   const sectionsHtml = await Promise.all(entries.map(async (entry, idx) => {
@@ -189,7 +203,7 @@ export async function renderArticle(container, ctx, rawWord, subTab = ROUTES.sub
       if (!k || k.includes('-') || k.includes(' ') || seenDerived.has(k)) return false;
       seenDerived.add(k);
       return true;
-    });
+    }).slice(0, 32);
     if (!entry.syllables) {
       try {
         entry.syllables = (await ctx.wasm.call('syllabify', { word: entry.word })).syllables || [];
@@ -201,8 +215,10 @@ export async function renderArticle(container, ctx, rawWord, subTab = ROUTES.sub
     const srcCounts = p.source_counts && typeof p.source_counts === 'object' ? Object.entries(p.source_counts) : [];
 
     const canInflect = ['noun', 'adj', 'adjective', 'verb'].includes(entry.pos);
-    const openParadigm = subTab === ROUTES.sub.paradigma || (idx === 0 && (ctx.surface || h));
-    const paradigmHtml = canInflect ? await buildLiveParadigmHtml(ctx, entry.pos, entry.word, { hidden_stem: entry.hidden_stem, table: tables[idx] }) : '';
+    const openParadigm = subTab === ROUTES.sub.paradigma || (!ctx.nested && showAll && (n === (h || 1) || (idx === 0 && ctx.surface)));
+    const paradigmHtml = (showPara && canInflect)
+      ? await buildLiveParadigmHtml(ctx, entry.pos, entry.word, { hidden_stem: entry.hidden_stem, table: tables[idx] })
+      : '';
 
     return `
       <section ${ctx.nested ? '' : `id="sec-pos-${n}"`} data-pos="${esc(entry.pos)}" data-word="${esc(word)}">
@@ -210,9 +226,11 @@ export async function renderArticle(container, ctx, rawWord, subTab = ROUTES.sub
 
         <div class="meta-strip">
           <span><b>${esc(entry.word)}</b></span>
+          ${diagnostics[idx] ? `<span class="gold">${esc(diagnostics[idx])}</span>` : ''}
           ${entry.syllables?.length ? `<span class="dim">${esc(t('article.syllables'))} <span class="bone">${esc(entry.syllables.join('·'))}</span></span>` : ''}
         </div>
 
+        ${showAll ? `
           ${senses.length ? `<ol class="def-list">${senses.map((s) => {
             const tags = (s.tags || []).map((tg) => `<span class="tag-chip">${esc(tg)}</span> `).join('');
             const sl = s.source_langs || [];
@@ -225,9 +243,10 @@ export async function renderArticle(container, ctx, rawWord, subTab = ROUTES.sub
             }).join(', ')).join('; ');
             return `<li>${tags}${text || '<span class="dim">—</span>'}${langs}</li>`;
           }).join('')}</ol>` : `<p class="dim">${esc(t('article.no_glosses'))}</p>`}
+        ` : ''}
 
-        <details class="wiki-box" ${subTab === ROUTES.sub.zakon ? 'open' : ''} ${subTab === ROUTES.sub.zakon && idx === 0 ? 'data-target' : ''}>
-          <summary>${esc(t('article.etym_heading'))} <code>${esc(p.source_etymon || '')}</code></summary>
+        ${showZakon ? `
+          <h3 class="wiki-h3">${esc(t('article.etym_heading'))}</h3>
           <p>
             <span class="gold">${esc(layerFull)}</span>
             ${p.tier_qru ? ` · <span class="dim">${esc(p.tier_qru)}</span>` : ''}
@@ -240,28 +259,29 @@ export async function renderArticle(container, ctx, rawWord, subTab = ROUTES.sub
           </p>
           ${srcCounts.length ? `<p class="dim">${esc(t('article.attested'))} ${srcCounts.map(([l, c]) => `${esc(l)} (${fmtNum(c)})`).join(' · ')}</p>` : ''}
           ${steps.length ? `
-            <details class="wiki-box" ${subTab === ROUTES.sub.zakon ? 'open' : ''}>
+            <details class="wiki-box" ${subTab === ROUTES.sub.zakon ? 'open' : ''} ${subTab === ROUTES.sub.zakon && idx === 0 ? 'data-target' : ''}>
               <summary>${esc(t('article.proof_chain', { n: steps.length }))}</summary>
               <div class="box-body">
-                <ol class="def-list">${steps.map((st) => `<li><button type="button" data-law="${esc(st.split(':')[0])}">${esc(st)}</button></li>`).join('')}</ol>
+                <ol class="def-list">${steps.map((st) => `<li class="mono"><button type="button" data-law="${esc(st.split(':')[0])}">${esc(st)}</button></li>`).join('')}</ol>
               </div>
             </details>
           ` : ''}
-          <a href="${specialHash('fonologija', word)}">${esc(t('article.sound_laws_link'))}</a>
-        </details>
-        ${paradigmHtml ? `
+        ` : ''}
+
+        ${showPara && paradigmHtml ? `
+          <h3 class="wiki-h3">${esc(entry.pos === 'verb' ? t('article.conjugation') : t('article.declension'))}</h3>
           <details class="wiki-box" ${openParadigm ? 'open' : ''} ${subTab === ROUTES.sub.paradigma && idx === 0 ? 'data-target' : ''}>
-            <summary>${esc(t(entry.pos === 'verb' ? 'article.conjugation' : 'article.declension'))}</summary>
+            <summary>${esc(t('article.full_paradigm', { word: entry.word }))}</summary>
             <div class="box-body">${paradigmHtml}</div>
           </details>
         ` : ''}
 
-        ${((entry.word_family_root && entry.word_family_root !== entry.word) || derived.length) ? `
-          <details class="wiki-box"><summary>${esc(t('article.related_heading'))}</summary>
+        ${showAll && !ctx.nested && ((entry.word_family_root && entry.word_family_root !== entry.word) || derived.length) ? `
+          <h3 class="wiki-h3">${esc(t('article.related_heading'))}</h3>
           <p>
             ${entry.word_family_root && entry.word_family_root !== entry.word ? `${esc(t('article.etym_root'))} <a class="wikilink" href="${articleHash(entry.word_family_root)}">${esc(entry.word_family_root)}</a>. ` : ''}
             ${derived.length ? derived.map((dw) => `<a class="wikilink" href="${articleHash(dw)}">${esc(dw)}</a>`).join(' · ') : ''}
-          </p></details>
+          </p>
         ` : ''}
       </section>
     `;
@@ -277,13 +297,35 @@ export async function renderArticle(container, ctx, rawWord, subTab = ROUTES.sub
   if (primary.word.endsWith("'")) cats.add(t('article.cat_marked'));
 
   container.innerHTML = `
-    <h1 class="article-title">${esc(primary.word)}</h1>
+    <h1 class="article-title">
+      <span>${esc(primary.word)}</span>
+      ${entries.length === 1 ? `<span class="layer-tag ${layerBadgeClass(prov.layer)}">${esc(prov.layer_short || ctx.layerShort(prov.layer))}</span>` : ''}
+    </h1>
+    ${ctx.nested ? '' : `<div class="article-sub">${esc(t('article.from_slovnik'))} · ${esc(entries.length > 1 ? t('article.sections_count', { n: entries.length }) : (primary.pos_qru || ctx.posLabel(primary.pos)))}</div>`}
     ${seeAlso}
-    ${entries.length > 1 ? `<ol class="readings">${tocItems}</ol>` : ''}
-    ${sectionsHtml.join('')}
-    <details class="wiki-box" data-compare="${esc(word)}"><summary>${esc(t('rail.roots_dialects'))}</summary></details>
-    <details class="wiki-box" data-corpus="${esc(ctx.surface || word)}"><summary>${esc(t('rail.bible_corpus'))}</summary></details>
-    <p class="dim">${[...cats].map(esc).join(' · ')} · <a href="${specialHash('sklonjenije', word)}">${esc(t('article.inflect_link'))}</a></p>`;
+    ${!ctx.nested && showAll ? `
+      <nav class="wiki-toc" aria-label="${esc(t('article.toc_title'))}">
+        <div class="toc-title">${esc(t('article.toc_title'))}</div>
+        <ol>${tocItems}</ol>
+        <div class="rope" aria-hidden="true">─•─╬─•─</div>
+        <div class="dim">
+          <a href="${specialHash('sklonjenije', primary.word)}">${esc(t('article.inflect_link'))}</a> ·
+          <a href="${specialHash('fonologija', primary.word)}">${esc(t('article.sound_laws_link'))}</a>
+        </div>
+      </nav>
+    ` : ''}
+    ${sectionsHtml.join('<div class="rope" aria-hidden="true">─•─•─•─•─╬─•─•─•─•─</div>')}
+    ${!ctx.nested && showAll ? `
+      <details class="wiki-box" data-compare="${esc(word)}"><summary>${esc(t('rail.roots_dialects'))}</summary></details>
+      <details class="wiki-box" data-corpus="${esc(ctx.surface || word)}"><summary>${esc(t('rail.bible_corpus'))}</summary></details>
+    ` : ''}
+    ${ctx.nested ? '' : `
+      <div class="catlinks">
+        <strong>${esc(t('article.categories'))}</strong>
+        ${[...cats].map((c) => `<span>${esc(c)}</span>`).join(' | ')}
+      </div>
+    `}
+  `;
 }
 
 // Search increasing widths over distinct partitions of same-POS readings.
