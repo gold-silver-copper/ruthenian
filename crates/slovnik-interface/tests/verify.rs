@@ -592,6 +592,12 @@ fn site_files_contain_no_unconverted_interface_literals() {
         "wiki-content",
         "nearest",
         "focus",
+        "Arrow",
+        "ArrowLeft",
+        "watching",
+        "touchstart",
+        "touchend",
+        "summary",
         "ArrowDown",
         "ArrowUp",
         "data-match",
@@ -933,7 +939,8 @@ fn site_files_contain_no_unconverted_interface_literals() {
             if string_keys.contains(trimmed) {
                 continue;
             }
-            if trimmed.starts_with("grammar.kind.")
+            if trimmed.starts_with("gram.abbr.")
+                || trimmed.starts_with("grammar.kind.")
                 || trimmed.starts_with("morph.pron.")
                 || trimmed.starts_with("syntax.issue.")
                 || trimmed.starts_with("example.")

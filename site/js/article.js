@@ -52,7 +52,11 @@ export function renderParadigmGrid(ctx, cells, rows = CASES, rowKey = 'case', co
   const { esc } = ctx;
   const lbl = (k) => ctx.ui?.cases?.[k] || ctx.ui?.numbers?.[k] || ctx.ui?.genders?.[k] || gramLabel(k);
   const head = rowKey === 'case' ? t('article.col_case') : rowKey === 'gender' ? t('article.col_gender') : t('article.col_person');
-  const category = (key) => `<button type="button" data-category="${esc(key)}">${esc(lbl(key))}</button>`;
+  const category = (key) => {
+    const label = esc(lbl(key));
+    const short = PERSONS.includes(key) ? label : esc(t(`gram.abbr.${key}`));
+    return `<button type="button" data-category="${esc(key)}" aria-label="${label}"><span>${label}</span><span>${short}</span></button>`;
+  };
   return `<div class="scroll-x"><table class="wikitable paradigm" data-rule="${esc(ctx.rule || '')}">
     <thead><tr><th>${esc(head)}</th>${cols.map((c) => `<th>${category(c)}</th>`).join('')}</tr></thead>
     <tbody>${rows.map((r) => `
@@ -197,7 +201,7 @@ export async function renderArticle(container, ctx, rawWord, subTab = ROUTES.sub
     const srcCounts = p.source_counts && typeof p.source_counts === 'object' ? Object.entries(p.source_counts) : [];
 
     const canInflect = ['noun', 'adj', 'adjective', 'verb'].includes(entry.pos);
-    const openParadigm = subTab === ROUTES.sub.paradigma || idx === 0;
+    const openParadigm = subTab === ROUTES.sub.paradigma || (idx === 0 && (ctx.surface || h));
     const paradigmHtml = canInflect ? await buildLiveParadigmHtml(ctx, entry.pos, entry.word, { hidden_stem: entry.hidden_stem, table: tables[idx] }) : '';
 
     return `

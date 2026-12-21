@@ -1,5 +1,7 @@
 :root {
   --black: #050404;
+  --paper: rgb(5 4 4 / 96%);
+  --gutter: clamp(16px, 4vw, 52px);
   --soot: #0e0d0c;
   --well: #151311;
   --iron: #3d3b38;
@@ -77,9 +79,32 @@ a:hover {
 
 /* One reading column, independent of viewport and route. */
 html { scroll-padding-top: 100px; }
-body { padding: 0 clamp(14px, 4vw, 60px); }
-main, .wiki-topbar, .wiki-footer { max-width: 850px; margin: auto; }
-main { padding: 40px 0; overflow-wrap: anywhere; }
+#fx {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: -1;
+}
+body { padding: clamp(16px, 5vh, 60px) clamp(12px, 5vw, 80px); }
+body.watching > :not(#fx) { visibility: hidden; }
+.keys, main, .wiki-topbar, .wiki-footer {
+  margin: auto;
+  max-width: 780px;
+  background: var(--paper);
+  border-inline: 1px solid #826d3a;
+}
+.keys {
+  font: 11px var(--mono);
+  color: var(--dust);
+  text-align: center;
+  padding: 8px 0;
+}
+kbd { color: var(--silver); }
+#cloth-toggle { color: inherit; background: none; border: none; font: inherit; cursor: pointer; }
+
+main { padding: 24px var(--gutter) 42px; overflow-wrap: anywhere; }
 main:focus { outline: none; }
 main:has(> .comparison) { max-width: 1320px; }
 .wiki-topbar {
@@ -88,13 +113,15 @@ main:has(> .comparison) { max-width: 1320px; }
   z-index: 10;
   display: flex;
   align-items: center;
-  gap: 20px;
-  padding: 16px 0;
+  gap: 16px;
+  padding: 14px var(--gutter);
+  border-top: 3px double #826d3a;
   border-bottom: 1px solid var(--iron);
   background: var(--black);
 }
+.brand span { color: var(--gold); }
 .brand, .shuffle { text-decoration: none; }
-.brand { font: 24px var(--ustav); letter-spacing: .16em; }
+.brand { font: 23px var(--ustav); letter-spacing: .12em; }
 .shuffle { font-size: 28px; color: var(--gold); }
 .wiki-search {
   position: relative;
@@ -107,28 +134,23 @@ main:has(> .comparison) { max-width: 1320px; }
   min-width: 0;
   font: 400 16px/1.5 var(--mono);
   color: var(--bone);
-  background: var(--soot);
-  border: 1px solid var(--iron);
-  border-right: none;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--iron);
   border-radius: 0;
   padding: 6px 8px;
 }
 .wiki-search input:focus { outline: none; border-color: var(--bone); }
 .wiki-search button {
-  font: 700 11.5px/1 var(--mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--bone);
-  background: var(--soot);
-  border: 1px solid var(--iron);
-  padding: 6px 10px;
+  font: 20px var(--mono);
+  color: var(--gold);
+  background: transparent;
+  border: 0;
+  min-width: 44px;
+  min-height: 44px;
   cursor: pointer;
 }
-.wiki-search button:hover {
-  color: var(--black);
-  background: var(--bone);
-  border-color: var(--bone);
-}
+.wiki-search button:hover { color: var(--bone); }
 
 .search-drop {
   position: absolute;
@@ -137,8 +159,8 @@ main:has(> .comparison) { max-width: 1320px; }
   right: 0;
   z-index: 40;
   background: var(--black);
-  border: 1px solid var(--bone);
-  box-shadow: 4px 4px 0 var(--iron);
+  border: 1px solid var(--iron);
+  box-shadow: 0 15px 35px #000b;
   max-height: 360px;
   overflow-y: auto;
 }
@@ -147,7 +169,7 @@ main:has(> .comparison) { max-width: 1320px; }
   grid-template-columns: auto auto 1fr;
   gap: 8px;
   align-items: baseline;
-  padding: 5px 8px;
+  padding: 12px 10px;
   border-bottom: 1px solid var(--iron-dim);
   text-decoration: none;
   font-size: 12.5px;
@@ -163,7 +185,7 @@ h1.article-title {
   margin: 0 0 2px;
   padding-bottom: 6px;
   border-bottom: 1px solid var(--iron);
-  font: 400 clamp(36px, 6vw, 64px)/1.15 var(--serif);
+  font: 400 clamp(42px, 6vw, 76px)/1.1 var(--ustav);
   color: var(--bone);
   display: flex;
   flex-wrap: wrap;
@@ -262,9 +284,10 @@ details.wiki-box {
 }
 details.wiki-box > summary {
   cursor: pointer;
-  padding: 6px 10px;
+  padding: 12px 0;
+  gap: 10px;
   color: var(--bone);
-  font: 19px/1.6 var(--serif);
+  font: 18px/1.5 var(--ustav);
   list-style: none;
   display: flex;
   justify-content: space-between;
@@ -359,7 +382,7 @@ table.wikitable.paradigm td.struck { animation: struck 0.4s steps(5, end); }
   background: var(--soot);
   border: 1px solid var(--iron);
   border-radius: 0;
-  padding: 5px 8px;
+  padding: 12px 10px;
 }
 .form-row input:focus,
 .form-row select:focus,
@@ -445,7 +468,9 @@ table.wikitable.paradigm td.struck { animation: struck 0.4s steps(5, end); }
 summary { cursor: pointer; }
 .wiki-footer {
   border-top: 1px solid var(--iron);
-  padding: 22px 0 48px;
+  padding: 18px var(--gutter);
+  border-bottom: 3px double #826d3a;
+  align-items: baseline;
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
@@ -477,15 +502,50 @@ main button[data-match] { background: #42360c; }
 .inspection h1.article-title { font-size: 32px; }
 .comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px; }
 .paradigm { white-space: nowrap; }
+[data-category] span + span { display: none; }
 .paradigm td, .paradigm th { width: 25%; }
 section[data-word] table.paradigm :is(th,td) { border: none; border-bottom: 1px solid var(--iron-dim); font-size: 14px; }
 @media (max-width: 820px) {
   .comparison { grid-template-columns: minmax(0, 1fr); }
-  .wiki-topbar { gap: 10px; padding: 10px 0; }
-  .brand { font-size: 16px; letter-spacing: .04em; }
-  main { padding: 22px 0; }
-  .search-drop { position: fixed; top: 62px; max-height: 50vh; }
+  .wiki-topbar { gap: 6px; padding: 4px 10px; }
+  .brand { font-size: 0; }
+  .brand span { font-size: 25px; }
+  .brand, .shuffle { width: 40px; text-align: center; }
+  .keys { display: none; }
+  .search-drop { left: -48px; right: -48px; max-height: 46dvh; }
+  main { padding-block: 22px; }
+  details.wiki-box > .box-body { padding-inline: 0; }
+  .paradigm :is(td,th) { padding: 0 5px; }
+  [data-category] span:first-child { display: none; }
+  [data-category] span + span { display: inline; }
+  section[data-word] table.paradigm :is(th,td) { font-size: 13px; }
+  .paradigm button, main [data-law], .inspection > button { min-height: 44px; min-width: 44px; }
+  .def-list a, .readings a { display: inline-block; line-height: 2.2; }
+  .wiki-footer nav a, .wiki-footer summary { padding-block: 12px; }
   .paradigm th:first-child { position: sticky; left: 0; background: var(--black); }
+}
+
+main > h1.article-title:only-of-type { justify-content: center; border: 0; }
+main > a:first-child, main > details:not(.wiki-box):first-child {
+  display: block;
+  text-align: center;
+  font-size: 12px;
+  color: var(--gold);
+  text-decoration: none;
+  margin-bottom: 10px;
+}
+section[data-word] > h2 { border: 0; font: 13px var(--mono); color: var(--silver); }
+section[data-word] > h2, section[data-word] > .meta-strip { text-align: center; justify-content: center; }
+section[data-word] > .meta-strip > span:first-child { display: none; }
+main :is(button, a, summary):focus-visible {
+  outline: 1px solid var(--gold);
+  outline-offset: 3px;
+  background: #3c3017;
+  color: var(--bone);
+}
+main :is(button, a, summary) { scroll-margin-block: 12px; }
+@media (prefers-reduced-motion: reduce) {
+  .struck { animation: none !important; }
 }
 
 /* ── Grammar read from the code ──────────────────────────────────────── */

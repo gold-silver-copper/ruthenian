@@ -19,6 +19,22 @@ import {
 const wasm = createWasmClient('./wasm/slovnik_wasm.wasm');
 const data = createDataClient('./data');
 
+// Use the very same stitch planner, palette and WebGL/Canvas fallback as Grift.
+// Load independently: even an offline dictionary must not wait for embroidery.
+async function initCloth() {
+  const { startCloth } = await import(new URL('https://grift.rs/cloth.js').href);
+  startCloth(null);
+  const canvas = document.getElementById('fx');
+  if (canvas.hidden) return;
+  const toggle = document.getElementById('cloth-toggle');
+  toggle.hidden = false;
+  toggle.onclick = () => {
+    const cloth = document.getElementById('fx');
+    cloth.hidden = !cloth.hidden;
+    toggle.textContent = t(cloth.hidden ? 'rail.bg_off' : 'rail.bg_on');
+  };
+}
+
 let uiCatalog = null;
 let renderSeq = 0;
 
@@ -209,8 +225,12 @@ function initSearchBox() {
     ).join('');
     drop.hidden = false;
   }
-  inp.addEventListener('focus', () => { if (!inp.value) suggestions(); });
+  inp.addEventListener('focus', () => {
+    if (inp.value) inp.select();
+    else suggestions();
+  });
   let timer = null;
+  let origin = null;
   inp.addEventListener('input', () => {
     clearTimeout(timer);
     drop.hidden = true;
@@ -239,6 +259,7 @@ function initSearchBox() {
     e.preventDefault();
     const q = inp.value.trim();
     drop.hidden = true;
+    origin = null;
     inp.blur();
     if (q && window.location.hash === articleHash(q)) renderCurrentRoute();
     else if (q) window.location.hash = articleHash(q);
@@ -250,26 +271,112 @@ function initSearchBox() {
   });
 
   document.addEventListener('keydown', (e) => {
+    if (document.body.classList.contains('watching') || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.isComposing || e.target.isContentEditable) return;
+    const paper = document.getElementById('wiki-content');
     const tag = (e.target?.tagName || '').toUpperCase();
     const editing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
     if (!drop.hidden && form.contains(e.target) && ['ArrowDown', 'ArrowUp'].includes(e.key)) {
       e.preventDefault();
       const links = [inp, ...drop.children];
       links[(links.indexOf(e.target) + (e.key === 'ArrowDown' ? 1 : -1) + links.length) % links.length].focus();
-    } else if (e.key === '/' && !editing && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    } else if (e.key === '/' && !editing) {
+      origin = e.target;
       e.preventDefault();
       inp.focus();
       inp.select();
     } else if (e.key === 'Escape') {
-      const panel = e.target.closest('.inspection');
-      if (panel) { panel.firstChild.click(); return; }
-      if (!form.contains(e.target)) return;
-      drop.hidden = true;
-      clearTimeout(timer);
+      if (form.contains(e.target)) {
+        e.preventDefault();
+        drop.hidden = true;
+        clearTimeout(timer);
+        (origin?.isConnected && origin !== document.body ? origin : paper).focus();
+        origin = null;
+        return;
+      }
+      const parent = e.target.closest('.inspection, details[open]');
+      if (parent?.matches('.inspection')) parent.firstChild.click();
+      else if (parent) {
+        parent.open = false;
+        parent.querySelector('summary').focus();
+      } else if (!editing) paper.focus();
+    } else if (!editing && !e.shiftKey && e.key.startsWith('Arrow')) {
+      if (moveFocus(paper, e.target, e.key)) e.preventDefault();
+    } else if (!editing && /^[\p{L}*]$/u.test(e.key)) {
+      // Start a new search from the reading surface without stealing text
+      // from editors, IMEs or modified browser shortcuts.
+      e.preventDefault();
+      origin = e.target;
       inp.focus();
+      inp.value = e.key;
+      inp.dispatchEvent(new Event('input'));
     }
   });
 }
+
+// Arrow keys walk the rendered rows, not a separate navigation tree. Hidden
+// disclosures vanish from the walk; vertical movement preserves the column.
+function visible(el) {
+  // Firefox reports client rects even inside closed details.
+  return el.checkVisibility ? el.checkVisibility() : el.getClientRects().length > 0;
+}
+
+function moveFocus(paper, current, key) {
+  const items = [...paper.querySelectorAll('a[href], summary, button:enabled')]
+    .filter(visible);
+  if (!items.length) return false;
+  const index = items.indexOf(current);
+  const step = key === 'ArrowUp' || key === 'ArrowLeft' ? -1 : 1;
+  let next = items[index + step];
+  if (index < 0) {
+    next = items.find(el => el.getBoundingClientRect().top >= 80) || items.at(-1);
+  } else if (key === 'ArrowUp' || key === 'ArrowDown') {
+    const box = current.getBoundingClientRect();
+    const x = box.left + box.width / 2;
+    let distance = Infinity;
+    next = null;
+    for (const el of items) {
+      const r = el.getBoundingClientRect();
+      const dy = step * (r.top + r.height / 2 - box.top - box.height / 2);
+      if (dy < 10) continue;
+      const score = dy * 10 + Math.abs(r.left + r.width / 2 - x);
+      if (score < distance) { distance = score; next = el; }
+    }
+  }
+  if (!next) return false;
+  next.focus({ preventScroll: true });
+  next.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  return true;
+}
+
+// Swipe between sections. Leave horizontal tables, text selection, the
+// browser's edge gestures and pinch zoom entirely native.
+function initTouch() {
+  let start;
+  document.addEventListener('touchstart', e => {
+    const point = e.touches[0];
+    start = e.touches.length === 1 && point.clientX > 28 && point.clientX < innerWidth - 28 &&
+      e.target.closest('main') && !e.target.closest('.scroll-x, input, textarea, select') ? point : null;
+  }, { passive: true });
+  document.addEventListener('touchend', e => {
+    if (!start || !window.getSelection().isCollapsed) return;
+    const dx = e.changedTouches[0].clientX - start.clientX;
+    const dy = e.changedTouches[0].clientY - start.clientY;
+    start = null;
+    if (Math.abs(dx) < Math.max(60, Math.abs(dy) * 2)) return;
+    const sections = [...document.querySelectorAll('main h1, main details.wiki-box > summary')]
+      .filter(visible);
+    const next = dx < 0 ? sections.find(el => el.matches('summary') && el.getBoundingClientRect().top > 115)
+      : sections.findLast(el => el.getBoundingClientRect().top < 85);
+    if (!next) return;
+    if (!next.matches('summary')) { window.scrollTo(0, 0); return; }
+    next.parentElement.open = true;
+    next.focus({ preventScroll: true });
+    next.scrollIntoView();
+  }, { passive: true });
+}
+
+initTouch();
+initCloth().catch(() => { document.getElementById('fx').hidden = true; });
 
 initSearchBox();
 data.loadColophon().then((col) => {

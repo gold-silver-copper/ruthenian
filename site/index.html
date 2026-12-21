@@ -10,19 +10,22 @@
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
+  <canvas id="fx" aria-hidden="true"></canvas>
   <header class="wiki-topbar">
-    <a class="brand" href="#/" data-route-spec="main:home" data-i18n-aria="rail.wotd">SLOVNIK</a>
+    <a class="brand" href="#/" data-route-spec="main:home" data-i18n-aria="site.brand"><span aria-hidden="true">☦</span> SLOVNIK</a>
     <form class="wiki-search" id="wiki-search-form" role="search" autocomplete="off">
-      <input type="search" id="wiki-search-input" data-i18n-placeholder="topbar.search_placeholder"
+      <input type="search" enterkeyhint="search" id="wiki-search-input" data-i18n-placeholder="topbar.search_placeholder"
         data-i18n-aria="topbar.search_aria" spellcheck="false" autocapitalize="off" maxlength="512" />
-      <button type="submit" data-i18n="topbar.find"></button>
+      <button type="submit" data-i18n-aria="topbar.find">↵</button>
       <div class="search-drop" id="wiki-search-drop" hidden></div>
     </form>
     <a class="shuffle" href="#/" data-route-spec="special:random" data-i18n-aria="rail.random_article">⚄</a>
   </header>
+  <div class="keys" aria-hidden="true"><kbd>/</kbd> <span data-i18n="route.special.poisk"></span>　 <kbd>↑ ↓ ← →</kbd>　 <kbd>↵</kbd>　 <kbd>Esc</kbd></div>
   <main id="wiki-content" tabindex="-1"><div class="dim" data-i18n="main.boot"></div></main>
   <footer class="wiki-footer">
     <a href="#/" data-route-spec="appendix:kolofon" id="footer-stats" data-i18n="rail.colophon_metrics"></a>
+    <button id="cloth-toggle" type="button" hidden data-i18n="rail.bg_on"></button>
     <details>
       <summary data-i18n="rail.heading.appendices"></summary>
       <nav data-i18n-aria="rail.aria">
