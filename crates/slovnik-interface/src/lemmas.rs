@@ -88,7 +88,7 @@ pub enum Source {
     },
     /// Novoje zaimstvovanije po napisaniju czerjez `adapt_modern_ipa("", spelling, pos)`.
     Modern {
-        /// Napisanije istocznikogo (bjez `IPA`).
+        /// Napisanije istocznikogo.
         spelling: &'static str,
         /// Priznak czasti riczi.
         pos: &'static str,

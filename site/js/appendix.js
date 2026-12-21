@@ -3,7 +3,7 @@
 // PIE/Dialectometry/Colexification, PCFP/Flexion/Colophon) in dense tables.
 
 import { wikilinkText } from './article.js';
-import { articleHash } from './data.js';
+import { articleHash, articleLabel } from './data.js';
 import { renderGrammar } from './grammar.js';
 import { appendixHash, appendixKey, t } from './strings.js';
 
@@ -231,6 +231,10 @@ async function renderComparativeAppendix(container, ctx) {
   const mat = dial.swadesh_distance_matrix || dial.full_distance_matrix || [];
   const qruName = t('ui.lang.qru');
 
+  const link = ({ word, h }) => `<a class="wikilink" href="${articleHash(word, h)}">${esc(articleLabel(word, h))}</a>`;
+  const layer = ({ layer }) => `<span class="layer-tag" title="${esc(ctx.layerLabel(layer))}">${esc(layer)}</span>`;
+  const rows = (colex.synonym_layer_showcase || []).filter(row => row.head);
+
   container.innerHTML = `
     <h1 class="article-title"><span>${esc(t('route.title.sravnjenije'))}</span><span class="layer-tag">${esc(t('appendix.cmp.tag'))}</span></h1>
     <div class="article-sub">${esc(t('appendix.cmp.sub'))}</div>
@@ -275,6 +279,17 @@ async function renderComparativeAppendix(container, ctx) {
       <input id="pie-f" type="text" placeholder="${esc(t('appendix.cmp.pie_placeholder'))}" aria-label="${esc(t('appendix.cmp.pie_aria'))}" />
     </div>
     <div id="pie-tbl"></div>
+
+    <details class="wiki-box" id="synonyms" open>
+      <summary>${esc(t('appendix.cmp.col_synonyms'))}</summary>
+      <div class="box-body scroll-x"><table class="wikitable">
+        <thead><tr><th>${esc(t('common.word'))}</th><th>${esc(t('common.layer'))}</th><th>${esc(t('appendix.cmp.col_synonyms'))}</th></tr></thead>
+        <tbody>${rows.map(({ head, candidates }) => `
+          <tr><th>${link(head)}</th><td>${layer(head)}</td>
+            <td>${candidates.map(c => `${link(c)} ${layer(c)}`).join(', ')}</td></tr>`).join('')}
+        </tbody>
+      </table></div>
+    </details>
 
     <details class="wiki-box">
       <summary>${esc(t('appendix.cmp.colex_summary', { n: fmtNum(colex.total_concepts) }))}</summary>
