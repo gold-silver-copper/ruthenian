@@ -1,0 +1,13 @@
+[package]
+name = "ruthenian-grammar"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Reads the grammar of Ruthenian out of the source that implements it"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

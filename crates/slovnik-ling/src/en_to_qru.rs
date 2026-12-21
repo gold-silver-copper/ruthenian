@@ -1,15 +1,17 @@
-//! Procedural, deterministic English-to-Ruthenian (`en -> qru`) translator and
-//! normative §2 ASCII Ruthenian text sanitizer.
+//! Procjedurnyj djetjerminirovanyj pjerjevodczik iz anglijska jazyka v rusinskij
+//! (`en -> qru`) i ocziszczenije tjekstogo do normativna rusinska pisjma v
+//! `ASCII` (§2).
 //!
-//! Designed for two roles:
-//! 1. Translating all ~1.77M compiled Wiktionary definitions (`glosses`) into
-//!    grammatical, pure-ASCII Ruthenian during `slovnik-compile`, backed by the
-//!    full 963k compiled `en -> qru` bilingual lexicon and `ruthenian-core`.
-//! 2. Procedurally generating all website UI text, station descriptions,
-//!    grammatical labels, and dynamic messages (both at compile time and live
-//!    inside `slovnik-wasm`) with a hard guarantee of zero English stopwords,
-//!    zero Cyrillic, zero foreign diacritics, and zero forbidden `q/w/x` prose
-//!    letters.
+//! Imit dvje zadaczi:
+//! 1. Pjerjevoditj vsje ~1.77M sobranyh tolkovanijev vikislovarjego (`glosses`)
+//!    v grammaticzeskij rusinskij tjekst v czistom `ASCII` pri raboti
+//!    `slovnik-compile`, s oporoj na polnyj sobranyj dvujazycznyj slovarj
+//!    `en -> qru` v 963k zapisjev i na `ruthenian-core`.
+//! 2. Procjedurno stroitj vjesj tjekst sajtogo, opisanija stancijev,
+//!    grammaticzeskije mjetki i izmjenjajemyje soobszczenija (i pri kompiljaciji,
+//!    i zzivo v `slovnik-wasm`), s tvjerdoj garantijej: ni odinogo anglijskogo
+//!    sluzzebnogo slovogo, ni odinoj kirilliczeskoj bukvy, ni odinogo czuzzogo
+//!    nadstrocznogo znakogo, ni odinoj zaprjetnoj bukvy `q/w/x` v prozi.
 
 use crate::Pos;
 use ruthenian_core::{
@@ -20,27 +22,36 @@ use ruthenian_orthography::to_latin_mixed;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
+/// Stjepjenj sravnjenijego prilagatjeljnogo (§4.3).
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum AdjDegree {
+    /// Sravnitjeljnaja stjepjenj: suffiks `-jejsz-`.
     Comparative,
+    /// Prjevoshodnaja stjepjenj: `naj-` + sravnitjeljnaja stjepjenj.
     Superlative,
 }
 
-/// Open-class English -> Ruthenian bilingual lexicon used by the translator.
+/// Dvujazycznyj anglijsko-rusinskij slovarj otkrytyh klassov dlja
+/// pjerjevodczikogo.
 ///
-/// Keys are lowercased ASCII English lemmas; values are `(ruthenian_citation, Pos)`
-/// where `ruthenian_citation` may carry §2.1 dictionary citation marks (`'` or
-/// initial capital for animacy) so `ruthenian-core` inflects it accurately.
+/// Kljuczi jesut anglijskije citatnyje formy v malyh bukvah `ASCII`; znaczenija
+/// jesut `(ruthenian_citation, Pos)`, gdje `ruthenian_citation` mozzet njesti
+/// znaki citaty po §2.1 (`'` ili vjelikuju pjervuju bukvu dlja
+/// oduszevljennosti), da `ruthenian-core` sklonjajet slovo toczno.
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct EnQruLexicon {
+    /// Anglijskoje slovo → rusinskaja citatnaja forma i czastj rjeczi.
     entries: BTreeMap<String, (String, Pos)>,
 }
 
 impl EnQruLexicon {
+    /// Pustoj slovarj.
     pub fn new() -> Self {
         Self::default()
     }
 
+    /// Dobavljajet zapisj. Kljucz privodit k malym bukvam; pustyje stroki
+    /// propuskajet.
     pub fn insert(&mut self, english: &str, ruthenian_citation: &str, pos: Pos) {
         let key = english.trim().to_ascii_lowercase();
         if !key.is_empty() && !ruthenian_citation.trim().is_empty() {
@@ -49,38 +60,55 @@ impl EnQruLexicon {
         }
     }
 
+    /// Nahodit zapisj po anglijskomu slovu v malyh bukvah.
     pub fn get(&self, english: &str) -> Option<(&str, Pos)> {
         self.entries.get(english).map(|(w, p)| (w.as_str(), *p))
     }
 
+    /// Czislo zapisjev.
     pub fn len(&self) -> usize {
         self.entries.len()
     }
 
+    /// Jest li slovarj pust.
     pub fn is_empty(&self) -> bool {
         self.entries.is_empty()
     }
 }
 
+/// Oprjedjeljennostj, kotoruju anglijskij artiklj pjerjedajet prilagatjeljnomu
+/// (§4, §10.3). Artikljego v rusinskom jazyci nje jest: oprjedjeljennostj
+/// vyrazzajet polnaja ili kratkaja forma prilagatjeljnogo.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum Definiteness {
+    /// Bjez artikljego.
     None,
+    /// Artiklj `a` ili `an`: kratkaja forma.
     Indefinite,
+    /// Artiklj `the`: polnaja forma.
     Definite,
 }
 
+/// Vid zapisi v zakrytom spisoci.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum ClosedKind {
+    /// Artiklj: slovogo pjerjevodczik nje piszet, no pomnit oprjedjeljennostj.
     DropArticle(Definiteness),
+    /// Prjedlog i padjezz, kotorym on upravljajet (§9.2).
     Prep(&'static str, Case),
+    /// Njeizmjenjajemoje slovo ili gotovaja forma.
     Fixed(&'static str),
+    /// Citatnaja forma suszczestvitjeljnogo.
     Noun(&'static str),
+    /// Citatnaja forma prilagatjeljnogo.
     Adj(&'static str),
+    /// Infinitiv glagologo.
     Verb(&'static str),
 }
 
-/// Curated closed-class grammar kernel, lexicographic vocabulary, and
-/// computational-linguistics / UI vocabulary mapped to normative Ruthenian.
+/// Otobranoje jadro zakrytyh klassov, slovarnyje tjerminy i slova
+/// vyczislitjeljnoj lingvistiki i sajtogo, s normativnymi rusinskimi
+/// sootvjetstvijami.
 fn lookup_closed(word: &str) -> Option<ClosedKind> {
     use ClosedKind::*;
     let entry = match word {
@@ -984,16 +1012,19 @@ fn lookup_closed(word: &str) -> Option<ClosedKind> {
     Some(entry)
 }
 
-/// Strip §2.1 dictionary citation marks (final `'` and initial animacy capital)
-/// for running Ruthenian prose (§2.1: marks never appear in running text).
+/// Snimajet znaki citaty po §2.1 (konjecznyj `'` i vjelikuju pjervuju bukvu
+/// oduszevljennosti) dlja svjaznogo rusinskogo tjekstogo (§2.1: v svjaznom
+/// tjeksti znakov citaty nikogda nje jest).
 pub fn strip_citation_marks(word: &str) -> String {
     let trimmed = word.trim_end_matches('\'');
     trimmed.to_ascii_lowercase()
 }
 
-/// Normalize Ukrainian, Belarusian, Serbian, Bulgarian, and OCS Cyrillic letters
-/// into core Russian Cyrillic so `ruthenian_orthography::to_latin_mixed` never
-/// drops extended Slavic letters (`і`, `ї`, `є`, `ґ`, `ў`, `ѣ`, `ѫ`, `ѧ`, etc.).
+/// Privodit ukrainskije, bjelorusskije, sjerbskije, bolgarskije i
+/// starocjerkovnoslavjanskije kirilliczeskije bukvy k osnovnoj russkoj
+/// kirillici, da `ruthenian_orthography::to_latin_mixed` nikogda nje tjerjajet
+/// rasszirjenyh slavjanskih bukvov (`і`, `ї`, `є`, `ґ`, `ў`, `ѣ`, `ѫ`, `ѧ` i
+/// drugih). Jatj `ѣ` dajet `и` (§2.6), nosovyje `ѫ` i `ѧ` dajut `у` i `я`.
 fn normalize_extended_cyrillic(raw: &str) -> String {
     let mut out = String::with_capacity(raw.len() + 8);
     for ch in raw.chars() {
@@ -1042,9 +1073,10 @@ fn normalize_extended_cyrillic(raw: &str) -> String {
     out
 }
 
-/// Convert any Unicode string (including Cyrillic, Polish/Czech/Latin diacritics,
-/// Proto-Slavic symbols, or unknown English words) into pure normative §2 ASCII
-/// Ruthenian letters (`a`–`z`, `'`), with zero `q/w/x`, zero Cyrillic, zero diacritics.
+/// Prjevraszczajet ljubuju stroku `Unicode` (kirillicu, poljskije, czeszskije i
+/// latinskije nadstrocznyje znaki, praslavjanskije znaki ili njeizvjestnyje
+/// anglijskije slova) v czistyje normativnyje rusinskije bukvy `ASCII` po §2
+/// (`a`–`z`, `'`): bjez `q/w/x`, bjez kirillicy, bjez nadstrocznyh znakov.
 pub fn adapt_word_to_ruthenian(raw: &str) -> String {
     if raw.is_empty() {
         return String::new();
@@ -1197,9 +1229,10 @@ pub fn adapt_word_to_ruthenian(raw: &str) -> String {
     enforce_ruthenian_ortho(&out)
 }
 
-/// Sanitize a string already written in Ruthenian (or historical root notation)
-/// to pure normative ASCII Ruthenian without English-specific digraph mangling
-/// (preserves `cz`, `sz`, `zz`, `szcz`, `ja`, `je`, `jo`, `ju`, `'`).
+/// Ocziszczajet stroku, uzze pisanuju po-rusinski (ili v zapisi istoriczeskih
+/// korjenjev), do czista normativna rusinska pisjma `ASCII`, bjez pravilov dlja
+/// anglijskih digrafov (sohranjajet `cz`, `sz`, `zz`, `szcz`, `ja`, `je`, `jo`,
+/// `ju`, `'`).
 pub fn sanitize_ruthenian_ascii(raw: &str) -> String {
     let has_cyr = raw.chars().any(|c| ('\u{0400}'..='\u{052F}').contains(&c));
     let seed = if has_cyr {
@@ -1297,6 +1330,9 @@ pub fn sanitize_ruthenian_ascii(raw: &str) -> String {
     out
 }
 
+/// Primjenjajet pravilo 2a (§2.2): po `cz`, `szcz`, `sz`, `zz` pjerjed glasnym
+/// bukva `j` nje jest pisana. Takzze svodit `''` i `jj` k odinomu znaku i
+/// snimajet krajevyje apostrofy.
 fn enforce_ruthenian_ortho(word: &str) -> String {
     let mut s = word.replace("''", "'");
     // §2.2 Rule 2a: never `j` after cz/szcz/sz/zz before a vowel
@@ -1325,6 +1361,8 @@ fn enforce_ruthenian_ortho(word: &str) -> String {
     s.trim_matches('\'').to_owned()
 }
 
+/// Sklonjajet suszczestvitjeljnoje. Jesli jadro nje dajet czitajemoj formy,
+/// vozvraszczajet citatnuju formu bjez znakov citaty.
 fn inflect_noun_safe(citation: &str, case: Case, number: Number) -> String {
     if !is_unreadable(citation) && !citation.contains(' ') {
         let f = noun(citation, case, number);
@@ -1335,6 +1373,10 @@ fn inflect_noun_safe(citation: &str, case: Case, number: Number) -> String {
     strip_citation_marks(citation)
 }
 
+/// Czitajet rod i oduszevljennostj s citatnoj formy (§2.1, §3.2). Vjelikaja
+/// pjervaja bukva znaczit oduszevljennoje slovo. Okonczanije `-a` jest zzenskij
+/// rod, a s znakom `'` muzzskoj; `-o` i `-e` jest srjednij rod; `-j` s znakom
+/// `'` jest zzenskij rod; vsje ostaljnoje jest muzzskoj rod.
 fn noun_gender_and_animacy(citation: &str) -> (Gender, Animacy) {
     let animacy = if citation
         .chars()
@@ -1364,6 +1406,8 @@ fn noun_gender_and_animacy(citation: &str) -> (Gender, Animacy) {
     (gender, animacy)
 }
 
+/// Osnova prilagatjeljnogo dlja jadrogo: citatnaja forma bjez `-yj`, `-ij` ili
+/// `-oj`.
 fn adj_stem_for_core(citation: &str) -> &str {
     let base = citation.trim_end_matches('\'');
     base.strip_suffix("yj")
@@ -1372,6 +1416,9 @@ fn adj_stem_for_core(citation: &str) -> &str {
         .unwrap_or(base)
 }
 
+/// Sklonjajet prilagatjeljnoje v soglasovaniji s suszczestvitjeljnym: kratkaja
+/// forma pri njeoprjedjeljennosti, inacze polnaja (§4). Pri njeudaczi
+/// vozvraszczajet citatnuju formu bjez znakov citaty.
 fn inflect_adj_safe(
     citation: &str,
     gender: Gender,
@@ -1397,6 +1444,8 @@ fn inflect_adj_safe(
     strip_citation_marks(citation)
 }
 
+/// Glagol v trjetom lici jedinstvjennogo czislogo; pri njeudaczi vozvraszczajet
+/// citatnuju formu.
 fn inflect_verb_3sg_safe(citation: &str) -> String {
     if !is_unreadable(citation) && (citation.ends_with("tj") || citation.ends_with("tj'")) {
         let f = verb(citation, Person::Third, Number::Singular);
@@ -1407,6 +1456,8 @@ fn inflect_verb_3sg_safe(citation: &str) -> String {
     strip_citation_marks(citation)
 }
 
+/// Priczastije na `-l` muzzskogo rodogo jedinstvjennogo czislogo; pri njeudaczi
+/// vozvraszczajet citatnuju formu. Svjazki funkcija nje dobavljajet.
 fn inflect_verb_past_safe(citation: &str) -> String {
     if !is_unreadable(citation) && (citation.ends_with("tj") || citation.ends_with("tj'")) {
         let f = l_participle(citation, Gender::Masculine, Number::Singular);
@@ -1417,36 +1468,56 @@ fn inflect_verb_past_safe(citation: &str) -> String {
     strip_citation_marks(citation)
 }
 
+/// Anglijskoje slovo po razbori: czto pjerjevodczik piszet po-rusinski.
 #[derive(Clone, Debug)]
 enum ResolvedWord {
+    /// Gotovaja stroka.
     Fixed(String),
+    /// Suszczestvitjeljnoje.
     Noun {
+        /// Citatnaja forma.
         citation: String,
+        /// Jest li anglijskoje slovo v mnozzestvjennom czisli.
         plural: bool,
     },
+    /// Prilagatjeljnoje.
     Adj {
+        /// Citatnaja forma.
         citation: String,
+        /// Stjepjenj sravnjenijego, jesli jest.
         degree: Option<AdjDegree>,
     },
+    /// Glagol.
     Verb {
+        /// Citatnaja forma, to jest infinitiv.
         citation: String,
+        /// Forma, kotoruju trjebujet anglijskoje slovo.
         form: VerbForm,
     },
+    /// Narjeczije, gotovaja forma.
     Adv(String),
 }
 
+/// Forma glagologo, kotoruju stroit pjerjevodczik.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum VerbForm {
+    /// Infinitiv.
     Infinitive,
+    /// Trjetoje lico jedinstvjennogo czislogo.
     ThirdSg,
+    /// Priczastije na `-l`.
     Past,
 }
 
-/// Resolve a lowercased English word via:
-/// 1. Curated closed-class & domain core
-/// 2. Full compiled 963k `EnQruLexicon`
-/// 3. English morphological lemmatization (`-s/-es/-ies/-ves`, `-ing`, `-ed`, `-er`, `-est`, `-ly`)
-/// 4. Total pure-ASCII Ruthenian spelling adaptation fallback.
+/// Razbirajet anglijskoje slovo v malyh bukvah po szagam:
+/// 1. otobranoje jadro zakrytyh klassov i tjerminov;
+/// 2. polnyj sobranyj `EnQruLexicon` v 963k zapisjev;
+/// 3. anglijskaja morfologija (`-s/-es/-ies/-ves`, `-ing`, `-ed`, `-er`, `-est`, `-ly`);
+/// 4. zapasnyj sloj: prisposobljenije napisanijego k czistomu rusinskomu `ASCII`,
+///    kotoroje vsjegda dajet otvjet.
+///
+/// Morfologija s odinjem jadrom idjet pjerjed polnym slovarjem, da otobranyje
+/// slova sklonjajet `ruthenian-core`. Slovo s djefisom funkcija djelit na czasti.
 fn resolve_english_word(lower: &str, lexicon: &EnQruLexicon) -> ResolvedWord {
     if let Some(closed) = lookup_closed(lower) {
         return match closed {
@@ -1528,6 +1599,10 @@ fn resolve_english_word(lower: &str, lexicon: &EnQruLexicon) -> ResolvedWord {
     ResolvedWord::Fixed(adapt_word_to_ruthenian(lower))
 }
 
+/// Snimajet anglijskoje okonczanije i nahodit osnovu v slovarji. Okonczanija
+/// `-ies`, `-ves`, `-es`, `-s` dajut mnozzestvjennoje czislo ili trjetoje lico;
+/// `-ing` dajet infinitiv; `-ed` dajet priczastije na `-l`; `-est` i `-er` dajut
+/// stjepjeni sravnjenijego; `-ly` dajet narjeczije na `-o` (§9.1).
 fn resolve_morphological(lower: &str, lexicon: &EnQruLexicon) -> Option<ResolvedWord> {
     // 1. Plurals / 3sg `-ies` -> `-y`
     if let Some(stem) = lower.strip_suffix("ies")
@@ -1640,6 +1715,8 @@ fn resolve_morphological(lower: &str, lexicon: &EnQruLexicon) -> Option<Resolved
     None
 }
 
+/// Osnova bjez `-s`: suszczestvitjeljnoje dajet mnozzestvjennoje czislo, glagol
+/// dajet trjetoje lico.
 fn lookup_base_as_plural_or_3sg(base: &str, lexicon: &EnQruLexicon) -> Option<ResolvedWord> {
     if let Some(closed) = lookup_closed(base) {
         return match closed {
@@ -1670,6 +1747,7 @@ fn lookup_base_as_plural_or_3sg(base: &str, lexicon: &EnQruLexicon) -> Option<Re
     None
 }
 
+/// Nahodit infinitiv dlja anglijskoj glagoljnoj osnovy.
 fn lookup_base_verb(base: &str, lexicon: &EnQruLexicon) -> Option<String> {
     if let Some(ClosedKind::Verb(v)) = lookup_closed(base) {
         return Some(v.to_owned());
@@ -1680,6 +1758,7 @@ fn lookup_base_verb(base: &str, lexicon: &EnQruLexicon) -> Option<String> {
     None
 }
 
+/// Nahodit prilagatjeljnoje dlja anglijskoj osnovy.
 fn lookup_base_adj(base: &str, lexicon: &EnQruLexicon) -> Option<String> {
     if let Some(ClosedKind::Adj(a)) = lookup_closed(base) {
         return Some(a.to_owned());
@@ -1690,12 +1769,18 @@ fn lookup_base_adj(base: &str, lexicon: &EnQruLexicon) -> Option<String> {
     None
 }
 
+/// Kusok tjekstogo mjezzdu probjelami: znaki pjerjed slovom, slovo i znaki po
+/// slovi.
 struct TokenPiece<'a> {
+    /// Znaki pjerjed slovom.
     lead: &'a str,
+    /// Samo slovo.
     core: &'a str,
+    /// Znaki po slovi.
     trail: &'a str,
 }
 
+/// Djelit kusok na naczaljnyje znaki, slovo i konjecznyje znaki.
 fn split_token(tok: &str) -> TokenPiece<'_> {
     let start = tok
         .char_indices()
@@ -1714,6 +1799,7 @@ fn split_token(tok: &str) -> TokenPiece<'_> {
     TokenPiece { lead, core, trail }
 }
 
+/// Djelajet pjervuju bukvu vjelikoj.
 fn capitalize_first(s: &str) -> String {
     let mut chars = s.chars();
     match chars.next() {
@@ -1727,8 +1813,10 @@ fn capitalize_first(s: &str) -> String {
     }
 }
 
-/// Apply high-leverage Wiktionary definition prefix templates before clause
-/// translation so morphological/lexicographic glosses read in idiomatic Ruthenian.
+/// Primjenjajet czastyje obrazjecy naczalogo tolkovanijev vikislovarjego pjerjed
+/// pjerjevodom, da morfologiczeskije i slovarnyje tolkovanija jesut
+/// jestjestvjenny po-rusinski. Vozvraszczajet rusinskoje naczalo, ostatok i
+/// padjezz, kotorym naczalo upravljajet.
 fn apply_definition_template(trimmed: &str) -> Option<(&'static str, &str, Option<Case>)> {
     let lower = trimmed.to_ascii_lowercase();
     let templates: &[(&str, &str, Option<Case>)] = &[
@@ -1867,8 +1955,13 @@ fn apply_definition_template(trimmed: &str) -> Option<(&'static str, &str, Optio
     None
 }
 
-/// Procedurally translate English prose or a Wiktionary definition into
-/// grammatical, pure normative §2 ASCII Ruthenian.
+/// Procjedurno pjerjevodit anglijskuju prozu ili tolkovanije vikislovarjego v
+/// grammaticzeskij rusinskij tjekst v czistom normativnom `ASCII` (§2).
+///
+/// Prilagatjeljnoje pjerjevodczik piszet po tom, kak jest izvjestno
+/// suszczestvitjeljnoje, i soglasujet s jim rod, czislo i padjezz. Prjedlog
+/// zadavajet padjezz (§9.2). Po glagoli sljedujet vinitjeljnyj padjezz. Znak
+/// prjepinanijego sbrasyvajet padjezz i oprjedjeljennostj.
 pub fn translate_en_to_qru(text: &str, lexicon: &EnQruLexicon) -> String {
     let trimmed = text.trim();
     if trimmed.is_empty() {
@@ -2216,7 +2309,7 @@ pub fn translate_en_to_qru(text: &str, lexicon: &EnQruLexicon) -> String {
     }
 }
 
-/// Remove every parenthesised / bracketed aside from a gloss.
+/// Udaljajet iz tolkovanija vsje vstavki v skobkah.
 fn strip_parentheticals(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut depth = 0usize;
@@ -2231,10 +2324,11 @@ fn strip_parentheticals(text: &str) -> String {
     out
 }
 
-/// Split an English gloss into its short lexical alternatives (lowercased,
-/// at most two plain ASCII words each). Sentence-like alternatives, forms
-/// with digits, hyphens or non-ASCII letters are discarded: word-by-word
-/// substitution cannot translate them faithfully.
+/// Djelit anglijskoje tolkovanije na korotkije slovarnyje varianty (v malyh
+/// bukvah; odino slovo ili dva slovi, toljko prostyje bukvy `ASCII`). Varianty,
+/// pohozzije na prjedlozzenije, i formy s ciframi, djefisami ili bukvami nje iz
+/// `ASCII` otbrasyvajet: zamjena slovo za slovom nje dajet vjernogo
+/// pjerjevodogo.
 pub fn gloss_alternatives(gloss: &str) -> Vec<String> {
     let stripped = strip_parentheticals(gloss);
     let mut out = Vec::new();
@@ -2272,7 +2366,8 @@ pub fn gloss_alternatives(gloss: &str) -> Vec<String> {
     out
 }
 
-/// Procedurally translate a single canonical POS tag into normative Ruthenian.
+/// Pjerjevodit odinu kanoniczeskuju mjetku czasti rjeczi v normativnoje
+/// rusinskoje slovo.
 pub fn pos_to_ruthenian(pos: &str) -> &'static str {
     match pos {
         "noun" => "suszczestvitjeljnoje",
@@ -2293,7 +2388,7 @@ pub fn pos_to_ruthenian(pos: &str) -> &'static str {
     }
 }
 
-/// Procedurally translate a layer code or name into normative Ruthenian.
+/// Pjerjevodit kod ili nazvanije slojego v normativnoje rusinskoje nazvanije.
 pub fn layer_to_ruthenian(layer: &str) -> &'static str {
     match layer {
         "Layer1ProtoSlavic" | "L1" => "Sloj 1 · Praslavjanskij zakon",
@@ -2309,7 +2404,8 @@ pub fn layer_to_ruthenian(layer: &str) -> &'static str {
     }
 }
 
-/// Procedurally translate a language code or English language name into Ruthenian.
+/// Pjerjevodit kod jazykogo ili jego anglijskoje nazvanije v rusinskoje
+/// nazvanije.
 pub fn lang_name_to_ruthenian(lang: &str) -> &'static str {
     match lang.to_ascii_lowercase().as_str() {
         "qru" | "ruthenian" => "Rusinskij",

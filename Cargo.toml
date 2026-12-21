@@ -1,6 +1,7 @@
 [workspace]
 members = [
     "crates/ruthenian-core",
+    "crates/ruthenian-grammar",
     "crates/ruthenian-orthography",
     "crates/slovnik-compile",
     "crates/slovnik-flexion-eval",

@@ -1,39 +1,58 @@
-//! Ukrainian and Belarusian Cyrillic ↔ Ruthenian ASCII orthography converters
-//! with round-trip verification diagnostics.
+//! Pjerjevod ukrainskoj i bjelorusskoj kirilicy v rusinskije bukvy `ASCII` i obratno, s otczetom
+//! o obratnom pjerjevodi.
 //!
-//! Complements [`ruthenian_orthography`]'s bijective Russian Cyrillic ↔ Ruthenian
-//! converter by handling Ukrainian (`г`/`ґ`, `и`, `і`, `ї`, `є`, `е`, `'`) and
-//! Belarusian (`і`, `ў`, `ё`, `э`, `е`, `'`, no `щ`/`и`/`ъ`) with greedy
-//! longest-match decoding and local separator insertion.
+//! Modulj dopolnjajet [`ruthenian_orthography`]: tam jest vzaimno odnoznacznyj pjerjevod russkoj
+//! kirilicy v rusinskoje pisjmo. Zdjesj sja czitajut ukrainskije bukvy (`г`/`ґ`, `и`, `і`, `ї`,
+//! `є`, `е`, `'`) i bjelorusskije bukvy (`і`, `ў`, `ё`, `э`, `е`, `'`; nje jest `щ`, `и`, `ъ`).
+//! Obratnoje cztjenije vybirajet samyj dolgij digraf. Razdjelitjelj sja stavit toljko tam, gdje
+//! bjez jego cztjenije nje jest odnoznaczno.
 
 use serde::{Deserialize, Serialize};
 
-/// Result of round-tripping a Ukrainian or Belarusian Cyrillic string through
-/// Ruthenian ASCII and back.
+/// Rjezuljtat pjerjevoda tuda i obratno: ukrainskaja ili bjelorusskaja kiriliczeskaja stroka →
+/// rusinskije bukvy `ASCII` → kirilica.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RoundTripReport {
+    /// Ishodnaja kiriliczeskaja stroka.
     pub original: String,
+    /// Stroka v rusinskih bukvah.
     pub ruthenian: String,
+    /// Kiriliczeskaja stroka po obratnom pjerjevodi.
     pub round_tripped: String,
+    /// Sovpadajet li obratnyj pjerjevod s ishodnoj strokoj; kazzdyj vid apostrofogo sja sczitajet
+    /// kak `'`.
     pub exact: bool,
+    /// Opisanija razliczijev; spisok jest pust, jesli `exact` jest `true`.
     pub differences: Vec<String>,
 }
 
+/// Klass kiriliczeskoj bukvy. Po jemu sja rjeszajet, kak czitatj `j` i `'`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum CharClass {
+    /// Glasnaja bukva.
     Vowel,
+    /// Soglasnaja bukva.
     Consonant,
+    /// Bukva `й`.
     ShortI,
+    /// Mjagkij znak `ь`.
     SoftSign,
+    /// Apostrof: razdjelitjeljnyj znak kirilicy.
     Apostrophe,
+    /// Znak, kotoryj nje jest bukva alfavitogo.
     Neutral,
 }
 
+/// Odina kiriliczeskaja bukva i jeje rusinskoje sootvjetstvije.
 #[derive(Debug, Clone, Copy)]
 struct CyrLetter {
+    /// Strocznaja bukva.
     lower: char,
+    /// Zaglavnaja bukva.
     upper: char,
+    /// Rusinskaja zapisj strocznymi bukvami.
     latin: &'static str,
+    /// Klass bukvy.
     class: CharClass,
 }
 
@@ -41,6 +60,10 @@ struct CyrLetter {
 // Ukrainian
 // ---------------------------------------------------------------------------
 
+/// Ukrainskij alfavit i jego rusinskaja zapisj.
+///
+/// `е` jest `e`, `є` jest `je`; `и` jest `y`, `і` jest `i`, `ї` jest `ji`. `ґ` dajet `g`, kak i
+/// `г`; potomu `ґ` sja obratno nje vosstanavlivajet.
 const UK_LETTERS: &[CyrLetter] = &[
     CyrLetter { lower: 'а', upper: 'А', latin: "a", class: CharClass::Vowel },
     CyrLetter { lower: 'б', upper: 'Б', latin: "b", class: CharClass::Consonant },
@@ -77,6 +100,8 @@ const UK_LETTERS: &[CyrLetter] = &[
     CyrLetter { lower: 'я', upper: 'Я', latin: "ja", class: CharClass::Vowel },
 ];
 
+/// Rusinskije digrafy dlja obratnogo cztjenijego v ukrainskuju kirilicu; samyj dolgij digraf stoit
+/// pjervym. Kazzdaja stroka: digraf, strocznaja bukva, zaglavnaja bukva, klass.
 const UK_DIGRAPHS: &[(&str, char, char, CharClass)] = &[
     ("szcz", 'щ', 'Щ', CharClass::Consonant),
     ("sz", 'ш', 'Ш', CharClass::Consonant),
@@ -88,14 +113,18 @@ const UK_DIGRAPHS: &[(&str, char, char, CharClass)] = &[
     ("ju", 'ю', 'Ю', CharClass::Vowel),
 ];
 
+/// Nahodit ukrainskuju bukvu po strocznomu ili zaglavnomu znaku.
 fn find_uk(c: char) -> Option<&'static CyrLetter> {
     UK_LETTERS.iter().find(|l| l.lower == c || l.upper == c)
 }
 
+/// Jest li znak apostrof: `'`, `U+2019` ili `U+02BC`.
 fn is_apostrophe(c: char) -> bool {
     matches!(c, '\'' | '\u{2019}' | '\u{02BC}')
 }
 
+/// Sja naczinajet li stroka `hay` strokoj `needle`, bjez razliczijego zaglavnyh i strocznyh
+/// bukvov `ASCII`. `needle` jest zapisana strocznymi bukvami.
 fn starts_with_ascii_fold(hay: &str, needle: &str) -> bool {
     let mut h = hay.chars();
     for n in needle.chars() {
@@ -107,6 +136,9 @@ fn starts_with_ascii_fold(hay: &str, needle: &str) -> bool {
     true
 }
 
+/// Dobavljajet rusinskuju zapisj bukvy v nuzznom registri: strocznymi bukvami; cilikom
+/// zaglavnymi bukvami, jesli ciloje slovo jest zaglavnoje; inaczeje toljko s pjervoj zaglavnoj
+/// bukvoj (`Щ` → `Szcz`).
 fn push_cased(lat: &str, upper: bool, all_upper: bool, out: &mut String) {
     if !upper {
         out.push_str(lat);
@@ -123,6 +155,9 @@ fn push_cased(lat: &str, upper: bool, all_upper: bool, out: &mut String) {
     }
 }
 
+/// Provjerjajet, czitajet li obratnyj pjerjevod paru sosjednih bukvov vjerno bjez
+/// razdjelitjeljego. Jesli nje, pjerjevod stavit `'` mjezzdu jima. `before` jest klass bukvy
+/// pjerjed paroj. `ґ` sja sravnivajet kak `г`.
 fn uk_reads_back_pair(prev: &CyrLetter, cur: &CyrLetter, before: Option<CharClass>) -> bool {
     let mut probe = String::with_capacity(12);
     probe.push_str(prev.latin);
@@ -135,7 +170,11 @@ fn uk_reads_back_pair(prev: &CyrLetter, cur: &CyrLetter, before: Option<CharClas
         && decoded.get(1).copied() == Some(expected_cur)
 }
 
-/// Convert Ukrainian Cyrillic text to Ruthenian ASCII.
+/// Pjerjevodit ukrainskij kiriliczeskij tjekst v rusinskije bukvy `ASCII`.
+///
+/// Kazzdyj vid apostrofogo sja stanovit `'`. Znaki, kotoryje nje jesut ukrainskije bukvy, prohodjat
+/// bjez izmjenjenijego. Slovo, v kotorom kazzdaja bukva jest zaglavnaja i bukvov jest hotja by
+/// dvje, ostavajet zaglavnoje cilikom.
 pub fn uk_to_ruthenian(uk: &str) -> String {
     let mut out = String::with_capacity(uk.len() * 2);
     let chars: Vec<char> = uk.chars().collect();
@@ -186,6 +225,12 @@ pub fn uk_to_ruthenian(uk: &str) -> String {
     out
 }
 
+/// Czitajet rusinskuju stroku i vozvraszczajet ukrainskije kiriliczeskije znaki. `initial_prev`
+/// jest klass znakogo pjerjed strokoj.
+///
+/// `'` pjerjed `ja`, `je`, `ju`, `ji` po soglasnom jest ukrainskij apostrof. Inaczeje `'` jest
+/// toljko razdjelitjelj i znakogo nje dajet. `j` po soglasnom jest `ь`, inaczeje `й`. Digrafy sja
+/// czitajut pjervymi.
 fn decode_uk_chars(s: &str, initial_prev: Option<CharClass>) -> Vec<char> {
     let mut out = Vec::new();
     let mut prev_class = initial_prev;
@@ -265,12 +310,15 @@ fn decode_uk_chars(s: &str, initial_prev: Option<CharClass>) -> Vec<char> {
     out
 }
 
-/// Convert Ruthenian ASCII text to Ukrainian Cyrillic.
+/// Pjerjevodit rusinskij tjekst `ASCII` v ukrainskuju kirilicu.
 pub fn ruthenian_to_uk(qru: &str) -> String {
     decode_uk_chars(qru, None).into_iter().collect()
 }
 
-/// Round-trip Ukrainian Cyrillic → Ruthenian ASCII → Ukrainian Cyrillic and report diagnostics.
+/// Provodit ukrainskuju kirilicu tuda i obratno (kirilica → rusinskije bukvy `ASCII` → kirilica)
+/// i soobszczajet rjezuljtat.
+///
+/// Odina potjerja jest izvjestna: `ґ`/`Ґ` sja slivajet s `г`/`Г` v rusinskom `g`/`G`.
 pub fn verify_uk_round_trip(uk: &str) -> RoundTripReport {
     let normalized_orig: String = uk
         .chars()
@@ -301,6 +349,10 @@ pub fn verify_uk_round_trip(uk: &str) -> RoundTripReport {
 // Belarusian
 // ---------------------------------------------------------------------------
 
+/// Bjelorusskij alfavit i jego rusinskaja zapisj.
+///
+/// `е` jest `je`, `ё` jest `jo`, `э` jest `e`. `ў` dajet `u`, kak i `у`; jih razliczajet
+/// razdjelitjelj.
 const BE_LETTERS: &[CyrLetter] = &[
     CyrLetter { lower: 'а', upper: 'А', latin: "a", class: CharClass::Vowel },
     CyrLetter { lower: 'б', upper: 'Б', latin: "b", class: CharClass::Consonant },
@@ -336,6 +388,8 @@ const BE_LETTERS: &[CyrLetter] = &[
     CyrLetter { lower: 'я', upper: 'Я', latin: "ja", class: CharClass::Vowel },
 ];
 
+/// Rusinskije digrafy dlja obratnogo cztjenijego v bjelorusskuju kirilicu; samyj dolgij digraf
+/// stoit pjervym. `szcz` sja czitajet kak `шч`: bjelorusskij alfavit nje imit bukvy `щ`.
 const BE_DIGRAPHS: &[(&str, &str, &str, CharClass)] = &[
     ("szcz", "шч", "ШЧ", CharClass::Consonant),
     ("sz", "ш", "Ш", CharClass::Consonant),
@@ -347,10 +401,13 @@ const BE_DIGRAPHS: &[(&str, &str, &str, CharClass)] = &[
     ("ju", "ю", "Ю", CharClass::Vowel),
 ];
 
+/// Nahodit bjelorusskuju bukvu po strocznomu ili zaglavnomu znaku.
 fn find_be(c: char) -> Option<&'static CyrLetter> {
     BE_LETTERS.iter().find(|l| l.lower == c || l.upper == c)
 }
 
+/// Provjerjajet, czitajet li obratnyj pjerjevod paru sosjednih bjelorusskih bukvov vjerno bjez
+/// razdjelitjeljego. Dlja `ў` proba stavit tje zze razdjelitjeli, czto i pjerjevod.
 fn be_reads_back_pair(prev: &CyrLetter, cur: &CyrLetter, before: Option<CharClass>) -> bool {
     let mut probe = String::with_capacity(14);
     if prev.lower == 'ў' {
@@ -368,14 +425,13 @@ fn be_reads_back_pair(prev: &CyrLetter, cur: &CyrLetter, before: Option<CharClas
         && decoded.get(1).copied() == Some(cur.lower)
 }
 
-/// Convert Belarusian Cyrillic text to Ruthenian ASCII.
+/// Pjerjevodit bjelorusskij kiriliczeskij tjekst v rusinskije bukvy `ASCII`.
 ///
-/// Post-vocalic `ў` maps to `u` (and an explicit post-vocalic `у` inserts a `'`
-/// separator so `ruthenian_to_be` distinguishes `ў` from `у` cleanly).
-/// Word-initial, standalone, or post-consonantal `ў` emits `'u` (and `''u`
-/// immediately after `й`/`ь` where single `'u` disambiguates `йу`/`ьу` from
-/// `ю`), so `ў` round-trips 100% unambiguously in all positions using pure
-/// Ruthenian ASCII. `ш` + `ч` emits `sz'cz` so it never collides with `szcz`.
+/// `ў` po glasnom dajet `u`; pri sjem `у` po glasnom poluczajet razdjelitjelj `'`, cztoby
+/// `ruthenian_to_be` razliczal `ў` i `у`. `ў` v naczali slovogo, otdjeljno ili po soglasnom
+/// dajet `'u`. Prjamo po `й`/`ь` on dajet `''u`: tam odin `'u` uzze otliczajet `йу`/`ьу` ot `ю`.
+/// Tak `ў` prohodit tuda i obratno odnoznaczno na 100 % v kazzdom polozzeniji, i toljko
+/// rusinskimi bukvami `ASCII`. `ш` + `ч` dajet `sz'cz` i nikogda nje sovpadajet s `szcz`.
 pub fn be_to_ruthenian(be: &str) -> String {
     let mut out = String::with_capacity(be.len() * 2);
     let chars: Vec<char> = be.chars().collect();
@@ -435,6 +491,12 @@ pub fn be_to_ruthenian(be: &str) -> String {
     out
 }
 
+/// Czitajet rusinskuju stroku i vozvraszczajet bjelorusskije kiriliczeskije znaki. `initial_prev`
+/// jest klass znakogo pjerjed strokoj.
+///
+/// Funkcija sczitajet razdjelitjeli pjerjed `u`. Po glasnom `u` bjez razdjelitjeljego jest `ў`;
+/// po `й`/`ь` `ў` trjebujet dva razdjelitjelja; inaczeje odin. `'` pjerjed `ja`, `je`, `jo`,
+/// `ju`, `i` po soglasnom jest bjelorusskij apostrof.
 fn decode_be_chars(s: &str, initial_prev: Option<CharClass>) -> Vec<char> {
     let mut out = Vec::new();
     let mut prev_class = initial_prev;
@@ -557,12 +619,13 @@ fn decode_be_chars(s: &str, initial_prev: Option<CharClass>) -> Vec<char> {
     out
 }
 
-/// Convert Ruthenian ASCII text to Belarusian Cyrillic.
+/// Pjerjevodit rusinskij tjekst `ASCII` v bjelorusskuju kirilicu.
 pub fn ruthenian_to_be(qru: &str) -> String {
     decode_be_chars(qru, None).into_iter().collect()
 }
 
-/// Round-trip Belarusian Cyrillic → Ruthenian ASCII → Belarusian Cyrillic and report diagnostics.
+/// Provodit bjelorusskuju kirilicu tuda i obratno (kirilica → rusinskije bukvy `ASCII` →
+/// kirilica) i soobszczajet rjezuljtat.
 pub fn verify_be_round_trip(be: &str) -> RoundTripReport {
     let normalized_orig: String = be
         .chars()

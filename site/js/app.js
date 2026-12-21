@@ -78,8 +78,8 @@ const LEGACY_MAP = {
   dialectometry: () => ({ kind: 'appendix', name: 'Sravnjenije' }),
   semantics: () => ({ kind: 'appendix', name: 'Sravnjenije' }),
   pie: () => ({ kind: 'appendix', name: 'Sravnjenije' }),
-  typology: () => ({ kind: 'appendix', name: 'Grammatika' }),
-  fst: () => ({ kind: 'appendix', name: 'Grammatika' }),
+  typology: () => ({ kind: 'appendix', name: 'Tipologija' }),
+  fst: () => ({ kind: 'appendix', name: 'Tipologija' }),
   infotheory: () => ({ kind: 'appendix', name: 'Kolofon' }),
   colophon: () => ({ kind: 'appendix', name: 'Kolofon' }),
 };
@@ -102,7 +102,7 @@ function parseRoute() {
   }
   if (head.startsWith('Prilozzjenije:')) {
     const name = head.slice('Prilozzjenije:'.length) || 'Grammatika';
-    return { kind: 'appendix', name };
+    return { kind: 'appendix', name, param: parts.slice(1).join('/') || null };
   }
   if (LEGACY_MAP[head]) {
     return LEGACY_MAP[head](parts[1] || null);
@@ -213,7 +213,7 @@ async function renderMainPage(container, ctx) {
       </div>
       <div class="portal-box">
         <h3>╬ Prilozzjenija</h3>
-        <p><a href="#/Prilozzjenije:Grammatika"><b>Grammatika i FST</b></a> — 32-bukvjennyj alfavit, tipologija, sinkrjetizm i konjecznyje avtomaty.</p>
+        <p><a href="#/Prilozzjenije:Grammatika"><b>Grammatika</b></a> — pravila jazyka i ih objasnjenija, proczitannyje iz koda.</p>
         <p><a href="#/Prilozzjenije:Biblija"><b>Biblija i korpus</b></a> — paralljeljnyje rusinskije pjerjevody, zakony Cipfa/Hipsa i poisk KWIC.</p>
         <p><a href="#/Prilozzjenije:Sravnjenije"><b>Korjeni i dialjekty</b></a> — praindojevropjejskije korni, karta MDS, izoglossy i koljeksifikacija.</p>
         <p><a href="#/Prilozzjenije:Kolofon"><b>Kolofon i mjetriki</b></a> — entropija paradigmy PCFP, kontroljnaja tocznostj i hjeszy SHA-256.</p>
@@ -279,7 +279,7 @@ async function renderCurrentRoute() {
     } else if (route.kind === 'appendix') {
       setActiveRail(`Prilozzjenije:${route.name}`);
       document.title = `Prilozzjenije:${route.name} — SLOVNIK`;
-      await renderAppendix(paper, ctx, route.name);
+      await renderAppendix(paper, ctx, route.name, route.param);
     }
     if (seq === renderSeq) window.scrollTo(0, 0);
   } catch (err) {

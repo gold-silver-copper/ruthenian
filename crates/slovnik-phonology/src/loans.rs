@@ -1,6 +1,149 @@
-//! §12.3 Regularized Borrowing System: Latin, Greek, Sanskrit, and Modern/English
-//! IPA adaptation into valid Ruthenian ASCII with automatic gender/declension
-//! assignment and step-by-step `sound-law` derivation traces.
+//! # §12 Slovarj: istoczniki i zaimstvovanije
+//!
+//! Sjej modulj prinimajet slovo iz latinska jazyka, iz grjeczeska jazyka, iz sanskrita ili iz
+//! nova jazyka i vozvraszczajet rusinskoje slovo v bukvah `ASCII`. On takzze davajet rod,
+//! sklonjenije i vyvod po szagom; kazzdyj szag jest odino pravilo pakjetogo `sound-law`.
+//!
+//! Pravila zaimstvovanijego (§12.3) stojat u tjeh funkcijev i u tjeh naborov pravilov, kotoryje
+//! jih ispolnjajut. Zdjesj stojat §12.1, §12.2 i §12.4: oni opisyvajut slovarj kak ciloje.
+//!
+//! Mjezzdunarodnyje slova sja prisposobljajut po pravilu, a nje ot sluczaja k sluczaju. Potomu
+//! `nacija` sljedujet iz `natio` po pravilu; pomnitj russkoje slovo nje nado.
+//!
+//! ## §12.1 Poczemu slovarj imit mnogo istocznikov
+//!
+//! Rusinskije slova prihodjat iz russka, ukrainska i bjelorusska jazyka, a takzze iz poljska,
+//! czeszska, sjerbohorvatska i starocjerkovnoslavjanska jazyka. K sjemu sja dobavljajet sistema
+//! zaimstvovanijego po pravilom. Sje nje jest eklektika: **odin russkij jazyk nje dajet togo
+//! jazykogo, kotoryj opisyvajet grammatika.**
+//!
+//! | Czto trjebujet grammatika | V russkom jazyci | Otkuda sje vosstanovitj |
+//! |---|---|---|
+//! | jatj (okonczanija na `-i`, `chlib`) | slit s `e` | ukrainskoje `i`, poljskoje `ie`/`ia`, starocjerkovnoslavjanskoje `ě` |
+//! | vtoraja palatalizacija | ustranjena do **0 %** | ukrainskij **99 %**, starocjerkovnoslavjanskij 66 % |
+//! | zvatjeljnyj padjezz | 40 ostatocznyh formov | ukrainskij 25 180, starocjerkovnoslavjanskij 6 186 |
+//! | dvojstvjennoje czislo | potjerjano | starocjerkovnoslavjanskij 77 714 formov |
+//! | nosovyje glasnyje (etimologija) | potjerjany | **toljko poljskij** (`ą`, `ę`) |
+//!
+//! Czisla citatnyh formov jesut izmjerjeny. Kazzdoje czislo jest poluczeno polnym czitanijem
+//! zakrjepljenyh vygruzkov `Kaikki` iz `Wiktionary`. Nastojaszczije citatnyje formy sja
+//! sczitajut otdjeljno ot zapisjev `form-of`, kotoryje jesut formy slovoizmjenjenijego. Prjezznaja
+//! rjedakcija sjej tablicy jest sczitala stroki `form-of` i jest davala dlja russkogo jazykogo
+//! 419 283; 85,9 % sjego czislogo jesut formy slovoizmjenjenijego.
+//!
+//! | Jazyk | Razrjad | Zapisi | Toljko `form-of` | Razlicznyje citatnyje formy | Citatnyje formy v odino slovo |
+//! |---|---|---:|---:|---:|---:|
+//! | russkij | pjervyj | 443 260 | 380 661 | 60 154 | 56 138 |
+//! | ukrainskij | pjervyj | 60 297 | 28 634 | 30 129 | 28 940 |
+//! | bjelorusskij | pjervyj | 11 053 | 2 325 | 8 372 | 8 168 |
+//! | poljskij | vtoryj | 200 176 | 86 064 | 98 150 | 88 909 |
+//! | starocjerkovnoslavjanskij | vtoryj | 4 635 | 476 | 4 105 | 4 075 |
+//! | czeszskij | vtoryj | 72 441 | 23 654 | 47 949 | 44 341 |
+//! | sjerbohorvatskij | vtoryj | 70 466 | 9 977 | 58 100 | 56 903 |
+//!
+//! Czeszskij jazyk i sjerbohorvatskij jazyk davajetje **szirotu slovarjego**, a nje grammaticzeskij
+//! priznak. Prjezznyje dovody sja uzze nje primjenjajut: czeszskaja dolgota glasnyh,
+//! sjerbohorvatskoje tonovoje udarjenije i zzivoj aorist. Rusinskij jazyk nje otmjeczajet ni
+//! dolgoty, ni tonogo (§2.1), i aoristogo v jem nje jest (§7.1). Oba jazyka davajetje
+//! zasvidjetjeljstvovanyje rodstvjennyje slova tam, gdje vostocznoslavjanskije jazyki imjat
+//! probjel, i niczego drugogo nje davajetje.
+//!
+//! Okolo 4 010 russkih zapisjev `form-of` jesut slovoobrazovatjeljnyje citatnyje formy
+//! (naprimjer `царица` kak zzenskoje sootvjetstvije slovogo `царь`) i imjat kategorijy
+//! citatnoj formy. Potomu sostavitjelj slovarjego otbrasyvajet toljko zapisi slovoizmjenjenijego,
+//! a nje kazzduju zapisj s mjetkoj `form_of`.
+//!
+//! ## §12.2 Kak sja vybirajet rusinskoje slovo
+//!
+//! Rusinskaja citatnaja forma nje jest russkoje slovo v latinici. Ona jest to, czto
+//! **praslavjanskij etimon** dajet po rusinskim zvukovym zakonom; zasvidjetjeljstvovanyje
+//! rodstvjennyje slova jesut svidjetjeljstvo.
+//!
+//! **Mjetod sja opirajet na russkij jazyk.** Slovarj jest vostocznoslavjanskij s russkim centrom
+//! (§1). Rusinskij jazyk nje jest srjednjeje sjedmi jazykov: on jest russkij jazyk, izmjenjen
+//! tam, gdje russkij jazyk jest razruszil to, czto trjebujet grammatika.
+//!
+//! 1. **Russkaja citatnaja forma jest hrjebjet.** Ni odin vostocznoslavjanskij jazyk nje imit
+//!    stoljko citatnyh formov: 60 154 razlicznyje formy, v tom czisli 56 138 v odino slovo. Tak
+//!    trjebujet i zadanije o slovarji.
+//! 2. **Drugije szestj jazykov sja spraszivajut toljko v izvjestnyh probjelah.** Slijanija
+//!    russkogo jazykogo jesut korotkij zakrytyj spisok, i kazzdoje slijanije imit svoj
+//!    naznaczenyj istocznik:
+//!
+//!    | Russkij jazyk jest potjerjal | sprositj |
+//!    |---|---|
+//!    | jatj | ukrainskij, poljskij, starocjerkovnoslavjanskij |
+//!    | nosovyje glasnyje (toljko etimologija) | poljskij |
+//!    | vtoruju palatalizaciju | ukrainskij, starocjerkovnoslavjanskij |
+//!    | dvojstvjennoje czislo, proszedszeje vrjemja | starocjerkovnoslavjanskij |
+//!    | zvatjeljnyj padjezz | ukrainskij, starocjerkovnoslavjanskij |
+//!
+//! 3. **Primjenitj sootvjetstvija §2.6** i tak poluczitj rusinskuju formu.
+//! 4. **Zapisatj svidjetjeljstvo**: kotoryje jazyki jesut zasvidjetjeljstvovali slovo i kak
+//!    uvjerjeno sljedujet vyvod.
+//!
+//! Tak gruppirovka po mnogim jazykom sja stanovit poisk po zakrytomu spisoku. Toljko potomu
+//! slovarj mozzno postroitj. **Gdje russkij jazyk nje imit citatnoj formy**, zapisj sja stroit
+//! gruppirovkoj po ostaljnym szesti jazykom, i `Provenance` sje zapisyvajet.
+//!
+//! **Czestnyj prjedjel, izmjerjen.** Ssylki `{{inh}}` vvjerh, k praslavjanskomu jazyku, jesut
+//! rjedki v vygruzkah po jazykom. No **djerjeva potomokov** vniz jesut gorazdo bogatjejsza.
+//! Syraja vygruzka `Wiktionary` imit 5 473 praslavjanskije (`sla-pro`) zapisi. 4 078 takih
+//! zapisjev imjat zasvidjetjeljstvovanyh potomokov hotja by v dvu jazyku trojki «russkij,
+//! ukrainskij, poljskij», a 3 004 zapisi (3 001 s njepustoj strokoj slovogo) v kazzdom jazyci
+//! trojki. Poljskij jazyk imit jeszcze 47 316 zagolovokov `Etymology tree`; 39 183 takije
+//! zagolovoki nazyvajut praslavjanskij etimon. V sobranom slovarji (`qru`; sje jest kod
+//! czastnogo poljzovanijego, ibo `rue` jest rusinskij jazyk) objedinjenije stoit na misti
+//! razruszitjeljnogo vyborogo: kazzdaja citatnaja forma istocznikogo i kazzdoje jeje znaczenije
+//! pjerjehodit po polnoj funkciji v rusinskoje zaglavnoje slovo, rodstvjennyje slova sja slivajut
+//! v odinu zapisj, a §12.4 stavit sinonimy v porjadok i proigravszih nje udaljajet.
+//!
+//! Gdje vosstanovljenije jest njenadjezzno, zapisj sje soobszczajet. Forma, poluczena po odinomu
+//! jazyku, nje jest to zze utvjerzzdjenije, czto forma, zasvidjetjeljstvovana v czetyrjeh
+//! jazykah; `Provenance` jih razliczajet.
+//!
+//! ## §12.4 Sloji imjat porjadok
+//!
+//! Kogda slovo jest v dvu istoczniku, pobjezzdajet tot sloj, kotoryj stoit vyszeje v spisoci:
+//!
+//! 1. unasljedovano slavjanskoje slovo, zasvidjetjeljstvovano hotja by v dvu jazyku istocznikov
+//! 2. unasljedovano slavjanskoje slovo, zasvidjetjeljstvovano v odinom jazyci
+//! 3. starocjerkovnoslavjanskoje slovo, dlja knizznogo i otvljeczenogo slovarjego
+//! 4. svoje novoobrazovanije na rusinskih korjenjah
+//! 5. grjeko-latinskoje zaimstvovanije
+//! 6. novoje zaimstvovanije
+//!
+//! V slojah 1 i 2 rjeszajet **razrjad**: svidjetjeljstvo pjervogo razrjadogo (russkij,
+//! ukrainskij, bjelorusskij) stoit vyszeje svidjetjeljstva vtorogo razrjadogo (poljskij,
+//! starocjerkovnoslavjanskij, czeszskij, sjerbohorvatskij). Tak slovarj, kotoryj imit sjedmj
+//! istocznikov, ostavajet vostocznoslavjanskij, a nje obszczeslavjanskij.
+//!
+//! Sloj 3 jest *slovarnyj* sloj: starocjerkovnoslavjanskij jazyk dajet slovo, kotorogo
+//! vostocznoslavjanskije jazyki nikogda nje jesut imjeli. On nje jest produktivnyj knizznyj
+//! dubljet §2.6a: dubljet jest stilevoj variant slovogo, kotoroje rusinskij jazyk uzze imit.
+//!
+//! Tak rusinskij jazyk jest **purist po umolczaniju, no nje dogmatik**: svoje slovo sja
+//! prjedpoczitajet tam, gdje ono jest, a mjezzdunarodnoje slovo sja prinimajet tam, gdje svojego
+//! slovogo nje jest, i po pravilu, a nje po vkusu.
+//!
+//! # Jeszcze nje v kodi
+//!
+//! - **Udarjenije v zaimstvovanijah (§12.3).** Zaimstvovanije imit postojannoje udarjenije na
+//!   tom slozi, kotoryj jest udarjen v istocznici, i hranit jego v kazzdoj jaczejci paradigmy.
+//!   Podvizznyh shemov nje jest nikogda. Sjej modulj udarjenijego nje czitajet i nje hranit.
+//! - **Sanskritskoje slovo protiv unasljedovanogo (§12.3).** Sanskrit i slavjanskije jazyki
+//!   jesut rodstvjenny, i njekotoryje sanskritskije zaimstvovanija by sovpadali s unasljedovanymi
+//!   slovami (`dāna-` «dar» rjadom s unasljedovanym `dan-`). Togda pobjezzdajet unasljedovanoje
+//!   slovo, i sanskritskaja forma sja nje zaimstvujet. Sje pravilo zaszcziszczajet jadro
+//!   jazykogo ot puristska sloja. Funkcija `adapt_sanskrit` takoj provjerki nje imit.
+//! - **Pol prjedmjetogo vnje latinskih slovov na `-a` (§12.3).** Iskljuczenije dlja prjedmjetogo,
+//!   kotoryj imit pol, jest ispolnjeno toljko v `adapt_latin` i toljko dlja muzzskogo slovogo s
+//!   polom na `-a` (`Seneka'`). Slovo dlja zzenszcziny na soglasnyj i slova drugih slojev sjej modulj nje
+//!   otmjeczajet.
+//! - **Zaglavnaja bukva oduszevljennosti (§2.1, §3.7).** Modulj stavit jeje toljko v sluczaji
+//!   `Seneka'`. Drugoje oduszevljennoje zaimstvovanije (`doktor`) vyhodit s strocznoj bukvoj.
+//! - **Vybor slovogo i porjadok slojev (§12.2, §12.4).** Sjej modulj prisposobljajet odino slovo.
+//!   On nje vybirajet mjezzdu slojami i nje zapisyvajet svidjetjeljstvogo.
 
 use std::sync::OnceLock;
 
@@ -9,35 +152,65 @@ use sound_law::{Program, RuleSet, sound_laws};
 
 use crate::psl::{DerivationStep, sanitize_ruthenian_ascii};
 
-/// Grammatical gender assigned to an adapted loanword (§3.2, §12.3).
+/// Rod, kotoryj zaimstvovanije poluczajet v rusinskom jazyci (§3.2, §12.3).
+///
+/// Rod sljedujet iz okonczanija rusinskoj formy, a nje iz istocznika.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum LoanGender {
+    /// Muzzskoj rod.
     Masculine,
+    /// Zzenskij rod.
     Feminine,
+    /// Srjednij rod.
     Neuter,
 }
 
-/// Declension class assigned to an adapted loanword (§3.2, §12.3).
-/// Ruthenian has no indeclinable nouns — every loan declines strictly.
+/// Sklonjenije, kotoroje zaimstvovanije poluczajet v rusinskom jazyci (§3.2, §12.3).
+///
+/// V rusinskom jazyci nje jest njesklonjajemyh suszczestvitjeljnyh: kazzdoje zaimstvovanije sja
+/// sklonjajet, i **strogo**, kak svoje slovo togo zze klassogo. Primjer: `nacija`, roditjeljnyj
+/// `nacijy`, datjeljnyj `naciji`, tvoritjeljnyj `nacijej`. Sje jest mjagkoje sklonjenije I na
+/// osnovi `naci-`, kotoraja sja konczajet glasnym (§3.5). Russkij podtip na `-ия` sja nje
+/// zaimstvujet: okonczanija jesut tje zze, czto u slovogo `zjemlja`.
+///
+/// Russkij jazyk ostavljajet 1 193 zaimstvovanija bjez sklonjenijego; rusinskij jazyk sklonjajet
+/// kazzdoje. Sje jest uporjadoczenije *dobavljenijem*: zaimstvovanije sja stanovit svoje slovo, a
+/// nje stoit v karantini (§3.9).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum LoanDeclension {
+    /// Sklonjenije I: slova na `-a` (`nacija`, `forma`, `Seneka'`).
     I,
+    /// Sklonjenije II: muzzskije slova na soglasnyj i srjednije slova (`universitet`, `mjetro`).
     II,
+    /// Sklonjenije III: zzenskije slova na soglasnyj (`-ostj`).
     III,
 }
 
-/// Result of adapting a foreign loanword into Ruthenian.
+/// Rjezuljtat prisposobljenijego odinogo inojazycznogo slovogo k rusinskomu jazyku (§12.3).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LoanAdaptation {
+    /// Slovo istocznikogo v tom vidi, v kotorom ono jest poluczeno.
     pub source: String,
+    /// Kod jazykogo istocznikogo: `la`, `el`, `sa` ili `modern`.
     pub source_lang: String,
+    /// Rusinskaja citatnaja forma v bukvah `ASCII`. Stroka jest pusta, jesli slovo nje imit ni
+    /// odinoj prigodnoj bukvy.
     pub ruthenian: String,
+    /// Rod po okonczaniju; `None`, jesli slovo nje jest suszczestvitjeljnoje.
     pub gender: Option<LoanGender>,
+    /// Sklonjenije po okonczaniju; `None`, jesli slovo nje jest suszczestvitjeljnoje.
     pub declension: Option<LoanDeclension>,
+    /// Opisanije togo pravilogo, kotoroje jest rjeszilo okonczanije.
     pub rule_applied: String,
+    /// Vyvod po szagom: kazzdyj szag jest odino pravilo, kotoroje jest izmjenilo stroku.
     pub steps: Vec<DerivationStep>,
 }
 
+/// Primjenjajet pravila programmy po odinomu i zapisyvajet kazzdoje pravilo, kotoroje jest
+/// izmjenilo stroku. Vozvraszczajet konjecznuju stroku i spisok szagov.
+///
+/// Pravilo, kotoroje stroki nje mjenjajet, v vyvod nje popadajet: tak vyvod pokazyvajet toljko
+/// nastojaszczije szagi.
 fn step_program(program: &'static Program<'static>, input: &str) -> (String, Vec<DerivationStep>) {
     let mut current = input.to_owned();
     let mut steps = Vec::new();
@@ -56,6 +229,34 @@ fn step_program(program: &'static Program<'static>, input: &str) -> (String, Vec
     (current, steps)
 }
 
+/// Opredjeljajet rod i sklonjenije po okonczaniju rusinskoj formy (§3.2, §12.3).
+///
+/// | Forma | Rod | Sklonjenije |
+/// |---|---|---|
+/// | czastj rjeczi nje jest suszczestvitjeljnoje, ili slovo nje imit bukvov | `None` | `None` |
+/// | muzzskoje slovo s polom na `-a` (`sex_marked_masc_a`) ili konjec `a'` | muzzskoj | I |
+/// | konjec `j'` | zzenskij | III |
+/// | `-a` | zzenskij | I |
+/// | `-o`, `-u`, `-i`, `-e` | srjednij | II |
+/// | `-ostj` | zzenskij | III |
+/// | drugoj soglasnyj | muzzskoj | II |
+///
+/// **Forma rjeszajet klass, potomu rod sljedujet iz okonczanija, a nje iz istocznika.**
+/// `universitet` sja konczajet prostym soglasnym; po §3.2 sje jest muzzskoj rod i sklonjenije
+/// II, hotja `universitas` imit zzenskij rod. `museum` imit muzzskoj rod i sklonjenije II po toj
+/// zze priczini, hotja latinskoje `museum` imit srjednij rod. Sje i znaczit «zaimstvovanije
+/// po prisposobljeniji sja sklonjajet kak svoje slovo svojego klassogo». Latinskij rod by trjeboval
+/// konjecznogo `j` i znakogo citaty (`universitetj'`). Sje jest slavjanskij znak na formi, cilj
+/// kotoroj jest stojatj blizko k istoczniku.
+///
+/// **Odino iskljuczenije jest prjedmjet, kotoryj imit pol.** Slovo dlja muzzcziny, samec
+/// zzivotnogo, slovo dlja zzenszcziny: tam rod jest svojstvo prjedmjetogo, a nje okonczanijego, i
+/// soglasovanije sljedujet za prjedmjetom. Novogo ustrojstvogo sje nje trjebujet: dva znaka §2.1
+/// uzze govoritje imjenno sje. Zaglavnaja pjervaja bukva znaczit oduszevljennostj (§3.7);
+/// konjecznyj `'` stoit tam, gdje okonczanije prjedskazyvajet njevjernyj rod (§3.2). Potomu
+/// zaimstvovano muzzskoje slovo s polom na `-a` jest `Seneka'`, toczno kak svoje `sluga'`: po formi
+/// sklonjenije I, po soglasovaniju muzzskoj rod i oduszevljennostj. Kazzdoje slovo bjez pologo
+/// (a sje jest poczti cilyj knizznyj sloj) poluczajet rod iz okonczanija i nje nosit znakogo.
 fn infer_gender_declension(word: &str, pos: &str, sex_marked_masc_a: bool) -> (Option<LoanGender>, Option<LoanDeclension>) {
     let p = pos.to_ascii_lowercase();
     if !p.is_empty() && p != "noun" && p != "n" && p != "name" && !p.contains("noun") {
@@ -86,6 +287,8 @@ fn infer_gender_declension(word: &str, pos: &str, sex_marked_masc_a: bool) -> (O
 // Latin (§12.3)
 // ---------------------------------------------------------------------------
 
+/// Ubirajet znaki dolgoty i udarjenijego nad latinskimi glasnymi, pjerjevodit bukvy v strocznyje,
+/// a `æ` i `œ` zamjenjajet na `e`. Ostavljajet toljko bukvy `ASCII`, djefis i probjel.
 fn strip_latin_diacritics(s: &str) -> String {
     let composed = crate::compose_nfd(s.trim());
     let mut out = String::with_capacity(composed.len());
@@ -106,6 +309,26 @@ fn strip_latin_diacritics(s: &str) -> String {
     out
 }
 
+/// Zvukovyje pravila dlja latinskogo slovogo (§12.3): latinskoje pisjmo sja stanovit rusinskije
+/// bukvy.
+///
+/// `ae`, `oe` → `e`; `qu` → `kv`; `ph` → `f`; `th` → `t`; `ch` → `h`; `rh` → `r`; `x` → `ks`;
+/// `w` → `v`; `y` → `i`; `ti` pjerjed `a`, `o`, `u` → `ci`; `c` pjerjed `e`, `i`, `y` ostavajet
+/// `c`, inaczeje `k`; udvojenyj soglasnyj sja piszet odin raz.
+///
+/// **Knizznyj sloj stoit blizko k istoczniku.** Forma istocznikogo sja hranit vjezdje, gdje jeje
+/// mozzno zapisatj rusinskimi bukvami. `e` istocznikogo sja zaimstvujet kak `e`, a nje kak `je`:
+/// latinskoje i grjeczeskoje `e` nje smjagczajet soglasnogo pjerjed soboj, i `e` jest imjenno
+/// rusinskaja bukva dlja sjego glasnogo (§2.1). Potomu `universitet`, a nje `univjersitjet`.
+/// Knizznyj sloj jest zaimstvovan **prjamo iz latinska i grjeczeska jazyka**. Pisatj jego po
+/// russkomu kiriliczeskomu obrazcu znaczit vvjesti palatalizaciju, kotoroj istocznik nje imit.
+/// Potomu sjej nabor nje imit pravilogo `e` → `je`; nabory novogo slojego jego imjat.
+///
+/// **Knizznoje zaimstvovanije nje jest transliteracija russkogo slovogo.** `universitet` obratno
+/// sja czitajet kak `университэт`, a nje `университет`. Ni odin dogovor nje jest naruszen:
+/// vzaimno odnoznacznoje sootvjetstvije §2.1 jest objeszczano toljko dlja slovov, pjerjepisanyh
+/// *iz* kirilicy, a sji slova takimi nje jesut. Oni jesut zaimstvovany iz jazyka istocznikogo,
+/// kak §12.2 vyvodit kazzdoje drugoje slovo iz jego etimona, a nje iz russka napisanija.
 const LATIN_PHONO_LAWS: RuleSet<'static> = sound_laws! {
     classes {
         V_FRONT = ["e", "i", "y"];
@@ -128,8 +351,13 @@ const LATIN_PHONO_LAWS: RuleSet<'static> = sound_laws! {
     }
 };
 
+/// Sobrana programma latinskih pravilov; ona sja sobirajet odin raz.
 static LATIN_PROGRAM: OnceLock<Program<'static>> = OnceLock::new();
 
+/// Vozvraszczajet sobranuju programmu latinskih pravilov.
+///
+/// Jesli nabor sja nje sobirajet, funkcija vozvraszczajet pustuju programmu: togda slovo prohodit
+/// bjez izmjenjenijego, i rabota sja nje ostanavlivajet.
 fn latin_program() -> &'static Program<'static> {
     LATIN_PROGRAM.get_or_init(|| match LATIN_PHONO_LAWS.compile() {
         Ok(p) => p,
@@ -137,17 +365,42 @@ fn latin_program() -> &'static Program<'static> {
     })
 }
 
-/// Adapt a Latin lemma (with optional genitive singular for oblique-stem
-/// recovery) into Ruthenian per §12.3.
+/// Prisposobljajet latinskuju citatnuju formu k rusinskomu jazyku po §12.3. Roditjeljnyj padjezz
+/// jedinstvjennogo czislogo jest njeobjazatjeljnyj; on pomogajet najti kosvjennuju osnovu.
 ///
-/// Key §12.3 rules:
-/// - `-tiō / -tiōnem` → `-cija` (fem., I): `natio` → `nacija`
-/// - `-tās / -tātem` → `-tet` (masc., II): `universitas` → `universitet`
-/// - `-or / -ōrem` → `-or` (masc., II): `doctor` → `doktor`
-/// - `-us` (2nd decl.) → `-∅` (masc., II): `circus` → `cirk`
-/// - `-um` (2nd decl.) → `-um` (masc., II): `museum` → `museum`
-/// - `-a` (1st decl.) → `-a` (fem., I): `forma` → `forma`
-/// - Source `e` is preserved as plain `e` (not `je`) to stay close to the source.
+/// | Okonczanije istocznikogo | Rusinskoje | Rod, sklonjenije | Primjer |
+/// |---|---|---|---|
+/// | `-tiō, -tiōnem` | `-cija` | zzenskij, I | `natio` → `nacija` |
+/// | `-tās, -tātem` | `-tet` | muzzskoj, II | `universitas` → `universitet` |
+/// | `-or, -ōrem` | `-or` | muzzskoj, II | `doctor` → `doktor` |
+/// | `-us` (vtoroje sklonjenije) | `-∅` | muzzskoj, II | `circus` → `cirk` |
+/// | `-um` (vtoroje sklonjenije) | `-um`, bjez izmjenjenijego | muzzskoj, II | `museum` → `museum` |
+/// | `-a` (pjervoje sklonjenije) | `-a` | zzenskij, I | `forma` → `forma` |
+///
+/// Kod znajet jeszcze tri sluczaja: `-sio`, `-xio` → `-sija`, `-ksija` (zzenskij, I); drugoje
+/// slovo trjetogo sklonjenijego dajet kosvjennuju osnovu iz roditjeljna padjezza na `-is`;
+/// kazzdoje drugoje slovo ostavajet prjamaja osnova.
+///
+/// `e` istocznikogo ostavajet prostoje `e` (nje `je`), cztoby slovo stojalo blizko k istoczniku.
+///
+/// Osnova jest latinskaja **kosvjennaja** osnova, a nje imjenitjeljnyj padjezz: `natio` sja
+/// zaimstvujet ot `natiōn-`, a nje ot `natio`, toczno kak slavjanskije jazyki jesut djelali
+/// vsjegda. Citatnaja forma jest `nacija`. Po prisposobljeniji zaimstvovanije sja sklonjajet kak
+/// svoje slovo svojego klassogo, i strogo ([`LoanDeclension`]).
+///
+/// Latinskoje okonczanije, kotoroje mozzno zapisatj rusinskimi bukvami, prosto ostavajet.
+/// `museum` jest `museum`, a nje `muzeo`: `-um` mozzno zapisatj i mozzno uznatj (russkij jazyk
+/// jest imjel `музеум` prjezzdje, czem `музей`), i pjerjedjelka v `-o` nje dajet niczego, czego
+/// sklonjenije uzze nje dajet. Zaimstvovanije sja stanovit svoje slovo czerjez **sklonjenije**
+/// (§3.9), a nje czerjez novoje djeljenije na czasti.
+///
+/// Jesli slovo jest zapisano s zaglavnoj bukvoj, sja konczajet na `-a` i `pos` soderzzet `masc`,
+/// sje jest muzzskoje slovo s polom. Togda funkcija stavit zaglavnuju bukvu i znak citaty:
+/// `Seneka'`.
+///
+/// Zvukovyje pravila sja primjenjajut prjezzdje, czem `-us` sja otbrasyvajet: tak `c` pjerjed
+/// `u` uzze jest `k` (`circus` → `cirk`). Jesli slovo nje imit ni odinoj prigodnoj bukvy,
+/// rusinskaja stroka jest pusta, a rod i sklonjenije jestje `None`.
 pub fn adapt_latin(lemma: &str, genitive: Option<&str>, pos: &str) -> LoanAdaptation {
     let trimmed = lemma.trim();
     let is_capitalized = trimmed.chars().next().is_some_and(char::is_uppercase);
@@ -287,6 +540,12 @@ pub fn adapt_latin(lemma: &str, genitive: Option<&str>, pos: &str) -> LoanAdapta
 // Greek (§12.3)
 // ---------------------------------------------------------------------------
 
+/// Pjerjevodit grjeczeskoje pisjmo, s kazzdym znakom pridyhanijego i udarjenijego, v prostyje
+/// latinskije bukvy. Prinimajet i grjeczeskoje slovo, kotoroje uzze jest zapisano latinicoj.
+///
+/// `γ` pjerjed `γ`, `κ`, `ξ`, `χ` → `n`; `ου` → `u`; `υ` → `i`; `η`, `ε` → `e`; `ω` → `o`;
+/// `θ` → `t`; `φ` → `f`; `χ` → `h`; `ξ` → `ks`; `ψ` → `ps`. Ostatocznyje sostavnyje znaki sja
+/// ubirajut, cztoby bukvy digrafa (`ο` + `υ`) stojali rjadom.
 fn greek_to_roman_base(s: &str) -> String {
     let composed = crate::compose_nfd(s.trim());
     // Filter out residual combining marks (e.g., Greek NFD breathing/accent marks)
@@ -360,6 +619,19 @@ fn greek_to_roman_base(s: &str) -> String {
     out
 }
 
+/// Zvukovyje pravila i pravila okonczanijego dlja grjeczeskogo slovogo v latinskoj zapisi (§12.3).
+///
+/// | Okonczanije istocznikogo | Rusinskoje | Rod, sklonjenije | Primjer |
+/// |---|---|---|---|
+/// | `-ισμός` | `-izm` | muzzskoj, II | `organismos` → `organizm` |
+/// | `-ία` | `-ija` | zzenskij, I | `philosophia` → `filosofija` |
+/// | `-της` | `-t` | muzzskoj, II | `poiētēs` → `pojet` |
+///
+/// Kod znajet jeszcze odino okonczanije: `-os` po soglasnom sja otbrasyvajet (muzzskoj, II).
+///
+/// Bukvy: `ph` → `f`; `th` → `t`; `kh`, `ch` → `h`; `rh` → `r`; `x` → `ks`; `ou` → `u`;
+/// `oie` → `oje`; `y` → `i`; `c` → `k`. Kak i latinskij nabor, sjej nabor hranit `e` istocznikogo
+/// i nje smjagczajet soglasnogo: knizznyj sloj stoit blizko k istoczniku.
 const GREEK_PHONO_LAWS: RuleSet<'static> = sound_laws! {
     classes {
         V = ["a", "e", "i", "o", "u"];
@@ -381,8 +653,11 @@ const GREEK_PHONO_LAWS: RuleSet<'static> = sound_laws! {
     }
 };
 
+/// Sobrana programma grjeczeskih pravilov; ona sja sobirajet odin raz.
 static GREEK_PROGRAM: OnceLock<Program<'static>> = OnceLock::new();
 
+/// Vozvraszczajet sobranuju programmu grjeczeskih pravilov; jesli nabor sja nje sobirajet,
+/// vozvraszczajet pustuju programmu.
 fn greek_program() -> &'static Program<'static> {
     GREEK_PROGRAM.get_or_init(|| match GREEK_PHONO_LAWS.compile() {
         Ok(p) => p,
@@ -390,12 +665,16 @@ fn greek_program() -> &'static Program<'static> {
     })
 }
 
-/// Adapt a Greek lemma (Greek Unicode or romanized) into Ruthenian per §12.3.
+/// Prisposobljajet grjeczeskuju citatnuju formu (grjeczeskimi bukvami ili latinicoj) k
+/// rusinskomu jazyku po §12.3.
 ///
-/// Examples:
-/// - `organismos` / `ὀργανισμός` → `organizm` (masc., II)
-/// - `philosophia` / `φιλοσοφία` → `filosofija` (fem., I)
-/// - `poiētēs` / `ποιητής` → `pojet` (masc., II)
+/// Primjery:
+/// - `organismos` / `ὀργανισμός` → `organizm` (muzzskoj, II)
+/// - `philosophia` / `φιλοσοφία` → `filosofija` (zzenskij, I)
+/// - `poiētēs` / `ποιητής` → `pojet` (muzzskoj, II)
+///
+/// Rod i sklonjenije sljedujut iz rusinska okonczanija. Jesli slovo nje imit ni odinoj prigodnoj
+/// bukvy, rusinskaja stroka jest pusta.
 pub fn adapt_greek(lemma: &str, pos: &str) -> LoanAdaptation {
     let roman = greek_to_roman_base(lemma);
     if !roman.chars().any(|c| c.is_ascii_alphabetic()) {
@@ -441,6 +720,12 @@ pub fn adapt_greek(lemma: &str, pos: &str) -> LoanAdaptation {
 // Sanskrit (§12.3)
 // ---------------------------------------------------------------------------
 
+/// Privodit sanskritskuju osnovu v zapisi `IAST` k prostym bukvam.
+///
+/// Dolgoje `ā` sja hranit kak `Ā`, cztoby `-ā` (zzenskij rod) i `-tā` nje sovpadali s `-a`
+/// (muzzskoj rod). Drugije dolgije glasnyje sja stanovjat kratkije. `ṛ` → `ri`; `ḷ` → `li`;
+/// `ṃ` → `m`; `ḥ` → `h`; kazzdyj nosovoj soglasnyj → `n`; `ṭ`, `ḍ` → `t`, `d`; `ś` i `ṣ` →
+/// vrjemjennyj znak `Š`. Konjecznyj djefis osnovy sja ubirajet.
 fn normalize_sanskrit_iast(s: &str) -> String {
     let composed = crate::compose_nfd(s.trim().trim_end_matches('-'));
     let mut out = String::with_capacity(composed.len());
@@ -468,6 +753,25 @@ fn normalize_sanskrit_iast(s: &str) -> String {
     out
 }
 
+/// Pravila dlja sanskritskogo slovogo: puristskij sloj (§12.3).
+///
+/// Sjej sloj sluzzit novoobrazovaniju tam, gdje svoja ili grjeko-latinskaja forma jest
+/// njezzelatjeljna. Sanskrit nje jest *istocznik* povsjednjevnogo slovarjego; on dajet knizznyje
+/// obrazovanija po tjem zze pravilnym sootvjetstvijem:
+///
+/// | Sanskrit | Rusinskoje | Rod |
+/// |---|---|---|
+/// | `-a` | `-∅` | muzzskoj |
+/// | `-ā` | `-a` | zzenskij |
+/// | `-am` | `-o` | srjednij |
+/// | `-tva` | `-stvo` | srjednij |
+/// | `-tā` | `-ostj` | zzenskij |
+///
+/// Pravila okonczanijego stojat pjervymi: kratkoje `-a` sja otbrasyvajet prjezzdje, czem dolgoje
+/// `-Ā` sja stanovit `-a`. Potom sljedujut soglasnyje: `ch`, `c` → `cz`; `jh`, `j` → `dzz`;
+/// pridyhatjeljnyje soglasnyje tjerjajut pridyhanije (`kh` → `h`, `gh` → `g`, `th` → `t`,
+/// `dh` → `d`, `ph` → `p`, `bh` → `b`); `Š` → `sz`; `y` → `j`. Posljednoje pravilo ubirajet `j`
+/// mjezzdu szipjaszczim i glasnym (§3.8, pravilo 2).
 const SANSKRIT_LAWS: RuleSet<'static> = sound_laws! {
     classes {
         V = ["a", "e", "i", "o", "u", "Ā"];
@@ -501,8 +805,11 @@ const SANSKRIT_LAWS: RuleSet<'static> = sound_laws! {
     }
 };
 
+/// Sobrana programma sanskritskih pravilov; ona sja sobirajet odin raz.
 static SANSKRIT_PROGRAM: OnceLock<Program<'static>> = OnceLock::new();
 
+/// Vozvraszczajet sobranuju programmu sanskritskih pravilov; jesli nabor sja nje sobirajet,
+/// vozvraszczajet pustuju programmu.
 fn sanskrit_program() -> &'static Program<'static> {
     SANSKRIT_PROGRAM.get_or_init(|| match SANSKRIT_LAWS.compile() {
         Ok(p) => p,
@@ -510,8 +817,11 @@ fn sanskrit_program() -> &'static Program<'static> {
     })
 }
 
-/// Adapt a Sanskrit IAST stem into Ruthenian per §12.3:
+/// Prisposobljajet sanskritskuju osnovu v zapisi `IAST` k rusinskomu jazyku po §12.3:
 /// `-tva` → `-stvo`, `-tā` → `-ostj`, `-am` → `-o`, `-ā` → `-a`, `-a` → `-∅`.
+///
+/// Funkcija nje provjerjajet, sovpadajet li zaimstvovanije s unasljedovanym slovom; o sjem
+/// govorit czastj `# Jeszcze nje v kodi` v opisaniji moduljego.
 pub fn adapt_sanskrit(lemma: &str, pos: &str) -> LoanAdaptation {
     let norm = normalize_sanskrit_iast(lemma);
     if !norm.chars().any(char::is_alphabetic) {
@@ -559,6 +869,8 @@ pub fn adapt_sanskrit(lemma: &str, pos: &str) -> LoanAdaptation {
 // Modern / English / French / German IPA + orthographic adaptation (§12.3)
 // ---------------------------------------------------------------------------
 
+/// Ubirajet iz foneticzeskoj zapisi skobki i znaki, kotoryje nje jesut zvuki: udarjenije,
+/// dolgotu, granicu slogogo, svjazku affrikaty, pridyhanije i znak mjagkosti.
 fn strip_ipa_suprasegmentals(ipa: &str) -> String {
     let mut out = String::with_capacity(ipa.len());
     for c in ipa.trim().chars() {
@@ -573,6 +885,20 @@ fn strip_ipa_suprasegmentals(ipa: &str) -> String {
     out
 }
 
+/// Pravila dlja novogo slojego (anglijskij, francuzskij, njemjeckij jazyk) po foneticzeskoj
+/// zapisi istocznikogo (§12.3). Znaki v pravilah jesut znaki foneticzeskoj zapisi, a nje
+/// rusinskije bukvy.
+///
+/// 1. affrikaty i soczetanija znakov;
+/// 2. diftongi i glasnyje s `r`;
+/// 3. soglasnyje;
+/// 4. glasnyje;
+/// 5. `e` po soglasnom, kotoryj imit mjagkuju paru, sja stanovit `je` (`mjetro`, `kompjutjer`);
+/// 6. vnutrjennije mjetki sja stanovjat rusinskije bukvy;
+/// 7. czistka pisjmogo: `j` mjezzdu szipjaszczim i glasnym sja ubirajet (§3.8, pravilo 2),
+///    udvojenyj soglasnyj sja piszet odin raz.
+///
+/// Novyj sloj, v otliczije ot knizzna sloja, piszet `je`.
 const MODERN_IPA_LAWS: RuleSet<'static> = sound_laws! {
     classes {
         C_PAL = ["p", "b", "t", "d", "k", "g", "f", "v", "s", "z", "m", "n", "l", "r"];
@@ -636,8 +962,11 @@ const MODERN_IPA_LAWS: RuleSet<'static> = sound_laws! {
     }
 };
 
+/// Sobrana programma pravilov foneticzeskoj zapisi; ona sja sobirajet odin raz.
 static MODERN_IPA_PROGRAM: OnceLock<Program<'static>> = OnceLock::new();
 
+/// Vozvraszczajet sobranuju programmu pravilov foneticzeskoj zapisi; jesli nabor sja nje
+/// sobirajet, vozvraszczajet pustuju programmu.
 fn modern_ipa_program() -> &'static Program<'static> {
     MODERN_IPA_PROGRAM.get_or_init(|| match MODERN_IPA_LAWS.compile() {
         Ok(p) => p,
@@ -645,6 +974,14 @@ fn modern_ipa_program() -> &'static Program<'static> {
     })
 }
 
+/// Pravila dlja novogo slojego po napisaniju istocznikogo (§12.3). Oni sja primjenjajut, kogda
+/// foneticzeskoj zapisi nje jest.
+///
+/// Italjanskoje `zz` → `c` (`pizza` → `pica`); `tsch`, `ch` → `cz`; `sch`, `sh` → `sz`;
+/// `zh` → `zz`; `ph` → `f`; `qu` → `kv`; `th` → `t`; `x` → `ks`; `w` → `v`; `ck` → `k`;
+/// `c` pjerjed `e`, `i`, `y` ostavajet `c`, inaczeje `k`; `pu` pjerjed `t` → `pju`; `e` po
+/// soglasnom, kotoryj imit mjagkuju paru, → `je`; `y` → `i`; udvojenyj soglasnyj sja piszet odin
+/// raz; `j` mjezzdu szipjaszczim i glasnym sja ubirajet (§3.8, pravilo 2).
 const MODERN_ORTHO_LAWS: RuleSet<'static> = sound_laws! {
     classes {
         C_PAL = ["p", "b", "t", "d", "k", "g", "f", "v", "s", "z", "m", "n", "l", "r"];
@@ -675,8 +1012,11 @@ const MODERN_ORTHO_LAWS: RuleSet<'static> = sound_laws! {
     }
 };
 
+/// Sobrana programma pravilov napisanijego; ona sja sobirajet odin raz.
 static MODERN_ORTHO_PROGRAM: OnceLock<Program<'static>> = OnceLock::new();
 
+/// Vozvraszczajet sobranuju programmu pravilov napisanijego; jesli nabor sja nje sobirajet,
+/// vozvraszczajet pustuju programmu.
 fn modern_ortho_program() -> &'static Program<'static> {
     MODERN_ORTHO_PROGRAM.get_or_init(|| match MODERN_ORTHO_LAWS.compile() {
         Ok(p) => p,
@@ -684,6 +1024,8 @@ fn modern_ortho_program() -> &'static Program<'static> {
     })
 }
 
+/// Ubirajet diakriticzeskije znaki nad bukvami novogo slovogo i pjerjevodit bukvy v strocznyje.
+/// `ç` → `s`; `ß` → `ss`. Ostavljajet toljko bukvy `ASCII`, djefis i probjel.
 fn strip_modern_spelling(spelling: &str) -> String {
     let composed = crate::compose_nfd(spelling.trim());
     let mut out = String::with_capacity(composed.len());
@@ -704,10 +1046,13 @@ fn strip_modern_spelling(spelling: &str) -> String {
     out
 }
 
-/// Align unstressed schwa (`ə`) and reduced vowels (`ɪ`) in IPA with Latin
-/// orthography where Slavic internationalisms keep the graphic vowel (e.g.,
-/// English `/kəmˈpjuːtər/` + `"computer"` → `kompjutjer`, `/ˈmɑːrkɪtɪŋ/` +
-/// `"marketing"` → `markjeting`).
+/// Soglasujet bjezudarnyj `ə` i slabyj `ɪ` foneticzeskoj zapisi s latinskim napisanijem tam,
+/// gdje slavjanskije mjezzdunarodnyje slova hranjat pisjmjennyj glasnyj (naprimjer anglijskoje
+/// `/kəmˈpjuːtər/` + `"computer"` → `kompjutjer`, `/ˈmɑːrkɪtɪŋ/` + `"marketing"` →
+/// `markjeting`).
+///
+/// Naczaljnoje `kəm` pri napisaniji `com-` sja stanovit `kom`, a `kən` pri `con-` sja stanovit
+/// `kon`. Konjecznoje `ɪtɪŋ` pri napisaniji `-eting` sja stanovit `etɪŋ`.
 fn refine_ipa_with_spelling(ipa_clean: &str, sp: &str) -> String {
     let mut s = ipa_clean.to_owned();
     // Initial /kəm-/ spelled `com-` -> `kom-` (internationalism prefix `com-`).
@@ -724,11 +1069,30 @@ fn refine_ipa_with_spelling(ipa_clean: &str, sp: &str) -> String {
     s
 }
 
-/// Adapt a modern (English, French, German, Italian) loanword into Ruthenian
-/// ASCII using IPA `sound-law` rules plus §12.3 morphological rules
-/// (`-tion` → `-cija`, `-ing` → `-ing`, `-a` → fem. I, `-o/-u/-i/-e` → neuter II
-/// declined, consonant → masc. II), falling back deterministically to spelling
-/// when IPA is absent.
+/// Prisposobljajet novoje zaimstvovanije (anglijskoje, francuzskoje, njemjeckoje, italjanskoje)
+/// k rusinskomu jazyku v bukvah `ASCII`: zvukovyje pravila `sound-law` po foneticzeskoj zapisi
+/// i pravila okonczanijego §12.3.
+///
+/// | Vid slovogo | Rusinskoje | Primjer |
+/// |---|---|---|
+/// | sja konczajet soglasnym | muzzskoj, II, bjez izmjenjenijego | `computer` → `kompjutjer` |
+/// | sja konczajet na `-a` | zzenskij, I | `pizza` → `pica` |
+/// | sja konczajet na `-o`, `-u`, `-i`, `-e` | srjednij, II, **sja sklonjajet** | `metro` → `mjetro`, `mjetrogo`, `mjetru` |
+/// | `-tion` (francuzskoje, anglijskoje) | `-cija` | `station` → `stancija` |
+/// | `-ing` | `-ing`, muzzskoj | `marketing` → `markjeting` |
+///
+/// Trjetaja stroka jest glavnaja: v rusinskom jazyci **nje jest njesklonjajemyh slovov**. Russkij
+/// jazyk ostavljajet 1 193 zaimstvovanija bjez sklonjenijego; rusinskij jazyk sklonjajet
+/// kazzdoje. Sje jest uporjadoczenije *dobavljenijem*: zaimstvovanije sja stanovit svoje slovo,
+/// a nje stoit v karantini.
+///
+/// Jesli foneticzeskaja zapisj jest, sja primjenjajut pravila `MODERN_IPA_LAWS`. Jesli jeje nje
+/// jest ili ona nje dajet ni odinoj bukvy, sja primjenjajut pravila napisanijego
+/// `MODERN_ORTHO_LAWS`. Vybor jest odnoznacznyj.
+///
+/// Dlja `-tion` osnova prohodit latinskije pravila i poluczajet `-cija` (`nation` → `nacija`).
+/// Slovo `station` jest zapisano v kodi otdjeljno i dajet `stancija`: sje `n` iz pravila nje
+/// sljedujet.
 pub fn adapt_modern_ipa(ipa: &str, spelling: &str, pos: &str) -> LoanAdaptation {
     let sp = strip_modern_spelling(spelling);
     let ipa_clean = strip_ipa_suprasegmentals(ipa);

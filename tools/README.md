@@ -8,7 +8,7 @@ complete record set, never a sample — see
 > attested (I7), so nothing here produces a figure about it. The fixtures
 > `build_fixture.py` writes are source-language evidence for `ruthenian-extract`
 > and are not used by `ruthenian-core`, which is measured against
-> `docs/RUTHENIAN.md` instead.
+> its own corpus, `crates/ruthenian-core/tests/corpus/paradigms.tsv`.
 
 ```bash
 cd ~/Desktop/code/wikidata

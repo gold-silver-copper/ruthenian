@@ -575,7 +575,7 @@ fn reader_is_the_definition() {
     );
 }
 
-/// The word-final mark (`RUTHENIAN.md` §2.1) is accepted, is distinguishable,
+/// The word-final mark (§2.1) is accepted, is distinguishable,
 /// and is dropped from the Cyrillic form **declaredly** rather than incidentally.
 ///
 /// The mark means "not what the ending predicts" — class 6 on a verb, an
@@ -667,7 +667,7 @@ fn transliteration_never_emits_a_mark() {
 /// `ж ш ч щ` take `e`, never `je`, and the reading inverts it exactly.
 ///
 /// The four are all outputs of palatalization, so none of them has a hard/soft
-/// contrast for a `j` to mark (`RUTHENIAN.md` §2.2). This is what makes
+/// contrast for a `j` to mark (§2.2). This is what makes
 /// transliteration produce a *Ruthenian* spelling rather than one a lexicon
 /// step would have to correct: `жена` is `zzena`, which is the word §3.5
 /// declines.
@@ -715,7 +715,7 @@ fn hushing_takes_e() {
 ///
 /// `ё` is not a vowel of its own: it is stressed `е` after the East Slavic
 /// `*e > o` shift, so `нёс` and `несу` are one root. The shift is conditioned
-/// entirely by stress and `RUTHENIAN.md` §2.1 does not write stress, so
+/// entirely by stress and §2.1 does not write stress, so
 /// spelling it would encode an alternation the language cannot see and the stem
 /// would stop being invariant (§2.5).
 ///
@@ -725,7 +725,7 @@ fn hushing_takes_e() {
 /// plain `е`.
 ///
 /// It also frees the sequence `jo`, which the soft endings need. `zjemljo` is
-/// `zjeml` + the soft `-o` (`RUTHENIAN.md` §3.5), and while `ё` held the
+/// `zjeml` + the soft `-o` (§3.5), and while `ё` held the
 /// digraph that read back as `землё`.
 #[test]
 fn yo_is_not_a_letter() {

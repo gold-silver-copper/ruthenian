@@ -3,14 +3,7 @@
 // PIE/Dialectometry/Colexification, PCFP/Flexion/Colophon) in dense Wiktionary tables.
 
 import { layerBadgeClass, wikilinkText } from './article.js';
-
-const ALPHABET_32 = [
-  ['a', 'glasn.'], ['b', 'sogl.'], ['v', 'sogl.'], ['g', 'sogl.'], ['d', 'sogl.'], ['je', 'mjagk.'],
-  ['zz', 'szip.'], ['z', 'sogl.'], ['i', 'glasn.'], ['j', 'sogl.'], ['k', 'sogl.'], ['l', 'sogl.'],
-  ['m', 'sogl.'], ['n', 'sogl.'], ['o', 'glasn.'], ['p', 'sogl.'], ['r', 'sogl.'], ['s', 'sogl.'],
-  ['t', 'sogl.'], ['u', 'glasn.'], ['f', 'sogl.'], ['h', 'sogl.'], ['c', 'sogl.'], ['cz', 'szip.'],
-  ['sz', 'szip.'], ['szcz', 'szip.'], ["'", 'razd.'], ['y', 'glasn.'], ['e', 'tvjerd.'], ['ju', 'mjagk.'], ['ja', 'mjagk.'], ['jo', 'j+o'],
-];
+import { renderGrammar } from './grammar.js';
 
 function svgSparkline(points, width = 560, height = 160, xLabel = '', yLabel = '') {
   if (!points.length) return '';
@@ -66,22 +59,24 @@ function markKeyword(verse, keyword, esc) {
   return out + esc(verse.slice(at));
 }
 
-export async function renderAppendix(container, ctx, name) {
+export async function renderAppendix(container, ctx, name, param) {
   const active = name || 'Grammatika';
   ctx.setTabs([
     { label: 'Grammatika', hash: '#/Prilozzjenije:Grammatika', active: active === 'Grammatika' },
+    { label: 'Tipologija', hash: '#/Prilozzjenije:Tipologija', active: active === 'Tipologija' },
     { label: 'Biblija', hash: '#/Prilozzjenije:Biblija', active: active === 'Biblija' },
     { label: 'Sravnjenije', hash: '#/Prilozzjenije:Sravnjenije', active: active === 'Sravnjenije' },
     { label: 'Kolofon', hash: '#/Prilozzjenije:Kolofon', active: active === 'Kolofon' },
   ]);
 
-  if (active === 'Grammatika') await renderGrammarAppendix(container, ctx);
+  if (active === 'Grammatika') await renderGrammar(container, ctx, param);
+  else if (active === 'Tipologija') await renderTypologyAppendix(container, ctx);
   else if (active === 'Biblija') await renderBibleAppendix(container, ctx);
   else if (active === 'Sravnjenije') await renderComparativeAppendix(container, ctx);
   else await renderColophonAppendix(container, ctx);
 }
 
-async function renderGrammarAppendix(container, ctx) {
+async function renderTypologyAppendix(container, ctx) {
   const { esc, fmtNum, fmtPct } = ctx;
   const typ = await ctx.data.loadStation('typology');
   const langs = typ.typology?.languages || [];
@@ -89,12 +84,8 @@ async function renderGrammarAppendix(container, ctx) {
   const fst = typ.fst_complexity || {};
 
   container.innerHTML = `
-    <h1 class="article-title"><span>Prilozzjenije:Grammatika</span><span class="layer-tag">§2–§11</span></h1>
-    <div class="article-sub">Alfavit ASKII, tipologiczeskij profilj, sinkrjetizm i konjecznyje avtomaty</div>
-
-    <h2 class="wiki-h2">Normativnyj 32-bukvjennyj alfavit (§2.1)</h2>
-    <p>Czistyj ASKII bjez diakritiki. Pjatj soglasnyh (<code>j</code>, <code>cz</code>, <code>szcz</code>, <code>zz</code>, <code>sz</code>) nikogda nje bjerut <code>j</code> pjerjed glasnoj. Razdjelitjelj <code>'</code> naczinajet novuju bukvu (<code>sz'czi</code> protiv <code>szczi</code>).</p>
-    <div class="alphabet-grid">${ALPHABET_32.map(([g, d]) => `<div class="alpha-cell"><b>${esc(g)}</b><span>${esc(d)}</span></div>`).join('')}</div>
+    <h1 class="article-title"><span>Prilozzjenije:Tipologija</span></h1>
+    <div class="article-sub">Tipologiczeskij profilj, sinkrjetizm i konjecznyje avtomaty</div>
 
     <h2 class="wiki-h2">Tipologiczeskoje sravnjenije</h2>
     <div class="scroll-x"><table class="wikitable">

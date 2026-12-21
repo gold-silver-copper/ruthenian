@@ -20,7 +20,7 @@ use ruthenian_core::{
 };
 
 mod support;
-use support::{corpus, corpus_header, crate_dir, fnv1a64, repo_root};
+use support::{corpus, corpus_header, crate_dir};
 
 /// Every `.rs` file under `src/`, as (path, text).
 fn sources() -> Vec<(String, String)> {
@@ -39,58 +39,6 @@ fn sources() -> Vec<(String, String)> {
     }
     assert!(out.len() >= 5, "expected the whole module set, got {out:?}");
     out
-}
-
-// --------------------------------------------------------------------------
-// 2. spec_currency
-//    Witness: change one byte of docs/RUTHENIAN.md without regenerating.
-// --------------------------------------------------------------------------
-/// The corpus was generated from *this* specification.
-///
-/// Without this, editing a paradigm in the specification leaves the corpus
-/// asserting the old forms, and the conformance test goes on passing while
-/// checking something the language no longer says.
-#[test]
-fn spec_currency() {
-    let spec = repo_root().join("docs/RUTHENIAN.md");
-    let bytes = std::fs::read(&spec).expect("the specification is in the repository");
-    let recorded = corpus_header("spec-fnv1a64");
-    let actual = format!("{:#018x}", fnv1a64(&bytes));
-    assert_eq!(
-        recorded, actual,
-        "docs/RUTHENIAN.md has changed since the corpus was generated.\n\
-         Run `python3 tools/extract_paradigms.py` and review the corpus diff."
-    );
-}
-
-// --------------------------------------------------------------------------
-// 2b. spec_tables_current
-//     Witness: edit any cell inside a render block in docs/RUTHENIAN.md.
-// --------------------------------------------------------------------------
-/// Every marked table in the specification is byte-identical to a fresh
-/// rendering from the engine, and every renderer's block is present.
-///
-/// This is the other half of law 1: prose is normative and the corpus checks
-/// the code against it; tables are rendered and this checks the spec against
-/// the code. A hand edit inside a marked block cannot survive, and a renderer
-/// whose block was deleted from the spec cannot go silently unpublished.
-#[test]
-fn spec_tables_current() {
-    let path = repo_root().join("docs/RUTHENIAN.md");
-    let spec = std::fs::read_to_string(&path).expect("the specification is in the repository");
-    for (id, _) in ruthenian_core::render::blocks() {
-        assert!(
-            spec.contains(&format!("<!-- render:{id} -->")),
-            "the spec has no block for `{id}` — its table is unpublished"
-        );
-    }
-    let fresh = ruthenian_core::render::apply(&spec).expect("markers are well-formed");
-    assert!(
-        fresh == spec,
-        "docs/RUTHENIAN.md's rendered tables differ from the engine.\n\
-         Run `cargo run -p ruthenian-core --example render_spec`, then\n\
-         `python3 tools/extract_paradigms.py`."
-    );
 }
 
 // --------------------------------------------------------------------------

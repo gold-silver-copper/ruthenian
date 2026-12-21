@@ -1,10 +1,64 @@
-//! Productive, not necessarily attested, formations (§8). Affix meaning
-//! describes the operation, not a dictionary definition of its result.
+//! Slovoobrazovanije (§8). Modulj strojit produktivnyje slova. Takoje slovo nje
+//! vsjegda jest zasvidjetjeljstvovano. Smysl affiksogo opisyvajet djejstvije nad
+//! osnovoj, a nje slovarnoje tolkovanije gotovogo slovogo.
+//!
+//! # Zaczem jest sjej modulj
+//!
+//! Porjadok slojev (§12.4) stavit svoje slovo pjerjed grjeko-latinskim
+//! zaimstvovanijem. Sjej modulj dajet dlja togo orudije: zakryt i produktivn
+//! nabor affiksov. S jim kazzdyj korjenj mogit datj nova slova.
+//!
+//! Kazzdyj suffiks jest unasljedovan, i kazzdyj jest praviljn. Na szvi djejstvujut
+//! toljko palatalizacijy §2.4 i niczto drugoje nje djejstvujet.
+//!
+//! # Sostav
+//!
+//! - §8.1, suszczestvitjeljnyje ot glagolom: `DEVERBAL`.
+//! - §8.2, suszczestvitjeljnyje ot suszczestvitjeljnym i prilagatjeljnym: `NOMINAL`.
+//! - §8.3, prilagatjeljnyje: `ADJECTIVAL`.
+//! - §8.4, glagoly: `VERBAL`.
+//! - §8.5, pristavki: `VERB_PREFIXES` i `OTHER_PREFIXES`.
+//! - §8.6, slovoslozzenije: [`compound`].
+//! - Rjad proizvodnyh slovov ot korjenja: [`generate_word_family`].
+//! - Obratnyj putj, razbor slovogo: [`segment_slavic_word`].
+//!
+//! # Jeszcze nje v kodi
+//!
+//! - **Rod i sklonjenije proizvodnogo suszczestvitjeljnogo.** Tablicy §8.1 i §8.2
+//!   dajut rod i sklonjenije dlja kazzdogo suffiksogo. Kod jih nje hranit. Slovo na
+//!   `-ostj` jest zzenskogo rodogo i imit sklonjenije III, no kod dajet `dobrostj` bjez
+//!   znakogo citaty `'`. Slovo na `-tjelj` jest oduszevljenno, no kod nje piszet
+//!   vjelikoj bukvy.
+//! - **Vid po pristavci.** Glagoljnaja pristavka dajet glagolu sovjerszennyj vid
+//!   (§7.2). [`DerivedWord`] nje imit poljego dlja vidogo.
+//! - **Smysl `po-`.** §8.5 nazyvajet `po-` pustoj pristavkoj sovjerszennogo vidogo.
+//!   §7.2 govorit inako: `po-` znaczit `for a while` i nje jest pusta. Kod hranit
+//!   toljko slovo `perfective`.
+//! - **`-je-` po `c`.** §8.6 trjebujet `-je-` po mjagkoj ili szipjaszczoj osnovi.
+//!   Kod znajet toljko `cz`, `sz`, `zz`; po `c`, `s`, `z` on stavit `-o-`.
+//! - **Proizvodnoje slovo ot proizvodna.** Kod dilajet odin szag. Cip iz dvoma
+//!   szagoma nado strojitj dvoma vyzovoma.
 use crate::Pos::{self, *};
 use ruthenian_core::spelling::{Palatal, join, mutate_present_stem, palatalize};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
+/// Suffiksy, izze strojat suszczestvitjeljnoje ot glagola (§8.1). Para jest
+/// suffiks i anglijskoje pojasnjenije djejstvijego; pojasnjenije idjet v polje
+/// `gloss`.
+///
+/// | Suffiks | Smysl | Rod, sklonjenije | Primjer |
+/// |---|---|---|---|
+/// | `-nije` | djejstvije, otglagoljnoje suszczestvitjeljnoje | srjednij, II | `czitatj` → `czitanije` (`reading`) |
+/// | `-tjelj` | dijatjelj | muzzskoj, II | `czitatj` → `czitatjelj` (`reader`) |
+/// | `-tjeljstvo` | zanjatije dijatjeljego | srjednij, II | → `czitatjeljstvo` |
+/// | `-tjeljka` | dijatjelj zzenskogo rodogo | zzenskij, I | → `czitatjeljka` |
+/// | `-ba` | djejstvije, konkrjetno | zzenskij, I | `boritj` → `borjba` (`struggle`) |
+/// | `-ok` | odnokratnoje djejstvije | muzzskoj, II | `brositj` → `brosok` (`a throw`) |
+/// | `-lo` | orudije | srjednij, II | `mytj` → `mylo` (`soap`) |
+///
+/// `-nije` sja strojit ot proszedszej osnovy i prinimajet jotaciju:
+/// `poczitatj` → `poczitanije`, `vidjetj` → `vidjenije`.
 const DEVERBAL: &[(&str, &str)] = &[
     ("nije", "action"),
     ("tjelj", "agent"),
@@ -14,6 +68,27 @@ const DEVERBAL: &[(&str, &str)] = &[
     ("ok", "single instance"),
     ("lo", "instrument"),
 ];
+/// Suffiksy, izze strojat suszczestvitjeljnoje ot suszczestvitjeljna ili
+/// prilagatjeljna (§8.2).
+///
+/// | Suffiks | Smysl | Rod, sklonjenije | Primjer |
+/// |---|---|---|---|
+/// | `-ostj` | otvljeczennoje kaczestvo | zzenskij, III | `dobr` → `dobrostj` (`goodness`) |
+/// | `-stvo` | otvljeczennoje ili sobiratjeljnoje | srjednij, II | `czelovjek` → `czelovjeczstvo` |
+/// | `-nik` | dijatjelj; lico, zanjato czem-libo | muzzskoj, II | `uk-` → `ucznik` (`pupil`) |
+/// | `-ica` | zzenskoje lico ili prjedmjet | zzenskij, I | `car` → `carica` |
+/// | `-ka` | zzenskoje lico, umjenjszitjeljnoje | zzenskij, I | `ruka` → `ruczka` |
+/// | `-jec` | czelon, dijatjelj | muzzskoj, II | `borjec` (`fighter`) |
+/// | `-iszcze` | uvjeliczitjeljnoje, misto | srjednij, II | `dom` → `domiszcze` |
+/// | `-ok`, `-jek` | umjenjszitjeljnoje | muzzskoj, II | `dom` → `domok` |
+/// | `-cze` | umjenjszitjeljnoje | srjednij, II | `okno` → `okoncze` |
+///
+/// `-ostj` jest produktivnyj suffiks otvljeczennogo suszczestvitjeljnogo. On sja
+/// prisojedinjajet k kratkoj formi prilagatjeljnogo: `dobr` → `dobrostj`, a nje
+/// `*dobryjostj`.
+///
+/// V kodi anglijskoje pojasnjenije jest korotczejsze tablicy: `-stvo` imit toljko
+/// `collective`, `-nik` toljko `person concerned with`, `-jec` toljko `member`.
 const NOMINAL: &[(&str, &str)] = &[
     ("ostj", "abstract quality"),
     ("stvo", "collective"),
@@ -26,6 +101,20 @@ const NOMINAL: &[(&str, &str)] = &[
     ("jek", "diminutive"),
     ("cze", "diminutive"),
 ];
+/// Suffiksy, izze strojat prilagatjeljnoje (§8.3).
+///
+/// | Suffiks | Smysl | Primjer |
+/// |---|---|---|
+/// | `-n-` | obszczeje otnositjeljnoje | `dom` → `domnyj` |
+/// | `-sk-` | otnositjeljnoje, ot mista ili naroda | `russ` → `russkyj` |
+/// | `-ov-`, `-in-` | pritjazzatjeljnoje, dlja konkrjetnogo licogo | `otjec` → `otcov`, `zzena` → `zzenin` |
+/// | `-liv-` | sklonn k czemu-libo | `czastj` → `czastlivyj` (`fortunate`) |
+/// | `-at-` | imit czto-libo | `boroda` → `borodatyj` (`bearded`) |
+/// | `-jenn-` | sdilan iz czega-libo | `djerjevo` → `djerjevjennyj` |
+///
+/// Pritjazzatjeljnyje prilagatjeljnyje na `-ov` i `-in` imjat toljko kratkuju
+/// formu. Oni jesut obycznyj sposob skazatj `X's` o konkrjetnom lici, vmjesto
+/// roditjeljnogo padjezzogo: `otcov dom` (`father's house`).
 const ADJECTIVAL: &[(&str, &str)] = &[
     ("n", "related to"),
     ("sk", "of a place or people"),
@@ -35,6 +124,15 @@ const ADJECTIVAL: &[(&str, &str)] = &[
     ("at", "provided with"),
     ("jenn", "made of"),
 ];
+/// Suffiksy, izze strojat glagol (§8.4).
+///
+/// | Suffiks | Smysl | Primjer |
+/// |---|---|---|
+/// | `-ova-` | otimjennyj glagol: dilatj ili bytj czto-libo | `car` → `carovatj` |
+/// | `-i-` | kauzativ, pjerjehodnyj glagol | `bjel` → `bjelitj` (`to whiten`) |
+/// | `-nu-` | odnokratnoje djejstvije | `dvig-` → `dvinutj` |
+/// | `-a-` | dlitjeljnoje djejstvije | `sjed-` → `sjedatj` |
+/// | `-yva-` | vtoricznyj njesovjerszennyj vid (§7.2) | `napisatj` → `napisyvatj` |
 const VERBAL: &[(&str, &str)] = &[
     ("ova", "do or be"),
     ("i", "cause"),
@@ -42,6 +140,18 @@ const VERBAL: &[(&str, &str)] = &[
     ("a", "durative"),
     ("yva", "secondary imperfective"),
 ];
+/// Glagoljnyje pristavki (§8.5). Pristavka imit smysl i takzze dajet glagolu
+/// sovjerszennyj vid (§7.2).
+///
+/// | | | | |
+/// |---|---|---|---|
+/// | `po-` pustaja pristavka sovjerszennogo vidogo | `na-` na czto-libo, koliczestvo | `za-` za czto-libo, naczalo | `pri-` prihod |
+/// | `pjerje-` czerjez, snova | `vy-` naruzzu | `do-` do konjeca, zavjerszenije | `ot-` proczj |
+/// | `pod-` pod | `nad-` nad | `raz-` vrozj | `s-` vmisti, vniz |
+/// | `u-` proczj, zavjerszenije | `v-` vnutrj | `iz-` iz | `pro-` skvozj |
+///
+/// V kodi anglijskoje pojasnjenije jest korotczejsze: `do-` imit toljko
+/// `completion`, a `po-` toljko `perfective`.
 const VERB_PREFIXES: &[(&str, &str)] = &[
     ("po", "perfective"),
     ("na", "onto, a quantity"),
@@ -60,6 +170,10 @@ const VERB_PREFIXES: &[(&str, &str)] = &[
     ("iz", "out of"),
     ("pro", "through"),
 ];
+/// Pristavki suszczestvitjeljnyh i prilagatjeljnyh (§8.5): `nje-` (otricanije,
+/// `njedobryj`), `bjez-` (bjez czego-libo, `bjezdomnyj`), `so-` (vmisti,
+/// `sobjesjednik`), `pra-` (prjedok, `pradjed`), `naj-` (prjevoshodnaja
+/// stjepjenj).
 const OTHER_PREFIXES: &[(&str, &str)] = &[
     ("nje", "negation"),
     ("bjez", "without"),
@@ -68,25 +182,42 @@ const OTHER_PREFIXES: &[(&str, &str)] = &[
     ("naj", "superlative"),
 ];
 
+/// Odino proizvodnoje slovo i putj k jemu.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DerivedWord {
+    /// Gotovoje slovo v citatnoj formi.
     pub word: String,
+    /// Czastj rjeczi novogo slovogo.
     pub pos: Pos,
+    /// Pojasnjenije: anglijskij smysl affiksogo i ishodnoje slovo.
     pub gloss: String,
+    /// Affiks s divisom: `po-`, `-nije`, `-ov-`.
     pub rule: String,
+    /// Czislo szagov ot ishodna slova. Tu ono vsjegda jest `1`.
     pub step: usize,
+    /// Ishodnoje slovo, toczno jako na vhodi.
     pub source: String,
 }
+/// Razbor slovogo na tri czasti: pristavka, korjenj, suffiks.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Segmentation {
+    /// Pristavka ili pustaja stroka.
     pub prefix: String,
+    /// Korjenj iz spiska izvistnyh korjenjev.
     pub root: String,
+    /// Ostatok po korjenji: suffiks i okonczanije.
     pub suffix: String,
 }
 
+/// Otbrasyvajet pjervoje podhodjaszczeje okonczanije iz spiska. Jesli ni odino
+/// nje podhodit, vozvraszczajet slovo bjez izminjenijego.
 fn strip<'a>(w: &'a str, endings: &[&str]) -> &'a str {
     endings.iter().find_map(|e| w.strip_suffix(e)).unwrap_or(w)
 }
+/// Osnova citatnoj formy po czasti rjeczi. Suszczestvitjeljnoje tirjajet `ja`,
+/// `je`, `a`, `o` ili `j`. Prilagatjeljnoje tirjajet `yj` ili `ij`. Glagol
+/// tirjajet `tj`. Osnova sja nje minjajet v paradigmi (§2.5), potomu niczto
+/// drugoje nje jest nudzzno.
 fn stem(w: &str, pos: Pos) -> &str {
     match pos {
         Noun => strip(w, &["ja", "je", "a", "o", "j"]),
@@ -96,7 +227,25 @@ fn stem(w: &str, pos: Pos) -> &str {
     }
 }
 
-/// Accept citation forms or roots. A bare soft root must retain its final j.
+/// Slovoslozzenije (§8.6). Dva korjenja sja sojedinjajetje sojedinitjeljnym
+/// glasnym: `-o-` po tvjerdoj osnovi, `-je-` po mjagkoj ili szipjaszczoj.
+///
+/// `vod-o-provod` (`water-conduit`), `pol-je-vodstvo` (`field-husbandry`),
+/// `czern-o-zjem` (`black-earth`).
+///
+/// Slovoslozzenije jest sovsjem produktivno. Ono jest pjervoje sjerjedstvo dlja
+/// novyh tjerminov, pjerjed grjeko-latinskim zaimstvovanijem (§12.4).
+/// `zjemljeopisanije` (`geography`) jest dostupno tam, gdje by inako bylo
+/// zaimstvovano `gjeografija`. Oba slovi jestje praviljni; vybor jest dilo
+/// stiljego.
+///
+/// Funkcija prinimajet citatnyje formy ili korjenjy. Golyj mjagkij korjenj nado
+/// pisatj s `j` na konjeci. Pustaja czastj dajet druguju czastj bjez
+/// izminjenijego.
+///
+/// Kod sczitajet osnovu mjagkoj, jesli sja pjervaja czastj konczajet na `j`,
+/// `je`, `ja`, ili jesli sja osnova konczajet na `cz`, `sz`, `zz`. Po
+/// szipjaszczoj sja `j` nje piszet (§3.8), potomu vyhodit `nozzedjel`.
 pub fn compound(left: &str, right: &str) -> String {
     if left.is_empty() {
         return right.into();
@@ -112,6 +261,34 @@ pub fn compound(left: &str, right: &str) -> String {
     format!("{}{right}", join(s, if soft { "je" } else { "o" }))
 }
 
+/// Prisojedinjajet odin suffiks k osnovi i dajet citatnuju formu.
+///
+/// Ot glagola:
+///
+/// - osnova snaczala tirjajet tjematiczeskij glasnyj: `ova`, `je`, `i` ili `a`;
+/// - `-ba` stavit `j` pjerjed soboj: `boritj` → `borjba`;
+/// - korjenj na `y` poluczajet `j` pjerjed `-ok`, `-ova-`, `-i-`, `-a-`, a pjerjed
+///   `-yva-` on tirjajet `y`: `mytj` → `myvatj`. Tak dva glasnaja nje stojajetje
+///   rjadom;
+/// - `-nije` ot mnogoslozzna glagola na `-itj` prinimajet jotaciju nastojaszczej
+///   osnovy (§7.11) i `je`: `rjeszitj` → `rjeszenije`;
+/// - pri ostaljnyh suffiksah ostajet proszedszaja osnova: `czita-nije`,
+///   `czita-tjelj`, `my-lo`.
+///
+/// Ot suszczestvitjeljna ili prilagatjeljna:
+///
+/// - `ss` na konjeci osnovy tirjajet odino `s` pjerjed `-sk-` i `-stvo`: `russ` →
+///   `russkyj`, `russtvo`;
+/// - `-stvo`, `-nik`, `-ka`, `-ica`, `-jec`, `-iszcze`, `-jek`, `-jenn-`, `-i-`
+///   vyzyvajut pjervuju palatalizaciju (§2.4): `ruka` → `ruczka`, `uk-` →
+///   `ucznik`, `czelovjek` → `czelovjeczstvo`;
+/// - tri osnovy imjat osobyj vid, vzjat iz primjerom §8: `otjec` + `-ov` →
+///   `otcov`, `okn-` + `-cze` → `okoncze`, `dvig-` + `-nu-` → `dvinutj`. To nje
+///   jest obszczeje pravilo: bjeglogo glasnogo jazyk nje imit (§2.5).
+///
+/// Prilagatjeljnoje poluczajet `-yj`, kromje pritjazzatjeljnyh `-ov` i `-in`:
+/// oni imjat toljko kratkuju formu. Glagol poluczajet `-tj`. Kod piszet `-yj` i
+/// po `k`: `russkyj`. Sklonjenije potom dajet `russkij` (§3.8, pravilo 1).
 fn suffix_word(s: &str, source: Pos, target: Pos, suffix: &str) -> String {
     let base = if source == Verb {
         let root = strip(s, &["ova", "je", "i", "a"]);
@@ -148,6 +325,24 @@ fn suffix_word(s: &str, source: Pos, target: Pos, suffix: &str) -> String {
     }
 }
 
+/// Strojit rjad proizvodnyh slovov ot korjenja ili citatnoj formy.
+///
+/// `root` s `-` na konjeci jest golyj korjenj. Inako funkcija otbrasyvajet
+/// okonczanije po czasti rjeczi. Ona prinimajet toljko suszczestvitjeljnoje,
+/// prilagatjeljnoje i glagol; dlja drugih czastjev rjeczi vozvraszczajet pustyj
+/// spisok.
+///
+/// Snaczala idjet rjad pristavkov (§8.5). Glagol poluczajet glagoljnyje
+/// pristavki. Suszczestvitjeljnoje i prilagatjeljnoje poluczajetje `nje-`,
+/// `bjez-`, `so-`, `pra-`. `naj-` idjet toljko k prilagatjeljnomu i dajet
+/// prjevoshodnuju stjepjenj czerjez `ruthenian_core::superlative`.
+///
+/// Potom funkcija dobavljajet suffiksy: suszczestvitjeljnyje (§8.1 ot glagola,
+/// §8.2 ot ostaljnym), prilagatjeljnyje (§8.3, no nje ot glagola) i glagoljnyje
+/// (§8.4).
+///
+/// Kazzdoje slovo imit `step` 1. Funkcija nje provirjajet, jest li slovo
+/// zasvidjetjeljstvovano.
 pub fn generate_word_family(root: &str, pos: Pos) -> Vec<DerivedWord> {
     let bare = root.trim_end_matches(['\'', '-']).to_lowercase();
     let s = if root.ends_with('-') {
@@ -207,8 +402,24 @@ pub fn generate_word_family(root: &str, pos: Pos) -> Vec<DerivedWord> {
     out
 }
 
-/// Prefer the longest successful prefix, then the longest suffix. Also try
-/// roots obscured by first palatalization and the §8 example allomorphs.
+/// Razdjeljajet slovo na pristavku, korjenj i suffiks po spisku izvistnyh korjenjev.
+///
+/// Funkcija vybirajet najdlinnjejszuju pristavku, izze dajet razbor. Potom ona
+/// vybirajet najkorotczejszij korjenj, to jest najdlinnjejszij suffiks.
+///
+/// Ona takzze probujet korjenj, skryt pjervoj palatalizacijej (`cz` ot `k` ili
+/// `c`, `zz` ot `g`, `sz` ot `h`), i tri osobyje osnovy iz primjerom §8: `otc`,
+/// `okon`, `dvi`.
+///
+/// Ostatok po korjenji jest dopustim, jesli on jest:
+///
+/// - pustaja stroka;
+/// - okonczanije citatnoj formy: `yj`, `ij`, `tj`, `a`, `o`, `je`, `ja`, `j`;
+/// - `jejszij` ili `ejszij`, to jest stjepjenj sravnjenija;
+/// - suffiks iz tablicam §8.1–§8.4, odin ili s `yj`, `ij`, `tj`;
+/// - otglagoljnyj suffiks po tjematiczeskom glasnom `a`, `i`, `je`, `ova`, `nu`.
+///
+/// Vozvraszczajet `None`, jesli ni odin razbor nje podhodit.
 pub fn segment_slavic_word(word: &str, known_roots: &BTreeSet<String>) -> Option<Segmentation> {
     let w = word.trim_end_matches('\'').to_lowercase();
     let mut prefixes: Vec<_> = VERB_PREFIXES

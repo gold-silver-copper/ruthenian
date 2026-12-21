@@ -1,28 +1,41 @@
-//! The writer: naive mapping plus a separator wherever re-reading would diverge.
+//! Pisatjelj: prostoje sootvjetstvije i razdjelitjelj vjezdje, kdje obratnoje
+//! cztjenije dalo by drugoj tjekst.
 //!
-//! The separator decision is *local*. The longest digraph is four characters and
-//! no digraph contains `j`, `i` or `'` in a non-initial position, so whether a
-//! boundary needs a separator is decided entirely by the two letters meeting at
-//! it, plus the class of the letter before them (which the reader needs for its
-//! `j` decision). The exhaustive triples guard is what proves the window is big
-//! enough — if a triple ever fails, the window is too small, not the rule.
+//! Rjeszenije o razdjelitjelji jest *mistno*. Najdlinnjejszij digraf imit
+//! czetyrje znaki, i ni odin digraf nje sodjerzzajet `j`, `i` ili `'` nje v
+//! naczali. Potomu to, trjebujet li granica razdjelitjelj, rjeszajetje toljko
+//! dvje bukvi, kotoraja sja vstrjeczajetje na jej, i klass bukvy pjerjed jima
+//! (on jest nudzzn czitatjelju dlja rjeszenijego o `j`). Polnyj tjest vsjakih
+//! trojkov dokazyvajet, czto okno jest dovoljno vjeliko: jesli kogda-libo odina
+//! trojka nje projdjet, to malo jest okno, a nje pravilo jest njevjerno.
+//!
+//! Tak pisatjelj ispolnjajet pravilo razdjelitjeljego iz §2.1 — «sljedujuszczij
+//! znak naczinajet novuju bukvu» — i pravilo iz §2.2, czto `j` nikogda nje
+//! stojajet za szipjaszczim soglasnym (`zzena`, a nje `zzjena`).
 
 use crate::alphabet::{Class, Letter, SEP, STRESS, find_cyrillic, is_hushing};
 use crate::reader::{Grapheme, tokenize};
 
+/// Odina kirilliczeskaja bukva vhodogo s tjem, czto pisatjelju nado znatj o jej.
 #[derive(Clone, Copy)]
 struct Unit {
+    /// Rjad tablicy alfavita.
     letter: &'static Letter,
+    /// Jest li bukva zaglavna?
     upper: bool,
+    /// Stojajet li za jeju znak udarjenijego?
     stress: bool,
 }
 
+/// Odin eljemjent vhodogo: bukva ili njejtraljnyj znak.
 enum Item {
+    /// Bukva alfavita.
     Letter(Unit),
+    /// Njejtraljnyj znak; on prohodit bjez izmjenjenijego i dilit slova.
     Neutral(char),
 }
 
-/// Map a validated Cyrillic string to Ruthenian.
+/// Pjerjevodit provjerjenuju kirilliczeskuju stroku v rusinskoje pisjmo.
 pub fn write(cyrillic: &str) -> String {
     let items = split(cyrillic);
     let mut out = String::with_capacity(cyrillic.len() * 2);
@@ -51,6 +64,12 @@ pub fn write(cyrillic: &str) -> String {
     out
 }
 
+/// Piszet odino slovo — rjad bukvov bjez njejtraljnyh znakov.
+///
+/// Slovo jest cilo zaglavno, jesli v jem jestje hotja by dvje bukvi i vsjakaja
+/// jest zaglavna. Pjerjed vsjakoj bukvoj, kromje pjervoj, funkcija spraszivajet
+/// [`reads_back`] i stavit razdjelitjelj, jesli czitatjelj nje vosstanovil by
+/// paru.
 fn write_token(items: &[Item], out: &mut String) {
     let units: Vec<Unit> = items
         .iter()
@@ -80,6 +99,11 @@ fn write_token(items: &[Item], out: &mut String) {
     }
 }
 
+/// Piszet napisanije odinoj bukvy v jeje rjegistri i znak udarjenijego za jim.
+///
+/// Strocznaja bukva sja piszet strocznymi znakami. Zaglavnaja bukva v cilo
+/// zaglavnom slovi sja piszet zaglavnymi znakami (`SZCZ`), a v drugih slovah
+/// toljko jeje pjervyj znak jest zaglavnyj (`Szcz`).
 fn push_spelling(u: Unit, all_upper: bool, after_hushing: bool, out: &mut String) {
     let lat = spelling(u.letter, after_hushing);
     if !u.upper {
@@ -100,34 +124,13 @@ fn push_spelling(u: Unit, all_upper: bool, after_hushing: bool, out: &mut String
     }
 }
 
-/// Would the reader recover exactly these two letters from their naive
-/// concatenation?
+/// Kak sja piszet bukva, jesli izvjestno, stojajet li pjerjed jeju szipjaszczij
+/// soglasnyj.
 ///
-/// The window reaches one letter in each direction, and both are load-bearing:
-///
-/// * `before` — the class of the letter preceding `prev`, which the reader needs
-///   to decide whether a bare `j` is `ь` or `й`;
-/// * `next` — **only when `cur` is the hard sign**, because `'` is read as the
-///   hard sign or as a pure separator according to what *follows* it. Without
-///   it, `подъезд` emits a spurious separator and comes out `pod''jezd`.
-///
-/// The lookahead is restricted to the hard sign deliberately. Including `next`
-/// unconditionally assumes no separator will be inserted between `cur` and
-/// `next` — which is precisely what the following step has yet to decide — and
-/// that assumption is wrong: it makes `Ийон` come out `I'j'on`, separating и
-/// from й because the probe `ijo` reads its tail as `ё`.
-///
-/// Restricting it is sound. The hard sign is the only unit whose reading depends
-/// on its right context, and a separator is never inserted immediately after
-/// one: `ъ` is only ever followed by `е ё ю я и`, whose spellings begin with `j`
-/// or `i`, and no digraph contains either in a non-initial position. Only the
-/// first two letters are asserted on; `next` is context, not a claim.
-/// How a letter is spelled, given whether a hushing consonant precedes it.
-///
-/// `е` is `je` everywhere except after `ж ш ч щ`, where the `j` would mark a
-/// softness contrast none of the four has (`RUTHENIAN.md` §2.2, §3.8 rule 2).
-/// The reader inverts it exactly, because the alphabet declares that no hushing
-/// consonant is followed by `э`.
+/// `е` jest `je` vjezdje, kromje mistogo za `ж ш ч щ`. Tam `j` oznaczalo by
+/// protivopostavljenije po mjagkosti, kotorogo nje imit ni odin iz czetyrjem
+/// (§2.2, §3.8, pravilo 2). Czitatjelj obraszczajet to toczno, jako alfavit
+/// glasit, czto za szipjaszczim soglasnym nje stojajet `э`.
 fn spelling(l: &Letter, after_hushing: bool) -> &'static str {
     match after_hushing && l.lower == 'е' {
         true => "e",
@@ -135,6 +138,31 @@ fn spelling(l: &Letter, after_hushing: bool) -> &'static str {
     }
 }
 
+/// Vosstanovit li czitatjelj toczno ta dvje bukvi iz jeju prosta
+/// sojedinjenija?
+///
+/// Okno dostigajet odinu bukvu v vsjakuju storonu, i obje storoni jestje
+/// nudzzni:
+///
+/// * `before` — klass bukvy pjerjed `prev`. On jest nudzzn czitatjelju, cztoby
+///   rjeszitj, jest li odino `j` `ь` ili `й`;
+/// * `next` — **toljko kogda `cur` jest tvjerdyj znak**, jako `'` sja czitajet
+///   kak tvjerdyj znak ili kak czistyj razdjelitjelj po tomu, czto stojajet *za*
+///   jim. Bjez togo `подъезд` davajet lisznyj razdjelitjelj i vyhodit
+///   `pod''jezd`.
+///
+/// Vzgljad vpjerjed jest ograniczen tvjerdym znakom naroczno. Jesli by `next`
+/// vhodilo vsjegda, to prjedpolagalo by, czto mjezzdu `cur` i `next` nje budjet
+/// razdjelitjeljego. No imjenno to sljedujuszczij szag jeszcze nje jest rjeszil,
+/// i prjedpolozzenije jest njevjerno: s jim `Ийон` vyhodit `I'j'on`, i `и` jest
+/// otdjeljeno ot `й`, jako proba `ijo` czitajet svoj hvost kak `ё`.
+///
+/// Ograniczenije jest nadjezzno. Tvjerdyj znak jest jedinstvjennaja jedinica,
+/// cztjenije kotoroj zavisit ot prava kontjeksta, i razdjelitjelj nikogda nje
+/// stojajet srazu za jim: za `ъ` stojajet toljko `е ё ю я и`, napisanija
+/// kotoryh sja naczinajut s `j` ili `i`, i ni odin digraf nje sodjerzzajet ni
+/// odinogo iz jima nje v naczali. Toljko dvje pjervaja bukvi sja provjerjajetje;
+/// `next` jest kontjekst, a nje utvjerzzdjenije.
 fn reads_back(prev: &Letter, cur: &Letter, next: Option<&Letter>, before: Option<Class>) -> bool {
     let mut probe = String::with_capacity(12);
     probe.push_str(prev.latin);
@@ -155,6 +183,8 @@ fn reads_back(prev: &Letter, cur: &Letter, next: Option<&Letter>, before: Option
     letters.len() >= 2 && letters[0] == prev.lower && letters[1] == cur.lower
 }
 
+/// Dilit kirilliczeskuju stroku na bukvy i njejtraljnyje znaki. Znak
+/// udarjenijego za bukvoj vhodit v jeje jedinicu.
 fn split(s: &str) -> Vec<Item> {
     let mut items = Vec::new();
     let mut chars = s.chars().peekable();

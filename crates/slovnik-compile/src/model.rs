@@ -78,7 +78,7 @@ impl Layer {
     }
 }
 
-/// Source tier per `docs/RUTHENIAN.md` §12.1 and §12.4.
+/// Source tier per §12.1 and §12.4.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub enum SourceTier {
     /// Russian, Ukrainian, Belarusian (East Slavic spine).

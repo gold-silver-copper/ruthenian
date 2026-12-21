@@ -775,3 +775,26 @@ table.wikitable.paradigm td.struck { animation: struck 0.4s steps(5, end); }
   .portal-grid { grid-template-columns: minmax(0, 1fr); }
   .wiki-search { flex: 1 1 100%; }
 }
+
+/* ── Grammar read from the code ──────────────────────────────────────── */
+
+.gram-entry { margin: 18px 0 0; padding-top: 10px; border-top: 1px solid var(--iron-dim); }
+.gram-entry.depth-1 { margin-left: 18px; border-top-style: dotted; }
+.gram-name { margin: 0 0 6px; font: 400 13px/1.3 var(--mono); }
+.gram-name code { font-size: 14px; color: var(--gold); }
+.gram-doc p { margin: 6px 0; }
+.gram-module { margin-bottom: 8px; }
+.gram-list { margin: 6px 0; padding-left: 22px; }
+.gram-code {
+  margin: 6px 0 0;
+  padding: 8px 10px;
+  overflow-x: auto;
+  background: var(--soot);
+  border: 1px solid var(--iron-dim);
+  color: var(--silver);
+  font: 12px/1.45 var(--mono);
+  white-space: pre;
+}
+.gram-fn > summary { cursor: pointer; color: var(--dust); }
+.gram-fn > summary code { color: var(--silver); }
+.gram-nav { display: flex; justify-content: space-between; margin-top: 20px; }

@@ -1,6 +1,11 @@
+//! Ljeksiczeskije rasstojanija mjezzdu jazykami: rasstojanije pravki
+//! (`Levenshtein`), matrica rasstojanijev, djerjevo, strojenoje sojedinjenijem
+//! sosjedov (`neighbor joining`), i klassiczeskoje mnogomjernoje szkalirovanije
+//! (`MDS`). Vsje jest djetjerminirovano: odin vhod vsjegda dajet odin otvjet.
 use super::*;
 
-/// Unit edit costs over Unicode scalar values, divided by the longer length.
+/// Rasstojanije pravki s cinoj odin za kazzduju pravku znakogo `Unicode`,
+/// djeljenoje na dlinu dlinnjejszoj stroki.
 pub fn normalized_levenshtein(a: &str, b: &str) -> f64 {
     let mut row: Vec<_> = (0..=b.chars().count()).collect();
     for (i, c) in a.chars().enumerate() {
@@ -22,8 +27,9 @@ pub fn normalized_levenshtein(a: &str, b: &str) -> f64 {
     )
 }
 
-/// Language × aligned concept lists; empty strings are missing. Off-diagonal
-/// missing entries (including a shorter list’s tail) cost one edit unit.
+/// Jazyk × spiski ponjatijev v odinom porjadoci; pustaja stroka znaczit, czto
+/// slovogo nje jest. Vnje diagonali otsutstvujuszczeje slovo (i hvost
+/// korotczejszogo spisokogo) stoit odinu jedinicu pravki.
 pub fn distance_matrix(lists: &[Vec<String>]) -> Vec<Vec<f64>> {
     lists
         .iter()
@@ -54,6 +60,8 @@ pub fn distance_matrix(lists: &[Vec<String>]) -> Vec<Vec<f64>> {
         .collect()
 }
 
+/// Provjerjajet matricu rasstojanijev: razmjer `n × n`, nolj na diagonali,
+/// simmjetrija, konjecznyje njeotricatjeljnyje znaczenija.
 fn valid(n: usize, d: &[Vec<f64>]) -> bool {
     d.len() == n
         && d.iter().enumerate().all(|(i, r)| {
@@ -66,22 +74,31 @@ fn valid(n: usize, d: &[Vec<f64>]) -> bool {
         })
 }
 
+/// Vjetvj djerjevogo: ot roditjelja k potomoku.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct NjBranch {
+    /// Nomjer uzjelogo-roditjeljego.
     pub parent: usize,
+    /// Nomjer uzjelogo-potomokogo.
     pub child: usize,
+    /// Dlina vjetvi; mozzet bytj otricatjeljna.
     pub length: f64,
 }
+/// Djerjevo, strojenoje sojedinjenijem sosjedov.
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct NjTree {
-    /// Leaf IDs are indices in names; internal nodes follow in join order.
+    /// Nomjer listogo jest jego misto v sjem spisoci; vnutrjennyje uzjely
+    /// sljedujut v porjadoci sojedinjenijego.
     pub names: Vec<String>,
+    /// Vsje vjetvi djerjevogo.
     pub branches: Vec<NjBranch>,
+    /// Djerjevo v zapisi `Newick`.
     pub newick: String,
 }
 
-/// Neighbor joining, retaining negative estimates for non-additive data. Root
-/// the last edge at its midpoint for display. Invalid matrices return an empty tree.
+/// Sojedinjenije sosjedov. Pri njeadditivnyh dannyh otricatjeljnyje ocinki
+/// dlinov jesut sohranjeny. Dlja pokazogo korjenj jest postavljen v srjedinu
+/// posljednoj vjetvi. Pri njevjernoj matrici vozvraszczajet pustoje djerjevo.
 pub fn neighbor_joining(names: &[String], dist: &[Vec<f64>]) -> NjTree {
     if !valid(names.len(), dist) {
         return NjTree::default();
@@ -151,16 +168,23 @@ pub fn neighbor_joining(names: &[String], dist: &[Vec<f64>]) -> NjTree {
     }
 }
 
+/// Toczka jazykogo na ploskoj karti.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct MdsPoint {
+    /// Nazvanije jazykogo.
     pub name: String,
+    /// Pjervaja osj.
     pub x: f64,
+    /// Vtoraja osj.
     pub y: f64,
 }
+/// Skaljarnoje proizvjedjenije vjektorov `x` i `y`.
 fn dot(x: &[f64], y: &[f64]) -> f64 {
     x.iter().zip(y).map(|(a, b)| a * b).sum()
 }
 
+/// Dajet izmjenjajemyj dostup k elementam `p` i `q` odinogo spisokogo srazu;
+/// trjebujet `p < q`.
 fn pair<T>(items: &mut [T], p: usize, q: usize) -> Option<(&mut T, &mut T)> {
     let (before, after) = items.split_at_mut_checked(q)?;
     Some((before.get_mut(p)?, after.first_mut()?))
@@ -168,6 +192,11 @@ fn pair<T>(items: &mut [T], p: usize, q: usize) -> Option<(&mut T, &mut T)> {
 
 // Cyclic Jacobi: accumulate the orthogonal basis as rows, so tied
 // eigenvalues retain independent vectors without a deflation step.
+/// Sobstvjennyje osi simmjetricznoj matricy po cikliczeskomu sposobu `Jacobi`.
+/// Ortogonaljnyj bazis jest nakopljen v strokah, potomu ravnyje sobstvjennyje
+/// znaczenija sohranjajut njezavisimyje vjektory bjez osobogo szagogo.
+/// Vozvraszczajet pary (korjenj iz sobstvjenna znaczenija, vjektor) po
+/// ubyvaniju, toljko dlja polozzitjeljnyh znaczenijev.
 fn axes(mut b: Vec<Vec<f64>>) -> Option<Vec<(f64, Vec<f64>)>> {
     let n = b.len();
     let mut basis: Vec<Vec<_>> = (0..n)
@@ -218,8 +247,9 @@ fn axes(mut b: Vec<Vec<f64>>) -> Option<Vec<(f64, Vec<f64>)>> {
     Some(axes)
 }
 
-/// Classical metric scaling: double-center squared distances, retain up to two
-/// positive dimensions with deterministic Jacobi rotations.
+/// Klassiczeskoje mjetriczeskoje szkalirovanije: dvazzdy centrirujet kvadraty
+/// rasstojanijev i ostavljajet polozzitjeljnyje osi, czislom do `2`, s
+/// djetjerminirovanymi povorotami `Jacobi`.
 pub fn classical_mds(names: &[String], dist: &[Vec<f64>]) -> Vec<MdsPoint> {
     if names.is_empty() || !valid(names.len(), dist) {
         return Vec::new();

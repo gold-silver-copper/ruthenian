@@ -1,4 +1,5 @@
-//! Bijective Cyrillic↔Latin orthography for Ruthenian — Latin-script Russian.
+//! Vzaimno odnoznacznoje pisjmo kirillica↔latinica dlja rusinskogo jazykogo —
+//! russkij jazyk latinskimi bukvami.
 //!
 //! ```
 //! use ruthenian_orthography::{Cyrillic, to_latin, to_cyrillic};
@@ -9,42 +10,61 @@
 //! assert_eq!(to_cyrillic(&r).as_str(), "подъезд");
 //! ```
 //!
-//! # The contract
+//! # Dogovor
 //!
-//! `to_cyrillic(to_latin(s)) == s` for every [`Cyrillic`] value. This holds *by
-//! construction*: [`reader`] defines how Ruthenian is read, and the writer emits
-//! a separator exactly where re-reading its own output would diverge.
+//! `to_cyrillic(to_latin(s)) == s` dlja vsjakogo znaczenijego [`Cyrillic`]. To
+//! jest vjerno *po postrojeniju*: [`reader`] opredjeljajet, kak sja czitajet
+//! rusinskij tjekst, a pisatjelj stavit razdjelitjelj toczno tam, kdje obratnoje
+//! cztjenije jego sobstvjennogo vyhodogo dalo by drugoj tjekst.
 //!
-//! # The declared alphabet
+//! # Zadanyj alfavit
 //!
-//! The contract is claimed only over the declared alphabet, so there is no entry
-//! point that silently accepts arbitrary text. [`Cyrillic::parse`] returns an
-//! [`AlphabetError`] with a byte offset and a reason; [`to_latin_mixed`] is the
-//! lenient path and reports what it skipped.
+//! Dogovor djejstvujet toljko nad zadanym alfavitom, potomu nje jest vhodogo,
+//! kotoryj molcza prinimajet proizvoljnyj tjekst. [`Cyrillic::parse`]
+//! vozvraszczajet [`AlphabetError`] s smjeszczenijem v bajtah i priczinoj;
+//! [`to_latin_mixed`] jest snishoditjeljnyj putj i soobszczajet, czto on jest
+//! propustil.
 //!
-//! The alphabet includes three *context* rules, not just a character set. They
-//! are what let the reverse direction decide without guessing, and each was
-//! validated against 41 462 lines of Russian prose:
+//! Alfavit sodjerzzajet tri *kontjekstnyje* pravila, a nje toljko nabor znakov.
+//! Po jim obratnoje napravljenije rjeszajet bjez dogadkov, i vsjakoje jest
+//! provjerjeno po 41 462 linijama russkoj prozy:
 //!
-//! * `ъ` is followed by `е ё ю я и` — so `'` before `j`/`i` is the hard sign and
-//!   `'` elsewhere is a pure separator;
-//! * `ь` follows a consonant and `й` does not — both are written `j`, and this
-//!   is how the reader tells them apart;
-//! * `ж ш ч щ` are not followed by `э` — they take `e` rather than `je`, so `e`
-//!   after one of them reads back as `е`.
+//! * za `ъ` stojajet `е ё ю я и` — potomu `'` pjerjed `j`/`i` jest tvjerdyj znak,
+//!   a `'` v drugih mistah jest czistyj razdjelitjelj;
+//! * `ь` stojajet za soglasnym, a `й` nje stojajet — oba sja piszetje `j`, i tak
+//!   czitatjelj otliczajet ja;
+//! * za `ж ш ч щ` nje stojajet `э` — za jimi sja piszet `e`, a nje `je`, potomu
+//!   `e` za odinjem iz jim sja czitajet obratno kak `е`.
 //!
-//! And one letter is declared **out**: `ё` is stressed `е` (`Unmapped::Yo`), so
-//! a text is normalized before conversion. That is what frees `jo` to be `j` +
-//! `o`, which `батальон` and the soft endings both need.
+//! I odina bukva stojajet **vnje** alfavitogo: `ё` jest udarnoje `е`
+//! (`Unmapped::Yo`), potomu tjekst sja normalizujet pjerjed pjerjevodom. To
+//! osvobozzdajet `jo`, i ono jest `j` + `o`; togo trjebujut i `батальон`, i
+//! mjagkije okonczanija.
 //!
-//! # Stress
+//! # Udarjenije
 //!
-//! Ruthenian marks stress with a combining acute, carried in both directions and
-//! attached to the same vowel (`писа́ть` ↔ `pisátj`). A stressed and an
-//! unstressed spelling are **different strings**; nothing here normalizes one
-//! into the other.
+//! Rusinskoje pisjmo otmjeczajet udarjenije nakladnym akutom. On sja pjerjenosit
+//! tuda i obratno i sja ostavajet nad tjem zze glasnym (`писа́ть` ↔ `pisátj`).
+//! Napisanije s udarjenijem i napisanije bjez jego jestje **dvje raznaja
+//! stroki**; niczto tu nje privodit odino k drugomu. Obycznyj tjekst
+//! udarjenijego nje piszet (§2.1, sm. [`STRESS`]).
+//!
+//! # Jeszcze nje v kodi
+//!
+//! §2.1 glasit o citatnoj formi dvje vjeszczi, kotoryh tot pakjet nje
+//! ispolnjajet (sm. [`Ruthenian`]):
+//!
+//! * **Zaglavnaja pjervaja bukva otmjeczajet oduszevljennoje
+//!   suszczestvitjeljnoje**: `Drug` jest oduszevljennoje, `drug` nje jest. Tot
+//!   pakjet toljko sohranjajet rjegistr; czitatj jego jest dilo morfologijy.
+//! * **Formy slovoizmjenjenijego jesut vsjegda strocznyje**: `Drug` v
+//!   imjenitjeljnom padjezzi jest `drug`. Tot pakjet nje izmjenjajet slovov.
+//!
+//! Tolkovanije znaka citaty — klass glagologo ili rod suszczestvitjeljnogo —
+//! takzze jest dilo morfologijy; tu jest toljko [`Ruthenian::is_marked`].
 
 #![forbid(unsafe_code)]
+#![cfg_attr(not(test), deny(missing_docs, clippy::missing_docs_in_private_items))]
 
 pub mod alphabet;
 pub mod reader;
@@ -58,19 +78,93 @@ use alphabet::{
     ruthenian_char_allowed,
 };
 
-/// A string verified to be well-formed Cyrillic under the declared alphabet.
+/// Stroka, provjerjenaja kak praviljnaja kirillica po zadanomu alfavitu.
 ///
-/// Its existence makes "an unmapped character reached the mapper"
-/// unrepresentable.
+/// Jako takoj tip jest, sostojanije «znak vnje alfavitogo jest doszel do
+/// pjerjevoda» nje mozzno vyrazitj.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Cyrillic(String);
 
-/// A string verified to be well-formed Ruthenian.
+/// Stroka, provjerjenaja kak praviljnyj rusinskij tjekst.
+///
+/// # §2.1 Citatnaja forma hranit to, czego jeje vid nje prjedskazyvajet
+///
+/// Dva misti v citatnoj formi hranitje morfologiju, a nje zvuk. Po jima vsjakoje
+/// svojstvo slovoizmjenjenijego sja **czitajet iz citatnoj formy**, i jego nje
+/// nado davatj rjadom. Potomu citatnaja forma opisyvajet sama sjebja:
+/// `noun(word, case, number)` i `verb(word, person, number, tense)` nje
+/// trjebujut niczego drugogo.
+///
+/// **`'` v konjeci otmjeczajet citatnuju formu, kotoraja nje jest to, czto
+/// prjedskazyvajet jeje okonczanije** (sm. [`Ruthenian::is_marked`]). V konjeci
+/// slovogo nje jest sljedujuszczego znakogo, potomu pravilo razdjelitjeljego
+/// jest pusto i misto jest svobodno:
+///
+/// | | prjedskazano | s znakom |
+/// |---|---|---|
+/// | glagol na `-atj` | klass 1 — `czitatj` → `czitaj-` | klass 6 — `pisatj'` → `pisz-` |
+/// | suszczestvitjeljnoje na `-j` | muzzskoj rod — `konj` | zzenskij rod — `noczj'` |
+/// | suszczestvitjeljnoje na `-a` | zzenskij rod — `zzena` | muzzskoj rod — `sluga'` |
+///
+/// Odin znak hvatajet, jako vsjakaja dvusmysljennostj jest **dvojiczna** i
+/// nikogda trojiczna. Glagol na `-atj` prinadljezzajet klassu 1 ili 6.
+/// Suszczestvitjeljnoje na `-j` jest muzzskogo ili zzenskogo rodogo, jako ni
+/// odino slovo srjednogo rodogo sja nje konczajet na `j`. Suszczestvitjeljnoje
+/// na `-a` jest zzenskogo ili muzzskogo rodogo, jako ni odino slovo srjednogo
+/// rodogo sja nje konczajet na `-a`. Kdje okonczanije prjedskazyvajet odin rod
+/// bjez iskljuczenijev — `-o`/`-je` jest vsjegda srjednyj rod, a soglasnyj,
+/// kotoryj nje jest `j`, vsjegda muzzskoj, — znak nje imit zakonnogo mistogo.
+///
+/// **Zaglavnaja pjervaja bukva otmjeczajet oduszevljennoje suszczestvitjeljnoje.**
+///
+/// ```text
+/// drug     njeoduszevljennoje
+/// Drug     oduszevljennoje      — vizzu druga, a nje vizzu drug
+/// ```
+///
+/// V ostaljnom rjegistr v citatnoj formi jest svobodn, jako misto v
+/// prjedlozzeniji nje jest svojstvo slovogo. Formy slovoizmjenjenijego jesut
+/// **vsjegda strocznyje**: `Drug` v imjenitjeljnom padjezzi jest `drug`, a
+/// tjekst, kotoryj trjebujet zaglavnuju bukvu, stavit jeje potom.
+///
+/// Dva uszczerba, i oba jestje nastojaszcza:
+///
+/// - **Spisok citatnyh formov nje jest obycznyj tjekst.** V citatnoj formi
+///   zaglavnaja bukva znaczit «oduszevljennoje»; v tjeksti ona znaczit naczalo
+///   prjedlozzenijego ili sobstvjennoje imja. Dva obyczaja nje mozzno smjeszatj
+///   v odinoj stroci, potomu citatnaja forma jest slovarnyj prjedmjet, a nje
+///   slovo, gotovoje dlja vstavki.
+/// - **Pjerjevod iz kirillicy nje davajet citatnyh formov.** Kirilliczeskoje slovo
+///   nje hranit oduszevljennosti v svojem rjegistri — `друг` jest strocznoje i
+///   oduszevljennoje, — potomu tot, kto strojit citatnuju formu, sam stavit
+///   zaglavnuju bukvu. [`to_latin`] davajet slovo, a nje citatnuju formu.
+///
+/// Dva czestnaja sljedstviji:
+///
+/// - **U `'` jestje tjepjerj dvje raboti**, a nje odina. Ona jestje v
+///   dopolnitjeljnom rasprjedjeljeniji — razdjelitjelj stojajet toljko *mjezzdu*
+///   bukvami, znak citaty toljko v konjeci, — potomu ni odina stroka nje jest
+///   dvusmysljenna. No slova «odin znak, odino pravilo» uzze nje jesut bukvaljno
+///   vjerny. Znaczenije znakogo jest odinakovo v vsjakoj czasti rjeczi: *ta
+///   citatnaja forma nje jest to, czto prjedskazyvajet jeje okonczanije*. Kakoje
+///   imjenno svojstvo to jest, zavisit ot czasti rjeczi, a vyzyvajuszczij kod
+///   uzze znajet jeje, jako on vyzyvajet `noun` ili `verb`.
+/// - **U znakogo nje jest kirilliczeskogo sootvjetstvijego.** Ni odino
+///   kirilliczeskoje slovo nje mozzet datj `'` v konjeci slovogo, jako `ъ`
+///   stojajet toljko pjerjed `е ё ю я и`. Potomu znak nikogda nje stojajet v
+///   slovi iz kirillicy, i dogovor o obratimosti sja ostavajet cil v svojej
+///   nastojaszczej oblasti. Pjerjevod citatnoj formy *s znakom* obratno v
+///   kirillicu prosto nje jest opredjeljen: znak jest sobstvjennyj znak
+///   rusinskogo jazykogo, a rusinskoje pisjmo nje jest objazano vyrazzatj sja v
+///   czuzzom pisjmi.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Ruthenian(String);
 
 impl Cyrillic {
-    /// Validate a Cyrillic string, including the three context rules.
+    /// Provjerjajet kirilliczeskuju stroku, i tri kontjekstnyje pravila tozze.
+    ///
+    /// Otkaz nazyvajet pjervoje njepraviljnoje misto: smjeszczenije v bajtah,
+    /// znak i priczinu ([`Unmapped`]).
     ///
     /// ```
     /// use ruthenian_orthography::{Cyrillic, Unmapped};
@@ -206,13 +300,20 @@ impl Cyrillic {
         Ok(Self(s.to_string()))
     }
 
+    /// Provjerjenaja stroka kak `&str`.
     pub fn as_str(&self) -> &str {
         &self.0
     }
 }
 
 impl Ruthenian {
-    /// Validate a Ruthenian string.
+    /// Provjerjajet rusinskuju stroku.
+    ///
+    /// Stroka jest praviljna, jesli vsjakij znak vhodit v alfavit iz §2.1:
+    /// bukvy `a`–`z` bjez `q`, `w`, `x`, razdjelitjelj `'`, znak udarjenijego i
+    /// njejtraljnyje znaki. Odino `'` v konjeci jest znak citaty; dva `'` v
+    /// konjeci nje jestje ni razdjelitjelj, ni znak citaty, potomu stroka sja
+    /// otvjergajet.
     ///
     /// ```
     /// use ruthenian_orthography::{Ruthenian, Unmapped};
@@ -221,7 +322,7 @@ impl Ruthenian {
     /// assert_eq!(Ruthenian::parse("дом").unwrap_err().kind, Unmapped::CyrillicInLatin);
     /// ```
     pub fn parse(s: &str) -> Result<Self, AlphabetError> {
-        // A word-final `'` is the class mark (`RUTHENIAN.md` §2.1), not the
+        // A word-final `'` is the class mark (§2.1), not the
         // separator: word-finally there is no next letter for the separator rule
         // to be about, so the position is free and carries morphology instead.
         // Two of them is neither, so it is rejected rather than half-read.
@@ -252,19 +353,21 @@ impl Ruthenian {
         Ok(Self(s.to_string()))
     }
 
+    /// Cilaja provjerjenaja stroka kak `&str`, s znakom citaty, jesli on jest.
     pub fn as_str(&self) -> &str {
         &self.0
     }
 
-    /// Does this lemma carry the word-final mark (`RUTHENIAN.md` §2.1)?
+    /// Imit li ta citatnaja forma znak v konjeci slovogo (§2.1)?
     ///
-    /// The mark says the lemma is **not what its ending predicts**. Which fact
-    /// that is depends on the part of speech, and the caller already knows it:
-    /// for a verb in `-atj` it is class 6 rather than 1 (`pisatj'`), for a noun
-    /// in `-j` it is feminine rather than masculine (`noczj'`), for a noun in
-    /// `-a` masculine rather than feminine (`sluga'`).
+    /// Znak govorit, czto citatnaja forma **nje jest to, czto prjedskazyvajet
+    /// jeje okonczanije**. Kakoje svojstvo to jest, zavisit ot czasti rjeczi, a
+    /// vyzyvajuszczij kod uzze znajet jeje: dlja glagologo na `-atj` to jest klass
+    /// 6, a nje 1 (`pisatj'`); dlja suszczestvitjeljnogo na `-j` zzenskij rod, a
+    /// nje muzzskoj (`noczj'`); dlja suszczestvitjeljnogo na `-a` muzzskoj rod,
+    /// a nje zzenskij (`sluga'`).
     ///
-    /// This crate reports the mark; interpreting it is morphology's job.
+    /// Tot pakjet soobszczajet o znaci; tolkovatj jego jest dilo morfologijy.
     ///
     /// ```
     /// use ruthenian_orthography::Ruthenian;
@@ -278,16 +381,17 @@ impl Ruthenian {
         self.0.ends_with(SEP)
     }
 
-    /// The word without its class mark.
+    /// Slovo bjez znakogo citaty.
     ///
-    /// The mark is morphology, not sound: it has no pronunciation and no
-    /// Cyrillic counterpart, so anything concerned with the *word* — including
-    /// [`to_cyrillic`] — sees this rather than [`as_str`](Self::as_str).
+    /// Znak jest morfologija, a nje zvuk: u jego nje jest ni proiznoszenijego,
+    /// ni kirilliczeskogo sootvjetstvijego. Potomu vsjakij kod, izze rabotajet
+    /// s *slovom*, — i [`to_cyrillic`] tozze — vidit to znaczenije, a nje
+    /// [`as_str`](Self::as_str).
     ///
-    /// Note this does **not** touch capitalisation. A capital first letter marks
-    /// an animate noun (`RUTHENIAN.md` §3.7), which is likewise morphology, but
-    /// it is carried by the existing case layer rather than by a character of
-    /// its own.
+    /// Funkcija **nje** izmjenjajet rjegistrogo. Zaglavnaja pjervaja bukva
+    /// otmjeczajet oduszevljennoje suszczestvitjeljnoje (§2.1, §3.7). To tozze
+    /// jest morfologija, no jeje hranit rjegistr, kotoryj uzze jest v pisjmi, a
+    /// nje otdjeljnyj znak.
     ///
     /// ```
     /// use ruthenian_orthography::Ruthenian;
@@ -300,7 +404,12 @@ impl Ruthenian {
     }
 }
 
-/// Cyrillic → Ruthenian.
+/// Kirillica → rusinskoje pisjmo.
+///
+/// Sootvjetstvije jest vzaimno odnoznaczno dlja vsjakogo kirilliczeskogo slovogo
+/// (§2.1), potomu jazyki-istoczniki sja czitajut mjehaniczeski. Funkcija davajet
+/// slovo, a nje citatnuju formu: ona nikogda nje stavit znakogo citaty i nje
+/// izmjenjajet rjegistrogo.
 ///
 /// ```
 /// use ruthenian_orthography::{Cyrillic, to_latin};
@@ -318,7 +427,12 @@ pub fn to_latin(s: &Cyrillic) -> Ruthenian {
     Ruthenian(writer::write(&s.0))
 }
 
-/// Ruthenian → Cyrillic.
+/// Rusinskoje pisjmo → kirillica.
+///
+/// Funkcija pjerjevodit *slovo* ([`Ruthenian::word`]), potomu znak citaty sja
+/// otbrasyvajet. Dvje citatnaja formi, raznaja toljko znakom, imitje odinu
+/// kirilliczeskuju formu. To nje naruszajet dogovorogo: on govorit o
+/// kirilliczeskih strokah, a [`to_latin`] nikogda nje stavit znakogo citaty.
 ///
 /// ```
 /// use ruthenian_orthography::{Ruthenian, to_cyrillic};
@@ -342,21 +456,26 @@ pub fn to_cyrillic(s: &Ruthenian) -> Cyrillic {
     Cyrillic(reader::to_string(&reader::tokenize(s.word(), None)))
 }
 
-/// A run of input that [`to_latin_mixed`] left alone.
+/// Otrjezok vhodogo, kotoryj [`to_latin_mixed`] jest ostavil bjez
+/// izmjenjenijego.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SkippedSpan {
+    /// Smjeszczenije naczalogo otrjezokogo v bajtah.
     pub start: usize,
+    /// Smjeszczenije konjecogo otrjezokogo v bajtah; sam konjec nje vhodit v otrjezok.
     pub end: usize,
+    /// Priczina, po kotoroj otrjezok nje jest pjerjevjedjen.
     pub kind: Unmapped,
 }
 
-/// The lenient path: transliterate maximal runs of declared-alphabet characters,
-/// leave everything else byte-identical, and report what was skipped.
+/// Snishoditjeljnyj putj: pjerjevodit najdlinnjejszije rjady znakov zadanogo
+/// alfavitogo, ostavljajet ostaljnoje toczno po bajtam i soobszczajet, czto on
+/// jest propustil.
 ///
-/// The return type is a plain `String`, not [`Ruthenian`], and deliberately so:
-/// mixed output contains text this crate makes no claims about, so it does not
-/// participate in the round-trip contract. Use [`to_latin`] when you need that
-/// guarantee.
+/// Tip vozvrata jest prostoj `String`, a nje [`Ruthenian`], i to jest naroczno:
+/// smjeszanyj vyhod sodjerzzajet tjekst, o kotorom tot pakjet niczego nje
+/// utvjerzzdajet, potomu on nje vhodit v dogovor o obratimosti. Kogda ta
+/// garantija jest nudzzna, sljedujet vyzyvatj [`to_latin`].
 ///
 /// ```
 /// use ruthenian_orthography::to_latin_mixed;
@@ -403,11 +522,11 @@ pub fn to_latin_mixed(s: &str) -> (String, Vec<SkippedSpan>) {
     (out, skipped)
 }
 
-/// The declared inventory, queryable.
+/// Zadanyj sostav alfavitogo, kotoryj mozzno spraszivatj.
 pub struct Alphabet;
 
 impl Alphabet {
-    /// Is this character part of the declared alphabet, on either side?
+    /// Vhodit li tot znak v zadanyj alfavit, na odinoj ili na drugoj storoni?
     pub fn contains(c: char) -> bool {
         c == STRESS
             || c == SEP
@@ -416,13 +535,13 @@ impl Alphabet {
             || ruthenian_char_allowed(c)
     }
 
-    /// The multi-character spellings, longest first — the order that defines
-    /// greedy reading.
+    /// Napisanija iz njeskoljkih znakov, najdlinnjejszeje pjervym, — tot
+    /// porjadok opredjeljajet zzadnoje cztjenije.
     pub fn digraphs() -> &'static [(&'static str, char)] {
         alphabet::DIGRAPHS
     }
 
-    /// Every Cyrillic letter in the alphabet.
+    /// Vsjakaja kirilliczeskaja bukva alfavitogo, strocznaja.
     pub fn letters() -> impl Iterator<Item = char> {
         alphabet::LETTERS.iter().map(|l| l.lower)
     }

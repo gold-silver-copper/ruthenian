@@ -1,62 +1,127 @@
-//! §3.8's automatic spelling adjustments and §2.4's three palatalizations.
+//! Avtomaticzeskije pravila pisjmogo §3.8 i tri palatalizacijy §2.4.
 //!
-//! **One module, used by every part of speech.** A second copy of a seam rule
-//! means it is in the wrong place.
+//! **Odin modulj dlja kazzdoj czasti rjeczi.** Vtoraja kopija pravilogo
+//! szovogo znaczit, czto pravilo stojit nje na svojem misti.
 //!
-//! These are what let Ruthenian have three declensions where Russian has eight:
-//! the velar, sibilant, `c` and vowel stem-classes are not separate paradigms
-//! but the same endings under the rules below (§3.2, §3.8).
+//! Sji pravila pozvoljajut rusinskomu jazyku imjetj tri sklonjenija tam, kdje
+//! russkij imit osmj: klassy osnov na zadnjejazycznyj soglasnyj, na
+//! szipjaszczij, na `c` i na glasnyj nje jesut otdjeljnyje paradigmy, a tje
+//! zze okonczanija pod pravilami nizze (§3.2, §3.8).
 //!
-//! Rules are declared in the SPE notation of `dsl.rs` and applied by the two
-//! interpreters below ([`spell_ending`] for the seam, [`palatalize`] and
-//! [`mutate_present_stem`] for the stem edge). The declarations are the
-//! normative statement of the rules; the interpreters hold no linguistics.
+//! Pravila jesut objavljena v zapisi `SPE` iz `dsl.rs`, i jih primjenjajut
+//! interprjetatory nizze ([`spell_ending`] dlja szovogo, [`palatalize`] i
+//! [`mutate_present_stem`] dlja krajego osnovy). Objavljenija jesut normativnoje
+//! izlozzenije pravilov; interprjetatory nje sodjerzzajut lingvistiki.
 //!
-//! Nothing here reads or places stress. §2.1 makes stress real, lexical and
-//! **unwritten**, so no rule may condition on it — see §3.8's note on why rule 2
-//! dropped its stress clause.
+//! Niczto tu nje czitajet i nje stavit udarjenijego. §2.1 dilajet udarjenije
+//! nastojaszczim, slovarnym i **njepisanym**, potomu ni odnomu pravilu nje
+//! jest pozvoljeno ot jego zavisjetj — smotri pri [`spell_ending`], poczemu
+//! pravilo 2 jest utratilo uslovije udarjenijego.
+//!
+//! # Pravila (§3.8)
+//!
+//! To nje jesut sklonjenija, a odin nabor pravilov, kotoryj sja primjenjajet k
+//! kazzdomu okonczaniju:
+//!
+//! 1. po `k g h` i po `zz sz cz szcz` bukva `y` sja piszet `i` (`knigi`, a nje
+//!    `*knigy`) — to pravilo sja primjenjajet **po** pravili 2, potomu czto
+//!    pravilo 2 inogda otkryvajet `y`, kotorym pravilo 1 upravljajet;
+//! 2. **`j` sja nikogda nje piszet po `cz szcz zz sz`** — §2.2 nje davajet ni
+//!    odnomu iz tjem czetyrjem soglasnym protivopostavljenijego tvjerdogo i
+//!    mjagkogo, potomu skoljzjaszczij `j` nje imit czego oznaczatj. To jest
+//!    fakt o alfaviti, a nje o okonczanijah, i on jest istinen v korjenji tak
+//!    zze, kak na szovi: `zzena`, `czelovjek`, `szestj`, i `otjecz` + `-je` →
+//!    `otjecze`, `pisz` + `-jesz` → `piszesz`;
+//! 3. mjagkij znak v konjeci osnovy prinadljezzajet okonczaniju, a nje osnovi
+//!    (`kon` + `j`);
+//! 4. **pjervaja palatalizacija** pjerjed zvatjeljnym `-je`: `k`→`cz`,
+//!    `g`→`zz`, `h`→`sz`, `c`→`cz` (`drug` → `druzze`, `otjec` → `otjecze`);
+//! 5. **vtoraja palatalizacija** pjerjed kazzdym `-i` iz jatja — mistnyj padjezz
+//!    jedinstvjennogo czislogo, datjeljnyj padjezz jedinstvjennogo czislogo
+//!    zzenskogo rodogo, dvojstvjennoje czislo srjednogo i zzenskogo rodogo:
+//!    `k`→`c`, `g`→`z`, `h`→`s` (`drug` → `druzi`, `kniga` → `knizi`).
+//!
+//! Pravilo 4 jest morfonologiczeskoje, a nje orfograficzeskoje, i pravilo 5
+//! tozze: ono minjajet soglasnyj, a nje toljko jego napisanije. No oba jestje
+//! polnostjju avtomaticzeskaja i prinadljezzajetje k drugim.
+//!
+//! V kodi pravilo 1 i pravilo 2 jestje spisok [`SEAM`], pravilo 4 jest
+//! [`FIRST_PALATALIZATION`], pravilo 5 jest [`SECOND_PALATALIZATION`]. Pravilo
+//! 3 jest cztjenije osnovy v `lemma.rs`, i jego prodolzzenije jest pravilo 3b
+//! v [`SEAM`].
+//!
+//! Sji pravila zaminjajut russkije sklonjenija osnov na zadnjejazycznyj
+//! soglasnyj, na szipjaszczij, na `ц` i na glasnyj. Tje sja otliczajut ot
+//! tvjerda tipa *toljko* tjemi avtomaticzeskimi sljedstvijami.
+//!
+//! # Kak pravilo 2 jest poluczilo czetyrje soglasnyje (§13)
+//!
+//! Pravilo 2 jest ranjsze dopuskalo toljko `cz` i `szcz`, po spisku
+//! iskljuczenijev §2.2. Togda jest bylo vozmozzno vyvesti `otjecze` i
+//! `druzzje`, no nje `piszesz` iz §7.3. Riszenije: spisok §2.2 jest byl
+//! oszibocen. `zz` jest po prirodi **tvjerdyj** soglasnyj, i `sz` tozze, kak
+//! `ж` i `ш` v russkom jazyci, potomu i oni nje imjat mjagkogo znaczenijego,
+//! kotoroje by `j` oznaczal. Oba rody soglasnyh otvjergajut `j`, po
+//! protivopolozznym priczinam, i odno pravilo tjepjerj pokryvajet czetyrje
+//! soglasnyje — `otjecze`, `druzze`, `piszesz`.
+//!
+//! Iz togo jesut vyszli tri sljedstvija, i kazzdoje sja jest priblizilo *k*
+//! russkomu jazyku, a nje otdalilo ot jego:
+//!
+//! | | bylo | jest | russkij |
+//! |---|---|---|---|
+//! | zvatjeljnyj padjezz ot `drug` | `druzzje` | `druzze` | `друже` |
+//! | tvoritjeljnyj padjezz ot `nozz` | `nozzjem` | `nozzom` | `ножом` |
+//! | mnozzestvjennoje czislo ot `noczj'` | `noczjev`, `noczjam` | `noczev`, `noczam` | `ночей`, `ночам` |
 
 crate::dsl::letters! {
-    /// The present-stem mutations of §7.11.
+    /// Czeredovanija nastojaszczej osnovy (§7.11).
     ///
-    /// **A stop keeps its place before its reflex; a fricative merges with its own.**
+    /// **Smycznyj soglasnyj hranit svoje misto pjerjed svojim refleksom;
+    /// szczeljevyj sja slivajet s svojim.**
     ///
     /// | | |
     /// |---|---|
-    /// | stops `t d k g`, and the labials | additive — `letcz`, `vidzz`, `iskcz`, `ljublj` |
-    /// | fricatives `s z h` | replacive — `pisz`, `vozz`, `masz` |
+    /// | smycznyje `t d k g` i gubnyje | pribavljenije — `letcz`, `vidzz`, `iskcz`, `ljublj` |
+    /// | szczeljevyje `s z h` | zamina — `pisz`, `vozz`, `masz` |
     ///
-    /// The split is phonetic rather than arbitrary. A stop stays audible in front of
-    /// its reflex, so writing it costs nothing and keeps the root legible: `vidzz`
-    /// [vidʒ] shows `vid-` where Russian's `вижу` does not. Two fricatives in
-    /// sequence do not survive: `s` + `sz` would be [sʃ], which is no Slavic sound
-    /// and collapses to [ʃː], so only the reflex is written.
+    /// Razdjel jest fonjeticzeskij, a nje proizvoljnyj. Smycznyj soglasnyj jest
+    /// slyszim pjerjed svojim refleksom, potomu pisatj jego niczego nje stojit i
+    /// hranit korjenj czitajemym: `vidzz` `[vidʒ]` pokazyvajet `vid-`, a russkoje
+    /// `вижу` nje pokazyvajet. Dva szczeljevaja soglasnaja podrjad sja nje
+    /// hranitje: `s` + `sz` by bylo `[sʃ]`; to nje jest slavjanskij zvuk, i ono
+    /// sja slivajet v `[ʃː]`, potomu sja piszet toljko refleks.
     ///
-    /// The labial rules were always additive — `p` → `plj` keeps the `p` — so this
-    /// is the rule they already followed, extended to the other stops.
+    /// Pravila gubnyh soglasnyh jesut vsjegda byla pribavljenije — `p` → `plj`
+    /// hranit `p` — potomu to jest pravilo, kotoromu oni uzze jesut slidovali,
+    /// rasprostranjeno na drugije smycznyje.
     ///
-    /// Two homographs the fully replacive version created are gone: `voditj` and
-    /// `vozitj` both gave `vozzu`, and `letjetj` "fly" collided with `leczitj` "heal"
-    /// at `leczu`. Both pairs separate here, and precisely because `d`/`t` are stops
-    /// while `z` is a fricative — `vodzzu` against `vozzu`, `letczu` against `leczu`.
+    /// Dva omografa, kotoraja jest sozdal polnostjju zaminjajuszczij variant,
+    /// jestje isczezla. `voditj` i `vozitj` jestje oba davala `vozzu`, a `letjetj`
+    /// (po vozduhu) jest sovpadal s `leczitj` (boljnogo) v `leczu`. Obje pari sja
+    /// tu razdjeljajetje, i imjenno potomu, czto `d` i `t` jestje smycznaja, a `z`
+    /// jest szczeljevyj — `vodzzu` protiv `vozzu`, `letczu` protiv `leczu`.
     ///
-    /// No output needs the separator `'`: `tcz`, `dzz`, `kcz` and `gzz` are each
-    /// unambiguous under the greedy reader, and the one form that did need it —
-    /// additive `z` → `z'zz` — is not taken.
+    /// Ni odin vyvod nje trjebujet razdjelitjeljego `'`: `tcz`, `dzz`, `kcz` i
+    /// `gzz` jesut odnoznaczny pri zzadnom cztjeniji, i jedinstvjennaja forma,
+    /// kotoraja jego jest trjebovala — pribavljenije `z` → `z'zz` — nje jest
+    /// prinjata.
     ///
-    /// Applied **by class**, never by stem shape: a class-1 verb with a
-    /// labial-final stem takes no mutation at all, verified across 1 977 Russian
-    /// verbs without exception (`COMPARATIVE_GRAMMAR.md`, Method). A rule keyed on
-    /// "ends in a labial" would corrupt all 1 977, which is why
-    /// [`mutate_present_stem`] is only ever called for the classes that mutate.
+    /// Czeredovanije sja primjenjajet **po klassu**, nikogda po vidu osnovy: glagol
+    /// klassogo 1 s osnovoj na gubnyj sovsjem nje prinimajet czeredovanijego. To
+    /// jest provjerjeno na 1 977 russkih glagolah bjez iskljuczenijego
+    /// (`COMPARATIVE_GRAMMAR.md`, `Method`). Pravilo s kljuczem *konczajet sja na
+    /// gubnyj* by isportilo kazzdyj iz 1 977, i potomu [`mutate_present_stem`] sja
+    /// vyzyvajet toljko dlja klassov, kotoryje czeredujut.
     ///
-    /// `ov` → `u` is class 2's stem formation rather than iotation (§7.3), and it
-    /// replaces. It is listed first because `njegodov` ends in `v` and would
-    /// otherwise take the labial rule, coming out `njegodovlj`.
+    /// `ov` → `u` jest obrazovanije osnovy klassogo 2, a nje jotacija (§7.3), i
+    /// ono zaminjajet. Ono stojit pjervym, potomu czto `njegodov` sja konczajet na
+    /// `v` i inacze by prinjalo pravilo gubnyh i dalo `njegodovlj`.
     ///
-    /// §7.11's `st` → `szcz` and `sk` → `szcz` are **gone**: the general rule applies
-    /// to the cluster's last consonant, both of which are stops, so `krjest` →
-    /// `krjestcz` and `isk` → `iskcz` need no rules of their own.
+    /// Pravilo `st` → `szcz` i pravilo `sk` → `szcz` iz §7.11 jestje
+    /// **ustranjeni**: obszczeje pravilo sja primjenjajet k poslidnomu soglasnomu
+    /// gruppy, a oba jestje smycznaja, potomu `krjest` → `krjestcz` i `isk` →
+    /// `iskcz` nje trjebujetje svojih pravilov.
     pub const MUTATIONS = [
         ov => u,
         // stops — additive
@@ -67,44 +132,52 @@ crate::dsl::letters! {
     ];
 }
 
-/// Which palatalization an ending triggers (§2.4).
+/// Kotoruju palatalizaciju zapuskajet okonczanije (§2.4).
 ///
-/// Ruthenian keeps all three. Russian levelled the second away entirely (0 %);
-/// Ukrainian keeps it at 99 % and OCS at 66 %. It is not decoration: it is what
-/// distinguishes the locative `druzi` from the vocative `druzze` in the
-/// consonant, while `-i` against `-je` distinguishes them in the vowel. A
-/// morphophonology ported from a Russian implementation will not have it, and
-/// every velar stem is then silently wrong in two cells.
+/// Rusinskij jazyk hranit tri palatalizacijy. Russkij jest vtoruju polnostjju
+/// vyrovnjal (0 %); ukrainskij ju hranit v 99 %, starocjerkovnoslavjanskij v
+/// 66 %. Ona nje jest ukraszenije: ona razliczajet mistnyj padjezz `druzi` ot
+/// zvatjeljna `druzze` v soglasnom, a `-i` protiv `-je` jih razliczajet v
+/// glasnom. Morfonologija, pjerjenjesena iz russkoj realizacijy, jeje nje imit,
+/// i togda kazzdaja osnova na zadnjejazycznyj soglasnyj jest tiho oszibocna v
+/// dvu jaczejku.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Palatal {
-    /// No change.
+    /// Bjez izminjenijego.
     None,
-    /// Before front vowels and `j` — the vocative `-je`, the present stem, the
-    /// comparative. `k`→`cz`, `g`→`zz`, `h`→`sz`, and **`c`→`cz`**.
+    /// Pjerjed pjerjednymi glasnymi i `j` — zvatjeljnoje `-je`, nastojaszczaja
+    /// osnova, sravnitjeljnaja stjepjenj. `k`→`cz`, `g`→`zz`, `h`→`sz`, i
+    /// **`c`→`cz`**.
     First,
-    /// Before yat-derived `-i` — the locative singular, the feminine dative
-    /// singular, the neuter and feminine dual. `k`→`c`, `g`→`z`, `h`→`s`.
+    /// Pjerjed `-i` iz jatja — mistnyj padjezz jedinstvjennogo czislogo,
+    /// datjeljnyj padjezz jedinstvjennogo czislogo zzenskogo rodogo,
+    /// dvojstvjennoje czislo srjednogo i zzenskogo rodogo. `k`→`c`, `g`→`z`,
+    /// `h`→`s`.
     Second,
 }
 
 crate::dsl::letters! {
-    /// §2.4 — the **first** palatalization, before front vowels and `j`.
+    /// §2.4 — **pjervaja** palatalizacija, pjerjed pjerjednymi glasnymi i `j`.
+    /// Pravilo 4 iz §3.8.
     ///
-    /// `c` is here because it is itself the output of an earlier
-    /// palatalization and reverts before a front vowel, exactly as OCS
-    /// `otьcь` -> `otьče`; it governs the whole `-jec` class.
+    /// `c` jest tu, potomu czto ono samo jest vyvod staroj palatalizacijy i
+    /// sja vozvraszczajet pjerjed pjerjednym glasnym, toczno kak
+    /// starocjerkovnoslavjanskoje `otьcь` -> `otьče`; ono upravljajet cilym
+    /// klassom na `-jec`.
     pub const FIRST_PALATALIZATION = [ k => cz, g => zz, h => sz, c => cz ];
 
-    /// §2.4 — the **second** palatalization, before a yat-derived `-i`.
+    /// §2.4 — **vtoraja** palatalizacija, pjerjed `-i` iz jatja. Pravilo 5 iz
+    /// §3.8.
     ///
-    /// No `dz`: OCS had it as the output of `g`, and Ruthenian gives `z`
-    /// instead, following East Slavic.
+    /// `dz` nje suszczestvujet: starocjerkovnoslavjanskij jazyk jego jest imjel
+    /// kak vyvod iz `g`, a rusinskij davajet `z`, po vostocznoslavjanskomu
+    /// obrazcu.
     pub const SECOND_PALATALIZATION = [ k => c, g => z, h => s ];
 }
 
-/// Apply a palatalization to a stem's final consonant. A stem with no eligible
-/// consonant is returned unchanged, which is why this is safe to call
-/// unconditionally.
+/// Primjenjajet palatalizaciju k poslidnomu soglasnomu osnovy. Osnova bjez
+/// podhodjaszczego soglasnogo sja vozvraszczajet bjez izminjenijego, potomu
+/// funkciju jest bjezopasno vyzyvatj vsjegda.
 ///
 /// ```
 /// use ruthenian_core::spelling::{palatalize, Palatal};
@@ -139,11 +212,12 @@ pub fn palatalize(stem: &str, which: Palatal) -> String {
     stem.to_string()
 }
 
-/// Apply the present-stem mutation of §7.11 to a stem.
+/// Primjenjajet k osnovi czeredovanije nastojaszczej osnovy (§7.11).
 ///
-/// Only call this for classes that mutate (§7.3: class 4 in the 1sg, class 6
-/// throughout). Keying on the stem's final consonant alone is the error this
-/// crate must not make.
+/// Vyzyvaj ju toljko dlja klassov, kotoryje czeredujut (§7.3: klass 4 v
+/// pjervom lici jedinstvjennogo czislogo, klass 6 vsjudu). Vybiratj po odnomu
+/// poslidnomu soglasnomu osnovy — to jest oszibka, kotoroj sjej pakjet nje
+/// dolzzen dilatj.
 ///
 /// ```
 /// use ruthenian_core::spelling::mutate_present_stem;
@@ -180,12 +254,11 @@ pub fn mutate_present_stem(stem: &str) -> String {
     stem.to_string()
 }
 
-/// `ends_with` that does not mistake the tail of a digraph for a letter: `sz`
-/// ends in the letter `sz`, not in the letter `z`.
+/// `ends_with`, kotoryj nje prinimajet konjeca digrafa za bukvu: `sz` sja
+/// konczajet na bukvu `sz`, a nje na bukvu `z`.
 ///
-/// This is the single most bug-prone operation in the crate, because every
-/// Ruthenian hushing consonant is a digraph whose second character is also a
-/// letter in its own right.
+/// To jest najopasnjejszoje djejstvije v pakjeti, potomu czto kazzdyj rusinskij
+/// szipjaszczij soglasnyj jest digraf, vtoroj znak kotorogo jest i sam bukva.
 fn ends_with_letter(stem: &str, letter: &str) -> bool {
     if !stem.ends_with(letter) {
         return false;
@@ -206,19 +279,40 @@ fn ends_with_letter(stem: &str, letter: &str) -> bool {
     }
 }
 
-/// Apply [`SEAM`] — §3.8's seam rules, in the list's order. This function is
-/// an interpreter and holds no linguistics; the rules are the declaration.
+/// Primjenjajet [`SEAM`] — pravila szovogo iz §3.8, v porjadoci spisokogo. Ta
+/// funkcija jest interprjetator i nje sodjerzzajet lingvistiki; pravila jesut
+/// v objavljeniji.
 ///
-/// Rule 2 covers the vocative (`otjecze`, `druzze`), the present endings
-/// (`piszesz`, §7.3) and the `-jem`/`-jego` series, which after these stems is
-/// simply `-om` and `-ogo`.
+/// Pravilo 2 pokryvajet zvatjeljnyj padjezz (`otjecze`, `druzze`),
+/// nastojaszczije okonczanija glagologo (`piszesz`, §7.3) i rjad
+/// `-jem`/`-jego`, kotoryj po tjeh osnovah jest prosto `-om` i `-ogo` — tam
+/// nikogda nje jest bylo `j`, kotoryj by bylo nudzzno opuskatj, potomu czto
+/// pravilo 2 jego tam boljsze nje stavit.
 ///
-/// **There used to be a third rule and its deletion is why this one is simple.**
-/// It wrote an ending's `o` as `je` after these stems, conditioned on the ending
-/// being unstressed — unimplementable, since §2.1 never writes stress, and
-/// phonologically wrong besides: `nozzjem` claims a palatalized `zz`, and §2.2
-/// has no such consonant. Without it the endings are invariant and `nozzom`,
-/// `otjecom` come out as Russian's `ножом`, `отцом`.
+/// **Mjezzdu pravilom 1 i pravilom 3 jest ranjsze stojalo jeszcze odno pravilo,
+/// i jego ustranjenije jest sdilalo pravilo 2 prostym.** Ono jest glasilo: *po
+/// `zz sz cz szcz c` bjezudarnoje `o` sja piszet `je`*, po russkomu `ножом`
+/// protiv `товарищем`. Ono jest imjelo dvje oszibci. Pjervaja: jego nje jest
+/// vozmozzno ni postroitj, ni provjeritj, potomu czto §2.1 dilajet udarjenije
+/// nastojaszczim, no njepisanym, i ni odna paradigma togo pravilogo nje jest
+/// primjenjala. Vtoraja: jego vyvod jest byl fonologiczeski oszibocen:
+/// `nozzjem` utvjerzzdajet mjagkoje `zz`, a §2.2 takogo soglasnogo nje imit —
+/// `zz` jest tvjerdyj soglasnyj, i `sz` tozze, kak `ж` i `ш` v russkom jazyci.
+///
+/// Bjez togo pravilogo okonczanija jesut prosto njeizminny, i formy, kotoryh
+/// ono jest iskalo, vyhodjat praviljno i tak: `nozzom` i `otjecom` jestje
+/// russkoje `ножом` i `отцом`. Pravilo jest lovilo *bjezudarnyj* tip
+/// `товарищем`, a toj czasti rusinskij jazyk nje vidit.
+///
+/// **Pravilo 2 jest to, czto sja jest ostalo, i ono jest tjepjerj odno
+/// utvjerzzdjenije o czetyrjeh soglasnyh.** Okonczanije nikogda nje oznaczajet
+/// mjagkosti na soglasnom, kotoryj nje imit mjagkogo znaczenijego.
+///
+/// Jego jedinstvjennaja granica: ono sja primjenjajet k **naczaljnomu** `j`
+/// okonczanijego pjerjed glasnym, a nje k ljubomu `j` v okonczaniji. `j`,
+/// kotoryj nje stojit pjerjed glasnym, jest mjagkij znak pravilogo 3, a nje
+/// skoljzjaszczij zvuk. Potomu tvoritjeljnyj padjezz `-jju` iz §3.6 hranit oba
+/// znaka, a szirszeje pravilo by iz `noczjju` sdilalo `noczju`.
 ///
 /// ```
 /// use ruthenian_core::spelling::spell_ending;
@@ -259,22 +353,29 @@ pub fn spell_ending(stem: &str, ending: &str) -> String {
 }
 
 crate::dsl::rewrites! {
-    /// §3.8's seam rules, **in application order** — the list is the ordering.
+    /// Pravila szovogo iz §3.8, **v porjadoci primjenjenijego** — spisok jest
+    /// porjadok.
     ///
-    /// Rule 2 precedes rule 1 because its output feeds it: §3.2's soft series
-    /// contains `-jy`, and a soft hushing stem reaches rule 1 only once the
-    /// glide is gone — `nozzj` + `-jy` is `nozz` + `-y` is `nozzi`, the plural
-    /// the hard `nozz` has. In the other order it stays `nozzy`, which rule 1
-    /// forbids outright. No other pair of rules interacts.
+    /// **Pravilo 2 stojit pjerjed pravilom 1, i tot porjadok nosit nagruzku**,
+    /// potomu czto vyvod pravilogo 2 pitajet pravilo 1. Mjagkij rjad §3.2
+    /// sodjerzzajet `-jy`, i mjagkaja osnova na szipjaszczij dohodit do pravila 1
+    /// toljko togda, kogda skoljzjaszczij `j` jest uzze snjat: `nozzj` + `-jy` jest
+    /// `nozz` + `-y` jest `nozzi`, mnozzestvjennoje czislo, kotoroje imit i
+    /// tvjerdoje `nozz`. V obratnom porjadoci pravilo 1 nikogda nje vidit `y`, i
+    /// forma sja ostavajet `nozzy` — napisanije, kotoroje pravilo 1 prjamo
+    /// zaprjeszczajet. Ni odna drugaja para pravilov nje vzaimodjejstvujet; i ta
+    /// para nje jest vzaimodjejstvovala, poka mjagkije okonczanija nje jesut
+    /// poluczili `y`.
     ///
-    /// The `V` on rule 2 is what tells a glide from a soft sign: a `j` not
-    /// before a vowel is §3.8 rule 3's soft sign and stays, so declension III
-    /// keeps `noczj`, `noczjju`, `noczjma` while `nozz` + `-je` loses its glide.
+    /// `V` v pravili 2 razliczajet skoljzjaszczij `j` ot mjagka znaka: `j`,
+    /// kotoryj nje stojit pjerjed glasnym, jest mjagkij znak pravilogo 3 iz §3.8 i
+    /// sja ostavajet. Potomu sklonjenije III hranit `noczj`, `noczjju`, `noczjma`,
+    /// a `nozz` + `-je` tirjajet svoj `j`.
     ///
-    /// Rule 3b closes the list: a stem-final `j` and an ending-initial `j` are
-    /// written once. A class-1 present stem ends in `j` by construction (§7.3),
-    /// so this is every form of every such verb — `czitaj` + `-jesz` is
-    /// `czitajesz`.
+    /// Pravilo 3b zakryvajet spisok: `j` v konjeci osnovy i `j` v naczali
+    /// okonczanijego sja piszetje odin raz. Nastojaszczaja osnova klassogo 1 sja
+    /// konczajet na `j` po postrojeniju (§7.3), potomu to jest kazzdaja forma
+    /// kazzdogo takogo glagologo — `czitaj` + `-jesz` jest `czitajesz`.
     pub const SEAM = [
         // rule 2 — a glide is unwritable after a hushing consonant
         "j" => ""  / [zz sz cz szcz] _ V ;
@@ -285,13 +386,13 @@ crate::dsl::rewrites! {
     ];
 }
 
-/// The plain vowels (§2.3).
+/// Prostyje glasnyje (§2.3).
 const VOWELS: [char; 6] = ['a', 'e', 'i', 'o', 'u', 'y'];
 
-/// Join a stem and an ending, applying §3.8's seam rules.
+/// Sojedinjajet osnovu i okonczanije i primjenjajet pravila szovogo iz §3.8.
 ///
-/// This is the only way a form is ever built, so no caller can bypass the
-/// spelling rules by concatenating.
+/// Toljko tak sja stroit forma, potomu ni odin vyzyvajuszczij nje obhodit
+/// pravilov pisjmogo prostym sklejivanijem.
 ///
 /// ```
 /// use ruthenian_core::spelling::join;

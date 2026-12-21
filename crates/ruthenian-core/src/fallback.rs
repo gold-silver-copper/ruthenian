@@ -1,42 +1,49 @@
-//! The declared substitutes, and the only place one may be introduced.
+//! Objavljenyje zaminy, i jedinstvjennoje misto, kdje jest vozmozzno vvesti
+//! novuju.
 //!
-//! Law 4: **every function is total, and every fallback is declared.** Where the
-//! language has no form for a cell, the function returns a *named* substitute
-//! from this module — never an undocumented guess, and never nothing.
+//! Zakon 4: **kazzdaja funkcija jest polna, i kazzdaja zamina jest
+//! objavljena.** Funkcija jest polna, kogda ona vozvraszczajet stroku dlja
+//! kazzdogo vhodogo. Kdje jazyk nje imit formy dlja jaczejki, funkcija
+//! vozvraszczajet *nazvanuju* zaminu iz sjega modulja — nikogda njeopisanuju
+//! dogadku i nikogda pustotu.
 //!
-//! Adding a fallback means adding a function here, a row to `DIRECTION.md`'s
-//! totality table, and a test that exercises it. The `every_fallback_exercised`
-//! guard fails if the last of those is missing, so a substitute cannot be
-//! introduced quietly.
+//! Dobavitj zaminu znaczit dobavitj tu funkciju, stroku v tablicu polnoty v
+//! `DIRECTION.md` i tjest, kotoryj ju vyzyvajet. Provjerka
+//! `every_fallback_exercised` padajet, jesli takij tjest nje suszczestvujet.
+//! Potomu nje jest vozmozzno vvesti zaminu tiho.
 //!
-//! # The complete list
+//! # Polnyj spisok
 //!
-//! | Call | Returns | Why |
+//! | Vyzov | Vozvraszczajet | Poczemu |
 //! |---|---|---|
-//! | `reflexive(Nominative)` | `sjebja` | §5.2 gives the reflexive no nominative: it cannot be a subject. The citation form stands in. |
-//! | `imperative(w, First \| Third, Singular)` | the present indicative | §7.10 builds these periphrastically; this is the form the particle attaches to. |
-//! | `pronoun(_, _, _, Vocative)` | the nominative | §5.1's table has no vocative row; §3.1's convention is that the nominative is used. |
-//! | `clitic_reflexive` outside acc/dat | the full reflexive | §5.2 gives `sja` and `si` and nothing else. |
-//! | `clitic_pronoun` outside the cells §5.1a lists | the full form | §5.1a gives clitics for the accusative and dative, singular and plural — there are no dual clitics. |
-//! | anything, on an unreadable lemma | [`UNREADABLE`] | See below. |
+//! | `reflexive(Nominative)` | `sjebja` | §5.2 nje davajet vozvratnomu mistoimjeniju imjenitjeljnogo padjezzogo: ono nikogda nje jest podljezzaszczeje. Na jego misti stojit citatnaja forma. |
+//! | `imperative(w, First \| Third, Singular)` | nastojaszczeje vrjemja, izjavitjeljnoje naklonjenije | §7.10 stroit sji formy opisatjeljno; to jest forma, k kotoroj sja prisojedinjajet czastica. |
+//! | `pronoun(_, _, _, Vocative)` | imjenitjeljnyj padjezz | Tablica §5.1 nje imit stroki zvatjeljnogo padjezzogo; po pravilu §3.1 na jego misti stojit imjenitjeljnyj. |
+//! | `clitic_reflexive` kromje vinitjeljnogo i datjeljnogo padjezzogo | polnoje vozvratnoje mistoimjenije | §5.2 davajet `sja` i `si` i niczego boljsze. |
+//! | `clitic_pronoun` kromje jaczejkov iz §5.1a | polnaja forma | §5.1a davajet klitiki dlja vinitjeljnogo i datjeljnogo padjezzogo, v jedinstvjennom i mnozzestvjennom czisli. Klitiki dvojstvjennogo czislogo nje suszczestvujut. |
+//! | ljubaja funkcija, jesli citatnaja forma nje jest czitajema | [`UNREADABLE`] | Smotri nizze. |
 //!
-//! # The unreadable lemma
+//! # Njeczitajemaja citatnaja forma
 //!
-//! A lemma that `ruthenian-orthography` cannot parse — `""`, `"'"`, `"дом"`,
-//! `"x'y'z"` — has no stem to inflect, and the signatures return `String`. Every
-//! function returns [`UNREADABLE`] for such input, identically, so a caller
-//! cannot mistake one part of speech's failure for another's output.
+//! Citatnaja forma, kotoroj `ruthenian-orthography` nje czitajet — `""`,
+//! `"'"`, `"дом"`, `"x'y'z"` — nje imit osnovy dlja sklonjenijego, a signatury
+//! vozvraszczajut `String`. Kazzdaja funkcija vozvraszczajet [`UNREADABLE`]
+//! dlja takogo vhodogo, odinakovo, cztoby vyzyvajuszczij nje prinjal oszibki
+//! odnoj czasti rjeczi za vyvod drugoj.
 //!
-//! It is deliberately **not** a plausible Ruthenian word: a caller that ignores
-//! it gets something conspicuous rather than something that reads like a form.
+//! Ona namjerjenno **nje** jest pohozza na rusinskoje slovo: vyzyvajuszczij,
+//! kotoryj ju propuskajet, poluczajet vidnyj znak, a nje to, czto sja czitajet
+//! kak forma.
 
-/// What every function returns for a lemma the orthography cannot read.
+/// To, czto kazzdaja funkcija vozvraszczajet dlja citatnoj formy, kotoroj
+/// orfografija nje czitajet.
 ///
-/// Not a word: `?` is outside the Ruthenian alphabet entirely (§2.1), so this
-/// can never collide with a real form.
+/// To nje jest slovo: `?` sovsjem nje vhodit v rusinskij alfavit (§2.1),
+/// potomu ono nikogda nje sovpadajet s nastojaszczej formoj.
 pub const UNREADABLE: &str = "?";
 
-/// True when a form is the unreadable-lemma substitute rather than a word.
+/// Istina, kogda forma jest zamina dlja njeczitajemoj citatnoj formy, a nje
+/// slovo.
 ///
 /// ```
 /// use ruthenian_core::{noun, Case, Number};

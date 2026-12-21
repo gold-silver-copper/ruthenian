@@ -1,44 +1,48 @@
-//! The notation the grammar is written in.
+//! Zapisj, kotoroj jest napisana grammatika.
 //!
-//! Phonological rules here are declared in SPE rewrite notation, `A → B / C _ D`
-//! — "A becomes B when C precedes and D follows" — which has been the standard
-//! way to write such rules since *The Sound Pattern of English* (1968). The
-//! macros below let the Rust source *be* that notation, so a rule reads the way
-//! §3.8 states it, and the two-level tools of computational morphology (lexc,
-//! twolc) would recognize the shape.
+//! Fonologiczeskije pravila sja tu objavljajut v zapisi pjerjepisyvanijego
+//! `SPE`, `A → B / C _ D`: `A` sja stanovit `B`, kogda `C` stojit pjerjed jim i
+//! `D` za jim. To jest obycznyj sposob pisatj takije pravila ot knigi
+//! `The Sound Pattern of English` (1968). Makrosy nizze pozvoljajut ishodnomu
+//! kodu `Rust` *bytj* toj zapisjju. Potomu pravilo sja czitajet tak, kak jego
+//! stavit §3.8, i dvuurovnjevyje orudija kompjutjernoj morfologijy (`lexc`,
+//! `twolc`) by uznali jego vid.
 //!
-//! Two macros, two shapes:
+//! Dva makrosa, dva vida:
 //!
-//! - [`rewrites!`] — ordered rules at the **seam**, rewriting an ending's start
-//!   conditioned on the stem's final letter: `"y" => "i" / [k g h] _ ;`
-//! - [`letters!`] — unordered letter maps at the **stem edge**: `k => cz`,
-//!   the palatalizations and the present-stem mutations.
+//! - [`rewrites!`] — uporjadoczenyje pravila na **szovi**: oni pjerjepisyvajut
+//!   naczalo okonczanijego po poslidnoj bukvi osnovy: `"y" => "i" / [k g h] _ ;`
+//! - [`letters!`] — njeuporjadoczenyje sootvjetstvija bukvov na **kraji
+//!   osnovy**: `k => cz`, palatalizacijy i czeredovanija nastojaszczej osnovy.
 //!
-//! The declarations are const data, not generated code. One interpreter in
-//! `spelling.rs` applies a [`Rewrite`] list in order; making the order a fact
-//! about a list — rather than about the sequence of `if` blocks in a function —
-//! is most of the point, because §3.8's rules 1 and 2 are order-dependent and
-//! an ordering buried in control flow is invisible until it bites.
+//! Objavljenija jesut konstanty, a nje sozdanyj kod. Odin interprjetator v
+//! `spelling.rs` primjenjajet spisok [`Rewrite`] po porjadoku. Tak porjadok
+//! jest fakt o spisoci, a nje o rjadi blokov `if` v funkciji. V tom jest
+//! glavnyj smysl: pravilo 1 i pravilo 2 iz §3.8 zavisitje ot porjadoka, a
+//! porjadok, skrytyj v upravljeniji, jest njevidim, poka nje navrjedit.
 
-/// One rewrite at the stem/ending seam.
+/// Odno pjerjepisyvanije na szovi osnovy i okonczanijego.
 ///
-/// Declared as `FROM => TO / [CLASS] _ ;` — or `/ [CLASS] _ V ;` when the rule
-/// applies only where a vowel follows the rewritten letter, which is how a
-/// glide `j` is told apart from a soft-sign `j` (§3.8 rule 2).
+/// Objavljajet sja kak `FROM => TO / [CLASS] _ ;` — ili `/ [CLASS] _ V ;`,
+/// kogda pravilo djejstvujet toljko tam, kdje za pjerjepisanoj bukvoj stojit
+/// glasnyj. Tak sja skoljzjaszczij `j` razliczajet ot `j`, kotoryj jest
+/// mjagkij znak (§3.8, pravilo 2).
 #[derive(Debug, Clone, Copy)]
 pub struct Rewrite {
-    /// What the ending must start with.
+    /// S czem sja okonczanije dolzzno naczinatj.
     pub from: &'static str,
-    /// What replaces it.
+    /// To, czto zaminjajet naczalo okonczanijego.
     pub to: &'static str,
-    /// The stem-final letters that trigger the rule — matched as **letters**,
-    /// digraph-aware, never as raw characters.
+    /// Poslidnyje bukvy osnovy, kotoryje zapuskajut pravilo. Oni sja sravnivajut
+    /// kak **bukvy**, s uczetom digrafov, nikogda kak otdjeljnyje znaki.
     pub after: &'static [&'static str],
-    /// Restrict the rule to `from` immediately before a vowel.
+    /// Ograniczivajet pravilo sluczajem, kogda `from` stojit prjamo pjerjed
+    /// glasnym.
     pub only_before_vowel: bool,
 }
 
-/// Declare an ordered list of seam rewrites in SPE notation.
+/// Objavljajet uporjadoczenyj spisok pjerjepisyvanijev na szovi v zapisi
+/// `SPE`.
 ///
 /// ```text
 /// rewrites! {
@@ -49,10 +53,11 @@ pub struct Rewrite {
 /// }
 /// ```
 ///
-/// **The list order is the application order.** A rule whose output feeds a
-/// later rule must precede it, and swapping two dependent rules is a change in
-/// the language — which is why the order lives in a declaration the diff shows,
-/// with a witness in the doctests of `spelling.rs`.
+/// **Porjadok spisokogo jest porjadok primjenjenijego.** Pravilo, vyvod
+/// kotorogo pitajet slidujuszczeje pravilo, dolzzno stojatj pjerjed jim, i
+/// pjerjestavitj dva zavisimaja pravili znaczit izminitj jazyk. Potomu porjadok
+/// stojit v objavljeniji, kotoroje pokazyvajet `diff`, s primjerom v
+/// `spelling.rs`.
 macro_rules! rewrites {
     (
         $(#[$meta:meta])*
@@ -79,7 +84,8 @@ macro_rules! rewrites {
     };
 }
 
-/// Declare letter maps — `k => cz` pairs applied to a stem's final letter.
+/// Objavljajet sootvjetstvija bukvov — pary `k => cz`, kotoryje sja
+/// primjenjajut k poslidnoj bukvi osnovy.
 ///
 /// ```text
 /// letters! {
@@ -88,9 +94,10 @@ macro_rules! rewrites {
 /// }
 /// ```
 ///
-/// A map is **not** ordered the way [`rewrites!`] is — at most one pair can
-/// match a given stem — except where one source is a suffix of another, in
-/// which case the longer must come first (`ov` before `v` in the mutations).
+/// Sootvjetstvije **nje** jest uporjadoczeno tak, kak [`rewrites!`]: k dannoj
+/// osnovi podhodit nje boljeje odnoj pary. Iskljuczenije: kdje odin istocznik
+/// jest konjec drugogo, dlinnjejszij dolzzen stojatj pjervym (`ov` pjerjed `v`
+/// v czeredovanijah).
 macro_rules! letters {
     (
         $(
@@ -110,26 +117,32 @@ macro_rules! letters {
 pub(crate) use letters;
 pub(crate) use rewrites;
 
-/// One declension's ending table: a cell per (case, number) the resolver can
-/// reach, `None` where it cannot.
+/// Tablica okonczanijev odnogo sklonjenijego: jaczejka dlja kazzdoj pary
+/// (padjezz, czislo), do kotoroj dohodit razriszenije sinkretizma, i `None`
+/// tam, kdje ono nje dohodit.
 ///
-/// A `None` cell is a **claim** — "resolution never sends this case here" — and
-/// the `paradigm_totality` guard is what makes the claim checked rather than
-/// hoped: it walks every grammatical combination through the public API and
-/// fails if any resolves onto a missing cell.
+/// Jaczejka `None` jest **utvjerzzdjenije** — *razriszenije nikogda nje
+/// posylajet sjego padjezzogo sjuda*. Provjerka `paradigm_totality` dilajet to
+/// utvjerzzdjenije provjerjenym, a nje toljko ozzidajemym: ona provodit
+/// kazzdoje grammaticzeskoje soczetanije czerjez otkrytyj `API` i padajet,
+/// jesli hotja by odno popadajet na pustuju jaczejku.
 pub struct Paradigm {
+    /// Stolbjec jedinstvjennogo czislogo.
     pub sg: &'static [(crate::grammar::Case, Cell)],
+    /// Stolbjec dvojstvjennogo czislogo.
     pub du: &'static [(crate::grammar::Case, Cell)],
+    /// Stolbjec mnozzestvjennogo czislogo.
     pub pl: &'static [(crate::grammar::Case, Cell)],
 }
 
-/// An ending and the palatalization it triggers, or `None` for an unreachable
-/// cell.
+/// Okonczanije i palatalizacija, kotoruju ono zapuskajet, ili `None` dlja
+/// njedostizzimoj jaczejki.
 pub type Cell = Option<(&'static str, crate::spelling::Palatal)>;
 
 impl Paradigm {
-    /// The cell for a **resolved** case — callers run §3.1/§3.7 syncretism
-    /// resolution first, so the table holds only distinct forms.
+    /// Jaczejka dlja **razriszenogo** padjezzogo. Vyzyvajuszczij snaczala
+    /// razriszajet sinkretizm §3.1 i §3.7, potomu tablica hranit toljko razlicznyje
+    /// formy.
     pub(crate) fn cell(
         &self,
         case: crate::grammar::Case,
@@ -148,8 +161,8 @@ impl Paradigm {
     }
 }
 
-/// Declare ending tables in the spec's own orientation — a row per case, a
-/// column per number, exactly as §3.3–§3.6 print them.
+/// Objavljajet tablicy okonczanijev v tom zze vidi, v kotorom jih pjeczatajut
+/// §3.3–§3.6: stroka dlja padjezzogo, stolbjec dlja czislogo.
 ///
 /// ```text
 /// paradigm! {
@@ -163,8 +176,9 @@ impl Paradigm {
 /// }
 /// ```
 ///
-/// A cell is an ending literal, `(Palatalization "ending")` where the ending
-/// triggers one, or `-` where case resolution never reaches the cell.
+/// Jaczejka jest stroka okonczanijego, ili `(Palatalization "ending")`, jesli
+/// okonczanije zapuskajet palatalizaciju, ili `-`, jesli razriszenije padjezzov
+/// do jaczejki nikogda nje dohodit.
 macro_rules! paradigm {
     (
         $(
@@ -200,8 +214,10 @@ macro_rules! paradigm {
 
 pub(crate) use paradigm;
 
-/// Find `key`'s row and take column `col`. `None` is a missing row or a `-`
-/// cell — for every table a guard proves the reachable queries never see it.
+/// Nahodit stroku s kljuczem `key` i vozvraszczajet jaczejku iz stolbjeca
+/// `col`. `None` znaczit, czto stroka nje suszczestvujet ili czto jaczejka jest
+/// `-`; dlja kazzdoj tablicy provjerka dokazyvajet, czto dostizzimyje zaprosy
+/// takogo otvita nikogda nje vidjat.
 pub(crate) fn lookup<K: PartialEq, const N: usize>(
     rows: &'static [(K, [Cell; N])],
     key: K,
@@ -212,12 +228,14 @@ pub(crate) fn lookup<K: PartialEq, const N: usize>(
         .and_then(|(_, cells)| cells[col])
 }
 
-/// Declare a general ending table — any row key, any number of columns.
+/// Objavljajet obszczuju tablicu okonczanijev — ljuboj kljucz stroki, ljuboje
+/// czislo stolbjecov.
 ///
-/// [`paradigm!`] is the noun-shaped special case; this is for the shapes that
-/// are not case-by-number: the long adjective (a case row, five agreement
-/// columns) and the non-past verb (a person/number row, one column per
-/// conjugation).
+/// [`paradigm!`] jest czastnyj sluczaj v vidi suszczestvitjeljnogo. Sjej makros
+/// sluzzit vidam, kotoryje nje jesut padjezz na czislo: polnoje
+/// prilagatjeljnoje (stroka padjezzogo, pjatj stolbjecov soglasovanijego) i
+/// njeproszedszeje vrjemja glagologo (stroka licogo i czislogo, odin stolbjec
+/// na kazzdoje sprjazzenije).
 ///
 /// ```text
 /// table! {

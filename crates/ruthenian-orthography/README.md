@@ -3,8 +3,7 @@
 Bijective Cyrillic↔Latin conversion for Ruthenian, and the only place in the
 system where a script conversion exists.
 
-The alphabet itself is specified in [`docs/RUTHENIAN.md`](../../docs/RUTHENIAN.md)
-§2, which is normative. This document is the implementation: how the mapping is
+The alphabet itself is specified in §2, which is normative. This document is the implementation: how the mapping is
 made bijective, and what it cost to get there.
 
 Zero dependencies. `#![forbid(unsafe_code)]`. No panic on any public path.
@@ -33,7 +32,7 @@ source material loses nothing, so two Cyrillic words can never collapse into one
 Ruthenian word.
 
 It does **not** quantify over every Ruthenian string, and since
-`RUTHENIAN.md` §2.1 a Ruthenian word may end in `'` to mark an unpredicted
+§2.1 a Ruthenian word may end in `'` to mark an unpredicted
 inflectional class (`pisatj'`). No Cyrillic input can produce that — `ъ` may only
 stand before `е ё ю я и`, so a word-final hard sign is ill-formed Cyrillic — which
 means the mark never appears in a transliterated word and the contract above is
@@ -53,7 +52,7 @@ Every count is printed by the guard that produced it. Measured 2026-07-25.
 
 ## The word-final mark
 
-`RUTHENIAN.md` §2.1 gives a word-final `'` a second job: it marks a lemma that is
+§2.1 gives a word-final `'` a second job: it marks a lemma that is
 **not what its ending predicts** — class 6 rather than 1 on a verb (`pisatj'`),
 feminine rather than masculine on a noun in `-j` (`noczj'`). The position is free
 because the separator rule is about what follows a `'`, and word-finally nothing
