@@ -455,19 +455,7 @@ fn apply_cap(mut s: String, cap: Cap) -> String {
     }
 }
 
-/// Upravljenije czislitjeljnogo v prjamom padjezzi (§6.1).
-pub const fn numeral_governs(value: u64) -> (Case, Number) {
-    let last_two = value % 100;
-    if last_two >= 11 && last_two <= 14 {
-        return (Case::Genitive, Number::Plural);
-    }
-    match value % 10 {
-        1 => (Case::Nominative, Number::Singular),
-        2 => (Case::Nominative, Number::Dual),
-        3 | 4 => (Case::Nominative, Number::Plural),
-        _ => (Case::Genitive, Number::Plural),
-    }
-}
+pub use ruthenian_ast::numeral_governs;
 
 /// Sklonjajet prilagatjeljnoje po [`AdjStyle`].
 fn inflect_adj(

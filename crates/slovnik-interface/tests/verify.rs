@@ -935,6 +935,18 @@ fn site_files_contain_no_unconverted_interface_literals() {
         "shift: k => g",
         "kolo ruka",
         "syntax_fix",
+        "realize_ast",
+        "optimize_meter",
+        "ast_showcase",
+        "Plain",
+        "Liturgical",
+        "Latin",
+        "Cyrillic",
+        "Iamb",
+        "Trochee",
+        "Dactyl",
+        "Amphibrach",
+        "Anapest",
     ]
     .into_iter()
     .collect();

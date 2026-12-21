@@ -16,12 +16,13 @@ use std::path::{Path, PathBuf};
 use serde::Serialize;
 
 /// Pakjety, iz kotoryh sostoit jazyk, v porjadkje izlozzenija:
-/// pisjmo, slovoizmjenjenije, zvukovyje zakony, slovoobrazovanije i sintaksis.
-pub const CRATES: [&str; 5] = [
+/// pisjmo, slovoizmjenjenije, zvukovyje zakony, slovoobrazovanije, drjevo rjeczi i intjerfjejs.
+pub const CRATES: [&str; 6] = [
     "ruthenian-orthography",
     "ruthenian-core",
     "slovnik-phonology",
     "slovnik-ling",
+    "ruthenian-ast",
     "slovnik-interface",
 ];
 

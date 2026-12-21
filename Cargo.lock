@@ -172,10 +172,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "ruthenian-ast"
+version = "0.1.0"
+dependencies = [
+ "ruthenian-core",
+ "ruthenian-orthography",
+ "serde",
+ "serde_json",
+ "slovnik-ling",
+ "slovnik-phonology",
+]
+
+[[package]]
 name = "ruthenian-core"
 version = "0.1.0"
 dependencies = [
  "ruthenian-orthography",
+]
+
+[[package]]
+name = "ruthenian-grammar"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -246,6 +266,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
+ "slovnik-interface",
  "slovnik-ling",
  "slovnik-phonology",
 ]
@@ -259,6 +280,19 @@ dependencies = [
  "ruthenian-core",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "slovnik-interface"
+version = "0.1.0"
+dependencies = [
+ "ruthenian-ast",
+ "ruthenian-core",
+ "ruthenian-orthography",
+ "serde",
+ "serde_json",
+ "slovnik-ling",
+ "slovnik-phonology",
 ]
 
 [[package]]
@@ -285,6 +319,7 @@ dependencies = [
 name = "slovnik-wasm"
 version = "0.1.0"
 dependencies = [
+ "ruthenian-ast",
  "ruthenian-core",
  "ruthenian-orthography",
  "serde",

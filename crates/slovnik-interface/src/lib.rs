@@ -21,8 +21,8 @@ pub use catalog::{
     render_strings_json,
 };
 pub use lemmas::{
-    LEMMAS, LemmaId, LemmaPos, LemmaSpec, Mark, ParticipleKind, ResolvedLemma, Source, all_lemmas,
-    find_spec, resolve_lemma,
+    LEMMAS, LemmaId, LemmaPos, LemmaSpec, Mark, ParticipleKind, ResolvedLemma, SlovnikLexicon,
+    Source, all_lemmas, find_spec, resolve_lemma,
 };
 pub use phrase::{
     AbbrevSpec, AdjMod, AdjStyle, Cap, DECLARED_TOKENS, Det, Head, Np, NumSpec, Part, PronKind,
