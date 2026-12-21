@@ -8,16 +8,19 @@
 //! czislitjeljnogo (§6.1) i soglasovanije prilagatjeljnyh i mistoimjenijev
 //! s glavnym slovom.
 
+use ruthenian_ast::{RealizeConfig, realize_np};
 use ruthenian_core::{
     Animacy, Case, Gender, Noun, Number, Person, adjective, bytj, clitic_pronoun, clitic_reflexive,
     comparative, conditional, future, imperative, infinitive, l_participle, noun, numeral, ordinal,
-    past_passive_participle, perfect, possessive, pronominal, pronoun, reflexive,
-    reflexive_possessive, relative, short_adjective, short_possessive, short_reflexive_possessive,
-    superlative, that, this, verb, what, what_kind, which, who, whose,
+    past_passive_participle, perfect, possessive, pronoun, reflexive, reflexive_possessive,
+    relative, short_adjective, short_possessive, short_reflexive_possessive, superlative, that,
+    this, verb, what, what_kind, which, who, whose,
 };
 use slovnik_ling::governed_cases;
 
-use crate::lemmas::{LemmaId, resolve_lemma};
+use crate::lemmas::{LemmaId, SlovnikLexicon, resolve_lemma};
+
+pub use ruthenian_ast::{Det, NumSpec, numeral_governs};
 
 /// Rjegistr bukvov pri vyvodi gotovogo slovogo.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -50,43 +53,6 @@ pub struct AdjMod {
     pub lemma: LemmaId,
     /// Forma prilagatjeljnogo.
     pub style: AdjStyle,
-}
-
-/// Ukazatjeljnoje ili pritjazzatjeljnoje mistoimjenije v [`Np`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Det {
-    /// `sjej` (§5.4).
-    This,
-    /// `tot` (§5.4).
-    That,
-    /// `vjesj` (`pronominal("vsj", ...)`).
-    Every,
-    /// `kotoryj` (§5.5).
-    Which,
-    /// `jakyj` (§5.5).
-    WhatKind,
-    /// `czij` (§5.5).
-    Whose,
-    /// Pritjazzatjeljnoje mistoimjenije (§5.3).
-    Possessive {
-        /// Lico obladatjeljego.
-        person: Person,
-        /// Czislo obladatjeljego.
-        poss_number: Number,
-        /// Rod obladatjeljego.
-        poss_gender: Gender,
-    },
-    /// Vozvratnoje pritjazzatjeljnoje `svoj` (§5.3).
-    ReflexivePossessive,
-}
-
-/// Czislitjeljnoje v imjennoj gruppi [`Np`] s upravljenijem po §6.1.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum NumSpec {
-    /// Koliczestvjennoje czislitjeljnoje slovami czerjez `ruthenian_core::numeral`.
-    Words(u64),
-    /// Czislo ciframi, no suszczestvitjeljnoje vsje ravno podczinjajet sja pravilu §6.1.
-    Digits(u64),
 }
 
 /// Glavnoje slovo imjennoj gruppy [`Np`].
@@ -218,140 +184,44 @@ pub enum AbbrevSpec {
     OrdinalNeuter(u64),
 }
 
-/// Zakrytyj spisok tjehniczeskih i sobstvjennyh znakov vnje rusinskoj morfologijy.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Token {
-    /// Kodirovka `ASCII`.
-    Ascii,
-    /// `VASM` (`WebAssembly`).
-    Vasm,
-    /// `PIE` (praindojevropjejskij).
-    Pie,
-    /// `KWIC` (kontekstnyj poisk).
-    Kwic,
-    /// `FST` (konjecznyj avtomat).
-    Fst,
-    /// `MDS` (mnogomirnoje szkalovanije).
-    Mds,
-    /// `PCFP` (entropija paradigmy).
-    Pcfp,
-    /// `SHA-256`.
-    Sha256,
-    /// `HTTP`.
-    Http,
-    /// `MiB`.
-    MiB,
-    /// Jazyk programmirovanijego `Rust`.
-    Rust,
-    /// Razdil sajta `Grift`.
-    Grift,
-    /// Razdil sajta `Ratatui`.
-    Ratatui,
-    /// Funkcija `log10`.
-    Log10,
-    /// Imja `Zipf`.
-    Zipf,
-    /// Imja `Heaps`.
-    Heaps,
-    /// Imja `Ogijenko`.
-    Ogijenko,
-    /// Metka slojego `S1`.
-    S1,
-    /// Metka slojego `S1a`.
-    S1a,
-    /// Metka slojego `S2`.
-    S2,
-    /// Metka slojego `S2m`.
-    S2m,
-    /// Metka slojego `S3`.
-    S3,
-    /// Metka slojego `S4f`.
-    S4f,
-    /// Metka slojego `S4o`.
-    S4o,
-    /// Metka slojego `S5v`.
-    S5v,
-    /// Metka slojego `S5o`.
-    S5o,
-    /// Kod jazykogo `qru`.
-    Qru,
-    /// Vjersija shemy `2.0`.
-    Version20,
-    /// Bukva `A` v zagolovoci tablicy.
-    LetterA,
-    /// Bukva `B` v zagolovoci tablicy.
-    LetterB,
-    /// Citirujemoje okonczanije `-yj`.
-    EndYj,
-    /// Citirujemoje okonczanije `-ij`.
-    EndIj,
-    /// Citirujemoje okonczanije `-tj`.
-    EndTj,
-    /// Citirujemoje okonczanije `-ti`.
-    EndTi,
-    /// Citirujemoje okonczanije `-czj`.
-    EndCzj,
-    /// Citirujemaja bukva `j`.
-    LetterJ,
-    /// Citirujemaja czastj `l-` (`l-priczastije`).
-    PrefixL,
-    /// Citirujemaja czastj `viki-`.
-    PrefixViki,
-}
-
-impl Token {
-    /// Strokovaja zapisj tjehniczeskogo znakogo.
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Ascii => "ASCII",
-            Self::Vasm => "VASM",
-            Self::Pie => "PIE",
-            Self::Kwic => "KWIC",
-            Self::Fst => "FST",
-            Self::Mds => "MDS",
-            Self::Pcfp => "PCFP",
-            Self::Sha256 => "SHA-256",
-            Self::Http => "HTTP",
-            Self::MiB => "MiB",
-            Self::Rust => "Rust",
-            Self::Grift => "Grift",
-            Self::Ratatui => "Ratatui",
-            Self::Log10 => "log10",
-            Self::Zipf => "Zipf",
-            Self::Heaps => "Heaps",
-            Self::Ogijenko => "Ogijenko",
-            Self::S1 => "S1",
-            Self::S1a => "S1a",
-            Self::S2 => "S2",
-            Self::S2m => "S2m",
-            Self::S3 => "S3",
-            Self::S4f => "S4f",
-            Self::S4o => "S4o",
-            Self::S5v => "S5v",
-            Self::S5o => "S5o",
-            Self::Qru => "qru",
-            Self::Version20 => "2.0",
-            Self::LetterA => "A",
-            Self::LetterB => "B",
-            Self::EndYj => "-yj",
-            Self::EndIj => "-ij",
-            Self::EndTj => "-tj",
-            Self::EndTi => "-ti",
-            Self::EndCzj => "-czj",
-            Self::LetterJ => "j",
-            Self::PrefixL => "l-",
-            Self::PrefixViki => "viki-",
+/// Objavljajet spisok dopustimyh tjehniczeskih znakov iz odinogo istocznikogo.
+macro_rules! define_tokens {
+    ($($variant:ident => $text:literal),* $(,)?; extra: [$($extra:literal),* $(,)?]) => {
+        /// Zakrytyj spisok tjehniczeskih i sobstvjennyh znakov vnje rusinskoj morfologijy.
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        pub enum Token {
+            $(
+                #[doc = concat!("Znak `", $text, "`.")]
+                $variant,
+            )*
         }
-    }
+
+        impl Token {
+            /// Strokovaja zapisj tjehniczeskogo znakogo.
+            pub const fn as_str(self) -> &'static str {
+                match self {
+                    $(Self::$variant => $text,)*
+                }
+            }
+        }
+
+        /// Polnyj objavlennyj spisok dopustimyh tjehniczeskih i sobstvjennyh znakov.
+        pub const DECLARED_TOKENS: &[&str] = &[$($text,)* $($extra,)*];
+    };
 }
 
-/// Polnyj objavlennyj spisok dopustimyh tjehniczeskih i sobstvjennyh znakov.
-pub const DECLARED_TOKENS: &[&str] = &[
-    "ASCII", "VASM", "WASM", "PIE", "KWIC", "FST", "MDS", "PCFP", "SHA-256", "SHA", "HTTP", "MiB",
-    "Rust", "Grift", "Ratatui", "log10", "Zipf", "Heaps", "Ogijenko", "S1", "S1a", "S2", "S2m",
-    "S3", "S4f", "S4o", "S5v", "S5o", "qru", "2.0", "A", "B", "j", "l", "yj", "ij", "tj", "ti",
-    "czj", "viki",
-];
+define_tokens! {
+    Ascii => "ASCII", Vasm => "VASM", Pie => "PIE", Kwic => "KWIC", Fst => "FST",
+    Mds => "MDS", Pcfp => "PCFP", Sha256 => "SHA-256", Http => "HTTP", MiB => "MiB",
+    Rust => "Rust", Grift => "Grift", Ratatui => "Ratatui", Log10 => "log10",
+    Zipf => "Zipf", Heaps => "Heaps", Ogijenko => "Ogijenko",
+    S1 => "S1", S1a => "S1a", S2 => "S2", S2m => "S2m", S3 => "S3",
+    S4f => "S4f", S4o => "S4o", S5v => "S5v", S5o => "S5o",
+    Qru => "qru", Version20 => "2.0", LetterA => "A", LetterB => "B",
+    EndYj => "-yj", EndIj => "-ij", EndTj => "-tj", EndTi => "-ti", EndCzj => "-czj",
+    LetterJ => "j", PrefixL => "l-", PrefixViki => "viki-";
+    extra: ["WASM", "SHA", "l", "yj", "ij", "tj", "ti", "czj", "viki"]
+}
 
 /// Odin eljemjent frazy.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -455,8 +325,6 @@ fn apply_cap(mut s: String, cap: Cap) -> String {
     }
 }
 
-pub use ruthenian_ast::numeral_governs;
-
 /// Sklonjajet prilagatjeljnoje po [`AdjStyle`].
 fn inflect_adj(
     lemma: LemmaId,
@@ -470,47 +338,25 @@ fn inflect_adj(
     match style {
         AdjStyle::Long => adjective(&stem, case, number, gender, animacy),
         AdjStyle::Short => short_adjective(&stem, case, number, gender, animacy),
-        AdjStyle::Comparative => {
-            let cmp = comparative(&stem);
-            adjective(&cmp, case, number, gender, animacy)
-        }
-        AdjStyle::Superlative => {
-            let sup = superlative(&stem);
-            adjective(&sup, case, number, gender, animacy)
-        }
+        AdjStyle::Comparative => adjective(&comparative(&stem), case, number, gender, animacy),
+        AdjStyle::Superlative => adjective(&superlative(&stem), case, number, gender, animacy),
     }
 }
 
-/// Sklonjajet oprjedjelitjeljnoje mistoimjenije [`Det`].
-fn inflect_det(det: Det, case: Case, number: Number, gender: Gender, animacy: Animacy) -> String {
-    match det {
-        Det::This => this(case, number, gender, animacy),
-        Det::That => that(case, number, gender, animacy),
-        Det::Every => pronominal("vsj", case, number, gender, animacy),
-        Det::Which => which(case, number, gender, animacy),
-        Det::WhatKind => what_kind(case, number, gender, animacy),
-        Det::Whose => whose(case, number, gender, animacy),
-        Det::Possessive {
-            person,
-            poss_number,
-            poss_gender,
-        } => possessive(
-            person,
-            poss_number,
-            poss_gender,
-            case,
-            number,
-            gender,
-            animacy,
-        ),
-        Det::ReflexivePossessive => reflexive_possessive(case, number, gender, animacy),
+/// Pjerjevodit stilj prilagatjeljnogo v tip `ruthenian_ast::AdjStyle`.
+const fn ast_style(style: AdjStyle) -> ruthenian_ast::AdjStyle {
+    match style {
+        AdjStyle::Long => ruthenian_ast::AdjStyle::Long,
+        AdjStyle::Short => ruthenian_ast::AdjStyle::Short,
+        AdjStyle::Comparative => ruthenian_ast::AdjStyle::Comparative,
+        AdjStyle::Superlative => ruthenian_ast::AdjStyle::Superlative,
     }
 }
 
-/// Strojit vsje slova imjennoj gruppy [`Np`] s provirkoj upravljenijego i soglasovanijego.
+/// Strojit vsje slova imjennoj gruppy [`Np`] czerjez `ruthenian_ast::realize_np`.
 fn render_np(np: Np) -> Vec<String> {
     let mut words = Vec::new();
-    let (gender, animacy, head_citation) = match np.head {
+    let head = match np.head {
         Head::Noun(id) => {
             let cit = resolve_lemma(id).citation;
             let r = Noun::new(&cit).reading();
@@ -518,13 +364,17 @@ fn render_np(np: Np) -> Vec<String> {
                 r.stem != "?",
                 "njeczytajemoje suszczestvitjeljnoje: {id:?} (`{cit}`)"
             );
-            (r.gender, r.animacy, cit)
+            ruthenian_ast::Head::Noun(id)
         }
         Head::SubstAdj {
             lemma,
             gender,
             animacy,
-        } => (gender, animacy, resolve_lemma(lemma).citation),
+        } => ruthenian_ast::Head::SubstAdj {
+            lemma,
+            gender,
+            animacy,
+        },
     };
 
     if let Some(prep_id) = np.prep {
@@ -538,46 +388,33 @@ fn render_np(np: Np) -> Vec<String> {
         words.push(prep_word);
     }
 
-    let direct = matches!(
+    let ast_np = ruthenian_ast::Np {
+        det: np.det,
+        numeral: np.numeral,
+        adjs: np
+            .adjs
+            .iter()
+            .map(|a| ruthenian_ast::AdjMod {
+                lemma: a.lemma,
+                style: ast_style(a.style),
+            })
+            .collect(),
+        head,
+        number: np.number,
+        genitive_mod: None,
+        pp_mods: Vec::new(),
+        coord: Vec::new(),
+    };
+    let realized = realize_np(
+        &ast_np,
         np.case,
-        Case::Nominative | Case::Accusative | Case::Vocative
+        &SlovnikLexicon,
+        &RealizeConfig {
+            capitalize: false,
+            ..Default::default()
+        },
     );
-    let (eff_case, eff_num) = match np.numeral {
-        Some(NumSpec::Words(n) | NumSpec::Digits(n)) if direct => {
-            let (gov_case, gov_num) = numeral_governs(n);
-            let final_case = if gov_case == Case::Nominative {
-                np.case
-            } else {
-                gov_case
-            };
-            (final_case, gov_num)
-        }
-        Some(_) => (np.case, Number::Plural),
-        None => (np.case, np.number),
-    };
-
-    if let Some(num) = np.numeral {
-        match num {
-            NumSpec::Words(n) => words.push(numeral(n, np.case, gender, animacy)),
-            NumSpec::Digits(n) => words.push(n.to_string()),
-        }
-    }
-
-    if let Some(det) = np.det {
-        words.push(inflect_det(det, eff_case, eff_num, gender, animacy));
-    }
-
-    for adj in np.adjs {
-        words.push(inflect_adj(
-            adj.lemma, adj.style, eff_case, eff_num, gender, animacy,
-        ));
-    }
-
-    let head_surface = match np.head {
-        Head::Noun(_) => noun(&head_citation, eff_case, eff_num),
-        Head::SubstAdj { .. } => adjective(&head_citation, eff_case, eff_num, gender, animacy),
-    };
-    words.push(head_surface);
+    words.extend(realized.tokens.into_iter().map(|t| t.surface));
 
     match np.cap {
         Cap::None => words,

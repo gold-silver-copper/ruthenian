@@ -232,14 +232,6 @@ fn every_phrase_passes_syntax_checker() {
             "indeclinable_token_after_prep: dlja {val}",
         ),
         (
-            "morph.hint_adj",
-            "indeclinable_token_after_prep: na -yj ili -ij",
-        ),
-        (
-            "morph.hint_verb",
-            "indeclinable_token_after_prep: na -tj, -ti ili -czj",
-        ),
-        (
             "phon.ortho_bad_hush",
             "substantivized_adj_after_prep: po szipjaszczih",
         ),
@@ -999,6 +991,7 @@ fn site_files_contain_no_unconverted_interface_literals() {
                 continue;
             }
             if trimmed.starts_with("gram.abbr.")
+                || trimmed.starts_with("gram.pos.")
                 || trimmed.starts_with("grammar.kind.")
                 || trimmed.starts_with("morph.pron.")
                 || trimmed.starts_with("syntax.issue.")

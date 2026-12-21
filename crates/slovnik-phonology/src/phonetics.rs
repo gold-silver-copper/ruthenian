@@ -84,6 +84,46 @@ struct Segment {
     sonority: u8,
 }
 
+impl Segment {
+    /// Strojit soglasnyj otrjezok s zvucznostju po tablici.
+    fn cons(text: impl Into<String>, soft: bool) -> Self {
+        let text = text.into();
+        let sonority = consonant_sonority(&text);
+        Self {
+            text,
+            kind: SegKind::Consonant,
+            soft,
+            iotated: false,
+            vowel: None,
+            sonority,
+        }
+    }
+
+    /// Strojit glasnyj otrjezok.
+    fn vowel(text: impl Into<String>, vowel: char, iotated: bool) -> Self {
+        Self {
+            text: text.into(),
+            kind: SegKind::Vowel,
+            soft: false,
+            iotated,
+            vowel: Some(vowel),
+            sonority: 5,
+        }
+    }
+
+    /// Strojit znak razdjelitjeljego `'`.
+    fn sep() -> Self {
+        Self {
+            text: "'".to_owned(),
+            kind: SegKind::Separator,
+            soft: false,
+            iotated: false,
+            vowel: None,
+            sonority: 0,
+        }
+    }
+}
+
 /// Jest li bukva glasnaja: `a`, `e`, `i`, `o`, `u`, `y` (§2.3).
 fn is_vowel_char(c: char) -> bool {
     matches!(c, 'a' | 'e' | 'i' | 'o' | 'u' | 'y')
@@ -129,41 +169,18 @@ fn tokenize_word(qru: &str) -> Vec<Segment> {
         let rest = &clean[i..];
 
         // Multi-letter consonants (longest first; note `dzz` is additive affricate §2.2).
-        if rest.starts_with("szcz") {
-            segs.push(Segment {
-                text: "szcz".to_owned(),
-                kind: SegKind::Consonant,
-                soft: true,
-                iotated: false,
-                vowel: None,
-                sonority: consonant_sonority("szcz"),
-            });
-            i += 4;
-            continue;
-        }
-        if rest.starts_with("dzz") {
-            segs.push(Segment {
-                text: "dzz".to_owned(),
-                kind: SegKind::Consonant,
-                soft: false,
-                iotated: false,
-                vowel: None,
-                sonority: consonant_sonority("dzz"),
-            });
-            i += 3;
-            continue;
-        }
-        if rest.starts_with("cz") || rest.starts_with("sz") || rest.starts_with("zz") {
-            let tok = &rest[..2];
-            segs.push(Segment {
-                text: tok.to_owned(),
-                kind: SegKind::Consonant,
-                soft: tok == "cz",
-                iotated: false,
-                vowel: None,
-                sonority: consonant_sonority(tok),
-            });
-            i += 2;
+        if let Some(&(tok, soft)) = [
+            ("szcz", true),
+            ("dzz", false),
+            ("cz", true),
+            ("sz", false),
+            ("zz", false),
+        ]
+        .iter()
+        .find(|&&(tok, _)| rest.starts_with(tok))
+        {
+            segs.push(Segment::cons(tok, soft));
+            i += tok.len();
             continue;
         }
 
@@ -172,67 +189,35 @@ fn tokenize_word(qru: &str) -> Vec<Segment> {
         };
 
         if c == '\'' {
-            segs.push(Segment {
-                text: "'".to_owned(),
-                kind: SegKind::Separator,
-                soft: false,
-                iotated: false,
-                vowel: None,
-                sonority: 0,
-            });
+            segs.push(Segment::sep());
             i += 1;
             continue;
         }
 
         if c == 'j' {
-            let next_c = rest.get(1..).and_then(|s| s.chars().next());
-            if let Some(v) = next_c.filter(|&vc| is_vowel_char(vc)) {
-                let prev_is_palatalizable_c = segs
+            if let Some(v) = rest
+                .get(1..)
+                .and_then(|s| s.chars().next())
+                .filter(|&vc| is_vowel_char(vc))
+            {
+                let softens_prev = segs
                     .last()
                     .is_some_and(|s| s.kind == SegKind::Consonant && is_palatalizable(&s.text));
-                if prev_is_palatalizable_c {
-                    if let Some(last) = segs.last_mut() {
-                        last.soft = true;
-                    }
-                    segs.push(Segment {
-                        text: format!("j{v}"),
-                        kind: SegKind::Vowel,
-                        soft: false,
-                        iotated: false,
-                        vowel: Some(v),
-                        sonority: 5,
-                    });
-                } else {
-                    segs.push(Segment {
-                        text: format!("j{v}"),
-                        kind: SegKind::Vowel,
-                        soft: false,
-                        iotated: true,
-                        vowel: Some(v),
-                        sonority: 5,
-                    });
+                if softens_prev && let Some(last) = segs.last_mut() {
+                    last.soft = true;
                 }
+                segs.push(Segment::vowel(format!("j{v}"), v, !softens_prev));
                 i += 2;
                 continue;
             }
             // Bare `j`: soft sign after consonant, else palatal glide `/j/`.
-            let prev_is_c = segs.last().is_some_and(|s| s.kind == SegKind::Consonant);
-            if prev_is_c {
-                if let Some(last) = segs.last_mut() {
-                    if is_palatalizable(&last.text) {
-                        last.soft = true;
-                    }
-                    last.text.push('j');
+            if let Some(last) = segs.last_mut().filter(|s| s.kind == SegKind::Consonant) {
+                if is_palatalizable(&last.text) {
+                    last.soft = true;
                 }
+                last.text.push('j');
             } else {
-                segs.push(Segment {
-                    text: "j".to_owned(),
-                    kind: SegKind::Consonant,
-                    soft: true,
-                    iotated: false,
-                    vowel: None,
-                    sonority: 4,
-                });
+                segs.push(Segment::cons("j", true));
             }
             i += 1;
             continue;
@@ -247,28 +232,13 @@ fn tokenize_word(qru: &str) -> Vec<Segment> {
             {
                 last.soft = true;
             }
-            segs.push(Segment {
-                text: c.to_string(),
-                kind: SegKind::Vowel,
-                soft: false,
-                iotated: false,
-                vowel: Some(c),
-                sonority: 5,
-            });
+            segs.push(Segment::vowel(c.to_string(), c, false));
             i += 1;
             continue;
         }
 
         if c.is_ascii_alphabetic() {
-            let s = c.to_string();
-            segs.push(Segment {
-                sonority: consonant_sonority(&s),
-                text: s,
-                kind: SegKind::Consonant,
-                soft: false,
-                iotated: false,
-                vowel: None,
-            });
+            segs.push(Segment::cons(c.to_string(), false));
             i += 1;
             continue;
         }

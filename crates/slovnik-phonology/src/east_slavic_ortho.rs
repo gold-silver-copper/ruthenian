@@ -56,232 +56,150 @@ struct CyrLetter {
     class: CharClass,
 }
 
-// ---------------------------------------------------------------------------
-// Ukrainian
-// ---------------------------------------------------------------------------
+/// Opisuje tablicu alfavitogo i pravila obratnogo cztjenijego odinogo jazykogo.
+struct Codec {
+    /// Tablica bukvov alfavitogo.
+    letters: &'static [CyrLetter],
+    /// Rusinskije digrafy dlja obratnogo cztjenijego; samyj dolgij stoit pjervym.
+    digraphs: &'static [(&'static str, &'static str, &'static str, CharClass)],
+    /// Slogi, pjerjed kotorymi `'` po soglasnom jest kiriliczeskij apostrof.
+    apostrophe_before: &'static [&'static str],
+    /// Bukva, kotoraja pri pjerjevodi slivajetsja s drugoj bukvoj (naprimjer, `ґ` → `г`).
+    lossy_merge: Option<(char, char, char, &'static str)>,
+    /// Jest li v alfaviti `ў`, razliczajemoje ot `у` czislom razdjelitjeljev.
+    has_short_u: bool,
+}
+
+/// Strojit zapisj odinoj bukvy alfavitogo.
+const fn letter(lower: char, upper: char, latin: &'static str, class: CharClass) -> CyrLetter {
+    CyrLetter {
+        lower,
+        upper,
+        latin,
+        class,
+    }
+}
 
 /// Ukrainskij alfavit i jego rusinskaja zapisj.
 ///
 /// `е` jest `e`, `є` jest `je`; `и` jest `y`, `і` jest `i`, `ї` jest `ji`. `ґ` dajet `g`, kak i
 /// `г`; potomu `ґ` sja obratno nje vosstanavlivajet.
 const UK_LETTERS: &[CyrLetter] = &[
-    CyrLetter {
-        lower: 'а',
-        upper: 'А',
-        latin: "a",
-        class: CharClass::Vowel,
-    },
-    CyrLetter {
-        lower: 'б',
-        upper: 'Б',
-        latin: "b",
-        class: CharClass::Consonant,
-    },
-    CyrLetter {
-        lower: 'в',
-        upper: 'В',
-        latin: "v",
-        class: CharClass::Consonant,
-    },
-    CyrLetter {
-        lower: 'г',
-        upper: 'Г',
-        latin: "g",
-        class: CharClass::Consonant,
-    },
-    CyrLetter {
-        lower: 'ґ',
-        upper: 'Ґ',
-        latin: "g",
-        class: CharClass::Consonant,
-    },
-    CyrLetter {
-        lower: 'д',
-        upper: 'Д',
-        latin: "d",
-        class: CharClass::Consonant,
-    },
-    CyrLetter {
-        lower: 'е',
-        upper: 'Е',
-        latin: "e",
-        class: CharClass::Vowel,
-    },
-    CyrLetter {
-        lower: 'є',
-        upper: 'Є',
-        latin: "je",
-        class: CharClass::Vowel,
-    },
-    CyrLetter {
-        lower: 'ж',
-        upper: 'Ж',
-        latin: "zz",
-        class: CharClass::Consonant,
-    },
-    CyrLetter {
-        lower: 'з',
-        upper: 'З',
-        latin: "z",
-        class: CharClass::Consonant,
-    },
-    CyrLetter {
-        lower: 'и',
-        upper: 'И',
-        latin: "y",
-        class: CharClass::Vowel,
-    },
-    CyrLetter {
-        lower: 'і',
-        upper: 'І',
-        latin: "i",
-        class: CharClass::Vowel,
-    },
-    CyrLetter {
-        lower: 'ї',
-        upper: 'Ї',
-        latin: "ji",
-        class: CharClass::Vowel,
-    },
-    CyrLetter {
-        lower: 'й',
-        upper: 'Й',
-        latin: "j",
-        class: CharClass::ShortI,
-    },
-    CyrLetter {
-        lower: 'к',
-        upper: 'К',
-        latin: "k",
-        class: CharClass::Consonant,
-    },
-    CyrLetter {
-        lower: 'л',
-        upper: 'Л',
-        latin: "l",
-        class: CharClass::Consonant,
-    },
-    CyrLetter {
-        lower: 'м',
-        upper: 'М',
-        latin: "m",
-        class: CharClass::Consonant,
-    },
-    CyrLetter {
-        lower: 'н',
-        upper: 'Н',
-        latin: "n",
-        class: CharClass::Consonant,
-    },
-    CyrLetter {
-        lower: 'о',
-        upper: 'О',
-        latin: "o",
-        class: CharClass::Vowel,
-    },
-    CyrLetter {
-        lower: 'п',
-        upper: 'П',
-        latin: "p",
-        class: CharClass::Consonant,
-    },
-    CyrLetter {
-        lower: 'р',
-        upper: 'Р',
-        latin: "r",
-        class: CharClass::Consonant,
-    },
-    CyrLetter {
-        lower: 'с',
-        upper: 'С',
-        latin: "s",
-        class: CharClass::Consonant,
-    },
-    CyrLetter {
-        lower: 'т',
-        upper: 'Т',
-        latin: "t",
-        class: CharClass::Consonant,
-    },
-    CyrLetter {
-        lower: 'у',
-        upper: 'У',
-        latin: "u",
-        class: CharClass::Vowel,
-    },
-    CyrLetter {
-        lower: 'ф',
-        upper: 'Ф',
-        latin: "f",
-        class: CharClass::Consonant,
-    },
-    CyrLetter {
-        lower: 'х',
-        upper: 'Х',
-        latin: "h",
-        class: CharClass::Consonant,
-    },
-    CyrLetter {
-        lower: 'ц',
-        upper: 'Ц',
-        latin: "c",
-        class: CharClass::Consonant,
-    },
-    CyrLetter {
-        lower: 'ч',
-        upper: 'Ч',
-        latin: "cz",
-        class: CharClass::Consonant,
-    },
-    CyrLetter {
-        lower: 'ш',
-        upper: 'Ш',
-        latin: "sz",
-        class: CharClass::Consonant,
-    },
-    CyrLetter {
-        lower: 'щ',
-        upper: 'Щ',
-        latin: "szcz",
-        class: CharClass::Consonant,
-    },
-    CyrLetter {
-        lower: 'ь',
-        upper: 'Ь',
-        latin: "j",
-        class: CharClass::SoftSign,
-    },
-    CyrLetter {
-        lower: 'ю',
-        upper: 'Ю',
-        latin: "ju",
-        class: CharClass::Vowel,
-    },
-    CyrLetter {
-        lower: 'я',
-        upper: 'Я',
-        latin: "ja",
-        class: CharClass::Vowel,
-    },
+    letter('а', 'А', "a", CharClass::Vowel),
+    letter('б', 'Б', "b", CharClass::Consonant),
+    letter('в', 'В', "v", CharClass::Consonant),
+    letter('г', 'Г', "g", CharClass::Consonant),
+    letter('ґ', 'Ґ', "g", CharClass::Consonant),
+    letter('д', 'Д', "d", CharClass::Consonant),
+    letter('е', 'Е', "e", CharClass::Vowel),
+    letter('є', 'Є', "je", CharClass::Vowel),
+    letter('ж', 'Ж', "zz", CharClass::Consonant),
+    letter('з', 'З', "z", CharClass::Consonant),
+    letter('и', 'И', "y", CharClass::Vowel),
+    letter('і', 'І', "i", CharClass::Vowel),
+    letter('ї', 'Ї', "ji", CharClass::Vowel),
+    letter('й', 'Й', "j", CharClass::ShortI),
+    letter('к', 'К', "k", CharClass::Consonant),
+    letter('л', 'Л', "l", CharClass::Consonant),
+    letter('м', 'М', "m", CharClass::Consonant),
+    letter('н', 'Н', "n", CharClass::Consonant),
+    letter('о', 'О', "o", CharClass::Vowel),
+    letter('п', 'П', "p", CharClass::Consonant),
+    letter('р', 'Р', "r", CharClass::Consonant),
+    letter('с', 'С', "s", CharClass::Consonant),
+    letter('т', 'Т', "t", CharClass::Consonant),
+    letter('у', 'У', "u", CharClass::Vowel),
+    letter('ф', 'Ф', "f", CharClass::Consonant),
+    letter('х', 'Х', "h", CharClass::Consonant),
+    letter('ц', 'Ц', "c", CharClass::Consonant),
+    letter('ч', 'Ч', "cz", CharClass::Consonant),
+    letter('ш', 'Ш', "sz", CharClass::Consonant),
+    letter('щ', 'Щ', "szcz", CharClass::Consonant),
+    letter('ь', 'Ь', "j", CharClass::SoftSign),
+    letter('ю', 'Ю', "ju", CharClass::Vowel),
+    letter('я', 'Я', "ja", CharClass::Vowel),
 ];
 
-/// Rusinskije digrafy dlja obratnogo cztjenijego v ukrainskuju kirilicu; samyj dolgij digraf stoit
-/// pjervym. Kazzdaja stroka: digraf, strocznaja bukva, zaglavnaja bukva, klass.
-const UK_DIGRAPHS: &[(&str, char, char, CharClass)] = &[
-    ("szcz", 'щ', 'Щ', CharClass::Consonant),
-    ("sz", 'ш', 'Ш', CharClass::Consonant),
-    ("cz", 'ч', 'Ч', CharClass::Consonant),
-    ("zz", 'ж', 'Ж', CharClass::Consonant),
-    ("ja", 'я', 'Я', CharClass::Vowel),
-    ("je", 'є', 'Є', CharClass::Vowel),
-    ("ji", 'ї', 'Ї', CharClass::Vowel),
-    ("ju", 'ю', 'Ю', CharClass::Vowel),
+/// Pravila pjerjevoda ukrainskoj kirilicy i obratnogo cztjenijego.
+const UK_CODEC: Codec = Codec {
+    letters: UK_LETTERS,
+    digraphs: &[
+        ("szcz", "щ", "Щ", CharClass::Consonant),
+        ("sz", "ш", "Ш", CharClass::Consonant),
+        ("cz", "ч", "Ч", CharClass::Consonant),
+        ("zz", "ж", "Ж", CharClass::Consonant),
+        ("ja", "я", "Я", CharClass::Vowel),
+        ("je", "є", "Є", CharClass::Vowel),
+        ("ji", "ї", "Ї", CharClass::Vowel),
+        ("ju", "ю", "Ю", CharClass::Vowel),
+    ],
+    apostrophe_before: &["ja", "je", "ju", "ji"],
+    lossy_merge: Some((
+        'ґ',
+        'Ґ',
+        'г',
+        "Ukrainian ґ/Ґ merges with г/Г into Ruthenian g/G",
+    )),
+    has_short_u: false,
+};
+
+/// Bjelorusskij alfavit i jego rusinskaja zapisj.
+///
+/// `е` jest `je`, `ё` jest `jo`, `э` jest `e`. `ў` dajet `u`, kak i `у`; jih razliczajet
+/// razdjelitjelj.
+const BE_LETTERS: &[CyrLetter] = &[
+    letter('а', 'А', "a", CharClass::Vowel),
+    letter('б', 'Б', "b", CharClass::Consonant),
+    letter('в', 'В', "v", CharClass::Consonant),
+    letter('г', 'Г', "g", CharClass::Consonant),
+    letter('д', 'Д', "d", CharClass::Consonant),
+    letter('е', 'Е', "je", CharClass::Vowel),
+    letter('ё', 'Ё', "jo", CharClass::Vowel),
+    letter('ж', 'Ж', "zz", CharClass::Consonant),
+    letter('з', 'З', "z", CharClass::Consonant),
+    letter('і', 'І', "i", CharClass::Vowel),
+    letter('й', 'Й', "j", CharClass::ShortI),
+    letter('к', 'К', "k", CharClass::Consonant),
+    letter('л', 'Л', "l", CharClass::Consonant),
+    letter('м', 'М', "m", CharClass::Consonant),
+    letter('н', 'Н', "n", CharClass::Consonant),
+    letter('о', 'О', "o", CharClass::Vowel),
+    letter('п', 'П', "p", CharClass::Consonant),
+    letter('р', 'Р', "r", CharClass::Consonant),
+    letter('с', 'С', "s", CharClass::Consonant),
+    letter('т', 'Т', "t", CharClass::Consonant),
+    letter('у', 'У', "u", CharClass::Vowel),
+    letter('ў', 'Ў', "u", CharClass::Consonant),
+    letter('ф', 'Ф', "f", CharClass::Consonant),
+    letter('х', 'Х', "h", CharClass::Consonant),
+    letter('ц', 'Ц', "c", CharClass::Consonant),
+    letter('ч', 'Ч', "cz", CharClass::Consonant),
+    letter('ш', 'Ш', "sz", CharClass::Consonant),
+    letter('ы', 'Ы', "y", CharClass::Vowel),
+    letter('ь', 'Ь', "j", CharClass::SoftSign),
+    letter('э', 'Э', "e", CharClass::Vowel),
+    letter('ю', 'Ю', "ju", CharClass::Vowel),
+    letter('я', 'Я', "ja", CharClass::Vowel),
 ];
 
-/// Nahodit ukrainskuju bukvu po strocznomu ili zaglavnomu znaku.
-fn find_uk(c: char) -> Option<&'static CyrLetter> {
-    UK_LETTERS.iter().find(|l| l.lower == c || l.upper == c)
-}
+/// Pravila pjerjevoda bjelorusskoj kirilicy i obratnogo cztjenijego.
+/// `szcz` sja czitajet kak `шч`: bjelorusskij alfavit nje imit bukvy `щ`.
+const BE_CODEC: Codec = Codec {
+    letters: BE_LETTERS,
+    digraphs: &[
+        ("szcz", "шч", "ШЧ", CharClass::Consonant),
+        ("sz", "ш", "Ш", CharClass::Consonant),
+        ("cz", "ч", "Ч", CharClass::Consonant),
+        ("zz", "ж", "Ж", CharClass::Consonant),
+        ("ja", "я", "Я", CharClass::Vowel),
+        ("je", "е", "Е", CharClass::Vowel),
+        ("jo", "ё", "Ё", CharClass::Vowel),
+        ("ju", "ю", "Ю", CharClass::Vowel),
+    ],
+    apostrophe_before: &["ja", "je", "jo", "ju", "i"],
+    lossy_merge: None,
+    has_short_u: true,
+};
 
 /// Jest li znak apostrof: `'`, `U+2019` ili `U+02BC`.
 fn is_apostrophe(c: char) -> bool {
@@ -320,19 +238,255 @@ fn push_cased(lat: &str, upper: bool, all_upper: bool, out: &mut String) {
     }
 }
 
-/// Provjerjajet, czitajet li obratnyj pjerjevod paru sosjednih bukvov vjerno bjez
-/// razdjelitjeljego. Jesli nje, pjerjevod stavit `'` mjezzdu jima. `before` jest klass bukvy
-/// pjerjed paroj. `ґ` sja sravnivajet kak `г`.
-fn uk_reads_back_pair(prev: &CyrLetter, cur: &CyrLetter, before: Option<CharClass>) -> bool {
-    let mut probe = String::with_capacity(12);
-    probe.push_str(prev.latin);
-    probe.push_str(cur.latin);
-    let decoded = decode_uk_chars(&probe, before);
-    let expected_prev = if prev.lower == 'ґ' { 'г' } else { prev.lower };
-    let expected_cur = if cur.lower == 'ґ' { 'г' } else { cur.lower };
-    decoded.len() == 2
-        && decoded.first().copied() == Some(expected_prev)
-        && decoded.get(1).copied() == Some(expected_cur)
+/// Razdjelitjelj pjerjed bjelorusskim `ў` po klassu prjedyduszczej bukvy.
+fn short_u_prefix(prev: Option<CharClass>) -> &'static str {
+    match prev {
+        Some(CharClass::Vowel) => "",
+        Some(CharClass::ShortI | CharClass::SoftSign) => "''",
+        _ => "'",
+    }
+}
+
+impl Codec {
+    /// Nahodit bukvu v tablici alfavitogo po strocznomu ili zaglavnomu znaku.
+    fn find(&self, c: char) -> Option<&'static CyrLetter> {
+        self.letters.iter().find(|l| l.lower == c || l.upper == c)
+    }
+
+    /// Privodit strocznuju bukvu k jeje obratnomu obrazu (naprimjer, `ґ` → `г`).
+    fn canonical(&self, c: char) -> char {
+        match self.lossy_merge {
+            Some((from, _, to, _)) if c == from => to,
+            _ => c,
+        }
+    }
+
+    /// Provjerjajet, czitajet li obratnyj pjerjevod paru sosjednih bukvov vjerno bjez
+    /// razdjelitjeljego. Jesli nje, pjerjevod stavit `'` mjezzdu jima.
+    fn reads_back_pair(
+        &self,
+        prev: &CyrLetter,
+        cur: &CyrLetter,
+        before: Option<CharClass>,
+    ) -> bool {
+        let mut probe = String::with_capacity(14);
+        if self.has_short_u && prev.lower == 'ў' {
+            probe.push_str(short_u_prefix(before));
+        }
+        probe.push_str(prev.latin);
+        probe.push_str(cur.latin);
+        let decoded = self.decode_chars(&probe, before);
+        decoded.len() == 2
+            && decoded.first().copied() == Some(self.canonical(prev.lower))
+            && decoded.get(1).copied() == Some(self.canonical(cur.lower))
+    }
+
+    /// Pjerjevodit kiriliczeskuju stroku v rusinskije bukvy `ASCII`.
+    fn encode(&self, input: &str) -> String {
+        let mut out = String::with_capacity(input.len() * 2);
+        let chars: Vec<char> = input.chars().collect();
+        let mut idx = 0;
+
+        while let Some(&c) = chars.get(idx) {
+            if is_apostrophe(c) {
+                out.push('\'');
+                idx += 1;
+                continue;
+            }
+            if self.find(c).is_none() {
+                out.push(c);
+                idx += 1;
+                continue;
+            }
+
+            let start = idx;
+            while chars.get(idx).is_some_and(|&ch| self.find(ch).is_some()) {
+                idx += 1;
+            }
+            let run = chars.get(start..idx).unwrap_or(&[]);
+            let all_upper = run.len() >= 2
+                && run
+                    .iter()
+                    .all(|&ch| self.find(ch).is_some_and(|l| l.upper == ch));
+
+            for (i, &ch) in run.iter().enumerate() {
+                if let Some(letter) = self.find(ch) {
+                    if self.has_short_u && letter.lower == 'ў' {
+                        let prev_cls = i
+                            .checked_sub(1)
+                            .and_then(|p| run.get(p))
+                            .and_then(|&p| self.find(p))
+                            .map(|l| l.class);
+                        out.push_str(short_u_prefix(prev_cls));
+                    } else if i > 0
+                        && let Some(prev) = run.get(i - 1).and_then(|&p| self.find(p))
+                    {
+                        let before = if i >= 2 {
+                            run.get(i - 2).and_then(|&b| self.find(b)).map(|l| l.class)
+                        } else {
+                            None
+                        };
+                        if !self.reads_back_pair(prev, letter, before) {
+                            out.push('\'');
+                        }
+                    }
+                    push_cased(letter.latin, ch == letter.upper, all_upper, &mut out);
+                }
+            }
+        }
+        out
+    }
+
+    /// Czitajet rusinskuju stroku i vozvraszczajet kiriliczeskije znaki. `initial_prev`
+    /// jest klass znakogo pjerjed strokoj.
+    fn decode_chars(&self, s: &str, initial_prev: Option<CharClass>) -> Vec<char> {
+        let mut out = Vec::new();
+        let mut prev_class = initial_prev;
+        let mut sep_count: u8 = 0;
+        let mut i = 0;
+
+        while i < s.len() {
+            let rest = &s[i..];
+            let Some(c) = rest.chars().next() else {
+                break;
+            };
+
+            if c == '\'' {
+                let next_rest = &rest[c.len_utf8()..];
+                let next_is_iotated = self
+                    .apostrophe_before
+                    .iter()
+                    .any(|p| starts_with_ascii_fold(next_rest, p));
+                if next_is_iotated && matches!(prev_class, Some(CharClass::Consonant)) {
+                    out.push('\'');
+                    prev_class = Some(CharClass::Apostrophe);
+                    sep_count = 0;
+                } else {
+                    sep_count = sep_count.saturating_add(1);
+                }
+                i += c.len_utf8();
+                continue;
+            }
+
+            if !c.is_ascii_alphabetic() {
+                out.push(c);
+                prev_class = None;
+                sep_count = 0;
+                i += c.len_utf8();
+                continue;
+            }
+
+            if let Some(&(lat, lo, up, cls)) = self
+                .digraphs
+                .iter()
+                .find(|&&(lat, _, _, _)| starts_with_ascii_fold(rest, lat))
+            {
+                let cyr_str = if c.is_uppercase() { up } else { lo };
+                let all_caps = rest
+                    .get(..lat.len())
+                    .is_some_and(|tok| tok.chars().all(char::is_uppercase));
+                if cyr_str.chars().count() == 2 && !all_caps && c.is_uppercase() {
+                    let mut cs = cyr_str.chars();
+                    if let Some(first) = cs.next() {
+                        out.push(first);
+                    }
+                    for ch in cs {
+                        out.extend(ch.to_lowercase());
+                    }
+                } else {
+                    out.extend(cyr_str.chars());
+                }
+                prev_class = Some(cls);
+                sep_count = 0;
+                i += lat.len();
+                continue;
+            }
+
+            let lc = c.to_ascii_lowercase();
+            let upper = c.is_uppercase();
+            if lc == 'j' {
+                let (cyr, cls) =
+                    if matches!(prev_class, Some(CharClass::Consonant)) && sep_count == 0 {
+                        (if upper { 'Ь' } else { 'ь' }, CharClass::SoftSign)
+                    } else {
+                        (if upper { 'Й' } else { 'й' }, CharClass::ShortI)
+                    };
+                out.push(cyr);
+                prev_class = Some(cls);
+                sep_count = 0;
+                i += c.len_utf8();
+                continue;
+            }
+
+            if self.has_short_u && lc == 'u' {
+                let is_short_u = match prev_class {
+                    Some(CharClass::Vowel) => sep_count == 0,
+                    Some(CharClass::ShortI | CharClass::SoftSign) => sep_count >= 2,
+                    _ => sep_count >= 1,
+                };
+                let (cyr, cls) = if is_short_u {
+                    (if upper { 'Ў' } else { 'ў' }, CharClass::Consonant)
+                } else {
+                    (if upper { 'У' } else { 'у' }, CharClass::Vowel)
+                };
+                out.push(cyr);
+                prev_class = Some(cls);
+                sep_count = 0;
+                i += c.len_utf8();
+                continue;
+            }
+
+            let merged = self.lossy_merge.map(|(lo, _, _, _)| lo);
+            if let Some(letter) = self.letters.iter().find(|l| {
+                l.latin.len() == 1
+                    && l.latin.starts_with(lc)
+                    && Some(l.lower) != merged
+                    && !(self.has_short_u && l.lower == 'ў')
+                    && l.class != CharClass::SoftSign
+            }) {
+                out.push(if upper { letter.upper } else { letter.lower });
+                prev_class = Some(letter.class);
+            } else {
+                out.push(c);
+                prev_class = Some(CharClass::Neutral);
+            }
+            sep_count = 0;
+            i += c.len_utf8();
+        }
+
+        out
+    }
+
+    /// Provodit kirilicu tuda i obratno i soobszczajet rjezuljtat.
+    fn verify_round_trip(&self, src: &str) -> RoundTripReport {
+        let normalized_orig: String = src
+            .chars()
+            .map(|c| if is_apostrophe(c) { '\'' } else { c })
+            .collect();
+        let ruthenian = self.encode(src);
+        let round_tripped: String = self.decode_chars(&ruthenian, None).into_iter().collect();
+        let exact = normalized_orig == round_tripped;
+        let mut differences = Vec::new();
+        if !exact {
+            if let Some((lo, up, _, msg)) = self.lossy_merge
+                && (src.contains(lo) || src.contains(up))
+            {
+                differences.push(msg.to_owned());
+            }
+            if differences.is_empty() {
+                differences.push(format!(
+                    "expected `{normalized_orig}`, got `{round_tripped}`"
+                ));
+            }
+        }
+        RoundTripReport {
+            original: src.to_owned(),
+            ruthenian,
+            round_tripped,
+            exact,
+            differences,
+        }
+    }
 }
 
 /// Pjerjevodit ukrainskij kiriliczeskij tjekst v rusinskije bukvy `ASCII`.
@@ -341,143 +495,12 @@ fn uk_reads_back_pair(prev: &CyrLetter, cur: &CyrLetter, before: Option<CharClas
 /// bjez izmjenjenijego. Slovo, v kotorom kazzdaja bukva jest zaglavnaja i bukvov jest hotja by
 /// dvje, ostavajet zaglavnoje cilikom.
 pub fn uk_to_ruthenian(uk: &str) -> String {
-    let mut out = String::with_capacity(uk.len() * 2);
-    let chars: Vec<char> = uk.chars().collect();
-    let mut idx = 0;
-
-    while let Some(&c) = chars.get(idx) {
-        if is_apostrophe(c) {
-            out.push('\'');
-            idx += 1;
-            continue;
-        }
-        if find_uk(c).is_none() {
-            out.push(c);
-            idx += 1;
-            continue;
-        }
-
-        // Collect a contiguous Ukrainian letter run (allowing interior apostrophe to split cleanly).
-        let start = idx;
-        while chars.get(idx).is_some_and(|&ch| find_uk(ch).is_some()) {
-            idx += 1;
-        }
-        let run = chars.get(start..idx).unwrap_or(&[]);
-        let all_upper = run.len() >= 2
-            && run
-                .iter()
-                .all(|&ch| find_uk(ch).is_some_and(|l| l.upper == ch));
-
-        for (i, &ch) in run.iter().enumerate() {
-            if let Some(letter) = find_uk(ch) {
-                if i > 0
-                    && let Some(prev) = run.get(i - 1).and_then(|&p| find_uk(p))
-                {
-                    let before = if i >= 2 {
-                        run.get(i - 2).and_then(|&b| find_uk(b)).map(|l| l.class)
-                    } else {
-                        None
-                    };
-                    if !uk_reads_back_pair(prev, letter, before) {
-                        out.push('\'');
-                    }
-                }
-                let upper = ch == letter.upper;
-                push_cased(letter.latin, upper, all_upper, &mut out);
-            }
-        }
-    }
-    out
-}
-
-/// Czitajet rusinskuju stroku i vozvraszczajet ukrainskije kiriliczeskije znaki. `initial_prev`
-/// jest klass znakogo pjerjed strokoj.
-///
-/// `'` pjerjed `ja`, `je`, `ju`, `ji` po soglasnom jest ukrainskij apostrof. Inaczeje `'` jest
-/// toljko razdjelitjelj i znakogo nje dajet. `j` po soglasnom jest `ь`, inaczeje `й`. Digrafy sja
-/// czitajut pjervymi.
-fn decode_uk_chars(s: &str, initial_prev: Option<CharClass>) -> Vec<char> {
-    let mut out = Vec::new();
-    let mut prev_class = initial_prev;
-    let mut i = 0;
-
-    while i < s.len() {
-        let rest = &s[i..];
-        let Some(c) = rest.chars().next() else {
-            break;
-        };
-
-        if c == '\'' {
-            let next_rest = &rest[c.len_utf8()..];
-            let next_is_iotated = starts_with_ascii_fold(next_rest, "ja")
-                || starts_with_ascii_fold(next_rest, "je")
-                || starts_with_ascii_fold(next_rest, "ju")
-                || starts_with_ascii_fold(next_rest, "ji");
-            if next_is_iotated && matches!(prev_class, Some(CharClass::Consonant)) {
-                out.push('\'');
-                prev_class = Some(CharClass::Apostrophe);
-            }
-            // Otherwise pure separator: contributes no character and does not reset word context.
-            i += c.len_utf8();
-            continue;
-        }
-
-        if !c.is_ascii_alphabetic() {
-            out.push(c);
-            prev_class = None;
-            i += c.len_utf8();
-            continue;
-        }
-
-        let mut matched_digraph = None;
-        for &(lat, lo, up, cls) in UK_DIGRAPHS {
-            if starts_with_ascii_fold(rest, lat) {
-                matched_digraph = Some((lat.len(), if c.is_uppercase() { up } else { lo }, cls));
-                break;
-            }
-        }
-        if let Some((len, cyr, cls)) = matched_digraph {
-            out.push(cyr);
-            prev_class = Some(cls);
-            i += len;
-            continue;
-        }
-
-        let lc = c.to_ascii_lowercase();
-        let upper = c.is_uppercase();
-        if lc == 'j' {
-            let (cyr, cls) = if matches!(prev_class, Some(CharClass::Consonant)) {
-                (if upper { 'Ь' } else { 'ь' }, CharClass::SoftSign)
-            } else {
-                (if upper { 'Й' } else { 'й' }, CharClass::ShortI)
-            };
-            out.push(cyr);
-            prev_class = Some(cls);
-            i += c.len_utf8();
-            continue;
-        }
-
-        if let Some(letter) = UK_LETTERS.iter().find(|l| {
-            l.latin.len() == 1
-                && l.latin.starts_with(lc)
-                && l.lower != 'ґ'
-                && l.class != CharClass::SoftSign
-        }) {
-            out.push(if upper { letter.upper } else { letter.lower });
-            prev_class = Some(letter.class);
-        } else {
-            out.push(c);
-            prev_class = Some(CharClass::Neutral);
-        }
-        i += c.len_utf8();
-    }
-
-    out
+    UK_CODEC.encode(uk)
 }
 
 /// Pjerjevodit rusinskij tjekst `ASCII` v ukrainskuju kirilicu.
 pub fn ruthenian_to_uk(qru: &str) -> String {
-    decode_uk_chars(qru, None).into_iter().collect()
+    UK_CODEC.decode_chars(qru, None).into_iter().collect()
 }
 
 /// Provodit ukrainskuju kirilicu tuda i obratno (kirilica → rusinskije bukvy `ASCII` → kirilica)
@@ -485,271 +508,7 @@ pub fn ruthenian_to_uk(qru: &str) -> String {
 ///
 /// Odina potjerja jest izvjestna: `ґ`/`Ґ` sja slivajet s `г`/`Г` v rusinskom `g`/`G`.
 pub fn verify_uk_round_trip(uk: &str) -> RoundTripReport {
-    let normalized_orig: String = uk
-        .chars()
-        .map(|c| if is_apostrophe(c) { '\'' } else { c })
-        .collect();
-    let ruthenian = uk_to_ruthenian(uk);
-    let round_tripped = ruthenian_to_uk(&ruthenian);
-    let exact = normalized_orig == round_tripped;
-    let mut differences = Vec::new();
-    if !exact {
-        if uk.contains('ґ') || uk.contains('Ґ') {
-            differences.push("Ukrainian ґ/Ґ merges with г/Г into Ruthenian g/G".to_owned());
-        }
-        if differences.is_empty() {
-            differences.push(format!(
-                "expected `{normalized_orig}`, got `{round_tripped}`"
-            ));
-        }
-    }
-    RoundTripReport {
-        original: uk.to_owned(),
-        ruthenian,
-        round_tripped,
-        exact,
-        differences,
-    }
-}
-
-// ---------------------------------------------------------------------------
-// Belarusian
-// ---------------------------------------------------------------------------
-
-/// Bjelorusskij alfavit i jego rusinskaja zapisj.
-///
-/// `е` jest `je`, `ё` jest `jo`, `э` jest `e`. `ў` dajet `u`, kak i `у`; jih razliczajet
-/// razdjelitjelj.
-const BE_LETTERS: &[CyrLetter] = &[
-    CyrLetter {
-        lower: 'а',
-        upper: 'А',
-        latin: "a",
-        class: CharClass::Vowel,
-    },
-    CyrLetter {
-        lower: 'б',
-        upper: 'Б',
-        latin: "b",
-        class: CharClass::Consonant,
-    },
-    CyrLetter {
-        lower: 'в',
-        upper: 'В',
-        latin: "v",
-        class: CharClass::Consonant,
-    },
-    CyrLetter {
-        lower: 'г',
-        upper: 'Г',
-        latin: "g",
-        class: CharClass::Consonant,
-    },
-    CyrLetter {
-        lower: 'д',
-        upper: 'Д',
-        latin: "d",
-        class: CharClass::Consonant,
-    },
-    CyrLetter {
-        lower: 'е',
-        upper: 'Е',
-        latin: "je",
-        class: CharClass::Vowel,
-    },
-    CyrLetter {
-        lower: 'ё',
-        upper: 'Ё',
-        latin: "jo",
-        class: CharClass::Vowel,
-    },
-    CyrLetter {
-        lower: 'ж',
-        upper: 'Ж',
-        latin: "zz",
-        class: CharClass::Consonant,
-    },
-    CyrLetter {
-        lower: 'з',
-        upper: 'З',
-        latin: "z",
-        class: CharClass::Consonant,
-    },
-    CyrLetter {
-        lower: 'і',
-        upper: 'І',
-        latin: "i",
-        class: CharClass::Vowel,
-    },
-    CyrLetter {
-        lower: 'й',
-        upper: 'Й',
-        latin: "j",
-        class: CharClass::ShortI,
-    },
-    CyrLetter {
-        lower: 'к',
-        upper: 'К',
-        latin: "k",
-        class: CharClass::Consonant,
-    },
-    CyrLetter {
-        lower: 'л',
-        upper: 'Л',
-        latin: "l",
-        class: CharClass::Consonant,
-    },
-    CyrLetter {
-        lower: 'м',
-        upper: 'М',
-        latin: "m",
-        class: CharClass::Consonant,
-    },
-    CyrLetter {
-        lower: 'н',
-        upper: 'Н',
-        latin: "n",
-        class: CharClass::Consonant,
-    },
-    CyrLetter {
-        lower: 'о',
-        upper: 'О',
-        latin: "o",
-        class: CharClass::Vowel,
-    },
-    CyrLetter {
-        lower: 'п',
-        upper: 'П',
-        latin: "p",
-        class: CharClass::Consonant,
-    },
-    CyrLetter {
-        lower: 'р',
-        upper: 'Р',
-        latin: "r",
-        class: CharClass::Consonant,
-    },
-    CyrLetter {
-        lower: 'с',
-        upper: 'С',
-        latin: "s",
-        class: CharClass::Consonant,
-    },
-    CyrLetter {
-        lower: 'т',
-        upper: 'Т',
-        latin: "t",
-        class: CharClass::Consonant,
-    },
-    CyrLetter {
-        lower: 'у',
-        upper: 'У',
-        latin: "u",
-        class: CharClass::Vowel,
-    },
-    CyrLetter {
-        lower: 'ў',
-        upper: 'Ў',
-        latin: "u",
-        class: CharClass::Consonant,
-    },
-    CyrLetter {
-        lower: 'ф',
-        upper: 'Ф',
-        latin: "f",
-        class: CharClass::Consonant,
-    },
-    CyrLetter {
-        lower: 'х',
-        upper: 'Х',
-        latin: "h",
-        class: CharClass::Consonant,
-    },
-    CyrLetter {
-        lower: 'ц',
-        upper: 'Ц',
-        latin: "c",
-        class: CharClass::Consonant,
-    },
-    CyrLetter {
-        lower: 'ч',
-        upper: 'Ч',
-        latin: "cz",
-        class: CharClass::Consonant,
-    },
-    CyrLetter {
-        lower: 'ш',
-        upper: 'Ш',
-        latin: "sz",
-        class: CharClass::Consonant,
-    },
-    CyrLetter {
-        lower: 'ы',
-        upper: 'Ы',
-        latin: "y",
-        class: CharClass::Vowel,
-    },
-    CyrLetter {
-        lower: 'ь',
-        upper: 'Ь',
-        latin: "j",
-        class: CharClass::SoftSign,
-    },
-    CyrLetter {
-        lower: 'э',
-        upper: 'Э',
-        latin: "e",
-        class: CharClass::Vowel,
-    },
-    CyrLetter {
-        lower: 'ю',
-        upper: 'Ю',
-        latin: "ju",
-        class: CharClass::Vowel,
-    },
-    CyrLetter {
-        lower: 'я',
-        upper: 'Я',
-        latin: "ja",
-        class: CharClass::Vowel,
-    },
-];
-
-/// Rusinskije digrafy dlja obratnogo cztjenijego v bjelorusskuju kirilicu; samyj dolgij digraf
-/// stoit pjervym. `szcz` sja czitajet kak `шч`: bjelorusskij alfavit nje imit bukvy `щ`.
-const BE_DIGRAPHS: &[(&str, &str, &str, CharClass)] = &[
-    ("szcz", "шч", "ШЧ", CharClass::Consonant),
-    ("sz", "ш", "Ш", CharClass::Consonant),
-    ("cz", "ч", "Ч", CharClass::Consonant),
-    ("zz", "ж", "Ж", CharClass::Consonant),
-    ("ja", "я", "Я", CharClass::Vowel),
-    ("je", "е", "Е", CharClass::Vowel),
-    ("jo", "ё", "Ё", CharClass::Vowel),
-    ("ju", "ю", "Ю", CharClass::Vowel),
-];
-
-/// Nahodit bjelorusskuju bukvu po strocznomu ili zaglavnomu znaku.
-fn find_be(c: char) -> Option<&'static CyrLetter> {
-    BE_LETTERS.iter().find(|l| l.lower == c || l.upper == c)
-}
-
-/// Provjerjajet, czitajet li obratnyj pjerjevod paru sosjednih bjelorusskih bukvov vjerno bjez
-/// razdjelitjeljego. Dlja `ў` proba stavit tje zze razdjelitjeli, czto i pjerjevod.
-fn be_reads_back_pair(prev: &CyrLetter, cur: &CyrLetter, before: Option<CharClass>) -> bool {
-    let mut probe = String::with_capacity(14);
-    if prev.lower == 'ў' {
-        match before {
-            Some(CharClass::Vowel) => {}
-            Some(CharClass::ShortI | CharClass::SoftSign) => probe.push_str("''"),
-            _ => probe.push('\''),
-        }
-    }
-    probe.push_str(prev.latin);
-    probe.push_str(cur.latin);
-    let decoded = decode_be_chars(&probe, before);
-    decoded.len() == 2
-        && decoded.first().copied() == Some(prev.lower)
-        && decoded.get(1).copied() == Some(cur.lower)
+    UK_CODEC.verify_round_trip(uk)
 }
 
 /// Pjerjevodit bjelorusskij kiriliczeskij tjekst v rusinskije bukvy `ASCII`.
@@ -758,222 +517,18 @@ fn be_reads_back_pair(prev: &CyrLetter, cur: &CyrLetter, before: Option<CharClas
 /// `ruthenian_to_be` razliczal `ў` i `у`. `ў` v naczali slovogo, otdjeljno ili po soglasnom
 /// dajet `'u`. Prjamo po `й`/`ь` on dajet `''u`: tam odin `'u` uzze otliczajet `йу`/`ьу` ot `ю`.
 /// Tak `ў` prohodit tuda i obratno odnoznaczno na 100 % v kazzdom polozzeniji, i toljko
-/// rusinskimi bukvami `ASCII`. `ш` + `ч` dajet `sz'cz` i nikogda nje sovpadajet s `szcz`.
+/// rusinskimi bukvami `ASCII`. `ш` + `ч` dajet `szcz` i obratno sja czitajet kak `шч`.
 pub fn be_to_ruthenian(be: &str) -> String {
-    let mut out = String::with_capacity(be.len() * 2);
-    let chars: Vec<char> = be.chars().collect();
-    let mut idx = 0;
-
-    while let Some(&c) = chars.get(idx) {
-        if is_apostrophe(c) {
-            out.push('\'');
-            idx += 1;
-            continue;
-        }
-        if find_be(c).is_none() {
-            out.push(c);
-            idx += 1;
-            continue;
-        }
-
-        let start = idx;
-        while chars.get(idx).is_some_and(|&ch| find_be(ch).is_some()) {
-            idx += 1;
-        }
-        let run = chars.get(start..idx).unwrap_or(&[]);
-        let all_upper = run.len() >= 2
-            && run
-                .iter()
-                .all(|&ch| find_be(ch).is_some_and(|l| l.upper == ch));
-
-        for (i, &ch) in run.iter().enumerate() {
-            if let Some(letter) = find_be(ch) {
-                if i == 0 {
-                    if letter.lower == 'ў' {
-                        out.push('\'');
-                    }
-                } else if let Some(prev) = run.get(i - 1).and_then(|&p| find_be(p)) {
-                    if letter.lower == 'ў' {
-                        match prev.class {
-                            CharClass::Vowel => {}
-                            CharClass::ShortI | CharClass::SoftSign => out.push_str("''"),
-                            _ => out.push('\''),
-                        }
-                    } else {
-                        let before = if i >= 2 {
-                            run.get(i - 2).and_then(|&b| find_be(b)).map(|l| l.class)
-                        } else {
-                            None
-                        };
-                        if !be_reads_back_pair(prev, letter, before) {
-                            out.push('\'');
-                        }
-                    }
-                }
-                let upper = ch == letter.upper;
-                push_cased(letter.latin, upper, all_upper, &mut out);
-            }
-        }
-    }
-    out
-}
-
-/// Czitajet rusinskuju stroku i vozvraszczajet bjelorusskije kiriliczeskije znaki. `initial_prev`
-/// jest klass znakogo pjerjed strokoj.
-///
-/// Funkcija sczitajet razdjelitjeli pjerjed `u`. Po glasnom `u` bjez razdjelitjeljego jest `ў`;
-/// po `й`/`ь` `ў` trjebujet dva razdjelitjelja; inaczeje odin. `'` pjerjed `ja`, `je`, `jo`,
-/// `ju`, `i` po soglasnom jest bjelorusskij apostrof.
-fn decode_be_chars(s: &str, initial_prev: Option<CharClass>) -> Vec<char> {
-    let mut out = Vec::new();
-    let mut prev_class = initial_prev;
-    let mut sep_count: u8 = 0;
-    let mut i = 0;
-
-    while i < s.len() {
-        let rest = &s[i..];
-        let Some(c) = rest.chars().next() else {
-            break;
-        };
-
-        if c == '\'' {
-            let next_rest = &rest[c.len_utf8()..];
-            let next_is_iotated = starts_with_ascii_fold(next_rest, "ja")
-                || starts_with_ascii_fold(next_rest, "je")
-                || starts_with_ascii_fold(next_rest, "jo")
-                || starts_with_ascii_fold(next_rest, "ju")
-                || starts_with_ascii_fold(next_rest, "i");
-            if next_is_iotated && matches!(prev_class, Some(CharClass::Consonant)) {
-                out.push('\'');
-                prev_class = Some(CharClass::Apostrophe);
-                sep_count = 0;
-            } else {
-                // Pure separator: disambiguates digraphs and marks `у`/`ў` inversions.
-                sep_count = sep_count.saturating_add(1);
-            }
-            i += c.len_utf8();
-            continue;
-        }
-
-        if !c.is_ascii_alphabetic() {
-            out.push(c);
-            prev_class = None;
-            sep_count = 0;
-            i += c.len_utf8();
-            continue;
-        }
-
-        let mut matched_digraph = None;
-        for &(lat, lo, up, cls) in BE_DIGRAPHS {
-            if starts_with_ascii_fold(rest, lat) {
-                let text = if c.is_uppercase() { up } else { lo };
-                matched_digraph = Some((lat.len(), text, cls));
-                break;
-            }
-        }
-        if let Some((len, cyr_str, cls)) = matched_digraph {
-            let all_caps = rest
-                .get(..len)
-                .is_some_and(|tok| tok.chars().all(char::is_uppercase));
-            if cyr_str.chars().count() == 2 && !all_caps && c.is_uppercase() {
-                let mut cs = cyr_str.chars();
-                if let Some(first) = cs.next() {
-                    out.push(first);
-                }
-                for ch in cs {
-                    for lc in ch.to_lowercase() {
-                        out.push(lc);
-                    }
-                }
-            } else {
-                for ch in cyr_str.chars() {
-                    out.push(ch);
-                }
-            }
-            prev_class = Some(cls);
-            sep_count = 0;
-            i += len;
-            continue;
-        }
-
-        let lc = c.to_ascii_lowercase();
-        let upper = c.is_uppercase();
-        if lc == 'j' {
-            let (cyr, cls) = if matches!(prev_class, Some(CharClass::Consonant)) {
-                (if upper { 'Ь' } else { 'ь' }, CharClass::SoftSign)
-            } else {
-                (if upper { 'Й' } else { 'й' }, CharClass::ShortI)
-            };
-            out.push(cyr);
-            prev_class = Some(cls);
-            sep_count = 0;
-            i += c.len_utf8();
-            continue;
-        }
-
-        if lc == 'u' {
-            let is_short_u = match prev_class {
-                Some(CharClass::Vowel) => sep_count == 0,
-                Some(CharClass::ShortI | CharClass::SoftSign) => sep_count >= 2,
-                _ => sep_count >= 1,
-            };
-            let (cyr, cls) = if is_short_u {
-                (if upper { 'Ў' } else { 'ў' }, CharClass::Consonant)
-            } else {
-                (if upper { 'У' } else { 'у' }, CharClass::Vowel)
-            };
-            out.push(cyr);
-            prev_class = Some(cls);
-            sep_count = 0;
-            i += c.len_utf8();
-            continue;
-        }
-
-        if let Some(letter) = BE_LETTERS.iter().find(|l| {
-            l.latin.len() == 1
-                && l.latin.starts_with(lc)
-                && l.lower != 'ў'
-                && l.class != CharClass::SoftSign
-        }) {
-            out.push(if upper { letter.upper } else { letter.lower });
-            prev_class = Some(letter.class);
-        } else {
-            out.push(c);
-            prev_class = Some(CharClass::Neutral);
-        }
-        sep_count = 0;
-        i += c.len_utf8();
-    }
-
-    out
+    BE_CODEC.encode(be)
 }
 
 /// Pjerjevodit rusinskij tjekst `ASCII` v bjelorusskuju kirilicu.
 pub fn ruthenian_to_be(qru: &str) -> String {
-    decode_be_chars(qru, None).into_iter().collect()
+    BE_CODEC.decode_chars(qru, None).into_iter().collect()
 }
 
 /// Provodit bjelorusskuju kirilicu tuda i obratno (kirilica → rusinskije bukvy `ASCII` →
 /// kirilica) i soobszczajet rjezuljtat.
 pub fn verify_be_round_trip(be: &str) -> RoundTripReport {
-    let normalized_orig: String = be
-        .chars()
-        .map(|c| if is_apostrophe(c) { '\'' } else { c })
-        .collect();
-    let ruthenian = be_to_ruthenian(be);
-    let round_tripped = ruthenian_to_be(&ruthenian);
-    let exact = normalized_orig == round_tripped;
-    let mut differences = Vec::new();
-    if !exact {
-        differences.push(format!(
-            "expected `{normalized_orig}`, got `{round_tripped}`"
-        ));
-    }
-    RoundTripReport {
-        original: be.to_owned(),
-        ruthenian,
-        round_tripped,
-        exact,
-        differences,
-    }
+    BE_CODEC.verify_round_trip(be)
 }

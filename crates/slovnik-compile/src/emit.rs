@@ -242,58 +242,35 @@ pub fn shard_prefix(s: &str, len: usize, ascii_only: bool) -> String {
     }
 }
 
-fn write_json_pretty<T: Serialize>(path: &Path, value: &T) -> Result<(), CompileError> {
+fn write_json<T: Serialize>(path: &Path, value: &T, pretty: bool) -> Result<(), CompileError> {
+    let io = |p: &Path, source| CompileError::Io {
+        path: p.display().to_string(),
+        source,
+    };
     if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(|e| CompileError::Io {
-            path: parent.display().to_string(),
-            source: e,
-        })?;
+        fs::create_dir_all(parent).map_err(|e| io(parent, e))?;
     }
-    let file = File::create(path).map_err(|e| CompileError::Io {
-        path: path.display().to_string(),
-        source: e,
-    })?;
+    let file = File::create(path).map_err(|e| io(path, e))?;
     let mut writer = BufWriter::with_capacity(64 * 1024, file);
-    serde_json::to_writer_pretty(&mut writer, value).map_err(|e| CompileError::Serialize {
+    let ser = if pretty {
+        serde_json::to_writer_pretty(&mut writer, value)
+    } else {
+        serde_json::to_writer(&mut writer, value)
+    };
+    ser.map_err(|e| CompileError::Serialize {
         path: path.display().to_string(),
         source: e,
     })?;
-    writer.write_all(b"\n").map_err(|e| CompileError::Io {
-        path: path.display().to_string(),
-        source: e,
-    })?;
-    writer.flush().map_err(|e| CompileError::Io {
-        path: path.display().to_string(),
-        source: e,
-    })?;
-    Ok(())
+    writer.write_all(b"\n").map_err(|e| io(path, e))?;
+    writer.flush().map_err(|e| io(path, e))
+}
+
+pub(crate) fn write_json_pretty<T: Serialize>(path: &Path, value: &T) -> Result<(), CompileError> {
+    write_json(path, value, true)
 }
 
 pub(crate) fn write_json_compact<T: Serialize>(path: &Path, value: &T) -> Result<(), CompileError> {
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(|e| CompileError::Io {
-            path: parent.display().to_string(),
-            source: e,
-        })?;
-    }
-    let file = File::create(path).map_err(|e| CompileError::Io {
-        path: path.display().to_string(),
-        source: e,
-    })?;
-    let mut writer = BufWriter::with_capacity(64 * 1024, file);
-    serde_json::to_writer(&mut writer, value).map_err(|e| CompileError::Serialize {
-        path: path.display().to_string(),
-        source: e,
-    })?;
-    writer.write_all(b"\n").map_err(|e| CompileError::Io {
-        path: path.display().to_string(),
-        source: e,
-    })?;
-    writer.flush().map_err(|e| CompileError::Io {
-        path: path.display().to_string(),
-        source: e,
-    })?;
-    Ok(())
+    write_json(path, value, false)
 }
 
 /// Emit `slovnik-qru.jsonl` in deterministic `(word, pos)` order.

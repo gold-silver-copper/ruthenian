@@ -246,39 +246,11 @@ fn dual(w: &str) -> bool {
     )
 }
 /// Vozvraszczajet `true` dlja formy ukazatjeljnogo mistoimjenijego `tot` ili
-/// `sjej` (§5.4).
+/// `sjej` (§5.4), vyvedjennoj iz `analyze_form`.
 fn demonstrative(w: &str) -> bool {
-    matches!(
-        w,
-        "tot"
-            | "to"
-            | "ta"
-            | "tje"
-            | "tu"
-            | "togo"
-            | "toga"
-            | "toj"
-            | "toju"
-            | "tjeh"
-            | "tomu"
-            | "tjema"
-            | "tjem"
-            | "tjemi"
-            | "tom"
-            | "sjej"
-            | "sje"
-            | "sju"
-            | "sjego"
-            | "sjega"
-            | "sjemu"
-            | "sjim"
-            | "sjem"
-            | "sji"
-            | "sjih"
-            | "sjimi"
-            | "sjeju"
-            | "sjima"
-    )
+    analyze_form(w, None)
+        .iter()
+        .any(|m| m.pos == Pos::Pronoun && matches!(m.lemma.as_str(), "tot" | "sjej" | "t" | "sj"))
 }
 
 // An open vocabulary licenses e.g. a hypothetical neuter nominative `domogo`.
@@ -361,7 +333,12 @@ impl<'a> Word<'a> {
         self.forms.iter().filter_map(|m| {
             if matches!(
                 m.form.as_str(),
-                "copula" | "future" | "present" | "irregular_present"
+                "copula"
+                    | "future"
+                    | "present"
+                    | "present_sti_d"
+                    | "present_sti_t"
+                    | "irregular_present"
             ) {
                 Some((m.person?, m.number?))
             } else {
@@ -713,6 +690,10 @@ fn check_clause(
     check_complements(words, base, issues, fix.as_deref_mut());
     let mut clitics = vec![];
     let mut subjects = Vec::new();
+    let mut coord_count = 0usize;
+    let mut coord_all_sg = true;
+    let mut expect_conj = false;
+    let mut saw_conj = false;
     let mut previous = None;
     let mut start = 0;
     let mut cases: &[Case] = &[];
@@ -723,13 +704,32 @@ fn check_clause(
         if !prep.is_empty() {
             cases = prep;
             mods.clear();
+            expect_conj = false;
+            saw_conj = false;
+            start = i + 1;
+            continue;
+        }
+        if expect_conj && cases.is_empty() && mods.is_empty() && w.text == "i" {
+            expect_conj = false;
+            saw_conj = true;
             start = i + 1;
             continue;
         }
         // Full pronouns can coincide with weak ones (§5.1a); `ni` is also the
-        // negative particle/conjunction (§9.3, §9.4).
+        // negative particle/conjunction (§9.3, §9.4); `sja` is also fem. nom. sg. of `sjej` (§5.4).
         let strong = (matches!(w.text, "vy" | "ju" | "jih" | "jim")
             && (i == 0 || !cases.is_empty()))
+            || (w.text == "sja"
+                && (i == 0 || i != host(words))
+                && words.get(i + 1).is_some_and(|n| {
+                    n.modifier()
+                        || n.forms.iter().any(|m| {
+                            m.pos == Pos::Noun
+                                && m.case == Some(Case::Nominative)
+                                && m.number == Some(Singular)
+                                && m.gender == Some(Gender::Feminine)
+                        })
+                }))
             || (w.text == "ni"
                 && (i == 0
                     || words.iter().filter(|x| x.text == "ni").count() >= 2
@@ -787,6 +787,8 @@ fn check_clause(
                 }
             }
             subjects.clear();
+            expect_conj = false;
+            saw_conj = false;
         }
         let standard = w.forms.iter().any(|m| m.form == "comparative")
             && words.get(i + 1).is_some_and(|head| {
@@ -803,17 +805,58 @@ fn check_clause(
                 .into_iter()
                 .any(|long| mods.iter().all(|(_, m)| agrees(m, h, long)))
         };
-        if cases.is_empty() && i == mods.len() {
-            subjects.extend(
-                w.forms
-                    .iter()
-                    .filter(|m| {
-                        m.case == Some(Nominative)
-                            && (m.form == "personal" || known_noun(m))
-                            && compatible(m)
-                    })
-                    .filter_map(|m| Some((m.person.unwrap_or(Third), m.number?))),
-            );
+        if cases.is_empty() && (i == mods.len() || saw_conj) {
+            let found: Vec<_> = w
+                .forms
+                .iter()
+                .filter(|m| {
+                    m.case == Some(Nominative)
+                        && (m.form == "personal"
+                            || known_noun(m)
+                            || (saw_conj
+                                && m.pos == Pos::Noun
+                                && m.lemma.eq_ignore_ascii_case(w.text)))
+                        && compatible(m)
+                })
+                .filter_map(|m| Some((m.person.unwrap_or(Third), m.number?)))
+                .collect();
+            if saw_conj {
+                saw_conj = false;
+                if !found.is_empty() {
+                    coord_count += 1;
+                    let rhs_sg = found.iter().all(|&(_, n)| n == Singular);
+                    coord_all_sg = coord_all_sg && rhs_sg;
+                    let resolved_num = if coord_count == 2 && coord_all_sg {
+                        Dual
+                    } else {
+                        Plural
+                    };
+                    let mut combined = Vec::new();
+                    for &(p1, _) in &subjects {
+                        for &(p2, _) in &found {
+                            let p = if p1 == r::Person::First || p2 == r::Person::First {
+                                r::Person::First
+                            } else if p1 == r::Person::Second || p2 == r::Person::Second {
+                                r::Person::Second
+                            } else {
+                                Third
+                            };
+                            if !combined.contains(&(p, resolved_num)) {
+                                combined.push((p, resolved_num));
+                            }
+                        }
+                    }
+                    subjects = combined;
+                    expect_conj = true;
+                }
+            } else if !found.is_empty() {
+                coord_count = 1;
+                coord_all_sg = found.iter().all(|&(_, n)| n == Singular);
+                subjects.extend(found);
+                expect_conj = true;
+            }
+        } else {
+            expect_conj = false;
         }
         if !cases.is_empty() || !mods.is_empty() {
             let heads: Vec<_> = w

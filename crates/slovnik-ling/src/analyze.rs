@@ -181,6 +181,8 @@ impl MorphAnalysis {
             "short" => short_adjective(w, c?, n?, g?, a?),
             "invariant" => w.clone(),
             "present" => verb(w, p?, n?),
+            "present_sti_d" => verb(VerbLemma::Sti(w, Sti::D), p?, n?),
+            "present_sti_t" => verb(VerbLemma::Sti(w, Sti::T), p?, n?),
             "irregular_present" => {
                 let (person, number) = (p?, n?);
                 if hidden_verbs().any(|v| v == w) {
@@ -523,6 +525,19 @@ static CLOSED: LazyLock<Index> = LazyLock::new(|| {
                 });
             }
         }
+        for (p, n) in [
+            (Person::Second, Number::Singular),
+            (Person::Second, Number::Dual),
+            (Person::Second, Number::Plural),
+            (Person::First, Number::Dual),
+            (Person::First, Number::Plural),
+        ] {
+            add(MorphAnalysis {
+                person: Some(p),
+                number: Some(n),
+                ..MorphAnalysis::new(lemma, Pos::Verb, "imperative")
+            });
+        }
     }
     for &(lemma, person, _) in IRREGULAR {
         add(MorphAnalysis {
@@ -599,9 +614,23 @@ static RULES: LazyLock<(Index, usize)> = LazyLock::new(|| {
     for seam in [
         "", "j", "ov", "t", "d", "k", "g", "p", "b", "v", "m", "s", "z", "h", "cz", "zz", "sz",
     ] {
-        for tail in ["tj", "atj", "atj'", "ovatj", "nutj", "itj", "jetj"] {
+        for tail in ["tj", "ti", "atj", "atj'", "ovatj", "nutj", "itj", "jetj"] {
             for head in ["ra", "r"] {
                 probe(head, &format!("{seam}{tail}"), Pos::Verb, false);
+            }
+        }
+    }
+    for (form, sti) in [("present_sti_d", Sti::D), ("present_sti_t", Sti::T)] {
+        for n in Number::ALL {
+            for p in Person::ALL {
+                let surface = verb(VerbLemma::Sti("rasti", sti), p, n);
+                if let Some(ending) = surface.strip_prefix("ra") {
+                    rules.entry(ending.into()).or_default().push(MorphAnalysis {
+                        person: Some(p),
+                        number: Some(n),
+                        ..MorphAnalysis::new("sti", Pos::Verb, form)
+                    });
+                }
             }
         }
     }

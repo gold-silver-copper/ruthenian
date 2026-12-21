@@ -9,8 +9,7 @@
 
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet};
-use std::fs::{self, File};
-use std::io::{BufWriter, Write};
+use std::fs;
 use std::path::Path;
 
 use serde::Serialize;
@@ -65,32 +64,12 @@ fn write_station_json<T: Serialize>(
     filename: &str,
     value: &T,
 ) -> Result<(), CompileError> {
-    if filename == MT_LEXICON {
-        return crate::emit::write_json_compact(&stations_dir.join(filename), value);
-    }
-    fs::create_dir_all(stations_dir).map_err(|e| CompileError::Io {
-        path: stations_dir.display().to_string(),
-        source: e,
-    })?;
     let path = stations_dir.join(filename);
-    let file = File::create(&path).map_err(|e| CompileError::Io {
-        path: path.display().to_string(),
-        source: e,
-    })?;
-    let mut writer = BufWriter::with_capacity(64 * 1024, file);
-    serde_json::to_writer_pretty(&mut writer, value).map_err(|e| CompileError::Serialize {
-        path: path.display().to_string(),
-        source: e,
-    })?;
-    writer.write_all(b"\n").map_err(|e| CompileError::Io {
-        path: path.display().to_string(),
-        source: e,
-    })?;
-    writer.flush().map_err(|e| CompileError::Io {
-        path: path.display().to_string(),
-        source: e,
-    })?;
-    Ok(())
+    if filename == MT_LEXICON {
+        crate::emit::write_json_compact(&path, value)
+    } else {
+        crate::emit::write_json_pretty(&path, value)
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -454,32 +433,80 @@ fn format_bible_book_abbrev(raw: &str) -> String {
         "Вторая книга Маккавейская" => Some("2 Makk."),
         "Третья книга Маккавейская" => Some("3 Makk."),
         "Третья книга Ездры" => Some("3 Jezd."),
-        "От Матфея святое благовествование" | "От Матфея" => Some("Mf."),
-        "От Марка святое благовествование" | "От Марка" => Some("Mk."),
-        "От Луки святое благовествование" | "От Луки" => Some("Lk."),
-        "От Иоанна святое благовествование" | "От Иоанна" => Some("In."),
+        "От Матфея святое благовествование" | "От Матфея" => {
+            Some("Mf.")
+        }
+        "От Марка святое благовествование" | "От Марка" => {
+            Some("Mk.")
+        }
+        "От Луки святое благовествование" | "От Луки" => {
+            Some("Lk.")
+        }
+        "От Иоанна святое благовествование" | "От Иоанна" => {
+            Some("In.")
+        }
         "Деяния святых апостолов" => Some("Djejan."),
-        "Соборное послание святого апостола Иакова" => Some("Iak."),
-        "Первое соборное послание святого апостола Петра" => Some("1 Pjet."),
-        "Второе соборное послание святого апостола Петра" => Some("2 Pjet."),
-        "Первое соборное послание святого апостола Иоанна" => Some("1 In."),
-        "Второе соборное послание святого апостола Иоанна" => Some("2 In."),
-        "Третье соборное послание святого апостола Иоанна" => Some("3 In."),
-        "Соборное послание святого апостола Иуды" => Some("Iud."),
-        "Послание к Римлянам святого апостола Павла" => Some("Rim."),
-        "Первое послание к Коринфянам святого апостола Павла" => Some("1 Kor."),
-        "Второе послание к Коринфянам святого апостола Павла" => Some("2 Kor."),
-        "Послание к Галатам святого апостола Павла" => Some("Gal."),
-        "Послание к Ефесянам святого апостола Павла" => Some("Jef."),
-        "Послание к Филиппийцам святого апостола Павла" => Some("Flp."),
-        "Послание к Колоссянам святого апостола Павла" => Some("Kol."),
-        "Первое послание к Фессалоникийцам (Солунянам) святого апостола Павла" => Some("1 Fjes."),
-        "Второе послание к Фессалоникийцам (Солунянам) святого апостола Павла" => Some("2 Fjes."),
-        "Первое послание к Тимофею святого апостола Павла" => Some("1 Tim."),
-        "Второе послание к Тимофею святого апостола Павла" => Some("2 Tim."),
+        "Соборное послание святого апостола Иакова" => {
+            Some("Iak.")
+        }
+        "Первое соборное послание святого апостола Петра" => {
+            Some("1 Pjet.")
+        }
+        "Второе соборное послание святого апостола Петра" => {
+            Some("2 Pjet.")
+        }
+        "Первое соборное послание святого апостола Иоанна" => {
+            Some("1 In.")
+        }
+        "Второе соборное послание святого апостола Иоанна" => {
+            Some("2 In.")
+        }
+        "Третье соборное послание святого апостола Иоанна" => {
+            Some("3 In.")
+        }
+        "Соборное послание святого апостола Иуды" => {
+            Some("Iud.")
+        }
+        "Послание к Римлянам святого апостола Павла" => {
+            Some("Rim.")
+        }
+        "Первое послание к Коринфянам святого апостола Павла" => {
+            Some("1 Kor.")
+        }
+        "Второе послание к Коринфянам святого апостола Павла" => {
+            Some("2 Kor.")
+        }
+        "Послание к Галатам святого апостола Павла" => {
+            Some("Gal.")
+        }
+        "Послание к Ефесянам святого апостола Павла" => {
+            Some("Jef.")
+        }
+        "Послание к Филиппийцам святого апостола Павла" => {
+            Some("Flp.")
+        }
+        "Послание к Колоссянам святого апостола Павла" => {
+            Some("Kol.")
+        }
+        "Первое послание к Фессалоникийцам (Солунянам) святого апостола Павла" => {
+            Some("1 Fjes.")
+        }
+        "Второе послание к Фессалоникийцам (Солунянам) святого апостола Павла" => {
+            Some("2 Fjes.")
+        }
+        "Первое послание к Тимофею святого апостола Павла" => {
+            Some("1 Tim.")
+        }
+        "Второе послание к Тимофею святого апостола Павла" => {
+            Some("2 Tim.")
+        }
         "Послание к Титу святого апостола Павла" => Some("Tit."),
-        "Послание к Филимону святого апостола Павла" => Some("Flm."),
-        "Послание к Евреям святого апостола Павла" => Some("Jevr."),
+        "Послание к Филимону святого апостола Павла" => {
+            Some("Flm.")
+        }
+        "Послание к Евреям святого апостола Павла" => {
+            Some("Jevr.")
+        }
         "Откровение святого Иоанна Богослова" => Some("Otkr."),
         _ => None,
     };
@@ -1836,10 +1863,8 @@ mod tests {
 
     #[test]
     fn bible_corpus_index_is_deterministic_capped_and_pure_ruthenian() {
-        let base = std::env::temp_dir().join(format!(
-            "slovnik_corpus_idx_test_{}",
-            std::process::id()
-        ));
+        let base =
+            std::env::temp_dir().join(format!("slovnik_corpus_idx_test_{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         let bibles_dir = base.join("bibles");
         let empty_bibles = base.join("empty_bibles");
@@ -1898,7 +1923,10 @@ mod tests {
             .values()
             .map(|v| usize::try_from(v.as_u64().unwrap()).unwrap())
             .sum();
-        assert_eq!(manifest["words"].as_u64().unwrap(), total_shard_words as u64);
+        assert_eq!(
+            manifest["words"].as_u64().unwrap(),
+            total_shard_words as u64
+        );
 
         let mut violations = Vec::new();
         crate::qru_site::audit_pure_ruthenian_json_value(

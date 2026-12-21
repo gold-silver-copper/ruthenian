@@ -201,6 +201,40 @@ pub struct LoanAdaptation {
     pub steps: Vec<DerivationStep>,
 }
 
+impl LoanAdaptation {
+    /// Pustoje prisposobljenije dlja vhodogo bjez prigodnyh bukvov.
+    fn unadaptable(source: &str, source_lang: &str, rule: &str) -> Self {
+        Self {
+            source: source.to_owned(),
+            source_lang: source_lang.to_owned(),
+            ruthenian: String::new(),
+            gender: None,
+            declension: None,
+            rule_applied: rule.to_owned(),
+            steps: Vec::new(),
+        }
+    }
+}
+
+/// Kompilirujet nabor zvukovyh pravilov ili vozvraszczajet pustuju programmu pri oszibci.
+fn compile_or_empty(laws: &RuleSet<'static>) -> Program<'static> {
+    laws.compile().unwrap_or_else(|_| Program::from_rules(&[]))
+}
+
+/// Ubirajet znaki dolgoty i udarjenijego nad latinskimi glasnymi i ligaturami `æ`, `œ`.
+fn fold_latin_vowel(c: char) -> Option<char> {
+    Some(match c {
+        'ā' | 'ă' | 'á' | 'à' | 'â' | 'ä' | 'Ā' | 'Ă' | 'Á' | 'À' | 'Â' | 'Ä' => 'a',
+        'ē' | 'ĕ' | 'é' | 'è' | 'ê' | 'ë' | 'Ē' | 'Ĕ' | 'É' | 'È' | 'Ê' | 'Ë' | 'æ' | 'Æ' | 'œ'
+        | 'Œ' => 'e',
+        'ī' | 'ĭ' | 'í' | 'ì' | 'î' | 'ï' | 'Ī' | 'Ĭ' | 'Í' | 'Ì' | 'Î' | 'Ï' => 'i',
+        'ō' | 'ŏ' | 'ó' | 'ò' | 'ô' | 'ö' | 'Ō' | 'Ŏ' | 'Ó' | 'Ò' | 'Ô' | 'Ö' => 'o',
+        'ū' | 'ŭ' | 'ú' | 'ù' | 'û' | 'ü' | 'Ū' | 'Ŭ' | 'Ú' | 'Ù' | 'Û' | 'Ü' => 'u',
+        'ȳ' | 'ý' | 'Ȳ' | 'Ý' => 'y',
+        _ => return None,
+    })
+}
+
 /// Primjenjajet pravila programmy po odinomu i zapisyvajet kazzdoje pravilo, kotoroje jest
 /// izmjenilo stroku. Vozvraszczajet konjecznuju stroku i spisok szagov.
 ///
@@ -421,27 +455,12 @@ fn strip_latin_diacritics(s: &str) -> String {
     let composed = crate::compose_nfd(s.trim());
     let mut out = String::with_capacity(composed.len());
     for c in composed.chars() {
-        match c {
-            'ā' | 'ă' | 'á' | 'à' | 'â' | 'ä' | 'Ā' | 'Ă' | 'Á' | 'À' | 'Â' | 'Ä' => {
-                out.push('a')
-            }
-            'ē' | 'ĕ' | 'é' | 'è' | 'ê' | 'ë' | 'Ē' | 'Ĕ' | 'É' | 'È' | 'Ê' | 'Ë' => {
-                out.push('e')
-            }
-            'ī' | 'ĭ' | 'í' | 'ì' | 'î' | 'ï' | 'Ī' | 'Ĭ' | 'Í' | 'Ì' | 'Î' | 'Ï' => {
-                out.push('i')
-            }
-            'ō' | 'ŏ' | 'ó' | 'ò' | 'ô' | 'ö' | 'Ō' | 'Ŏ' | 'Ó' | 'Ò' | 'Ô' | 'Ö' => {
-                out.push('o')
-            }
-            'ū' | 'ŭ' | 'ú' | 'ù' | 'û' | 'ü' | 'Ū' | 'Ŭ' | 'Ú' | 'Ù' | 'Û' | 'Ü' => {
-                out.push('u')
-            }
-            'ȳ' | 'ý' | 'Ȳ' | 'Ý' => out.push('y'),
-            'æ' | 'Æ' | 'œ' | 'Œ' => out.push('e'),
-            other if other.is_ascii_alphabetic() => out.push(other.to_ascii_lowercase()),
-            other if other == '-' || other == ' ' => out.push(other),
-            _ => {}
+        if let Some(v) = fold_latin_vowel(c) {
+            out.push(v);
+        } else if c.is_ascii_alphabetic() {
+            out.push(c.to_ascii_lowercase());
+        } else if c == '-' || c == ' ' {
+            out.push(c);
         }
     }
     out
@@ -497,10 +516,7 @@ static LATIN_PROGRAM: OnceLock<Program<'static>> = OnceLock::new();
 /// Jesli nabor sja nje sobirajet, funkcija vozvraszczajet pustuju programmu: togda slovo prohodit
 /// bjez izmjenjenijego, i rabota sja nje ostanavlivajet.
 fn latin_program() -> &'static Program<'static> {
-    LATIN_PROGRAM.get_or_init(|| match LATIN_PHONO_LAWS.compile() {
-        Ok(p) => p,
-        Err(_) => Program::from_rules(&[]),
-    })
+    LATIN_PROGRAM.get_or_init(|| compile_or_empty(&LATIN_PHONO_LAWS))
 }
 
 /// Prisposobljajet latinskuju citatnuju formu k rusinskomu jazyku po §12.3. Roditjeljnyj padjezz
@@ -545,15 +561,11 @@ pub fn adapt_latin(lemma: &str, genitive: Option<&str>, pos: &str) -> LoanAdapta
 
     let norm = strip_latin_diacritics(trimmed);
     if !norm.chars().any(|c| c.is_ascii_alphabetic()) {
-        return LoanAdaptation {
-            source: lemma.to_owned(),
-            source_lang: "la".to_owned(),
-            ruthenian: String::new(),
-            gender: None,
-            declension: None,
-            rule_applied: "Latin: unadaptable input (no supported letters)".to_owned(),
-            steps: Vec::new(),
-        };
+        return LoanAdaptation::unadaptable(
+            lemma,
+            "la",
+            "Latin: unadaptable input (no supported letters)",
+        );
     }
     let gen_norm = genitive.map(strip_latin_diacritics);
 
@@ -732,17 +744,12 @@ fn greek_to_roman_base(s: &str) -> String {
             'ψ' | 'Ψ' => Some("ps"),
             'ω' | 'Ω' | 'ώ' | 'Ώ' | 'ὠ' | 'ὡ' | 'ὢ' | 'ὣ' | 'ὤ' | 'ὥ' | 'ὦ' | 'ὧ' | 'ὼ' | 'ῶ'
             | 'ῳ' => Some("o"),
-            // Romanized Greek macrons/diacritics
-            'ā' | 'á' | 'à' | 'â' | 'Ā' | 'Á' | 'À' | 'Â' => Some("a"),
-            'ē' | 'é' | 'è' | 'ê' | 'Ē' | 'É' | 'È' | 'Ê' => Some("e"),
-            'ī' | 'í' | 'ì' | 'î' | 'Ī' | 'Í' | 'Ì' | 'Î' => Some("i"),
-            'ō' | 'ó' | 'ò' | 'ô' | 'Ō' | 'Ó' | 'Ò' | 'Ô' => Some("o"),
-            'ū' | 'ú' | 'ù' | 'û' | 'Ū' | 'Ú' | 'Ù' | 'Û' => Some("u"),
-            'ȳ' | 'ý' | 'Ȳ' | 'Ý' => Some("y"),
             _ => None,
         };
         if let Some(rep) = base {
             out.push_str(rep);
+        } else if let Some(v) = fold_latin_vowel(ch) {
+            out.push(v);
         } else if ch.is_ascii_alphabetic() {
             out.push(ch.to_ascii_lowercase());
         } else if ch == '-' || ch == ' ' {
@@ -793,10 +800,7 @@ static GREEK_PROGRAM: OnceLock<Program<'static>> = OnceLock::new();
 /// Vozvraszczajet sobranuju programmu grjeczeskih pravilov; jesli nabor sja nje sobirajet,
 /// vozvraszczajet pustuju programmu.
 fn greek_program() -> &'static Program<'static> {
-    GREEK_PROGRAM.get_or_init(|| match GREEK_PHONO_LAWS.compile() {
-        Ok(p) => p,
-        Err(_) => Program::from_rules(&[]),
-    })
+    GREEK_PROGRAM.get_or_init(|| compile_or_empty(&GREEK_PHONO_LAWS))
 }
 
 /// Prisposobljajet grjeczeskuju citatnuju formu (grjeczeskimi bukvami ili latinicoj) k
@@ -814,15 +818,11 @@ fn greek_program() -> &'static Program<'static> {
 pub fn adapt_greek(lemma: &str, pos: &str) -> LoanAdaptation {
     let roman = greek_to_roman_base(lemma);
     if !roman.chars().any(|c| c.is_ascii_alphabetic()) {
-        return LoanAdaptation {
-            source: lemma.to_owned(),
-            source_lang: "el".to_owned(),
-            ruthenian: String::new(),
-            gender: None,
-            declension: None,
-            rule_applied: "Greek: unadaptable input (no supported letters)".to_owned(),
-            steps: Vec::new(),
-        };
+        return LoanAdaptation::unadaptable(
+            lemma,
+            "el",
+            "Greek: unadaptable input (no supported letters)",
+        );
     }
     let (adapted, steps) = step_program(greek_program(), &roman);
     let sanitized = sanitize_ruthenian_ascii(&adapted);
@@ -950,10 +950,7 @@ static SANSKRIT_PROGRAM: OnceLock<Program<'static>> = OnceLock::new();
 /// Vozvraszczajet sobranuju programmu sanskritskih pravilov; jesli nabor sja nje sobirajet,
 /// vozvraszczajet pustuju programmu.
 fn sanskrit_program() -> &'static Program<'static> {
-    SANSKRIT_PROGRAM.get_or_init(|| match SANSKRIT_LAWS.compile() {
-        Ok(p) => p,
-        Err(_) => Program::from_rules(&[]),
-    })
+    SANSKRIT_PROGRAM.get_or_init(|| compile_or_empty(&SANSKRIT_LAWS))
 }
 
 /// Prisposobljajet sanskritskuju osnovu v zapisi `IAST` k rusinskomu jazyku po §12.3:
@@ -971,15 +968,11 @@ fn sanskrit_program() -> &'static Program<'static> {
 pub fn adapt_sanskrit(lemma: &str, pos: &str) -> LoanAdaptation {
     let norm = normalize_sanskrit_iast(lemma);
     if !norm.chars().any(char::is_alphabetic) {
-        return LoanAdaptation {
-            source: lemma.to_owned(),
-            source_lang: "sa".to_owned(),
-            ruthenian: String::new(),
-            gender: None,
-            declension: None,
-            rule_applied: "Sanskrit: unadaptable input (no supported letters)".to_owned(),
-            steps: Vec::new(),
-        };
+        return LoanAdaptation::unadaptable(
+            lemma,
+            "sa",
+            "Sanskrit: unadaptable input (no supported letters)",
+        );
     }
     let (adapted, steps) = step_program(sanskrit_program(), &norm);
     let sanitized = sanitize_ruthenian_ascii(&adapted);
@@ -1115,10 +1108,7 @@ static MODERN_IPA_PROGRAM: OnceLock<Program<'static>> = OnceLock::new();
 /// Vozvraszczajet sobranuju programmu pravilov foneticzeskoj zapisi; jesli nabor sja nje
 /// sobirajet, vozvraszczajet pustuju programmu.
 fn modern_ipa_program() -> &'static Program<'static> {
-    MODERN_IPA_PROGRAM.get_or_init(|| match MODERN_IPA_LAWS.compile() {
-        Ok(p) => p,
-        Err(_) => Program::from_rules(&[]),
-    })
+    MODERN_IPA_PROGRAM.get_or_init(|| compile_or_empty(&MODERN_IPA_LAWS))
 }
 
 /// Pravila dlja novogo slojego po napisaniju istocznikogo (§12.3). Oni sja primjenjajut, kogda
@@ -1165,10 +1155,7 @@ static MODERN_ORTHO_PROGRAM: OnceLock<Program<'static>> = OnceLock::new();
 /// Vozvraszczajet sobranuju programmu pravilov napisanijego; jesli nabor sja nje sobirajet,
 /// vozvraszczajet pustuju programmu.
 fn modern_ortho_program() -> &'static Program<'static> {
-    MODERN_ORTHO_PROGRAM.get_or_init(|| match MODERN_ORTHO_LAWS.compile() {
-        Ok(p) => p,
-        Err(_) => Program::from_rules(&[]),
-    })
+    MODERN_ORTHO_PROGRAM.get_or_init(|| compile_or_empty(&MODERN_ORTHO_LAWS))
 }
 
 /// Ubirajet diakriticzeskije znaki nad bukvami novogo slovogo i pjerjevodit bukvy v strocznyje.
@@ -1177,17 +1164,16 @@ fn strip_modern_spelling(spelling: &str) -> String {
     let composed = crate::compose_nfd(spelling.trim());
     let mut out = String::with_capacity(composed.len());
     for c in composed.chars() {
-        match c {
-            'é' | 'è' | 'ê' | 'ë' | 'ē' | 'É' | 'È' | 'Ê' | 'Ë' | 'Ē' => out.push('e'),
-            'á' | 'à' | 'â' | 'ä' | 'ā' | 'Á' | 'À' | 'Â' | 'Ä' | 'Ā' => out.push('a'),
-            'í' | 'ì' | 'î' | 'ï' | 'ī' | 'Í' | 'Ì' | 'Î' | 'Ï' | 'Ī' => out.push('i'),
-            'ó' | 'ò' | 'ô' | 'ö' | 'ō' | 'Ó' | 'Ò' | 'Ô' | 'Ö' | 'Ō' => out.push('o'),
-            'ú' | 'ù' | 'û' | 'ü' | 'ū' | 'Ú' | 'Ù' | 'Û' | 'Ü' | 'Ū' => out.push('u'),
-            'ç' | 'Ç' => out.push('s'),
-            'ß' => out.push_str("ss"),
-            other if other.is_ascii_alphabetic() => out.push(other.to_ascii_lowercase()),
-            other if other == '-' || other == ' ' => out.push(other),
-            _ => {}
+        if let Some(v) = fold_latin_vowel(c) {
+            out.push(v);
+        } else {
+            match c {
+                'ç' | 'Ç' => out.push('s'),
+                'ß' => out.push_str("ss"),
+                other if other.is_ascii_alphabetic() => out.push(other.to_ascii_lowercase()),
+                other if other == '-' || other == ' ' => out.push(other),
+                _ => {}
+            }
         }
     }
     out
@@ -1361,20 +1347,13 @@ pub fn adapt_modern_ipa(ipa: &str, spelling: &str, pos: &str) -> LoanAdaptation 
     };
 
     let mut sanitized = sanitize_ruthenian_ascii(&raw_out);
+    let source = if spelling.is_empty() { ipa } else { spelling };
     if !sanitized.chars().any(|c| c.is_ascii_alphabetic()) {
-        return LoanAdaptation {
-            source: if spelling.is_empty() {
-                ipa.to_owned()
-            } else {
-                spelling.to_owned()
-            },
-            source_lang: "modern".to_owned(),
-            ruthenian: String::new(),
-            gender: None,
-            declension: None,
-            rule_applied: "Modern: unadaptable input (no supported letters)".to_owned(),
-            steps: Vec::new(),
-        };
+        return LoanAdaptation::unadaptable(
+            source,
+            "modern",
+            "Modern: unadaptable input (no supported letters)",
+        );
     }
     if verb
         && !sanitized.contains(' ')
@@ -1416,61 +1395,39 @@ pub fn adapt_modern_ipa(ipa: &str, spelling: &str, pos: &str) -> LoanAdaptation 
     let (gender, declension) = infer_gender_declension(&ruthenian, pos);
     let bare_lower = ruthenian.trim_end_matches('\'').to_ascii_lowercase();
 
-    let rule_applied = if verb {
-        "Modern verb -> infinitive"
-    } else if adjective {
-        "Modern adjective -> long form"
-    } else if sp.ends_with("ing") || bare_lower.ends_with("ing") {
-        if via_ipa {
-            "Modern IPA + -ing -> -ing (masc., II)"
-        } else {
-            "Modern orthographic + -ing -> -ing (masc., II)"
-        }
-    } else if ruthenian.ends_with("a'") {
-        if via_ipa {
-            "Modern IPA + -a' -> masc., I"
-        } else {
-            "Modern orthographic + -a' -> masc., I"
-        }
-    } else if ruthenian.ends_with("j'") {
-        if via_ipa {
-            "Modern IPA + -j' -> fem., III"
-        } else {
-            "Modern orthographic + -j' -> fem., III"
-        }
-    } else if bare_lower.ends_with('a') {
-        if via_ipa {
-            "Modern IPA + -a -> fem., I"
-        } else {
-            "Modern orthographic + -a -> fem., I"
-        }
-    } else if bare_lower.ends_with('o')
-        || bare_lower.ends_with('u')
-        || bare_lower.ends_with('i')
-        || bare_lower.ends_with('e')
-    {
-        if via_ipa {
-            "Modern IPA + -o/-u/-i/-e -> neut., II (declined)"
-        } else {
-            "Modern orthographic + -o/-u/-i/-e -> neut., II (declined)"
-        }
-    } else if via_ipa {
-        "Modern IPA -> consonant-final (masc., II)"
+    let mode = if via_ipa {
+        "Modern IPA"
     } else {
-        "Modern orthographic -> consonant-final (masc., II)"
+        "Modern orthographic"
+    };
+    let rule_applied = if verb {
+        "Modern verb -> infinitive".to_owned()
+    } else if adjective {
+        "Modern adjective -> long form".to_owned()
+    } else if sp.ends_with("ing") || bare_lower.ends_with("ing") {
+        format!("{mode} + -ing -> -ing (masc., II)")
+    } else if ruthenian.ends_with("a'") {
+        format!("{mode} + -a' -> masc., I")
+    } else if ruthenian.ends_with("j'") {
+        format!("{mode} + -j' -> fem., III")
+    } else if bare_lower.ends_with('a') {
+        format!("{mode} + -a -> fem., I")
+    } else if matches!(
+        bare_lower.as_bytes().last(),
+        Some(b'o' | b'u' | b'i' | b'e')
+    ) {
+        format!("{mode} + -o/-u/-i/-e -> neut., II (declined)")
+    } else {
+        format!("{mode} -> consonant-final (masc., II)")
     };
 
     LoanAdaptation {
-        source: if spelling.is_empty() {
-            ipa.to_owned()
-        } else {
-            spelling.to_owned()
-        },
+        source: source.to_owned(),
         source_lang: "modern".to_owned(),
         ruthenian,
         gender,
         declension,
-        rule_applied: rule_applied.to_owned(),
+        rule_applied,
         steps,
     }
 }

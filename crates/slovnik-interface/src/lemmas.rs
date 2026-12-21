@@ -153,5230 +153,609 @@ pub struct ResolvedLemma {
     pub psl_trace: Option<DerivationTrace>,
 }
 
-/// Zakrytyj spisok vsjeh slovov intjerfjejsogo.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum LemmaId {
-    // --- Prjedlogi, sojuzy, czasticy, nariczjja ---
-    /// Prjedlog `v`.
-    V,
-    /// Prjedlog `na`.
-    Na,
-    /// Prjedlog `po`.
-    Po,
-    /// Prjedlog `iz`.
-    Iz,
-    /// Prjedlog `ot`.
-    Ot,
-    /// Prjedlog `s`.
-    S,
-    /// Prjedlog `k`.
-    K,
-    /// Prjedlog `bjez`.
-    Bjez,
-    /// Prjedlog `dlja`.
-    Dlja,
-    /// Prjedlog `o`.
-    O,
-    /// Prjedlog `pri`.
-    Pri,
-    /// Prjedlog `do`.
-    Do,
-    /// Sojuz `i`.
-    I,
-    /// Sojuz `ili`.
-    Ili,
-    /// Sojuz `a`.
-    A,
-    /// Czastica otricanijego `nje`.
-    Nje,
-    /// Czastica `ni`.
-    Ni,
-    /// Czastica `da`.
-    Da,
-    /// Otricanije `nit`.
-    Nit,
-    /// Czastica `li`.
-    Li,
-    /// Czastica `by`.
-    By,
-    /// Nariczije `tu`.
-    Tu,
-    /// Nariczije `sdi`.
-    Sdi,
-    /// Czastica `toljko`.
-    Toljko,
-    /// Nariczije `vmisti`.
-    Vmisti,
-    /// Nariczije `nizze`.
-    Nizze,
-    /// Nariczije `tako`.
-    Tako,
-    /// Mistoimjenije `vjesj`.
-    Vjesj,
-
-    // --- Slavjanskije suszczestvitjeljnyje ---
-    /// `slovo`.
-    Slovo,
-    /// `slovnik`.
-    Slovnik,
-    /// `slovarj`.
-    Slovarj,
-    /// `golova`.
-    Golova,
-    /// `glava`.
-    Glava,
-    /// `strana`.
-    Strana,
-    /// `statjja`.
-    Statjja,
-    /// `zakon`.
-    Zakon,
-    /// `zvuk`.
-    Zvuk,
-    /// `pismo`.
-    Pismo,
-    /// `padjezz`.
-    Padjezz,
-    /// `czislo`.
-    Czislo,
-    /// `rod`.
-    Rod,
-    /// `lico`.
-    Lico,
-    /// `vid`.
-    Vid,
-    /// `vrjemja`.
-    Vrjemja,
-    /// `misto`.
-    Misto,
-    /// `imja`.
-    Imja,
-    /// `imjenjje`.
-    Imjenjje,
-    /// `glagol`.
-    Glagol,
-    /// `prjedlog`.
-    Prjedlog,
-    /// `juz`.
-    Juz,
-    /// `czastj'`.
-    Czastj,
-    /// `riczj'`.
-    Riczj,
-    /// `osnova`.
-    Osnova,
-    /// `pravilo`.
-    Pravilo,
-    /// `oszibka`.
-    Oszibka,
-    /// `sloj`.
-    Sloj,
-    /// `svoboda`.
-    Svoboda,
-    /// `naczalo`.
-    Naczalo,
-    /// `korjenj`.
-    Korjenj,
-    /// `kniga`.
-    Kniga,
-    /// `slog`.
-    Slog,
-    /// `znak`.
-    Znak,
-    /// `vis`.
-    Vis,
-    /// `klitj'`.
-    Klitj,
-    /// `pjerjehod`.
-    Pjerjehod,
-    /// `pjerjevod`.
-    Pjerjevod,
-    /// `svojstvo`.
-    Svojstvo,
-    /// `polje`.
-    Polje,
-    /// `istok`.
-    Istok,
-    /// `obhvat`.
-    Obhvat,
-    /// `sbor`.
-    Sbor,
-    /// `gruz`.
-    Gruz,
-    /// `konjec`.
-    Konjec,
-    /// `osob`.
-    Osob,
-    /// `djenj`.
-    Djenj,
-    /// `jadro`.
-    Jadro,
-    /// `udar`.
-    Udar,
-    /// `opora`.
-    Opora,
-    /// `obraz`.
-    Obraz,
-    /// `Potomok`.
-    Potomok,
-    /// `cjerkovj'`.
-    Cjerkovj,
-    /// `svit`.
-    Svit,
-    /// `lis`.
-    Lis,
-    /// `Drug`.
-    Drug,
-    /// `noczj'`.
-    Noczj,
-    /// `svjetcza`.
-    Svjetcza,
-    /// `muzzj`.
-    Muzzj,
-    /// `zzena`.
-    Zzena,
-    /// `srjeda`.
-    Srjeda,
-    /// `poisk`.
-    Poisk,
-    /// `razbor`.
-    Razbor,
-    /// `vyvod`.
-    Vyvod,
-    /// `zapusk`.
-    Zapusk,
-    /// `porjadok`.
-    Porjadok,
-    /// `svod`.
-    Svod,
-    /// `vhod`.
-    Vhod,
-    /// `pridil`.
-    Pridil,
-    /// `razdil`.
-    Razdil,
-    /// `cipj'`.
-    Cipj,
-    /// `zapas`.
-    Zapas,
-    /// `priznak`.
-    Priznak,
-    /// `nariczije`.
-    Nariczije,
-    /// `jazyk`.
-    Jazyk,
-    /// `suszczestvo`.
-    Suszczestvo,
-    /// `jedinstvo`.
-    Jedinstvo,
-    /// `dvoj`.
-    Dvoj,
-    /// `mnog`.
-    Mnog,
-    /// `orudjje`.
-    Orudjje,
-    /// `polotno`.
-    Polotno,
-    /// `oblik`.
-    Oblik,
-    /// `spis`.
-    Spis,
-    /// `zapros`.
-    Zapros,
-    /// `otvit`.
-    Otvit,
-    /// `mira`.
-    Mira,
-    /// `uslov`.
-    Uslov,
-    /// `kolik`.
-    Kolik,
-    /// `vistj'`.
-    Vistj,
-    /// `rusin`.
-    Rusin,
-    /// `rusj`.
-    Rusj,
-    /// `ukrajina`.
-    Ukrajina,
-    /// `bolgar`.
-    Bolgar,
-    /// `czeh`.
-    Czeh,
-    /// `sjerb`.
-    Sjerb,
-    /// `horvat`.
-    Horvat,
-    /// `slovin`.
-    Slovin,
-    /// `glas`.
-    Glas,
-    /// `pjatj` (osnova dlja slozzenijego).
-    Pjatj,
-    /// `dva` (osnova dlja slozzenijego).
-    Dva,
-    /// `mir` (dlja `dvumirnyj`).
-    Mir,
-    /// `rjad`.
-    Rjad,
-    /// `mjezzda` (dlja `mjezzdomjetije`).
-    Mjezzda,
-    /// `mjet`.
-    Mjet,
-
-    // --- Slavjanskije glagoly ---
-    /// `bytj`.
-    Bytj,
-    /// `czitatj`.
-    Czitatj,
-    /// `pisatj'`.
-    Pisatj,
-    /// `znatj`.
-    Znatj,
-    /// `vidjetj`.
-    Vidjetj,
-    /// `svidjetj`.
-    Svidjetj,
-    /// `iskatj'`.
-    Iskatj,
-    /// `naidti`.
-    Naidti,
-    /// `idti`.
-    Idti,
-    /// `proidti`.
-    Proidti,
-    /// `otkrytj`.
-    Otkrytj,
-    /// `vjesti`.
-    Vjesti,
-    /// `vvjesti`.
-    Vvjesti,
-    /// `viritj`.
-    Viritj,
-    /// `strojitj`.
-    Strojitj,
-    /// `bratj`.
-    Bratj,
-    /// `minitj`.
-    Minitj,
-    /// `pravitj`.
-    Pravitj,
-    /// `naruszitj`.
-    Naruszitj,
-    /// `dilitj`.
-    Dilitj,
-    /// `opridilitj`.
-    Opridilitj,
-    /// `trjebovatj`.
-    Trjebovatj,
-    /// `stojatj`.
-    Stojatj,
-    /// `kazatj'`.
-    Kazatj,
-    /// `mititj`.
-    Mititj,
-    /// `pustitj`.
-    Pustitj,
-    /// `datj`.
-    Datj,
-    /// `davatj`.
-    Davatj,
-    /// `zvatj`.
-    Zvatj,
-    /// `vinitj`.
-    Vinitj,
-    /// `roditj`.
-    Roditj,
-    /// `tvoritj`.
-    Tvoritj,
-    /// `lagatj`.
-    Lagatj,
-    /// `lozzitj`.
-    Lozzitj,
-    /// `prjedlozzitj`.
-    Prjedlozzitj,
-    /// `klonitj`.
-    Klonitj,
-    /// `ravnitj`.
-    Ravnitj,
-    /// `gruzitj`.
-    Gruzitj,
-    /// `ljezzatj`.
-    Ljezzatj,
-    /// `djerzzatj`.
-    Djerzzatj,
-    /// `sdjerzzatj`.
-    Sdjerzzatj,
-    /// `znaczitj`.
-    Znaczitj,
-    /// `szipjetj`.
-    Szipjetj,
-    /// `dokazatj'`.
-    Dokazatj,
-    /// `pozzalovatj`.
-    Pozzalovatj,
-    /// `privyszatj`.
-    Privyszatj,
-    /// `svjerszitj`.
-    Svjerszitj,
-    /// `ukazatj'`.
-    Ukazatj,
-    /// `otricatj`.
-    Otricatj,
-    /// `sovpadatj`.
-    Sovpadatj,
-    /// `vkljuczitj`.
-    Vkljuczitj,
-    /// `vykljuczitj`.
-    Vykljuczitj,
-    /// `otnositj`.
-    Otnositj,
-    /// `obratitj`.
-    Obratitj,
-    /// `vratitj`.
-    Vratitj,
-    /// `oduszitj`.
-    Oduszitj,
-    /// `povjelitj`.
-    Povjelitj,
-    /// `sprjaczj`.
-    Sprjaczj,
-    /// `vyrazitj`.
-    Vyrazitj,
-    /// `pojatj`.
-    Pojatj,
-    /// `imjenitj`.
-    Imjenitj,
-    /// `smotritj`.
-    Smotritj,
-    /// `jasnitj`.
-    Jasnitj,
-    /// `pridskazatj'`.
-    Pridskazatj,
-    /// `zaimstvovatj` (ot `za-` + `imjetj`? Ispoljzujem `prijatj` ili `zajmatj`).
-    Zajmatj,
-
-    // --- Slavjanskije prilagatjeljnyje ---
-    /// `dobr`.
-    Dobr,
-    /// `nov`.
-    Nov,
-    /// `star`.
-    Star,
-    /// `blizok`.
-    Blizok,
-    /// `zziv`.
-    Zziv,
-    /// `cil`.
-    Cil,
-    /// `poln`.
-    Poln,
-    /// `kratok`.
-    Kratok,
-    /// `prost`.
-    Prost,
-    /// `czast`.
-    Czast,
-    /// `bil`.
-    Bil,
-    /// `nuzzen`.
-    Nuzzen,
-    /// `dolzzen`.
-    Dolzzen,
-    /// `toczen`.
-    Toczen,
-    /// `mgnovjen`.
-    Mgnovjen,
-    /// `svrimjen`.
-    Svrimjen,
-    /// `in`.
-    In,
-    /// `drug` (prilagatjeljnoje `drugoj`).
-    DrugAdj,
-    /// `tak`.
-    Tak,
-    /// `sluczajen`.
-    Sluczajen,
-    /// `vozmozzen`.
-    Vozmozzen,
-    /// `otlozzen`.
-    Otlozzen,
-    /// `knizzen`.
-    Knizzen,
-    /// `davjen`.
-    Davjen,
-    /// `sobstvjen`.
-    Sobstvjen,
-    /// `dvojen`.
-    Dvojen,
-    /// `jedinczen`.
-    Jedinczen,
-    /// `objeszczj`.
-    Objeszczj,
-    /// `buduczj`.
-    Buduczj,
-    /// `proszedsz`.
-    Proszedsz,
-    /// `gotov`.
-    Gotov,
-    /// `virjen`.
-    Virjen,
-    /// `razliczen`.
-    Razliczen,
-    /// `jasjen`.
-    Jasjen,
-
-    // --- Zaimstvovanija (grjeczeskije, latinskije, sanskritskije, novyje) ---
-    /// `grammatika`.
-    Grammatika,
-    /// `tipologija`.
-    Tipologija,
-    /// `biblija`.
-    Biblija,
-    /// `kolofon`.
-    Kolofon,
-    /// `fonologija`.
-    Fonologija,
-    /// `sintaksis`.
-    Sintaksis,
-    /// `ortografija`.
-    Ortografija,
-    /// `entropija`.
-    Entropija,
-    /// `etimologija`.
-    Etimologija,
-    /// `kategorija`.
-    Kategorija,
-    /// `dialektometrija`.
-    Dialektometrija,
-    /// `sinkretizm`.
-    Sinkretizm,
-    /// `sinonim`.
-    Sinonim,
-    /// `grafik`.
-    Grafik,
-    /// `stih`.
-    Stih,
-    /// `isoglossa`.
-    Isoglossa,
-    /// `kriptografija`.
-    Kriptografija,
-    /// `fonetika`.
-    Fonetika,
-    /// `lemma`.
-    Lemma,
-    /// `shema`.
-    Shema,
-    /// `etimon`.
-    Etimon,
-    /// `sinod`.
-    Sinod,
-    /// `apostrof`.
-    Apostrof,
-    /// `paradigma`.
-    Paradigma,
-    /// `forma`.
-    Forma,
-    /// `klitika`.
-    Klitika,
-    /// `norma`.
-    Norma,
-    /// `tekst`.
-    Tekst,
-    /// `kodeks`.
-    Kodeks,
-    /// `modul`.
-    Modul,
-    /// `funkcija`.
-    Funkcija,
-    /// `navigacija`.
-    Navigacija,
-    /// `adaptacija`.
-    Adaptacija,
-    /// `kompilacija`.
-    Kompilacija,
-    /// `operacija`.
-    Operacija,
-    /// `koleksifikacija`.
-    Koleksifikacija,
-    /// `klasifikacija`.
-    Klasifikacija,
-    /// `realisacija`.
-    Realisacija,
-    /// `kompeticija`.
-    Kompeticija,
-    /// `konkordacija`.
-    Konkordacija,
-    /// `struktura`.
-    Struktura,
-    /// `konstanta`.
-    Konstanta,
-    /// `tip`.
-    Tip,
-    /// `afiks`.
-    Afiks,
-    /// `morfema`.
-    Morfema,
-    /// `grafema`.
-    Grafema,
-    /// `artikul`.
-    Artikul,
-    /// `metrika`.
-    Metrika,
-    /// `infinitiv`.
-    Infinitiv,
-    /// `kontekst`.
-    Kontekst,
-    /// `kompilator`.
-    Kompilator,
-    /// `fonotaktika`.
-    Fonotaktika,
-    /// `dialekt`.
-    Dialekt,
-    /// `korpus`.
-    Korpus,
-    /// `klas`.
-    Klas,
-    /// `tabula`.
-    Tabula,
-    /// `karta`.
-    Karta,
-    /// `nacija`.
-    Nacija,
-    /// `automaton`.
-    Automaton,
-    /// `komentari`.
-    Komentari,
-    /// `citacija`.
-    Citacija,
-    /// `autonom`.
-    Autonom,
-    /// `paralel`.
-    Paralel,
-    /// `klasik`.
-    Klasik,
-    /// `latin`.
-    Latin,
-    /// `grek`.
-    Grek,
-    /// `anglia`.
-    Anglia,
-    /// `baltik`.
-    Baltik,
-    /// `ind`.
-    Ind,
-    /// `europa`.
-    Europa,
-    /// `samskrit`.
-    Samskrit,
-    /// `hasz`.
-    Hasz,
-    /// `bit`.
-    Bit,
-    /// `rank`.
-    Rank,
-    /// `viki`.
-    Viki,
-    /// `mjenu`.
-    Mjenu,
-    /// `makro`.
-    Makro,
-    /// `filtjer`.
-    Filtjer,
-    /// `oktjet`.
-    Oktjet,
-
-    // --- Proizvodnyje slova (`Affix`, `Compound`, `Participle`, `Ordinal`, `Degree`) ---
-    /// `sojuz` (`so-` + `juz`).
-    Sojuz,
-    /// `stranica` (`strana` + `-ica`).
-    Stranica,
-    /// `glavnyj` (`glava` + `-n-`).
-    Glavnyj,
-    /// `osobnyj` (`osob` + `-n-`).
-    Osobnyj,
-    /// `svobodnyj` (`svoboda` + `-n-`).
-    Svobodnyj,
-    /// `slojnyj` (`sloj` + `-n-`).
-    Slojnyj,
-    /// `pjatislojnyj` (`pjatj` + `slojnyj`).
-    Pjatislojnyj,
-    /// `prilozzitj` (`pri-` + `lozzitj`).
-    Prilozzitj,
-    /// `prilozzenije` (`prilozzitj` + `-nije`).
-    Prilozzenije,
-    /// `prjedlozzenije` (`prjedlozzitj` + `-nije`).
-    Prjedlozzenije,
-    /// `sklonitj` (`s-` + `klonitj`).
-    Sklonitj,
-    /// `sklonjenije` (`sklonitj` + `-nije`).
-    Sklonjenije,
-    /// `sravnitj` (`s-` + `ravnitj`).
-    Sravnitj,
-    /// `sravnjenije` (`sravnitj` + `-nije`).
-    Sravnjenije,
-    /// `znanije` (`znatj` + `-nije`).
-    Znanije,
-    /// `jazykoznanije` (`jazyk` + `znanije`).
-    Jazykoznanije,
-    /// `izminitj` (`iz-` + `minitj`).
-    Izminitj,
-    /// `izminjenije` (`izminitj` + `-nije`).
-    Izminjenije,
-    /// `slovoizminjenije` (`slovo` + `izminjenije`).
-    Slovoizminjenije,
-    /// `obrazovatj` (`obraz` + `-ova-`).
-    Obrazovatj,
-    /// `obrazovanije` (`obrazovatj` + `-nije`).
-    Obrazovanije,
-    /// `slovoobrazovanije` (`slovo` + `obrazovanije`).
-    Slovoobrazovanije,
-    /// `izbratj` (`iz-` + `bratj`).
-    Izbratj,
-    /// `izbrat` (stradatjeljnoje priczastije ot `izbratj`).
-    Izbratyj,
-    /// `zagruzitj` (`za-` + `gruzitj`).
-    Zagruzitj,
-    /// `zagruzka` (`zagruzitj` + `-ka` czerjez `gruz`? Ispoljzujem `zagruzjenije`).
-    Zagruzjenije,
-    /// `zagruzjen` (priczastije ot `zagruzitj`).
-    Zagruzjenyj,
-    /// `proviritj` (`pro-` + `viritj`).
-    Proviritj,
-    /// `provirjen` (priczastije ot `proviritj`).
-    Provirjenyj,
-    /// `provirjenije` (`proviritj` + `-nije`).
-    Provirjenije,
-    /// `postrojitj` (`po-` + `strojitj`).
-    Postrojitj,
-    /// `postrojen` (priczastije ot `postrojitj`).
-    Postrojenyj,
-    /// `razbratj` (`raz-` + `bratj`).
-    Razbratj,
-    /// `vyvjesti` (`vy-` + `vjesti`).
-    Vyvjesti,
-    /// `proczitatj` (`pro-` + `czitatj`).
-    Proczitatj,
-    /// `proczitan` (priczastije ot `proczitatj`).
-    Proczitanyj,
-    /// `czitanije` (`czitatj` + `-nije`).
-    Czitanije,
-    /// `napisatj` (`na-` + `pisatj'`).
-    Napisatj,
-    /// `napisanije` (`napisatj` + `-nije`).
-    Napisanije,
-    /// `razdilitj` (`raz-` + `dilitj`).
-    Razdilitj,
-    /// `razdiljenije` (`razdilitj` + `-nije`).
-    Razdiljenije,
-    /// `opridiljenije` (`opridilitj` + `-nije`).
-    Opridiljenije,
-    /// `opridilitjelj` (`opridilitj` + `-tjelj`).
-    Opridilitjelj,
-    /// `naruszenije` (`naruszitj` + `-nije`).
-    Naruszenije,
-    /// `naruszen` (priczastije ot `naruszitj`).
-    Naruszenyj,
-    /// `soglas` (`so-` + `glas`).
-    Soglas,
-    /// `soglasovatj` (`soglas` + `-ova-`).
-    Soglasovatj,
-    /// `soglasovanije` (`soglasovatj` + `-nije`).
-    Soglasovanije,
-    /// `soglasovan` (priczastije ot `soglasovatj`).
-    Soglasovanyj,
-    /// `uprav` (`u-` + `pravitj`).
-    Upravitj,
-    /// `upravljenije` (`upravitj` + `-nije`).
-    Upravljenije,
-    /// `podljezzatj` (`pod-` + `ljezzatj`).
-    Podljezzatj,
-    /// `podljezzajuszcz` (priczastije ot `podljezzatj`).
-    Podljezzaszczij,
-    /// `szipjaszcz` (priczastije ot `szipjetj`).
-    Szipjaszczij,
-    /// `naidjen` (priczastije ot `naidti`).
-    Naidjenyj,
-    /// `pokazatj` (`po-` + `kazatj'`).
-    Pokazatj,
-    /// `pokazan` (priczastije ot `pokazatj`).
-    Pokazanyj,
-    /// `otmititj` (`ot-` + `mititj`).
-    Otmititj,
-    /// `otmitjen` (priczastije ot `otmititj`).
-    Otmitjenyj,
-    /// `propustitj` (`pro-` + `pustitj`).
-    Propustitj,
-    /// `propustjen` (priczastije ot `propustitj`).
-    Propustjenyj,
-    /// `davan` (priczastije ot `davatj`).
-    Davanyj,
-    /// `dat` (priczastije ot `datj`).
-    Datyj,
-    /// `svjerszen` (priczastije ot `svjerszitj`).
-    Svjerszenyj,
-    /// `oduszen` (priczastije ot `oduszitj`).
-    Oduszenyj,
-    /// `njeoduszenyj` (`nje-` + `oduszenyj`).
-    Njeoduszenyj,
-    /// `njeproszedszij` (`nje-` + `proszedsz`).
-    Njeproszedszij,
-    /// `njevozmozzenyj` (`nje-` + `vozmozzen`).
-    Njevozmozzenyj,
-    /// `njeizvistnyj` (`nje-` + `izvistnyj`).
-    Njeizvistnyj,
-    /// `vistnyj` (`vistj` + `-n-`).
-    Vistnyj,
-    /// `njeopridiljenyj` (`nje-` + `opridiljenyj`).
-    Njeopridiljenyj,
-    /// `opridiljen` (priczastije ot `opridilitj`).
-    Opridiljenyj,
-    /// `czastica` (`czastj` + `-ica`).
-    Czastica,
-    /// `klitka` (`klitj` + `-ka`).
-    Klitka,
-    /// `istocznik` (`istok` + `-nik`, njeoduszevljennoje).
-    Istocznik,
-    /// `sborka` (`sbor` + `-ka`).
-    Sborka,
-    /// `svodka` (`svod` + `-ka`).
-    Svodka,
-    /// `dvojnik` (`dvoj` + `-nik`, njeoduszevljennoje).
-    Dvojnik,
-    /// `dvojstvo` (`dvoj` + `-stvo`).
-    Dvojstvo,
-    /// `mnozzstvo` (`mnog` + `-stvo`).
-    Mnozzstvo,
-    /// `jedinstvjennyj` (`jedinstvo` + `-jenn-`).
-    Jedinstvjennyj,
-    /// `dvojstvjennyj` (`dvojstvo` + `-jenn-`).
-    Dvojstvjennyj,
-    /// `mnozzstvjennyj` (`mnozzstvo` + `-jenn-`).
-    Mnozzstvjennyj,
-    /// `polnostj'` (`poln` + `-ostj`).
-    Polnostj,
-    /// `tocznostj'` (`toczen` + `-ostj`).
-    Tocznostj,
-    /// `czastostj'` (`czast` + `-ostj`).
-    Czastostj,
-    /// `sootvit` (`so-` + `otvit`).
-    Sootvit,
-    /// `sootvitstvo` (`sootvit` + `-stvo`).
-    Sootvitstvo,
-    /// `koliczstvo` (`kolik` + `-stvo`).
-    Koliczstvo,
-    /// `koliczstvnyj` (`koliczstvo` + `-n-`).
-    Koliczstvnyj,
-    /// `porjadkov` (`porjadok` + `-ov-`).
-    Porjadkovyj,
-    /// `rodstvo` (`rod` + `-stvo`).
-    Rodstvo,
-    /// `rodstvjennyj` (`rodstvo` + `-jenn-`).
-    Rodstvjennyj,
-    /// `svidjetjelj` (`svidjetj` + `-tjelj`).
-    Svidjetjelj,
-    /// `svidjetjelstvo` (`svidjetj` + `-tjeljstvo`).
-    Svidjetjelstvo,
-    /// `dokazatjelstvo` (`dokazatj` + `-tjeljstvo`).
-    Dokazatjelstvo,
-    /// `znaczenije` (`znaczitj` + `-nije`).
-    Znaczenije,
-    /// `sdjerzzanije` (`sdjerzzatj` + `-nije`).
-    Sdjerzzanije,
-    /// `sostojanije` (`so-` + `stojanije`).
-    Stojanije,
-    /// `sostojanije` (`so-` + `stojanije`).
-    Sostojanije,
-    /// `rasstojanije` (`raz-` + `stojatj` + `-nije`).
-    Razstojatj,
-    /// `razstojanije`.
-    Razstojanije,
-    /// `sovpadanije` (`sovpadatj` + `-nije`).
-    Sovpadanije,
-    /// `otricanije` (`otricatj` + `-nije`).
-    Otricanije,
-    /// `vyrazzenije` (`vyrazitj` + `-nije`).
-    Vyrazzenije,
-    /// `pojanije` (`pojatj` + `-nije`).
-    Pojanije,
-    /// `udarjenije` (`udar` + `-i-` + `-nije`).
-    Udaritj,
-    /// `udarjenije`.
-    Udarjenije,
-    /// `udarnyj` (`udar` + `-n-`).
-    Udarnyj,
-    /// `pridskazanije` (`pridskazatj` + `-nije`).
-    Pridskazanije,
-    /// `zaimstvovanije` (`zajmatj` + `-nije`).
-    Zajmanije,
-    /// `mistoimjenjje` (`misto` + `imjenjje`).
-    Mistoimjenjje,
-    /// `mjezzdomjet` (`mjezzda` + `mjet`).
-    Mjezzdomjet,
-    /// `czislitj` (`czislo` + `-i-`).
-    Czislitj,
-    /// `pjerjeczislitj` (`pjerje-` + `czislitj`).
-    Pjerjeczislitj,
-    /// `pjerjeczisljenije` (`pjerjeczislitj` + `-nije`).
-    Pjerjeczisljenije,
-    /// `czislitjelj` (`czislitj` + `-tjelj`).
-    Czislitjelj,
-    /// `czislitjelnyj` (`czislitjelj` + `-n-`).
-    Czislitjelnyj,
-    /// `prilagatj` (`pri-` + `lagatj`).
-    Prilagatj,
-    /// `prilagatjelj` (`prilagatj` + `-tjelj`).
-    Prilagatjelj,
-    /// `prilagatjelnyj` (`prilagatjelj` + `-n-`).
-    Prilagatjelnyj,
-    /// `suszczestvitj` (`suszczestvo` + `-i-`).
-    Suszczestvitj,
-    /// `suszczestvitjelj` (`suszczestvitj` + `-tjelj`).
-    Suszczestvitjelj,
-    /// `suszczestvitjelnyj` (`suszczestvitjelj` + `-n-`).
-    Suszczestvitjelnyj,
-    /// `imjenitjelj` (`imjenitj` + `-tjelj`).
-    Imjenitjelj,
-    /// `imjenitjelnyj` (`imjenitjelj` + `-n-`).
-    Imjenitjelnyj,
-    /// `zvatjelj` (`zvatj` + `-tjelj`).
-    Zvatjelj,
-    /// `zvatjelnyj` (`zvatjelj` + `-n-`).
-    Zvatjelnyj,
-    /// `vinitjelj` (`vinitj` + `-tjelj`).
-    Vinitjelj,
-    /// `vinitjelnyj` (`vinitjelj` + `-n-`).
-    Vinitjelnyj,
-    /// `roditjelj` (`roditj` + `-tjelj`).
-    Roditjelj,
-    /// `roditjelnyj` (`roditjelj` + `-n-`).
-    Roditjelnyj,
-    /// `datjelj` (`datj` + `-tjelj`).
-    Datjelj,
-    /// `datjelnyj` (`datjelj` + `-n-`).
-    Datjelnyj,
-    /// `tvoritjelj` (`tvoritj` + `-tjelj`).
-    Tvoritjelj,
-    /// `tvoritjelnyj` (`tvoritjelj` + `-n-`).
-    Tvoritjelnyj,
-    /// `mistnyj` (`misto` + `-n-`).
-    Mistnyj,
-    /// `povjelitjelj` (`povjelitj` + `-tjelj`).
-    Povjelitjelj,
-    /// `povjelitjelnyj` (`povjelitjelj` + `-n-`).
-    Povjelitjelnyj,
-    /// `ukazatjelj` (`ukazatj` + `-tjelj`).
-    Ukazatjelj,
-    /// `ukazatjelnyj` (`ukazatjelj` + `-n-`).
-    Ukazatjelnyj,
-    /// `sravnitjelj` (`sravnitj` + `-tjelj`).
-    Sravnitjelj,
-    /// `sravnitjelnyj` (`sravnitjelj` + `-n-`).
-    Sravnitjelnyj,
-    /// `otnositjelj` (`otnositj` + `-tjelj`).
-    Otnositjelj,
-    /// `otnositjelnyj` (`otnositjelj` + `-n-`).
-    Otnositjelnyj,
-    /// `obratnyj` (`obratitj` -> `obrat`? Ispoljzujem `vrat` + `-n-`).
-    Vratnyj,
-    /// `vozvratnyj` (`so-` + `vratnyj` ili `vratnyj`).
-    Sovratnyj,
-    /// `muzzskij` (`muzzj` + `-sk-`).
-    Muzzskij,
-    /// `zzenskij` (`zzena` + `-sk-`).
-    Zzenskij,
-    /// `srjednyj` (`srjeda` + `-n-`).
-    Srjednyj,
-    /// `licznyj` (`lico` + `-n-`).
-    Licznyc,
-    /// `slovnyj` (`slovo` + `-n-`).
-    Slovnyj,
-    /// `slovarnyj` (`slovarj` + `-n-`).
-    Slovarnyj,
-    /// `zvukovyj` (`zvuk` + `-ov-`).
-    Zvukovyj,
-    /// `konjecznyj` (`konjec` + `-n-`).
-    Konjecznyj,
-    /// `vhodnyj` (`vhod` + `-n-`).
-    Vhodnyj,
-    /// `zapasnyj` (`zapas` + `-n-`).
-    Zapasnyj,
-    /// `uslovnyj` (`uslov` + `-n-`).
-    Uslovnyj,
-    /// `pravilnyj` (`pravilo` + `-n-`).
-    Pravilnyj,
-    /// `formnyj` (`forma` + `-n-`).
-    Formnyj,
-    /// `normnyj` (`norma` + `-n-`).
-    Normnyj,
-    /// `citacijnyj` (`citacija` + `-n-`).
-    Citacijnyj,
-    /// `kontekstnyj` (`kontekst` + `-n-`).
-    Kontekstnyj,
-    /// `morfemnyj` (`morfema` + `-n-`).
-    Morfemnyj,
-    /// `fonetiknyj` (`fonetika` + `-n-`).
-    Fonetiknyj,
-    /// `ortografinyj` (`ortografija` + `-n-`).
-    Ortografinyj,
-    /// `tipologiskij` (`tipologija` + `-sk-`).
-    Tipologiskij,
-    /// `sinodnyj` (`sinod` + `-n-`).
-    Sinodnyj,
-    /// `autonomnyj` (`autonom` + `-n-`).
-    Autonomnyj,
-    /// `paralelnyj` (`paralel` + `-n-`).
-    Paralelnyj,
-    /// `klasiknyj` (`klasik` + `-n-`).
-    Klasiknyj,
-    /// `dvumirnyj` (`dva` + `mir` + `-n-`).
-    Dvumir,
-    /// `dvumirnyj`.
-    Dvumirnyj,
-    /// `sprjazzenije` (`sprjaczj` + `-nije`).
-    Sprjazzenije,
-    /// `naklonitj` (`na-` + `klonitj`).
-    Naklonitj,
-    /// `naklonjenije` (`naklonitj` + `-nije`).
-    Naklonjenije,
-    /// `vyravnitj` (`vy-` + `ravnitj`).
-    Vyravnitj,
-    /// `vyravnjenije` (`vyravnitj` + `-nije`).
-    Vyravnjenije,
-    /// `jasnjenije` (`jasnitj` + `-nije`).
-    Jasnjenije,
-    /// `priczastije` (`pri-`? Ispoljzujem `czastnyj` ili `priczast` iz `pri` + `czastj`).
-    Czastnyj,
-    /// `zaglavnyj` (`za-`? Ispoljzujem `glavnyj`).
-    Ord1,
-    /// `vtoryj` (`ordinal(2)`).
-    Ord2,
-    /// `trjetij` (`ordinal(3)`).
-    Ord3,
-    /// `prjevoshodnyj` (prjevoshodnaja stjepjenj `vysok` ili `naj-` + `dobr`).
-    Najdobryj,
-
-    // --- Nazvanija jazykov ---
-    /// `rusinskij`.
-    Rusinskij,
-    /// `russkij`.
-    Russkij,
-    /// `ukrajinskij`.
-    Ukrajinskij,
-    /// `bilorusskij`.
-    Bilorusskij,
-    /// `polskij`.
-    Polskij,
-    /// `bolgarskij`.
-    Bolgarskij,
-    /// `czehskij`.
-    Czehskij,
-    /// `horvatskij`.
-    Horvatskij,
-    /// `sjerbohorvatskij`.
-    Sjerbohorvatskij,
-    /// `angliskij`.
-    Angliskij,
-    /// `latinskij`.
-    Latinskij,
-    /// `grekskij`.
-    Grekskij,
-    /// `starogrekskij`.
-    Starogrekskij,
-    /// `starorusskij`.
-    Starorusskij,
-    /// `slovinskij`.
-    Slovinskij,
-    /// `praslovinskij`.
-    Praslovinskij,
-    /// `cjerkovjeslovinskij`.
-    Cjerkovjeslovinskij,
-    /// `starocjerkovjeslovinskij`.
-    Starocjerkovjeslovinskij,
-    /// `baltikoslovinskij`.
-    Baltikoslovinskij,
-    /// `prabaltikoslovinskij`.
-    Prabaltikoslovinskij,
-    /// `europskij`.
-    Europskij,
-    /// `indoeuropskij`.
-    Indoeuropskij,
-    /// `praindoeuropskij`.
-    Praindoeuropskij,
+/// Kratkaja zapisj istocznikogo `Source::Psl`.
+const fn psl(proto: &'static str) -> Source {
+    Source::Psl(proto)
+}
+/// Kratkaja zapisj knizznogo dubljetogo `Source::PslOcs`.
+const fn ocs(proto: &'static str) -> Source {
+    Source::PslOcs(proto)
+}
+/// Kratkaja zapisj latinskogo zaimstvovanijego bjez kosvjennoj osnovy.
+const fn lat(lemma: &'static str, pos: &'static str) -> Source {
+    Source::Latin {
+        lemma,
+        genitive: None,
+        pos,
+    }
+}
+/// Kratkaja zapisj latinskogo zaimstvovanijego s roditjeljnym padjezzom.
+const fn lat_g(lemma: &'static str, genitive: &'static str, pos: &'static str) -> Source {
+    Source::Latin {
+        lemma,
+        genitive: Some(genitive),
+        pos,
+    }
+}
+/// Kratkaja zapisj grjeczeskogo zaimstvovanijego.
+const fn grk(lemma: &'static str, pos: &'static str) -> Source {
+    Source::Greek { lemma, pos }
+}
+/// Kratkaja zapisj sanskritskogo zaimstvovanijego.
+const fn skt(lemma: &'static str, pos: &'static str) -> Source {
+    Source::Sanskrit { lemma, pos }
+}
+/// Kratkaja zapisj novogo zaimstvovanijego.
+const fn modn(spelling: &'static str, pos: &'static str) -> Source {
+    Source::Modern { spelling, pos }
+}
+/// Kratkaja zapisj proizvodnogo slovogo po affiksu.
+const fn aff(base: LemmaId, rule: &'static str, target_pos: Pos) -> Source {
+    Source::Affix {
+        base,
+        rule,
+        target_pos,
+    }
+}
+/// Kratkaja zapisj slozznogo slovogo.
+const fn cmp(left: LemmaId, right: LemmaId) -> Source {
+    Source::Compound { left, right }
+}
+/// Kratkaja zapisj priczastijego ot glagologo.
+const fn part(verb: LemmaId, kind: ParticipleKind) -> Source {
+    Source::Participle { verb, kind }
+}
+/// Kratkaja zapisj stjepjeni sravnjenijego.
+const fn deg(base: LemmaId, superlative: bool) -> Source {
+    Source::Degree { base, superlative }
 }
 
-/// Polnyj spisok vsjeh objavljenyh slovov intjerfjejsogo.
-pub const LEMMAS: &[LemmaSpec] = &[
-    // --- Njeizminjajemyje ---
-    spec(
-        LemmaId::V,
-        LemmaPos::Invariable,
-        Source::Psl("*vъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Na,
-        LemmaPos::Invariable,
-        Source::Psl("*na"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Po,
-        LemmaPos::Invariable,
-        Source::Psl("*po"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Iz,
-        LemmaPos::Invariable,
-        Source::Psl("*iz"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Ot,
-        LemmaPos::Invariable,
-        Source::Psl("*otъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::S,
-        LemmaPos::Invariable,
-        Source::Psl("*sъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::K,
-        LemmaPos::Invariable,
-        Source::Psl("*kъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Bjez,
-        LemmaPos::Invariable,
-        Source::Psl("*bez"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Dlja,
-        LemmaPos::Invariable,
-        Source::Psl("*dlja"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::O,
-        LemmaPos::Invariable,
-        Source::Psl("*o"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Pri,
-        LemmaPos::Invariable,
-        Source::Psl("*pri"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Do,
-        LemmaPos::Invariable,
-        Source::Psl("*do"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::I,
-        LemmaPos::Invariable,
-        Source::Psl("*i"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Ili,
-        LemmaPos::Invariable,
-        Source::Psl("*ili"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::A,
-        LemmaPos::Invariable,
-        Source::Psl("*a"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Nje,
-        LemmaPos::Invariable,
-        Source::Psl("*ne"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Ni,
-        LemmaPos::Invariable,
-        Source::Psl("*ni"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Da,
-        LemmaPos::Invariable,
-        Source::Psl("*da"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Nit,
-        LemmaPos::Invariable,
-        Source::Psl("*nětъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Li,
-        LemmaPos::Invariable,
-        Source::Psl("*li"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::By,
-        LemmaPos::Invariable,
-        Source::Psl("*by"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Tu,
-        LemmaPos::Invariable,
-        Source::Psl("*tu"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Sdi,
-        LemmaPos::Invariable,
-        Source::Psl("*sьdě"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Toljko,
-        LemmaPos::Invariable,
-        Source::Psl("*tolьko"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Vmisti,
-        LemmaPos::Invariable,
-        Source::Psl("*vъměstě"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Nizze,
-        LemmaPos::Invariable,
-        Source::Psl("*niže"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Tako,
-        LemmaPos::Invariable,
-        Source::Psl("*tako"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Vjesj,
-        LemmaPos::Invariable,
-        Source::Psl("*vьsь"),
-        Mark::Inherit,
-    ),
-    // --- Slavjanskije suszczestvitjeljnyje ---
-    spec(
-        LemmaId::Slovo,
-        LemmaPos::Noun,
-        Source::Psl("*slovo"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Slovnik,
-        LemmaPos::Noun,
-        Source::Psl("*slovьnikъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Slovarj,
-        LemmaPos::Noun,
-        Source::Psl("*slovarь"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Golova,
-        LemmaPos::Noun,
-        Source::Psl("*golva"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Glava,
-        LemmaPos::Noun,
-        Source::PslOcs("*golva"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Strana,
-        LemmaPos::Noun,
-        Source::PslOcs("*storna"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Statjja,
-        LemmaPos::Noun,
-        Source::Psl("*statьja"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Zakon,
-        LemmaPos::Noun,
-        Source::Psl("*zakonъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Zvuk,
-        LemmaPos::Noun,
-        Source::Psl("*zъvukъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Pismo,
-        LemmaPos::Noun,
-        Source::Psl("*pisьmo"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Padjezz,
-        LemmaPos::Noun,
-        Source::Psl("*padežъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Czislo,
-        LemmaPos::Noun,
-        Source::Psl("*čislo"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Rod,
-        LemmaPos::Noun,
-        Source::Psl("*rodъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Lico,
-        LemmaPos::Noun,
-        Source::Psl("*lico"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Vid,
-        LemmaPos::Noun,
-        Source::Psl("*vidъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Vrjemja,
-        LemmaPos::Noun,
-        Source::PslOcs("*vermę"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Misto,
-        LemmaPos::Noun,
-        Source::Psl("*město"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Imja,
-        LemmaPos::Noun,
-        Source::Psl("*imę"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Imjenjje,
-        LemmaPos::Noun,
-        Source::Psl("*jьmenьje"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Glagol,
-        LemmaPos::Noun,
-        Source::PslOcs("*golgolъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Prjedlog,
-        LemmaPos::Noun,
-        Source::PslOcs("*perdъlogъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Juz,
-        LemmaPos::Noun,
-        Source::Psl("*juzъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Czastj,
-        LemmaPos::Noun,
-        Source::Psl("*čęstь"),
-        Mark::Marked,
-    ),
-    spec(
-        LemmaId::Riczj,
-        LemmaPos::Noun,
-        Source::Psl("*rěčь"),
-        Mark::Marked,
-    ),
-    spec(
-        LemmaId::Osnova,
-        LemmaPos::Noun,
-        Source::Psl("*osnova"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Pravilo,
-        LemmaPos::Noun,
-        Source::Psl("*pravidlo"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Oszibka,
-        LemmaPos::Noun,
-        Source::Psl("*ošibъka"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Sloj,
-        LemmaPos::Noun,
-        Source::Psl("*slojь"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Svoboda,
-        LemmaPos::Noun,
-        Source::Psl("*svoboda"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Naczalo,
-        LemmaPos::Noun,
-        Source::Psl("*načędlo"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Korjenj,
-        LemmaPos::Noun,
-        Source::Psl("*korenь"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Kniga,
-        LemmaPos::Noun,
-        Source::Psl("*kъniga"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Slog,
-        LemmaPos::Noun,
-        Source::Psl("*sъlogъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Znak,
-        LemmaPos::Noun,
-        Source::Psl("*znakъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Vis,
-        LemmaPos::Noun,
-        Source::Psl("*věsъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Klitj,
-        LemmaPos::Noun,
-        Source::Psl("*klětь"),
-        Mark::Marked,
-    ),
-    spec(
-        LemmaId::Pjerjehod,
-        LemmaPos::Noun,
-        Source::Psl("*perxodъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Pjerjevod,
-        LemmaPos::Noun,
-        Source::Psl("*pervodъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Svojstvo,
-        LemmaPos::Noun,
-        Source::Psl("*svojьstvo"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Polje,
-        LemmaPos::Noun,
-        Source::Psl("*pole"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Istok,
-        LemmaPos::Noun,
-        Source::Psl("*istokъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Obhvat,
-        LemmaPos::Noun,
-        Source::Psl("*obxvatъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Sbor,
-        LemmaPos::Noun,
-        Source::Psl("*sъborъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Gruz,
-        LemmaPos::Noun,
-        Source::Psl("*gruzъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Konjec,
-        LemmaPos::Noun,
-        Source::Psl("*konьcь"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Osob,
-        LemmaPos::Noun,
-        Source::Psl("*osobъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Djenj,
-        LemmaPos::Noun,
-        Source::Psl("*dьnь"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Jadro,
-        LemmaPos::Noun,
-        Source::Psl("*jędro"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Udar,
-        LemmaPos::Noun,
-        Source::Psl("*udarъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Opora,
-        LemmaPos::Noun,
-        Source::Psl("*opora"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Obraz,
-        LemmaPos::Noun,
-        Source::Psl("*obrazъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Potomok,
-        LemmaPos::Noun,
-        Source::Psl("*potomъkъ"),
-        Mark::Animate,
-    ),
-    spec(
-        LemmaId::Cjerkovj,
-        LemmaPos::Noun,
-        Source::Psl("*cьrkъvь"),
-        Mark::Marked,
-    ),
-    spec(
-        LemmaId::Svit,
-        LemmaPos::Noun,
-        Source::Psl("*světъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Lis,
-        LemmaPos::Noun,
-        Source::Psl("*lěsъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Drug,
-        LemmaPos::Noun,
-        Source::Psl("*drugъ"),
-        Mark::Animate,
-    ),
-    spec(
-        LemmaId::Noczj,
-        LemmaPos::Noun,
-        Source::Psl("*noťь"),
-        Mark::Marked,
-    ),
-    spec(
-        LemmaId::Svjetcza,
-        LemmaPos::Noun,
-        Source::Psl("*svěťa"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Muzzj,
-        LemmaPos::Noun,
-        Source::Psl("*mǫžь"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Zzena,
-        LemmaPos::Noun,
-        Source::Psl("*žena"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Srjeda,
-        LemmaPos::Noun,
-        Source::PslOcs("*serda"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Poisk,
-        LemmaPos::Noun,
-        Source::Psl("*poiskъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Razbor,
-        LemmaPos::Noun,
-        Source::Psl("*razborъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Vyvod,
-        LemmaPos::Noun,
-        Source::Psl("*vyvodъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Zapusk,
-        LemmaPos::Noun,
-        Source::Psl("*zapuskъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Porjadok,
-        LemmaPos::Noun,
-        Source::Psl("*porędъkъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Svod,
-        LemmaPos::Noun,
-        Source::Psl("*sъvodъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Vhod,
-        LemmaPos::Noun,
-        Source::Psl("*vъxodъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Pridil,
-        LemmaPos::Noun,
-        Source::Psl("*prědělъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Razdil,
-        LemmaPos::Noun,
-        Source::Psl("*razdělъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Cipj,
-        LemmaPos::Noun,
-        Source::Psl("*cěpь"),
-        Mark::Marked,
-    ),
-    spec(
-        LemmaId::Zapas,
-        LemmaPos::Noun,
-        Source::Psl("*zapasъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Priznak,
-        LemmaPos::Noun,
-        Source::Psl("*priznakъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Nariczije,
-        LemmaPos::Noun,
-        Source::Psl("*narěčije"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Jazyk,
-        LemmaPos::Noun,
-        Source::Psl("*językъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Suszczestvo,
-        LemmaPos::Noun,
-        Source::Psl("*sǫščestvo"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Jedinstvo,
-        LemmaPos::Noun,
-        Source::PslOcs("*jedinьstvo"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Dvoj,
-        LemmaPos::Noun,
-        Source::Psl("*dъvojь"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Mnog,
-        LemmaPos::Noun,
-        Source::Psl("*mъnogъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Orudjje,
-        LemmaPos::Noun,
-        Source::Psl("*orǫdьje"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Polotno,
-        LemmaPos::Noun,
-        Source::Psl("*poltьno"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Oblik,
-        LemmaPos::Noun,
-        Source::Psl("*oblikъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Spis,
-        LemmaPos::Noun,
-        Source::Psl("*sъpisъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Zapros,
-        LemmaPos::Noun,
-        Source::Psl("*zaprosъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Otvit,
-        LemmaPos::Noun,
-        Source::Psl("*otъvětъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Mira,
-        LemmaPos::Noun,
-        Source::Psl("*měra"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Uslov,
-        LemmaPos::Noun,
-        Source::Psl("*uslovъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Kolik,
-        LemmaPos::Noun,
-        Source::Psl("*kolikъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Vistj,
-        LemmaPos::Noun,
-        Source::Psl("*věstь"),
-        Mark::Marked,
-    ),
-    spec(
-        LemmaId::Rusin,
-        LemmaPos::Noun,
-        Source::Psl("*rusinъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Rusj,
-        LemmaPos::Noun,
-        Source::Psl("*rusь"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Ukrajina,
-        LemmaPos::Noun,
-        Source::Psl("*ukrajina"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Bolgar,
-        LemmaPos::Noun,
-        Source::Psl("*bъlgarъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Czeh,
-        LemmaPos::Noun,
-        Source::Psl("*čexъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Sjerb,
-        LemmaPos::Noun,
-        Source::Psl("*sьrbъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Horvat,
-        LemmaPos::Noun,
-        Source::Psl("*xъrvatъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Slovin,
-        LemmaPos::Noun,
-        Source::Psl("*slověnъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Glas,
-        LemmaPos::Noun,
-        Source::PslOcs("*golsъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Pjatj,
-        LemmaPos::Noun,
-        Source::Psl("*pętь"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Dva,
-        LemmaPos::Noun,
-        Source::Psl("*dъva"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Mir,
-        LemmaPos::Noun,
-        Source::Psl("*měrъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Rjad,
-        LemmaPos::Noun,
-        Source::Psl("*rędъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Mjezzda,
-        LemmaPos::Noun,
-        Source::Psl("*medja"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Mjet,
-        LemmaPos::Noun,
-        Source::Psl("*metъ"),
-        Mark::Inherit,
-    ),
-    // --- Slavjanskije glagoly ---
-    spec(
-        LemmaId::Bytj,
-        LemmaPos::Verb,
-        Source::Psl("*byti"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Czitatj,
-        LemmaPos::Verb,
-        Source::Psl("*čitati"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Pisatj,
-        LemmaPos::Verb,
-        Source::Psl("*pьsati"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Znatj,
-        LemmaPos::Verb,
-        Source::Psl("*znati"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Vidjetj,
-        LemmaPos::Verb,
-        Source::Psl("*viděti"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Svidjetj,
-        LemmaPos::Verb,
-        Source::Psl("*svěděti"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Iskatj,
-        LemmaPos::Verb,
-        Source::Psl("*iskati"),
-        Mark::Marked,
-    ),
-    spec(
-        LemmaId::Naidti,
-        LemmaPos::Verb,
-        Source::Psl("*najьti"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Idti,
-        LemmaPos::Verb,
-        Source::Psl("*idti"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Proidti,
-        LemmaPos::Verb,
-        Source::Psl("*projьti"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Otkrytj,
-        LemmaPos::Verb,
-        Source::Psl("*otъkryti"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Vjesti,
-        LemmaPos::Verb,
-        Source::Psl("*vesti"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Vvjesti,
-        LemmaPos::Verb,
-        Source::Psl("*vъvesti"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Viritj,
-        LemmaPos::Verb,
-        Source::Psl("*věriti"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Strojitj,
-        LemmaPos::Verb,
-        Source::Psl("*strojiti"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Bratj,
-        LemmaPos::Verb,
-        Source::Psl("*bьrati"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Minitj,
-        LemmaPos::Verb,
-        Source::Psl("*měniti"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Pravitj,
-        LemmaPos::Verb,
-        Source::Psl("*praviti"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Naruszitj,
-        LemmaPos::Verb,
-        Source::Psl("*narušiti"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Dilitj,
-        LemmaPos::Verb,
-        Source::Psl("*děliti"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Opridilitj,
-        LemmaPos::Verb,
-        Source::Psl("*oprěděliti"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Trjebovatj,
-        LemmaPos::Verb,
-        Source::PslOcs("*terbovati"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Stojatj,
-        LemmaPos::Verb,
-        Source::Psl("*stojati"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Kazatj,
-        LemmaPos::Verb,
-        Source::Psl("*kazati"),
-        Mark::Marked,
-    ),
-    spec(
-        LemmaId::Mititj,
-        LemmaPos::Verb,
-        Source::Psl("*mětiti"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Pustitj,
-        LemmaPos::Verb,
-        Source::Psl("*pustiti"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Datj,
-        LemmaPos::Verb,
-        Source::Psl("*dati"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Davatj,
-        LemmaPos::Verb,
-        Source::Psl("*davati"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Zvatj,
-        LemmaPos::Verb,
-        Source::Psl("*zъvati"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Vinitj,
-        LemmaPos::Verb,
-        Source::Psl("*viniti"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Roditj,
-        LemmaPos::Verb,
-        Source::Psl("*roditi"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Tvoritj,
-        LemmaPos::Verb,
-        Source::Psl("*tvoriti"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Lagatj,
-        LemmaPos::Verb,
-        Source::Psl("*lagati"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Lozzitj,
-        LemmaPos::Verb,
-        Source::Psl("*ložiti"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Prjedlozzitj,
-        LemmaPos::Verb,
-        Source::PslOcs("*perdъložiti"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Klonitj,
-        LemmaPos::Verb,
-        Source::Psl("*kloniti"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Ravnitj,
-        LemmaPos::Verb,
-        Source::Psl("*ravьniti"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Gruzitj,
-        LemmaPos::Verb,
-        Source::Psl("*gruziti"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Ljezzatj,
-        LemmaPos::Verb,
-        Source::Psl("*ležati"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Djerzzatj,
-        LemmaPos::Verb,
-        Source::Psl("*dьržati"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Sdjerzzatj,
-        LemmaPos::Verb,
-        Source::Psl("*sъdьržati"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Znaczitj,
-        LemmaPos::Verb,
-        Source::Psl("*značiti"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Szipjetj,
-        LemmaPos::Verb,
-        Source::Psl("*šipěti"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Dokazatj,
-        LemmaPos::Verb,
-        Source::Psl("*dokazati"),
-        Mark::Marked,
-    ),
-    spec(
-        LemmaId::Pozzalovatj,
-        LemmaPos::Verb,
-        Source::Psl("*požalovati"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Privyszatj,
-        LemmaPos::Verb,
-        Source::Psl("*prěvyšati"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Svjerszitj,
-        LemmaPos::Verb,
-        Source::Psl("*sъvьršiti"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Ukazatj,
-        LemmaPos::Verb,
-        Source::Psl("*ukazati"),
-        Mark::Marked,
-    ),
-    spec(
-        LemmaId::Otricatj,
-        LemmaPos::Verb,
-        Source::Psl("*otъricati"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Sovpadatj,
-        LemmaPos::Verb,
-        Source::Psl("*sъvъpadati"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Vkljuczitj,
-        LemmaPos::Verb,
-        Source::Psl("*vъključiti"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Vykljuczitj,
-        LemmaPos::Verb,
-        Source::Psl("*vyključiti"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Otnositj,
-        LemmaPos::Verb,
-        Source::Psl("*otnositi"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Obratitj,
-        LemmaPos::Verb,
-        Source::Psl("*obratiti"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Vratitj,
-        LemmaPos::Verb,
-        Source::Psl("*vratiti"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Oduszitj,
-        LemmaPos::Verb,
-        Source::Psl("*odušiti"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Povjelitj,
-        LemmaPos::Verb,
-        Source::Psl("*poveliti"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Sprjaczj,
-        LemmaPos::Verb,
-        Source::Psl("*sъpręgti"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Vyrazitj,
-        LemmaPos::Verb,
-        Source::Psl("*vyraziti"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Pojatj,
-        LemmaPos::Verb,
-        Source::Psl("*pojęti"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Imjenitj,
-        LemmaPos::Verb,
-        Source::Psl("*jьmeniti"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Smotritj,
-        LemmaPos::Verb,
-        Source::Psl("*sъmotriti"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Jasnitj,
-        LemmaPos::Verb,
-        Source::Psl("*jasniti"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Pridskazatj,
-        LemmaPos::Verb,
-        Source::Psl("*prědsъkazati"),
-        Mark::Marked,
-    ),
-    spec(
-        LemmaId::Zajmatj,
-        LemmaPos::Verb,
-        Source::Psl("*zajьmati"),
-        Mark::Inherit,
-    ),
-    // --- Slavjanskije prilagatjeljnyje ---
-    spec(
-        LemmaId::Dobr,
-        LemmaPos::Adjective,
-        Source::Psl("*dobrъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Nov,
-        LemmaPos::Adjective,
-        Source::Psl("*novъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Star,
-        LemmaPos::Adjective,
-        Source::Psl("*starъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Blizok,
-        LemmaPos::Adjective,
-        Source::Psl("*blizъkъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Zziv,
-        LemmaPos::Adjective,
-        Source::Psl("*živъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Cil,
-        LemmaPos::Adjective,
-        Source::Psl("*cělъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Poln,
-        LemmaPos::Adjective,
-        Source::Psl("*pъlnъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Kratok,
-        LemmaPos::Adjective,
-        Source::PslOcs("*kortъkъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Prost,
-        LemmaPos::Adjective,
-        Source::Psl("*prostъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Czast,
-        LemmaPos::Adjective,
-        Source::Psl("*čęstъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Bil,
-        LemmaPos::Adjective,
-        Source::Psl("*bělъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Nuzzen,
-        LemmaPos::Adjective,
-        Source::Psl("*nužьnъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Dolzzen,
-        LemmaPos::Adjective,
-        Source::Psl("*dъlžьnъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Toczen,
-        LemmaPos::Adjective,
-        Source::Psl("*točьnъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Mgnovjen,
-        LemmaPos::Adjective,
-        Source::Psl("*mьgnovenъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Svrimjen,
-        LemmaPos::Adjective,
-        Source::Psl("*sъvrěmenъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::In,
-        LemmaPos::Adjective,
-        Source::Psl("*inъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::DrugAdj,
-        LemmaPos::Adjective,
-        Source::Psl("*drugъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Tak,
-        LemmaPos::Adjective,
-        Source::Psl("*takъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Sluczajen,
-        LemmaPos::Adjective,
-        Source::Psl("*sъlučajьnъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Vozmozzen,
-        LemmaPos::Adjective,
-        Source::Psl("*vozmožьnъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Otlozzen,
-        LemmaPos::Adjective,
-        Source::Psl("*otъložьnъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Knizzen,
-        LemmaPos::Adjective,
-        Source::Psl("*kъnižьnъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Davjen,
-        LemmaPos::Adjective,
-        Source::Psl("*davьnъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Sobstvjen,
-        LemmaPos::Adjective,
-        Source::Psl("*sobstvьnъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Dvojen,
-        LemmaPos::Adjective,
-        Source::Psl("*dъvojьnъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Jedinczen,
-        LemmaPos::Adjective,
-        Source::PslOcs("*jedinьčьnъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Objeszczj,
-        LemmaPos::Adjective,
-        Source::Psl("*obьščъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Buduczj,
-        LemmaPos::Adjective,
-        Source::Psl("*bǫdǫťь"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Proszedsz,
-        LemmaPos::Adjective,
-        Source::Participle {
-            verb: LemmaId::Proidti,
-            kind: ParticipleKind::PastActive,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Gotov,
-        LemmaPos::Adjective,
-        Source::Psl("*gotovъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Virjen,
-        LemmaPos::Adjective,
-        Source::Psl("*věrьnъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Razliczen,
-        LemmaPos::Adjective,
-        Source::Psl("*različьnъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Jasjen,
-        LemmaPos::Adjective,
-        Source::Psl("*jasьnъ"),
-        Mark::Inherit,
-    ),
-    // --- Zaimstvovanija ---
-    spec(
-        LemmaId::Grammatika,
-        LemmaPos::Noun,
-        Source::Greek {
-            lemma: "γραμματικά",
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Tipologija,
-        LemmaPos::Noun,
-        Source::Greek {
-            lemma: "τυπολογία",
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Biblija,
-        LemmaPos::Noun,
-        Source::Greek {
-            lemma: "βιβλία",
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Kolofon,
-        LemmaPos::Noun,
-        Source::Greek {
-            lemma: "κολοφών",
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Fonologija,
-        LemmaPos::Noun,
-        Source::Greek {
-            lemma: "φωνολογία",
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Sintaksis,
-        LemmaPos::Noun,
-        Source::Greek {
-            lemma: "σύνταξις",
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Ortografija,
-        LemmaPos::Noun,
-        Source::Greek {
-            lemma: "ὀρθογραφία",
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Entropija,
-        LemmaPos::Noun,
-        Source::Greek {
-            lemma: "ἐντροπία",
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Etimologija,
-        LemmaPos::Noun,
-        Source::Greek {
-            lemma: "ἐτυμολογία",
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Kategorija,
-        LemmaPos::Noun,
-        Source::Greek {
-            lemma: "κατηγορία",
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Dialektometrija,
-        LemmaPos::Noun,
-        Source::Greek {
-            lemma: "διαλεκτομετρία",
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Sinkretizm,
-        LemmaPos::Noun,
-        Source::Greek {
-            lemma: "συγκρητισμός",
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Sinonim,
-        LemmaPos::Noun,
-        Source::Greek {
-            lemma: "συνώνυμος",
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Grafik,
-        LemmaPos::Noun,
-        Source::Greek {
-            lemma: "γραφικός",
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Stih,
-        LemmaPos::Noun,
-        Source::Greek {
-            lemma: "στίχος",
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Isoglossa,
-        LemmaPos::Noun,
-        Source::Greek {
-            lemma: "ἰσόγλωσσα",
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Kriptografija,
-        LemmaPos::Noun,
-        Source::Greek {
-            lemma: "κρυπτογραφία",
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Fonetika,
-        LemmaPos::Noun,
-        Source::Greek {
-            lemma: "φωνητικά",
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Lemma,
-        LemmaPos::Noun,
-        Source::Greek {
-            lemma: "λέμμα",
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Shema,
-        LemmaPos::Noun,
-        Source::Greek {
-            lemma: "σχῆμα",
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Etimon,
-        LemmaPos::Noun,
-        Source::Greek {
-            lemma: "ἔτυμον",
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Sinod,
-        LemmaPos::Noun,
-        Source::Greek {
-            lemma: "σύνοδος",
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Apostrof,
-        LemmaPos::Noun,
-        Source::Greek {
-            lemma: "ἀπόστροφος",
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Paradigma,
-        LemmaPos::Noun,
-        Source::Latin {
-            lemma: "paradigma",
-            genitive: None,
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Forma,
-        LemmaPos::Noun,
-        Source::Latin {
-            lemma: "forma",
-            genitive: None,
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Klitika,
-        LemmaPos::Noun,
-        Source::Latin {
-            lemma: "clitica",
-            genitive: None,
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Norma,
-        LemmaPos::Noun,
-        Source::Latin {
-            lemma: "norma",
-            genitive: None,
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Tekst,
-        LemmaPos::Noun,
-        Source::Latin {
-            lemma: "textus",
-            genitive: None,
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Kodeks,
-        LemmaPos::Noun,
-        Source::Latin {
-            lemma: "codex",
-            genitive: None,
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Modul,
-        LemmaPos::Noun,
-        Source::Latin {
-            lemma: "modulus",
-            genitive: None,
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Funkcija,
-        LemmaPos::Noun,
-        Source::Latin {
-            lemma: "functio",
-            genitive: None,
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Navigacija,
-        LemmaPos::Noun,
-        Source::Latin {
-            lemma: "navigatio",
-            genitive: None,
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Adaptacija,
-        LemmaPos::Noun,
-        Source::Latin {
-            lemma: "adaptatio",
-            genitive: None,
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Kompilacija,
-        LemmaPos::Noun,
-        Source::Latin {
-            lemma: "compilatio",
-            genitive: None,
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Operacija,
-        LemmaPos::Noun,
-        Source::Latin {
-            lemma: "operatio",
-            genitive: None,
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Koleksifikacija,
-        LemmaPos::Noun,
-        Source::Latin {
-            lemma: "colexificatio",
-            genitive: None,
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Klasifikacija,
-        LemmaPos::Noun,
-        Source::Latin {
-            lemma: "classificatio",
-            genitive: None,
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Realisacija,
-        LemmaPos::Noun,
-        Source::Latin {
-            lemma: "realisatio",
-            genitive: None,
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Kompeticija,
-        LemmaPos::Noun,
-        Source::Latin {
-            lemma: "competitio",
-            genitive: None,
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Konkordacija,
-        LemmaPos::Noun,
-        Source::Latin {
-            lemma: "concordatio",
-            genitive: None,
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Struktura,
-        LemmaPos::Noun,
-        Source::Latin {
-            lemma: "structura",
-            genitive: None,
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Konstanta,
-        LemmaPos::Noun,
-        Source::Latin {
-            lemma: "constanta",
-            genitive: None,
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Tip,
-        LemmaPos::Noun,
-        Source::Latin {
-            lemma: "typus",
-            genitive: None,
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Afiks,
-        LemmaPos::Noun,
-        Source::Latin {
-            lemma: "affixus",
-            genitive: None,
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Morfema,
-        LemmaPos::Noun,
-        Source::Latin {
-            lemma: "morphema",
-            genitive: None,
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Grafema,
-        LemmaPos::Noun,
-        Source::Latin {
-            lemma: "graphema",
-            genitive: None,
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Artikul,
-        LemmaPos::Noun,
-        Source::Latin {
-            lemma: "articulus",
-            genitive: None,
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Metrika,
-        LemmaPos::Noun,
-        Source::Latin {
-            lemma: "metrica",
-            genitive: None,
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Infinitiv,
-        LemmaPos::Noun,
-        Source::Latin {
-            lemma: "infinitivus",
-            genitive: None,
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Kontekst,
-        LemmaPos::Noun,
-        Source::Latin {
-            lemma: "contextus",
-            genitive: None,
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Kompilator,
-        LemmaPos::Noun,
-        Source::Latin {
-            lemma: "compilator",
-            genitive: None,
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Fonotaktika,
-        LemmaPos::Noun,
-        Source::Latin {
-            lemma: "phonotactica",
-            genitive: None,
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Dialekt,
-        LemmaPos::Noun,
-        Source::Latin {
-            lemma: "dialectus",
-            genitive: None,
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Korpus,
-        LemmaPos::Noun,
-        Source::Latin {
-            lemma: "corpus",
-            genitive: Some("corporis"),
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Klas,
-        LemmaPos::Noun,
-        Source::Latin {
-            lemma: "classis",
-            genitive: Some("classis"),
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Tabula,
-        LemmaPos::Noun,
-        Source::Latin {
-            lemma: "tabula",
-            genitive: None,
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Karta,
-        LemmaPos::Noun,
-        Source::Latin {
-            lemma: "carta",
-            genitive: None,
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Nacija,
-        LemmaPos::Noun,
-        Source::Latin {
-            lemma: "natio",
-            genitive: None,
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Automaton,
-        LemmaPos::Noun,
-        Source::Latin {
-            lemma: "automaton",
-            genitive: None,
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Komentari,
-        LemmaPos::Noun,
-        Source::Latin {
-            lemma: "commentarius",
-            genitive: None,
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Citacija,
-        LemmaPos::Noun,
-        Source::Latin {
-            lemma: "citatio",
-            genitive: None,
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Autonom,
-        LemmaPos::Adjective,
-        Source::Latin {
-            lemma: "autonomus",
-            genitive: None,
-            pos: "adj",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Paralel,
-        LemmaPos::Adjective,
-        Source::Latin {
-            lemma: "parallelus",
-            genitive: None,
-            pos: "adj",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Klasik,
-        LemmaPos::Adjective,
-        Source::Latin {
-            lemma: "classicus",
-            genitive: None,
-            pos: "adj",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Latin,
-        LemmaPos::Adjective,
-        Source::Latin {
-            lemma: "latinus",
-            genitive: None,
-            pos: "adj",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Grek,
-        LemmaPos::Adjective,
-        Source::Latin {
-            lemma: "graecus",
-            genitive: None,
-            pos: "adj",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Anglia,
-        LemmaPos::Noun,
-        Source::Latin {
-            lemma: "anglia",
-            genitive: None,
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Baltik,
-        LemmaPos::Adjective,
-        Source::Latin {
-            lemma: "balticus",
-            genitive: None,
-            pos: "adj",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Ind,
-        LemmaPos::Noun,
-        Source::Latin {
-            lemma: "indus",
-            genitive: None,
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Europa,
-        LemmaPos::Noun,
-        Source::Latin {
-            lemma: "europa",
-            genitive: None,
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Samskrit,
-        LemmaPos::Noun,
-        Source::Sanskrit {
-            lemma: "saṃskṛta",
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Hasz,
-        LemmaPos::Noun,
-        Source::Modern {
-            spelling: "hash",
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Bit,
-        LemmaPos::Noun,
-        Source::Modern {
-            spelling: "bit",
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Rank,
-        LemmaPos::Noun,
-        Source::Modern {
-            spelling: "rank",
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Viki,
-        LemmaPos::Noun,
-        Source::Modern {
-            spelling: "wiki",
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Mjenu,
-        LemmaPos::Noun,
-        Source::Modern {
-            spelling: "menu",
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Makro,
-        LemmaPos::Noun,
-        Source::Modern {
-            spelling: "macro",
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Filtjer,
-        LemmaPos::Noun,
-        Source::Modern {
-            spelling: "filter",
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Oktjet,
-        LemmaPos::Noun,
-        Source::Modern {
-            spelling: "octet",
-            pos: "noun",
-        },
-        Mark::Inherit,
-    ),
-    // --- Proizvodnyje slova ---
-    spec(
-        LemmaId::Sojuz,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Juz,
-            rule: "so-",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Stranica,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Strana,
-            rule: "-ica",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Glavnyj,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Glava,
-            rule: "-n-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Osobnyj,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Osob,
-            rule: "-n-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Svobodnyj,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Svoboda,
-            rule: "-n-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Slojnyj,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Sloj,
-            rule: "-n-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Pjatislojnyj,
-        LemmaPos::Adjective,
-        Source::Compound {
-            left: LemmaId::Pjatj,
-            right: LemmaId::Slojnyj,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Prilozzitj,
-        LemmaPos::Verb,
-        Source::Affix {
-            base: LemmaId::Lozzitj,
-            rule: "pri-",
-            target_pos: Pos::Verb,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Prilozzenije,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Prilozzitj,
-            rule: "-nije",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Prjedlozzenije,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Prjedlozzitj,
-            rule: "-nije",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Sklonitj,
-        LemmaPos::Verb,
-        Source::Affix {
-            base: LemmaId::Klonitj,
-            rule: "s-",
-            target_pos: Pos::Verb,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Sklonjenije,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Sklonitj,
-            rule: "-nije",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Sravnitj,
-        LemmaPos::Verb,
-        Source::Affix {
-            base: LemmaId::Ravnitj,
-            rule: "s-",
-            target_pos: Pos::Verb,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Sravnjenije,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Sravnitj,
-            rule: "-nije",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Znanije,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Znatj,
-            rule: "-nije",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Jazykoznanije,
-        LemmaPos::Noun,
-        Source::Compound {
-            left: LemmaId::Jazyk,
-            right: LemmaId::Znanije,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Izminitj,
-        LemmaPos::Verb,
-        Source::Affix {
-            base: LemmaId::Minitj,
-            rule: "iz-",
-            target_pos: Pos::Verb,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Izminjenije,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Izminitj,
-            rule: "-nije",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Slovoizminjenije,
-        LemmaPos::Noun,
-        Source::Compound {
-            left: LemmaId::Slovo,
-            right: LemmaId::Izminjenije,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Obrazovatj,
-        LemmaPos::Verb,
-        Source::Affix {
-            base: LemmaId::Obraz,
-            rule: "-ova-",
-            target_pos: Pos::Verb,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Obrazovanije,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Obrazovatj,
-            rule: "-nije",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Slovoobrazovanije,
-        LemmaPos::Noun,
-        Source::Compound {
-            left: LemmaId::Slovo,
-            right: LemmaId::Obrazovanije,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Izbratj,
-        LemmaPos::Verb,
-        Source::Affix {
-            base: LemmaId::Bratj,
-            rule: "iz-",
-            target_pos: Pos::Verb,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Izbratyj,
-        LemmaPos::Adjective,
-        Source::Participle {
-            verb: LemmaId::Izbratj,
-            kind: ParticipleKind::PastPassive,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Zagruzitj,
-        LemmaPos::Verb,
-        Source::Affix {
-            base: LemmaId::Gruzitj,
-            rule: "za-",
-            target_pos: Pos::Verb,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Zagruzjenije,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Zagruzitj,
-            rule: "-nije",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Zagruzjenyj,
-        LemmaPos::Adjective,
-        Source::Participle {
-            verb: LemmaId::Zagruzitj,
-            kind: ParticipleKind::PastPassive,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Proviritj,
-        LemmaPos::Verb,
-        Source::Affix {
-            base: LemmaId::Viritj,
-            rule: "pro-",
-            target_pos: Pos::Verb,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Provirjenyj,
-        LemmaPos::Adjective,
-        Source::Participle {
-            verb: LemmaId::Proviritj,
-            kind: ParticipleKind::PastPassive,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Provirjenije,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Proviritj,
-            rule: "-nije",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Postrojitj,
-        LemmaPos::Verb,
-        Source::Affix {
-            base: LemmaId::Strojitj,
-            rule: "po-",
-            target_pos: Pos::Verb,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Postrojenyj,
-        LemmaPos::Adjective,
-        Source::Participle {
-            verb: LemmaId::Postrojitj,
-            kind: ParticipleKind::PastPassive,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Razbratj,
-        LemmaPos::Verb,
-        Source::Affix {
-            base: LemmaId::Bratj,
-            rule: "raz-",
-            target_pos: Pos::Verb,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Vyvjesti,
-        LemmaPos::Verb,
-        Source::Affix {
-            base: LemmaId::Vjesti,
-            rule: "vy-",
-            target_pos: Pos::Verb,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Proczitatj,
-        LemmaPos::Verb,
-        Source::Affix {
-            base: LemmaId::Czitatj,
-            rule: "pro-",
-            target_pos: Pos::Verb,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Proczitanyj,
-        LemmaPos::Adjective,
-        Source::Participle {
-            verb: LemmaId::Proczitatj,
-            kind: ParticipleKind::PastPassive,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Czitanije,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Czitatj,
-            rule: "-nije",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Napisatj,
-        LemmaPos::Verb,
-        Source::Affix {
-            base: LemmaId::Pisatj,
-            rule: "na-",
-            target_pos: Pos::Verb,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Napisanije,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Napisatj,
-            rule: "-nije",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Razdilitj,
-        LemmaPos::Verb,
-        Source::Affix {
-            base: LemmaId::Dilitj,
-            rule: "raz-",
-            target_pos: Pos::Verb,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Razdiljenije,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Razdilitj,
-            rule: "-nije",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Opridiljenije,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Opridilitj,
-            rule: "-nije",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Opridilitjelj,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Opridilitj,
-            rule: "-tjelj",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inanimate,
-    ),
-    spec(
-        LemmaId::Naruszenije,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Naruszitj,
-            rule: "-nije",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Naruszenyj,
-        LemmaPos::Adjective,
-        Source::Participle {
-            verb: LemmaId::Naruszitj,
-            kind: ParticipleKind::PastPassive,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Soglas,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Glas,
-            rule: "so-",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Soglasovatj,
-        LemmaPos::Verb,
-        Source::Affix {
-            base: LemmaId::Soglas,
-            rule: "-ova-",
-            target_pos: Pos::Verb,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Soglasovanije,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Soglasovatj,
-            rule: "-nije",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Soglasovanyj,
-        LemmaPos::Adjective,
-        Source::Participle {
-            verb: LemmaId::Soglasovatj,
-            kind: ParticipleKind::PastPassive,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Upravitj,
-        LemmaPos::Verb,
-        Source::Affix {
-            base: LemmaId::Pravitj,
-            rule: "u-",
-            target_pos: Pos::Verb,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Upravljenije,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Upravitj,
-            rule: "-nije",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Podljezzatj,
-        LemmaPos::Verb,
-        Source::Affix {
-            base: LemmaId::Ljezzatj,
-            rule: "pod-",
-            target_pos: Pos::Verb,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Podljezzaszczij,
-        LemmaPos::Adjective,
-        Source::Participle {
-            verb: LemmaId::Podljezzatj,
-            kind: ParticipleKind::PresentActive,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Szipjaszczij,
-        LemmaPos::Adjective,
-        Source::Participle {
-            verb: LemmaId::Szipjetj,
-            kind: ParticipleKind::PresentActive,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Naidjenyj,
-        LemmaPos::Adjective,
-        Source::Participle {
-            verb: LemmaId::Naidti,
-            kind: ParticipleKind::PastPassive,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Pokazatj,
-        LemmaPos::Verb,
-        Source::Affix {
-            base: LemmaId::Kazatj,
-            rule: "po-",
-            target_pos: Pos::Verb,
-        },
-        Mark::Marked,
-    ),
-    spec(
-        LemmaId::Pokazanyj,
-        LemmaPos::Adjective,
-        Source::Participle {
-            verb: LemmaId::Pokazatj,
-            kind: ParticipleKind::PastPassive,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Otmititj,
-        LemmaPos::Verb,
-        Source::Affix {
-            base: LemmaId::Mititj,
-            rule: "ot-",
-            target_pos: Pos::Verb,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Otmitjenyj,
-        LemmaPos::Adjective,
-        Source::Participle {
-            verb: LemmaId::Otmititj,
-            kind: ParticipleKind::PastPassive,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Propustitj,
-        LemmaPos::Verb,
-        Source::Affix {
-            base: LemmaId::Pustitj,
-            rule: "pro-",
-            target_pos: Pos::Verb,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Propustjenyj,
-        LemmaPos::Adjective,
-        Source::Participle {
-            verb: LemmaId::Propustitj,
-            kind: ParticipleKind::PastPassive,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Davanyj,
-        LemmaPos::Adjective,
-        Source::Participle {
-            verb: LemmaId::Davatj,
-            kind: ParticipleKind::PastPassive,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Datyj,
-        LemmaPos::Adjective,
-        Source::Participle {
-            verb: LemmaId::Datj,
-            kind: ParticipleKind::PastPassive,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Svjerszenyj,
-        LemmaPos::Adjective,
-        Source::Participle {
-            verb: LemmaId::Svjerszitj,
-            kind: ParticipleKind::PastPassive,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Oduszenyj,
-        LemmaPos::Adjective,
-        Source::Participle {
-            verb: LemmaId::Oduszitj,
-            kind: ParticipleKind::PastPassive,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Njeoduszenyj,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Oduszenyj,
-            rule: "nje-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Njeproszedszij,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Proszedsz,
-            rule: "nje-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Njevozmozzenyj,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Vozmozzen,
-            rule: "nje-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Vistnyj,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Vistj,
-            rule: "-n-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Njeizvistnyj,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Vistnyj,
-            rule: "nje-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Opridiljenyj,
-        LemmaPos::Adjective,
-        Source::Participle {
-            verb: LemmaId::Opridilitj,
-            kind: ParticipleKind::PastPassive,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Njeopridiljenyj,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Opridiljenyj,
-            rule: "nje-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Czastica,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Czastj,
-            rule: "-ica",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Klitka,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Klitj,
-            rule: "-ka",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Istocznik,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Istok,
-            rule: "-nik",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inanimate,
-    ),
-    spec(
-        LemmaId::Sborka,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Sbor,
-            rule: "-ka",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Svodka,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Svod,
-            rule: "-ka",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Dvojnik,
-        LemmaPos::Noun,
-        Source::Psl("*dъvojьnikъ"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Dvojstvo,
-        LemmaPos::Noun,
-        Source::Psl("*dъvojьstvo"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Mnozzstvo,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Mnog,
-            rule: "-stvo",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Jedinstvjennyj,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Jedinstvo,
-            rule: "-jenn-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Dvojstvjennyj,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Dvojstvo,
-            rule: "-jenn-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Mnozzstvjennyj,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Mnozzstvo,
-            rule: "-jenn-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Polnostj,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Poln,
-            rule: "-ostj",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Tocznostj,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Toczen,
-            rule: "-ostj",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Czastostj,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Czast,
-            rule: "-ostj",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Sootvit,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Otvit,
-            rule: "so-",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Sootvitstvo,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Sootvit,
-            rule: "-stvo",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Koliczstvo,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Kolik,
-            rule: "-stvo",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Koliczstvnyj,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Koliczstvo,
-            rule: "-n-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Porjadkovyj,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Porjadok,
-            rule: "-ov-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Rodstvo,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Rod,
-            rule: "-stvo",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Rodstvjennyj,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Rodstvo,
-            rule: "-jenn-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Svidjetjelj,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Svidjetj,
-            rule: "-tjelj",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Svidjetjelstvo,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Svidjetj,
-            rule: "-tjeljstvo",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Dokazatjelstvo,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Dokazatj,
-            rule: "-tjeljstvo",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Znaczenije,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Znaczitj,
-            rule: "-nije",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Sdjerzzanije,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Sdjerzzatj,
-            rule: "-nije",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Stojanije,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Stojatj,
-            rule: "-nije",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Sostojanije,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Stojanije,
-            rule: "so-",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Razstojatj,
-        LemmaPos::Verb,
-        Source::Affix {
-            base: LemmaId::Stojatj,
-            rule: "raz-",
-            target_pos: Pos::Verb,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Razstojanije,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Razstojatj,
-            rule: "-nije",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Sovpadanije,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Sovpadatj,
-            rule: "-nije",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Otricanije,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Otricatj,
-            rule: "-nije",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Vyrazzenije,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Vyrazitj,
-            rule: "-nije",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Pojanije,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Pojatj,
-            rule: "-nije",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Udaritj,
-        LemmaPos::Verb,
-        Source::Affix {
-            base: LemmaId::Udar,
-            rule: "-i-",
-            target_pos: Pos::Verb,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Udarjenije,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Udaritj,
-            rule: "-nije",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Udarnyj,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Udar,
-            rule: "-n-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Pridskazanije,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Pridskazatj,
-            rule: "-nije",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Zajmanije,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Zajmatj,
-            rule: "-nije",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Mistoimjenjje,
-        LemmaPos::Noun,
-        Source::Compound {
-            left: LemmaId::Misto,
-            right: LemmaId::Imjenjje,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Mjezzdomjet,
-        LemmaPos::Noun,
-        Source::Compound {
-            left: LemmaId::Mjezzda,
-            right: LemmaId::Mjet,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Czislitj,
-        LemmaPos::Verb,
-        Source::Affix {
-            base: LemmaId::Czislo,
-            rule: "-i-",
-            target_pos: Pos::Verb,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Pjerjeczislitj,
-        LemmaPos::Verb,
-        Source::Affix {
-            base: LemmaId::Czislitj,
-            rule: "pjerje-",
-            target_pos: Pos::Verb,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Pjerjeczisljenije,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Pjerjeczislitj,
-            rule: "-nije",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Czislitjelj,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Czislitj,
-            rule: "-tjelj",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Czislitjelnyj,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Czislitjelj,
-            rule: "-n-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Prilagatj,
-        LemmaPos::Verb,
-        Source::Affix {
-            base: LemmaId::Lagatj,
-            rule: "pri-",
-            target_pos: Pos::Verb,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Prilagatjelj,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Prilagatj,
-            rule: "-tjelj",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Prilagatjelnyj,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Prilagatjelj,
-            rule: "-n-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Suszczestvitj,
-        LemmaPos::Verb,
-        Source::Affix {
-            base: LemmaId::Suszczestvo,
-            rule: "-i-",
-            target_pos: Pos::Verb,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Suszczestvitjelj,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Suszczestvitj,
-            rule: "-tjelj",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Suszczestvitjelnyj,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Suszczestvitjelj,
-            rule: "-n-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Imjenitjelj,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Imjenitj,
-            rule: "-tjelj",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Imjenitjelnyj,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Imjenitjelj,
-            rule: "-n-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Zvatjelj,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Zvatj,
-            rule: "-tjelj",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Zvatjelnyj,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Zvatjelj,
-            rule: "-n-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Vinitjelj,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Vinitj,
-            rule: "-tjelj",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Vinitjelnyj,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Vinitjelj,
-            rule: "-n-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Roditjelj,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Roditj,
-            rule: "-tjelj",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Roditjelnyj,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Roditjelj,
-            rule: "-n-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Datjelj,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Datj,
-            rule: "-tjelj",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Datjelnyj,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Datjelj,
-            rule: "-n-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Tvoritjelj,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Tvoritj,
-            rule: "-tjelj",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Tvoritjelnyj,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Tvoritjelj,
-            rule: "-n-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Mistnyj,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Misto,
-            rule: "-n-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Povjelitjelj,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Povjelitj,
-            rule: "-tjelj",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Povjelitjelnyj,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Povjelitjelj,
-            rule: "-n-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Ukazatjelj,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Ukazatj,
-            rule: "-tjelj",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Ukazatjelnyj,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Ukazatjelj,
-            rule: "-n-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Sravnitjelj,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Sravnitj,
-            rule: "-tjelj",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Sravnitjelnyj,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Sravnitjelj,
-            rule: "-n-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Otnositjelj,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Otnositj,
-            rule: "-tjelj",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Otnositjelnyj,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Otnositjelj,
-            rule: "-n-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Vratnyj,
-        LemmaPos::Adjective,
-        Source::Participle {
-            verb: LemmaId::Obratitj,
-            kind: ParticipleKind::PastPassive,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Sovratnyj,
-        LemmaPos::Adjective,
-        Source::Participle {
-            verb: LemmaId::Vratitj,
-            kind: ParticipleKind::PastPassive,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Muzzskij,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Muzzj,
-            rule: "-sk-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Zzenskij,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Zzena,
-            rule: "-sk-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Srjednyj,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Srjeda,
-            rule: "-n-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Licznyc,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Lico,
-            rule: "-n-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Slovnyj,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Slovo,
-            rule: "-n-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Slovarnyj,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Slovarj,
-            rule: "-n-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Zvukovyj,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Zvuk,
-            rule: "-ov-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Konjecznyj,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Konjec,
-            rule: "-n-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Vhodnyj,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Vhod,
-            rule: "-n-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Zapasnyj,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Zapas,
-            rule: "-n-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Uslovnyj,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Uslov,
-            rule: "-n-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Pravilnyj,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Pravilo,
-            rule: "-n-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Formnyj,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Forma,
-            rule: "-n-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Normnyj,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Norma,
-            rule: "-n-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Citacijnyj,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Citacija,
-            rule: "-n-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Kontekstnyj,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Kontekst,
-            rule: "-n-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Morfemnyj,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Morfema,
-            rule: "-n-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Fonetiknyj,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Fonetika,
-            rule: "-n-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Ortografinyj,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Ortografija,
-            rule: "-n-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Tipologiskij,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Tipologija,
-            rule: "-sk-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Sinodnyj,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Sinod,
-            rule: "-n-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Autonomnyj,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Autonom,
-            rule: "-n-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Paralelnyj,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Paralel,
-            rule: "-n-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Klasiknyj,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Klasik,
-            rule: "-n-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Dvumir,
-        LemmaPos::Noun,
-        Source::Compound {
-            left: LemmaId::Dva,
-            right: LemmaId::Mir,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Dvumirnyj,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Dvumir,
-            rule: "-n-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Sprjazzenije,
-        LemmaPos::Noun,
-        Source::Psl("*sъpręženьje"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Naklonitj,
-        LemmaPos::Verb,
-        Source::Affix {
-            base: LemmaId::Klonitj,
-            rule: "na-",
-            target_pos: Pos::Verb,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Naklonjenije,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Naklonitj,
-            rule: "-nije",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Vyravnitj,
-        LemmaPos::Verb,
-        Source::Affix {
-            base: LemmaId::Ravnitj,
-            rule: "vy-",
-            target_pos: Pos::Verb,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Vyravnjenije,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Vyravnitj,
-            rule: "-nije",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Jasnjenije,
-        LemmaPos::Noun,
-        Source::Affix {
-            base: LemmaId::Jasnitj,
-            rule: "-nije",
-            target_pos: Pos::Noun,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Czastnyj,
-        LemmaPos::Noun,
-        Source::Psl("*pričęstьje"),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Ord1,
-        LemmaPos::Adjective,
-        Source::Ordinal(1),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Ord2,
-        LemmaPos::Adjective,
-        Source::Ordinal(2),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Ord3,
-        LemmaPos::Adjective,
-        Source::Ordinal(3),
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Najdobryj,
-        LemmaPos::Adjective,
-        Source::Degree {
-            base: LemmaId::Dobr,
-            superlative: true,
-        },
-        Mark::Inherit,
-    ),
-    // --- Jazyki ---
-    spec(
-        LemmaId::Rusinskij,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Rusin,
-            rule: "-sk-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Russkij,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Rusj,
-            rule: "-sk-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Ukrajinskij,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Ukrajina,
-            rule: "-sk-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Bilorusskij,
-        LemmaPos::Adjective,
-        Source::Compound {
-            left: LemmaId::Bil,
-            right: LemmaId::Russkij,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Polskij,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Polje,
-            rule: "-sk-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Bolgarskij,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Bolgar,
-            rule: "-sk-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Czehskij,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Czeh,
-            rule: "-sk-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Horvatskij,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Horvat,
-            rule: "-sk-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Sjerbohorvatskij,
-        LemmaPos::Adjective,
-        Source::Compound {
-            left: LemmaId::Sjerb,
-            right: LemmaId::Horvatskij,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Angliskij,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Anglia,
-            rule: "-sk-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Latinskij,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Latin,
-            rule: "-sk-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Grekskij,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Grek,
-            rule: "-sk-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Starogrekskij,
-        LemmaPos::Adjective,
-        Source::Compound {
-            left: LemmaId::Star,
-            right: LemmaId::Grekskij,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Starorusskij,
-        LemmaPos::Adjective,
-        Source::Compound {
-            left: LemmaId::Star,
-            right: LemmaId::Russkij,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Slovinskij,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Slovin,
-            rule: "-sk-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Praslovinskij,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Slovinskij,
-            rule: "pra-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Cjerkovjeslovinskij,
-        LemmaPos::Adjective,
-        Source::Compound {
-            left: LemmaId::Cjerkovj,
-            right: LemmaId::Slovinskij,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Starocjerkovjeslovinskij,
-        LemmaPos::Adjective,
-        Source::Compound {
-            left: LemmaId::Star,
-            right: LemmaId::Cjerkovjeslovinskij,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Baltikoslovinskij,
-        LemmaPos::Adjective,
-        Source::Compound {
-            left: LemmaId::Baltik,
-            right: LemmaId::Slovinskij,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Prabaltikoslovinskij,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Baltikoslovinskij,
-            rule: "pra-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Europskij,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Europa,
-            rule: "-sk-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Indoeuropskij,
-        LemmaPos::Adjective,
-        Source::Compound {
-            left: LemmaId::Ind,
-            right: LemmaId::Europskij,
-        },
-        Mark::Inherit,
-    ),
-    spec(
-        LemmaId::Praindoeuropskij,
-        LemmaPos::Adjective,
-        Source::Affix {
-            base: LemmaId::Indoeuropskij,
-            rule: "pra-",
-            target_pos: Pos::Adjective,
-        },
-        Mark::Inherit,
-    ),
-];
+/// Objavljajet [`LemmaId`] i tablicu [`LEMMAS`] iz odinogo istocznikogo.
+macro_rules! define_lemmas {
+    ( $( $id:ident : $pos:ident = $src:expr $( => $mark:ident )?; )* ) => {
+        /// Zakrytyj spisok vsjeh slovov intjerfjejsogo.
+        #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+        pub enum LemmaId {
+            $(
+                #[doc = concat!("Slovo `", stringify!($id), "`.")]
+                $id,
+            )*
+        }
 
-/// Vspomogatjeljnaja funkcija dlja zapisi `LemmaSpec` v `LEMMAS`.
-const fn spec(id: LemmaId, pos: LemmaPos, source: Source, mark: Mark) -> LemmaSpec {
-    LemmaSpec {
-        id,
-        pos,
-        source,
-        mark,
-    }
+        /// Polnyj spisok vsjeh objavljenyh slovov intjerfjejsogo.
+        pub const LEMMAS: &[LemmaSpec] = &[
+            $(
+                LemmaSpec {
+                    id: LemmaId::$id,
+                    pos: LemmaPos::$pos,
+                    source: $src,
+                    mark: define_lemmas!(@mark $($mark)?),
+                },
+            )*
+        ];
+    };
+    (@mark) => { Mark::Inherit };
+    (@mark $mark:ident) => { Mark::$mark };
+}
+
+define_lemmas! {
+    V: Invariable = psl("*vъ");
+    Na: Invariable = psl("*na");
+    Po: Invariable = psl("*po");
+    Iz: Invariable = psl("*iz");
+    Ot: Invariable = psl("*otъ");
+    S: Invariable = psl("*sъ");
+    K: Invariable = psl("*kъ");
+    Bjez: Invariable = psl("*bez");
+    Dlja: Invariable = psl("*dlja");
+    O: Invariable = psl("*o");
+    Pri: Invariable = psl("*pri");
+    Do: Invariable = psl("*do");
+    I: Invariable = psl("*i");
+    Ili: Invariable = psl("*ili");
+    A: Invariable = psl("*a");
+    Nje: Invariable = psl("*ne");
+    Ni: Invariable = psl("*ni");
+    Da: Invariable = psl("*da");
+    Nit: Invariable = psl("*nětъ");
+    Li: Invariable = psl("*li");
+    By: Invariable = psl("*by");
+    Tu: Invariable = psl("*tu");
+    Sdi: Invariable = psl("*sьdě");
+    Toljko: Invariable = psl("*tolьko");
+    Vmisti: Invariable = psl("*vъměstě");
+    Nizze: Invariable = psl("*niže");
+    Tako: Invariable = psl("*tako");
+    Vjesj: Invariable = psl("*vьsь");
+    Slovo: Noun = psl("*slovo");
+    Slovnik: Noun = psl("*slovьnikъ");
+    Slovarj: Noun = psl("*slovarь");
+    Golova: Noun = psl("*golva");
+    Glava: Noun = ocs("*golva");
+    Strana: Noun = ocs("*storna");
+    Statjja: Noun = psl("*statьja");
+    Zakon: Noun = psl("*zakonъ");
+    Zvuk: Noun = psl("*zъvukъ");
+    Pismo: Noun = psl("*pisьmo");
+    Padjezz: Noun = psl("*padežъ");
+    Czislo: Noun = psl("*čislo");
+    Rod: Noun = psl("*rodъ");
+    Lico: Noun = psl("*lico");
+    Vid: Noun = psl("*vidъ");
+    Vrjemja: Noun = ocs("*vermę");
+    Misto: Noun = psl("*město");
+    Imja: Noun = psl("*imę");
+    Imjenjje: Noun = psl("*jьmenьje");
+    Glagol: Noun = ocs("*golgolъ");
+    Prjedlog: Noun = ocs("*perdъlogъ");
+    Juz: Noun = psl("*juzъ");
+    Czastj: Noun = psl("*čęstь") => Marked;
+    Riczj: Noun = psl("*rěčь") => Marked;
+    Osnova: Noun = psl("*osnova");
+    Pravilo: Noun = psl("*pravidlo");
+    Oszibka: Noun = psl("*ošibъka");
+    Sloj: Noun = psl("*slojь");
+    Svoboda: Noun = psl("*svoboda");
+    Naczalo: Noun = psl("*načędlo");
+    Korjenj: Noun = psl("*korenь");
+    Kniga: Noun = psl("*kъniga");
+    Slog: Noun = psl("*sъlogъ");
+    Znak: Noun = psl("*znakъ");
+    Vis: Noun = psl("*věsъ");
+    Klitj: Noun = psl("*klětь") => Marked;
+    Pjerjehod: Noun = psl("*perxodъ");
+    Pjerjevod: Noun = psl("*pervodъ");
+    Svojstvo: Noun = psl("*svojьstvo");
+    Polje: Noun = psl("*pole");
+    Istok: Noun = psl("*istokъ");
+    Obhvat: Noun = psl("*obxvatъ");
+    Sbor: Noun = psl("*sъborъ");
+    Gruz: Noun = psl("*gruzъ");
+    Konjec: Noun = psl("*konьcь");
+    Osob: Noun = psl("*osobъ");
+    Djenj: Noun = psl("*dьnь");
+    Jadro: Noun = psl("*jędro");
+    Udar: Noun = psl("*udarъ");
+    Opora: Noun = psl("*opora");
+    Obraz: Noun = psl("*obrazъ");
+    Potomok: Noun = psl("*potomъkъ") => Animate;
+    Cjerkovj: Noun = psl("*cьrkъvь") => Marked;
+    Svit: Noun = psl("*světъ");
+    Lis: Noun = psl("*lěsъ");
+    Drug: Noun = psl("*drugъ") => Animate;
+    Noczj: Noun = psl("*noťь") => Marked;
+    Svjetcza: Noun = psl("*svěťa");
+    Muzzj: Noun = psl("*mǫžь");
+    Zzena: Noun = psl("*žena");
+    Srjeda: Noun = ocs("*serda");
+    Poisk: Noun = psl("*poiskъ");
+    Razbor: Noun = psl("*razborъ");
+    Vyvod: Noun = psl("*vyvodъ");
+    Zapusk: Noun = psl("*zapuskъ");
+    Porjadok: Noun = psl("*porędъkъ");
+    Svod: Noun = psl("*sъvodъ");
+    Vhod: Noun = psl("*vъxodъ");
+    Pridil: Noun = psl("*prědělъ");
+    Razdil: Noun = psl("*razdělъ");
+    Cipj: Noun = psl("*cěpь") => Marked;
+    Zapas: Noun = psl("*zapasъ");
+    Priznak: Noun = psl("*priznakъ");
+    Nariczije: Noun = psl("*narěčije");
+    Jazyk: Noun = psl("*językъ");
+    Suszczestvo: Noun = psl("*sǫščestvo");
+    Jedinstvo: Noun = ocs("*jedinьstvo");
+    Dvoj: Noun = psl("*dъvojь");
+    Mnog: Noun = psl("*mъnogъ");
+    Orudjje: Noun = psl("*orǫdьje");
+    Polotno: Noun = psl("*poltьno");
+    Oblik: Noun = psl("*oblikъ");
+    Spis: Noun = psl("*sъpisъ");
+    Zapros: Noun = psl("*zaprosъ");
+    Otvit: Noun = psl("*otъvětъ");
+    Mira: Noun = psl("*měra");
+    Uslov: Noun = psl("*uslovъ");
+    Kolik: Noun = psl("*kolikъ");
+    Vistj: Noun = psl("*věstь") => Marked;
+    Rusin: Noun = psl("*rusinъ");
+    Rusj: Noun = psl("*rusь");
+    Ukrajina: Noun = psl("*ukrajina");
+    Bolgar: Noun = psl("*bъlgarъ");
+    Czeh: Noun = psl("*čexъ");
+    Sjerb: Noun = psl("*sьrbъ");
+    Horvat: Noun = psl("*xъrvatъ");
+    Slovin: Noun = psl("*slověnъ");
+    Glas: Noun = ocs("*golsъ");
+    Pjatj: Noun = psl("*pętь");
+    Dva: Noun = psl("*dъva");
+    Mir: Noun = psl("*měrъ");
+    Rjad: Noun = psl("*rędъ");
+    Mjezzda: Noun = psl("*medja");
+    Mjet: Noun = psl("*metъ");
+    Bytj: Verb = psl("*byti");
+    Czitatj: Verb = psl("*čitati");
+    Pisatj: Verb = psl("*pьsati");
+    Znatj: Verb = psl("*znati");
+    Vidjetj: Verb = psl("*viděti");
+    Svidjetj: Verb = psl("*svěděti");
+    Iskatj: Verb = psl("*iskati") => Marked;
+    Naidti: Verb = psl("*najьti");
+    Idti: Verb = psl("*idti");
+    Proidti: Verb = psl("*projьti");
+    Otkrytj: Verb = psl("*otъkryti");
+    Vjesti: Verb = psl("*vesti");
+    Vvjesti: Verb = psl("*vъvesti");
+    Viritj: Verb = psl("*věriti");
+    Strojitj: Verb = psl("*strojiti");
+    Bratj: Verb = psl("*bьrati");
+    Minitj: Verb = psl("*měniti");
+    Pravitj: Verb = psl("*praviti");
+    Naruszitj: Verb = psl("*narušiti");
+    Dilitj: Verb = psl("*děliti");
+    Opridilitj: Verb = psl("*oprěděliti");
+    Trjebovatj: Verb = ocs("*terbovati");
+    Stojatj: Verb = psl("*stojati");
+    Kazatj: Verb = psl("*kazati") => Marked;
+    Mititj: Verb = psl("*mětiti");
+    Pustitj: Verb = psl("*pustiti");
+    Datj: Verb = psl("*dati");
+    Davatj: Verb = psl("*davati");
+    Zvatj: Verb = psl("*zъvati");
+    Vinitj: Verb = psl("*viniti");
+    Roditj: Verb = psl("*roditi");
+    Tvoritj: Verb = psl("*tvoriti");
+    Lagatj: Verb = psl("*lagati");
+    Lozzitj: Verb = psl("*ložiti");
+    Prjedlozzitj: Verb = ocs("*perdъložiti");
+    Klonitj: Verb = psl("*kloniti");
+    Ravnitj: Verb = psl("*ravьniti");
+    Gruzitj: Verb = psl("*gruziti");
+    Ljezzatj: Verb = psl("*ležati");
+    Djerzzatj: Verb = psl("*dьržati");
+    Sdjerzzatj: Verb = psl("*sъdьržati");
+    Znaczitj: Verb = psl("*značiti");
+    Szipjetj: Verb = psl("*šipěti");
+    Dokazatj: Verb = psl("*dokazati") => Marked;
+    Pozzalovatj: Verb = psl("*požalovati");
+    Privyszatj: Verb = psl("*prěvyšati");
+    Svjerszitj: Verb = psl("*sъvьršiti");
+    Ukazatj: Verb = psl("*ukazati") => Marked;
+    Otricatj: Verb = psl("*otъricati");
+    Sovpadatj: Verb = psl("*sъvъpadati");
+    Vkljuczitj: Verb = psl("*vъključiti");
+    Vykljuczitj: Verb = psl("*vyključiti");
+    Otnositj: Verb = psl("*otnositi");
+    Obratitj: Verb = psl("*obratiti");
+    Vratitj: Verb = psl("*vratiti");
+    Oduszitj: Verb = psl("*odušiti");
+    Povjelitj: Verb = psl("*poveliti");
+    Sprjaczj: Verb = psl("*sъpręgti");
+    Vyrazitj: Verb = psl("*vyraziti");
+    Pojatj: Verb = psl("*pojęti");
+    Imjenitj: Verb = psl("*jьmeniti");
+    Smotritj: Verb = psl("*sъmotriti");
+    Jasnitj: Verb = psl("*jasniti");
+    Pridskazatj: Verb = psl("*prědsъkazati") => Marked;
+    Zajmatj: Verb = psl("*zajьmati");
+    Dobr: Adjective = psl("*dobrъ");
+    Nov: Adjective = psl("*novъ");
+    Star: Adjective = psl("*starъ");
+    Blizok: Adjective = psl("*blizъkъ");
+    Zziv: Adjective = psl("*živъ");
+    Cil: Adjective = psl("*cělъ");
+    Poln: Adjective = psl("*pъlnъ");
+    Kratok: Adjective = ocs("*kortъkъ");
+    Prost: Adjective = psl("*prostъ");
+    Czast: Adjective = psl("*čęstъ");
+    Bil: Adjective = psl("*bělъ");
+    Nuzzen: Adjective = psl("*nužьnъ");
+    Dolzzen: Adjective = psl("*dъlžьnъ");
+    Toczen: Adjective = psl("*točьnъ");
+    Mgnovjen: Adjective = psl("*mьgnovenъ");
+    Svrimjen: Adjective = psl("*sъvrěmenъ");
+    In: Adjective = psl("*inъ");
+    DrugAdj: Adjective = psl("*drugъ");
+    Tak: Adjective = psl("*takъ");
+    Sluczajen: Adjective = psl("*sъlučajьnъ");
+    Vozmozzen: Adjective = psl("*vozmožьnъ");
+    Otlozzen: Adjective = psl("*otъložьnъ");
+    Knizzen: Adjective = psl("*kъnižьnъ");
+    Davjen: Adjective = psl("*davьnъ");
+    Sobstvjen: Adjective = psl("*sobstvьnъ");
+    Dvojen: Adjective = psl("*dъvojьnъ");
+    Jedinczen: Adjective = ocs("*jedinьčьnъ");
+    Objeszczj: Adjective = psl("*obьščъ");
+    Buduczj: Adjective = psl("*bǫdǫťь");
+    Proszedsz: Adjective = part(LemmaId::Proidti, ParticipleKind::PastActive);
+    Gotov: Adjective = psl("*gotovъ");
+    Virjen: Adjective = psl("*věrьnъ");
+    Razliczen: Adjective = psl("*različьnъ");
+    Jasjen: Adjective = psl("*jasьnъ");
+    Grammatika: Noun = grk("γραμματικά", "noun");
+    Tipologija: Noun = grk("τυπολογία", "noun");
+    Biblija: Noun = grk("βιβλία", "noun");
+    Kolofon: Noun = grk("κολοφών", "noun");
+    Fonologija: Noun = grk("φωνολογία", "noun");
+    Sintaksis: Noun = grk("σύνταξις", "noun");
+    Ortografija: Noun = grk("ὀρθογραφία", "noun");
+    Entropija: Noun = grk("ἐντροπία", "noun");
+    Etimologija: Noun = grk("ἐτυμολογία", "noun");
+    Kategorija: Noun = grk("κατηγορία", "noun");
+    Dialektometrija: Noun = grk("διαλεκτομετρία", "noun");
+    Sinkretizm: Noun = grk("συγκρητισμός", "noun");
+    Sinonim: Noun = grk("συνώνυμος", "noun");
+    Grafik: Noun = grk("γραφικός", "noun");
+    Stih: Noun = grk("στίχος", "noun");
+    Isoglossa: Noun = grk("ἰσόγλωσσα", "noun");
+    Kriptografija: Noun = grk("κρυπτογραφία", "noun");
+    Fonetika: Noun = grk("φωνητικά", "noun");
+    Lemma: Noun = grk("λέμμα", "noun");
+    Shema: Noun = grk("σχῆμα", "noun");
+    Etimon: Noun = grk("ἔτυμον", "noun");
+    Sinod: Noun = grk("σύνοδος", "noun");
+    Apostrof: Noun = grk("ἀπόστροφος", "noun");
+    Paradigma: Noun = lat("paradigma", "noun");
+    Forma: Noun = lat("forma", "noun");
+    Klitika: Noun = lat("clitica", "noun");
+    Norma: Noun = lat("norma", "noun");
+    Tekst: Noun = lat("textus", "noun");
+    Kodeks: Noun = lat("codex", "noun");
+    Modul: Noun = lat("modulus", "noun");
+    Funkcija: Noun = lat("functio", "noun");
+    Navigacija: Noun = lat("navigatio", "noun");
+    Adaptacija: Noun = lat("adaptatio", "noun");
+    Kompilacija: Noun = lat("compilatio", "noun");
+    Operacija: Noun = lat("operatio", "noun");
+    Koleksifikacija: Noun = lat("colexificatio", "noun");
+    Klasifikacija: Noun = lat("classificatio", "noun");
+    Realisacija: Noun = lat("realisatio", "noun");
+    Kompeticija: Noun = lat("competitio", "noun");
+    Konkordacija: Noun = lat("concordatio", "noun");
+    Struktura: Noun = lat("structura", "noun");
+    Konstanta: Noun = lat("constanta", "noun");
+    Tip: Noun = lat("typus", "noun");
+    Afiks: Noun = lat("affixus", "noun");
+    Morfema: Noun = lat("morphema", "noun");
+    Grafema: Noun = lat("graphema", "noun");
+    Artikul: Noun = lat("articulus", "noun");
+    Metrika: Noun = lat("metrica", "noun");
+    Infinitiv: Noun = lat("infinitivus", "noun");
+    Kontekst: Noun = lat("contextus", "noun");
+    Kompilator: Noun = lat("compilator", "noun");
+    Fonotaktika: Noun = lat("phonotactica", "noun");
+    Dialekt: Noun = lat("dialectus", "noun");
+    Korpus: Noun = lat_g("corpus", "corporis", "noun");
+    Klas: Noun = lat_g("classis", "classis", "noun");
+    Tabula: Noun = lat("tabula", "noun");
+    Karta: Noun = lat("carta", "noun");
+    Nacija: Noun = lat("natio", "noun");
+    Automaton: Noun = lat("automaton", "noun");
+    Komentari: Noun = lat("commentarius", "noun");
+    Citacija: Noun = lat("citatio", "noun");
+    Autonom: Adjective = lat("autonomus", "adj");
+    Paralel: Adjective = lat("parallelus", "adj");
+    Klasik: Adjective = lat("classicus", "adj");
+    Latin: Adjective = lat("latinus", "adj");
+    Grek: Adjective = lat("graecus", "adj");
+    Anglia: Noun = lat("anglia", "noun");
+    Baltik: Adjective = lat("balticus", "adj");
+    Ind: Noun = lat("indus", "noun");
+    Europa: Noun = lat("europa", "noun");
+    Samskrit: Noun = skt("saṃskṛta", "noun");
+    Hasz: Noun = modn("hash", "noun");
+    Bit: Noun = modn("bit", "noun");
+    Rank: Noun = modn("rank", "noun");
+    Viki: Noun = modn("wiki", "noun");
+    Mjenu: Noun = modn("menu", "noun");
+    Makro: Noun = modn("macro", "noun");
+    Filtjer: Noun = modn("filter", "noun");
+    Oktjet: Noun = modn("octet", "noun");
+    Sojuz: Noun = aff(LemmaId::Juz, "so-", Pos::Noun);
+    Stranica: Noun = aff(LemmaId::Strana, "-ica", Pos::Noun);
+    Glavnyj: Adjective = aff(LemmaId::Glava, "-n-", Pos::Adjective);
+    Osobnyj: Adjective = aff(LemmaId::Osob, "-n-", Pos::Adjective);
+    Svobodnyj: Adjective = aff(LemmaId::Svoboda, "-n-", Pos::Adjective);
+    Slojnyj: Adjective = aff(LemmaId::Sloj, "-n-", Pos::Adjective);
+    Pjatislojnyj: Adjective = cmp(LemmaId::Pjatj, LemmaId::Slojnyj);
+    Prilozzitj: Verb = aff(LemmaId::Lozzitj, "pri-", Pos::Verb);
+    Prilozzenije: Noun = aff(LemmaId::Prilozzitj, "-nije", Pos::Noun);
+    Prjedlozzenije: Noun = aff(LemmaId::Prjedlozzitj, "-nije", Pos::Noun);
+    Sklonitj: Verb = aff(LemmaId::Klonitj, "s-", Pos::Verb);
+    Sklonjenije: Noun = aff(LemmaId::Sklonitj, "-nije", Pos::Noun);
+    Sravnitj: Verb = aff(LemmaId::Ravnitj, "s-", Pos::Verb);
+    Sravnjenije: Noun = aff(LemmaId::Sravnitj, "-nije", Pos::Noun);
+    Znanije: Noun = aff(LemmaId::Znatj, "-nije", Pos::Noun);
+    Jazykoznanije: Noun = cmp(LemmaId::Jazyk, LemmaId::Znanije);
+    Izminitj: Verb = aff(LemmaId::Minitj, "iz-", Pos::Verb);
+    Izminjenije: Noun = aff(LemmaId::Izminitj, "-nije", Pos::Noun);
+    Slovoizminjenije: Noun = cmp(LemmaId::Slovo, LemmaId::Izminjenije);
+    Obrazovatj: Verb = aff(LemmaId::Obraz, "-ova-", Pos::Verb);
+    Obrazovanije: Noun = aff(LemmaId::Obrazovatj, "-nije", Pos::Noun);
+    Slovoobrazovanije: Noun = cmp(LemmaId::Slovo, LemmaId::Obrazovanije);
+    Izbratj: Verb = aff(LemmaId::Bratj, "iz-", Pos::Verb);
+    Izbratyj: Adjective = part(LemmaId::Izbratj, ParticipleKind::PastPassive);
+    Zagruzitj: Verb = aff(LemmaId::Gruzitj, "za-", Pos::Verb);
+    Zagruzjenije: Noun = aff(LemmaId::Zagruzitj, "-nije", Pos::Noun);
+    Zagruzjenyj: Adjective = part(LemmaId::Zagruzitj, ParticipleKind::PastPassive);
+    Proviritj: Verb = aff(LemmaId::Viritj, "pro-", Pos::Verb);
+    Provirjenyj: Adjective = part(LemmaId::Proviritj, ParticipleKind::PastPassive);
+    Provirjenije: Noun = aff(LemmaId::Proviritj, "-nije", Pos::Noun);
+    Postrojitj: Verb = aff(LemmaId::Strojitj, "po-", Pos::Verb);
+    Postrojenyj: Adjective = part(LemmaId::Postrojitj, ParticipleKind::PastPassive);
+    Razbratj: Verb = aff(LemmaId::Bratj, "raz-", Pos::Verb);
+    Vyvjesti: Verb = aff(LemmaId::Vjesti, "vy-", Pos::Verb);
+    Proczitatj: Verb = aff(LemmaId::Czitatj, "pro-", Pos::Verb);
+    Proczitanyj: Adjective = part(LemmaId::Proczitatj, ParticipleKind::PastPassive);
+    Czitanije: Noun = aff(LemmaId::Czitatj, "-nije", Pos::Noun);
+    Napisatj: Verb = aff(LemmaId::Pisatj, "na-", Pos::Verb);
+    Napisanije: Noun = aff(LemmaId::Napisatj, "-nije", Pos::Noun);
+    Razdilitj: Verb = aff(LemmaId::Dilitj, "raz-", Pos::Verb);
+    Razdiljenije: Noun = aff(LemmaId::Razdilitj, "-nije", Pos::Noun);
+    Opridiljenije: Noun = aff(LemmaId::Opridilitj, "-nije", Pos::Noun);
+    Opridilitjelj: Noun = aff(LemmaId::Opridilitj, "-tjelj", Pos::Noun) => Inanimate;
+    Naruszenije: Noun = aff(LemmaId::Naruszitj, "-nije", Pos::Noun);
+    Naruszenyj: Adjective = part(LemmaId::Naruszitj, ParticipleKind::PastPassive);
+    Soglas: Noun = aff(LemmaId::Glas, "so-", Pos::Noun);
+    Soglasovatj: Verb = aff(LemmaId::Soglas, "-ova-", Pos::Verb);
+    Soglasovanije: Noun = aff(LemmaId::Soglasovatj, "-nije", Pos::Noun);
+    Soglasovanyj: Adjective = part(LemmaId::Soglasovatj, ParticipleKind::PastPassive);
+    Upravitj: Verb = aff(LemmaId::Pravitj, "u-", Pos::Verb);
+    Upravljenije: Noun = aff(LemmaId::Upravitj, "-nije", Pos::Noun);
+    Podljezzatj: Verb = aff(LemmaId::Ljezzatj, "pod-", Pos::Verb);
+    Podljezzaszczij: Adjective = part(LemmaId::Podljezzatj, ParticipleKind::PresentActive);
+    Szipjaszczij: Adjective = part(LemmaId::Szipjetj, ParticipleKind::PresentActive);
+    Naidjenyj: Adjective = part(LemmaId::Naidti, ParticipleKind::PastPassive);
+    Pokazatj: Verb = aff(LemmaId::Kazatj, "po-", Pos::Verb) => Marked;
+    Pokazanyj: Adjective = part(LemmaId::Pokazatj, ParticipleKind::PastPassive);
+    Otmititj: Verb = aff(LemmaId::Mititj, "ot-", Pos::Verb);
+    Otmitjenyj: Adjective = part(LemmaId::Otmititj, ParticipleKind::PastPassive);
+    Propustitj: Verb = aff(LemmaId::Pustitj, "pro-", Pos::Verb);
+    Propustjenyj: Adjective = part(LemmaId::Propustitj, ParticipleKind::PastPassive);
+    Davanyj: Adjective = part(LemmaId::Davatj, ParticipleKind::PastPassive);
+    Datyj: Adjective = part(LemmaId::Datj, ParticipleKind::PastPassive);
+    Svjerszenyj: Adjective = part(LemmaId::Svjerszitj, ParticipleKind::PastPassive);
+    Oduszenyj: Adjective = part(LemmaId::Oduszitj, ParticipleKind::PastPassive);
+    Njeoduszenyj: Adjective = aff(LemmaId::Oduszenyj, "nje-", Pos::Adjective);
+    Njeproszedszij: Adjective = aff(LemmaId::Proszedsz, "nje-", Pos::Adjective);
+    Njevozmozzenyj: Adjective = aff(LemmaId::Vozmozzen, "nje-", Pos::Adjective);
+    Vistnyj: Adjective = aff(LemmaId::Vistj, "-n-", Pos::Adjective);
+    Njeizvistnyj: Adjective = aff(LemmaId::Vistnyj, "nje-", Pos::Adjective);
+    Opridiljenyj: Adjective = part(LemmaId::Opridilitj, ParticipleKind::PastPassive);
+    Njeopridiljenyj: Adjective = aff(LemmaId::Opridiljenyj, "nje-", Pos::Adjective);
+    Czastica: Noun = aff(LemmaId::Czastj, "-ica", Pos::Noun);
+    Klitka: Noun = aff(LemmaId::Klitj, "-ka", Pos::Noun);
+    Istocznik: Noun = aff(LemmaId::Istok, "-nik", Pos::Noun) => Inanimate;
+    Sborka: Noun = aff(LemmaId::Sbor, "-ka", Pos::Noun);
+    Svodka: Noun = aff(LemmaId::Svod, "-ka", Pos::Noun);
+    Dvojnik: Noun = psl("*dъvojьnikъ");
+    Dvojstvo: Noun = psl("*dъvojьstvo");
+    Mnozzstvo: Noun = aff(LemmaId::Mnog, "-stvo", Pos::Noun);
+    Jedinstvjennyj: Adjective = aff(LemmaId::Jedinstvo, "-jenn-", Pos::Adjective);
+    Dvojstvjennyj: Adjective = aff(LemmaId::Dvojstvo, "-jenn-", Pos::Adjective);
+    Mnozzstvjennyj: Adjective = aff(LemmaId::Mnozzstvo, "-jenn-", Pos::Adjective);
+    Polnostj: Noun = aff(LemmaId::Poln, "-ostj", Pos::Noun);
+    Tocznostj: Noun = aff(LemmaId::Toczen, "-ostj", Pos::Noun);
+    Czastostj: Noun = aff(LemmaId::Czast, "-ostj", Pos::Noun);
+    Sootvit: Noun = aff(LemmaId::Otvit, "so-", Pos::Noun);
+    Sootvitstvo: Noun = aff(LemmaId::Sootvit, "-stvo", Pos::Noun);
+    Koliczstvo: Noun = aff(LemmaId::Kolik, "-stvo", Pos::Noun);
+    Koliczstvnyj: Adjective = aff(LemmaId::Koliczstvo, "-n-", Pos::Adjective);
+    Porjadkovyj: Adjective = aff(LemmaId::Porjadok, "-ov-", Pos::Adjective);
+    Rodstvo: Noun = aff(LemmaId::Rod, "-stvo", Pos::Noun);
+    Rodstvjennyj: Adjective = aff(LemmaId::Rodstvo, "-jenn-", Pos::Adjective);
+    Svidjetjelj: Noun = aff(LemmaId::Svidjetj, "-tjelj", Pos::Noun);
+    Svidjetjelstvo: Noun = aff(LemmaId::Svidjetj, "-tjeljstvo", Pos::Noun);
+    Dokazatjelstvo: Noun = aff(LemmaId::Dokazatj, "-tjeljstvo", Pos::Noun);
+    Znaczenije: Noun = aff(LemmaId::Znaczitj, "-nije", Pos::Noun);
+    Sdjerzzanije: Noun = aff(LemmaId::Sdjerzzatj, "-nije", Pos::Noun);
+    Stojanije: Noun = aff(LemmaId::Stojatj, "-nije", Pos::Noun);
+    Sostojanije: Noun = aff(LemmaId::Stojanije, "so-", Pos::Noun);
+    Razstojatj: Verb = aff(LemmaId::Stojatj, "raz-", Pos::Verb);
+    Razstojanije: Noun = aff(LemmaId::Razstojatj, "-nije", Pos::Noun);
+    Sovpadanije: Noun = aff(LemmaId::Sovpadatj, "-nije", Pos::Noun);
+    Otricanije: Noun = aff(LemmaId::Otricatj, "-nije", Pos::Noun);
+    Vyrazzenije: Noun = aff(LemmaId::Vyrazitj, "-nije", Pos::Noun);
+    Pojanije: Noun = aff(LemmaId::Pojatj, "-nije", Pos::Noun);
+    Udaritj: Verb = aff(LemmaId::Udar, "-i-", Pos::Verb);
+    Udarjenije: Noun = aff(LemmaId::Udaritj, "-nije", Pos::Noun);
+    Udarnyj: Adjective = aff(LemmaId::Udar, "-n-", Pos::Adjective);
+    Pridskazanije: Noun = aff(LemmaId::Pridskazatj, "-nije", Pos::Noun);
+    Zajmanije: Noun = aff(LemmaId::Zajmatj, "-nije", Pos::Noun);
+    Mistoimjenjje: Noun = cmp(LemmaId::Misto, LemmaId::Imjenjje);
+    Mjezzdomjet: Noun = cmp(LemmaId::Mjezzda, LemmaId::Mjet);
+    Czislitj: Verb = aff(LemmaId::Czislo, "-i-", Pos::Verb);
+    Pjerjeczislitj: Verb = aff(LemmaId::Czislitj, "pjerje-", Pos::Verb);
+    Pjerjeczisljenije: Noun = aff(LemmaId::Pjerjeczislitj, "-nije", Pos::Noun);
+    Czislitjelj: Noun = aff(LemmaId::Czislitj, "-tjelj", Pos::Noun);
+    Czislitjelnyj: Adjective = aff(LemmaId::Czislitjelj, "-n-", Pos::Adjective);
+    Prilagatj: Verb = aff(LemmaId::Lagatj, "pri-", Pos::Verb);
+    Prilagatjelj: Noun = aff(LemmaId::Prilagatj, "-tjelj", Pos::Noun);
+    Prilagatjelnyj: Adjective = aff(LemmaId::Prilagatjelj, "-n-", Pos::Adjective);
+    Suszczestvitj: Verb = aff(LemmaId::Suszczestvo, "-i-", Pos::Verb);
+    Suszczestvitjelj: Noun = aff(LemmaId::Suszczestvitj, "-tjelj", Pos::Noun);
+    Suszczestvitjelnyj: Adjective = aff(LemmaId::Suszczestvitjelj, "-n-", Pos::Adjective);
+    Imjenitjelj: Noun = aff(LemmaId::Imjenitj, "-tjelj", Pos::Noun);
+    Imjenitjelnyj: Adjective = aff(LemmaId::Imjenitjelj, "-n-", Pos::Adjective);
+    Zvatjelj: Noun = aff(LemmaId::Zvatj, "-tjelj", Pos::Noun);
+    Zvatjelnyj: Adjective = aff(LemmaId::Zvatjelj, "-n-", Pos::Adjective);
+    Vinitjelj: Noun = aff(LemmaId::Vinitj, "-tjelj", Pos::Noun);
+    Vinitjelnyj: Adjective = aff(LemmaId::Vinitjelj, "-n-", Pos::Adjective);
+    Roditjelj: Noun = aff(LemmaId::Roditj, "-tjelj", Pos::Noun);
+    Roditjelnyj: Adjective = aff(LemmaId::Roditjelj, "-n-", Pos::Adjective);
+    Datjelj: Noun = aff(LemmaId::Datj, "-tjelj", Pos::Noun);
+    Datjelnyj: Adjective = aff(LemmaId::Datjelj, "-n-", Pos::Adjective);
+    Tvoritjelj: Noun = aff(LemmaId::Tvoritj, "-tjelj", Pos::Noun);
+    Tvoritjelnyj: Adjective = aff(LemmaId::Tvoritjelj, "-n-", Pos::Adjective);
+    Mistnyj: Adjective = aff(LemmaId::Misto, "-n-", Pos::Adjective);
+    Povjelitjelj: Noun = aff(LemmaId::Povjelitj, "-tjelj", Pos::Noun);
+    Povjelitjelnyj: Adjective = aff(LemmaId::Povjelitjelj, "-n-", Pos::Adjective);
+    Ukazatjelj: Noun = aff(LemmaId::Ukazatj, "-tjelj", Pos::Noun);
+    Ukazatjelnyj: Adjective = aff(LemmaId::Ukazatjelj, "-n-", Pos::Adjective);
+    Sravnitjelj: Noun = aff(LemmaId::Sravnitj, "-tjelj", Pos::Noun);
+    Sravnitjelnyj: Adjective = aff(LemmaId::Sravnitjelj, "-n-", Pos::Adjective);
+    Otnositjelj: Noun = aff(LemmaId::Otnositj, "-tjelj", Pos::Noun);
+    Otnositjelnyj: Adjective = aff(LemmaId::Otnositjelj, "-n-", Pos::Adjective);
+    Vratnyj: Adjective = part(LemmaId::Obratitj, ParticipleKind::PastPassive);
+    Sovratnyj: Adjective = part(LemmaId::Vratitj, ParticipleKind::PastPassive);
+    Muzzskij: Adjective = aff(LemmaId::Muzzj, "-sk-", Pos::Adjective);
+    Zzenskij: Adjective = aff(LemmaId::Zzena, "-sk-", Pos::Adjective);
+    Srjednyj: Adjective = aff(LemmaId::Srjeda, "-n-", Pos::Adjective);
+    Licznyc: Adjective = aff(LemmaId::Lico, "-n-", Pos::Adjective);
+    Slovnyj: Adjective = aff(LemmaId::Slovo, "-n-", Pos::Adjective);
+    Slovarnyj: Adjective = aff(LemmaId::Slovarj, "-n-", Pos::Adjective);
+    Zvukovyj: Adjective = aff(LemmaId::Zvuk, "-ov-", Pos::Adjective);
+    Konjecznyj: Adjective = aff(LemmaId::Konjec, "-n-", Pos::Adjective);
+    Vhodnyj: Adjective = aff(LemmaId::Vhod, "-n-", Pos::Adjective);
+    Zapasnyj: Adjective = aff(LemmaId::Zapas, "-n-", Pos::Adjective);
+    Uslovnyj: Adjective = aff(LemmaId::Uslov, "-n-", Pos::Adjective);
+    Pravilnyj: Adjective = aff(LemmaId::Pravilo, "-n-", Pos::Adjective);
+    Formnyj: Adjective = aff(LemmaId::Forma, "-n-", Pos::Adjective);
+    Normnyj: Adjective = aff(LemmaId::Norma, "-n-", Pos::Adjective);
+    Citacijnyj: Adjective = aff(LemmaId::Citacija, "-n-", Pos::Adjective);
+    Kontekstnyj: Adjective = aff(LemmaId::Kontekst, "-n-", Pos::Adjective);
+    Morfemnyj: Adjective = aff(LemmaId::Morfema, "-n-", Pos::Adjective);
+    Fonetiknyj: Adjective = aff(LemmaId::Fonetika, "-n-", Pos::Adjective);
+    Ortografinyj: Adjective = aff(LemmaId::Ortografija, "-n-", Pos::Adjective);
+    Tipologiskij: Adjective = aff(LemmaId::Tipologija, "-sk-", Pos::Adjective);
+    Sinodnyj: Adjective = aff(LemmaId::Sinod, "-n-", Pos::Adjective);
+    Autonomnyj: Adjective = aff(LemmaId::Autonom, "-n-", Pos::Adjective);
+    Paralelnyj: Adjective = aff(LemmaId::Paralel, "-n-", Pos::Adjective);
+    Klasiknyj: Adjective = aff(LemmaId::Klasik, "-n-", Pos::Adjective);
+    Dvumir: Noun = cmp(LemmaId::Dva, LemmaId::Mir);
+    Dvumirnyj: Adjective = aff(LemmaId::Dvumir, "-n-", Pos::Adjective);
+    Sprjazzenije: Noun = psl("*sъpręženьje");
+    Naklonitj: Verb = aff(LemmaId::Klonitj, "na-", Pos::Verb);
+    Naklonjenije: Noun = aff(LemmaId::Naklonitj, "-nije", Pos::Noun);
+    Vyravnitj: Verb = aff(LemmaId::Ravnitj, "vy-", Pos::Verb);
+    Vyravnjenije: Noun = aff(LemmaId::Vyravnitj, "-nije", Pos::Noun);
+    Jasnjenije: Noun = aff(LemmaId::Jasnitj, "-nije", Pos::Noun);
+    Czastnyj: Noun = psl("*pričęstьje");
+    Ord1: Adjective = Source::Ordinal(1);
+    Ord2: Adjective = Source::Ordinal(2);
+    Ord3: Adjective = Source::Ordinal(3);
+    Najdobryj: Adjective = deg(LemmaId::Dobr, true);
+    Rusinskij: Adjective = aff(LemmaId::Rusin, "-sk-", Pos::Adjective);
+    Russkij: Adjective = aff(LemmaId::Rusj, "-sk-", Pos::Adjective);
+    Ukrajinskij: Adjective = aff(LemmaId::Ukrajina, "-sk-", Pos::Adjective);
+    Bilorusskij: Adjective = cmp(LemmaId::Bil, LemmaId::Russkij);
+    Polskij: Adjective = aff(LemmaId::Polje, "-sk-", Pos::Adjective);
+    Bolgarskij: Adjective = aff(LemmaId::Bolgar, "-sk-", Pos::Adjective);
+    Czehskij: Adjective = aff(LemmaId::Czeh, "-sk-", Pos::Adjective);
+    Horvatskij: Adjective = aff(LemmaId::Horvat, "-sk-", Pos::Adjective);
+    Sjerbohorvatskij: Adjective = cmp(LemmaId::Sjerb, LemmaId::Horvatskij);
+    Angliskij: Adjective = aff(LemmaId::Anglia, "-sk-", Pos::Adjective);
+    Latinskij: Adjective = aff(LemmaId::Latin, "-sk-", Pos::Adjective);
+    Grekskij: Adjective = aff(LemmaId::Grek, "-sk-", Pos::Adjective);
+    Starogrekskij: Adjective = cmp(LemmaId::Star, LemmaId::Grekskij);
+    Starorusskij: Adjective = cmp(LemmaId::Star, LemmaId::Russkij);
+    Slovinskij: Adjective = aff(LemmaId::Slovin, "-sk-", Pos::Adjective);
+    Praslovinskij: Adjective = aff(LemmaId::Slovinskij, "pra-", Pos::Adjective);
+    Cjerkovjeslovinskij: Adjective = cmp(LemmaId::Cjerkovj, LemmaId::Slovinskij);
+    Starocjerkovjeslovinskij: Adjective = cmp(LemmaId::Star, LemmaId::Cjerkovjeslovinskij);
+    Baltikoslovinskij: Adjective = cmp(LemmaId::Baltik, LemmaId::Slovinskij);
+    Prabaltikoslovinskij: Adjective = aff(LemmaId::Baltikoslovinskij, "pra-", Pos::Adjective);
+    Europskij: Adjective = aff(LemmaId::Europa, "-sk-", Pos::Adjective);
+    Indoeuropskij: Adjective = cmp(LemmaId::Ind, LemmaId::Europskij);
+    Praindoeuropskij: Adjective = aff(LemmaId::Indoeuropskij, "pra-", Pos::Adjective);
 }
 
 /// Nahodit specifikaciju slovogo po `LemmaId`.

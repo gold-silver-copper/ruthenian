@@ -2,53 +2,11 @@
 // Consolidates Search, Inflection/Morphology, Phonology/Orthography, and Syntax
 // into 4 compact Wiktionary Special pages.
 
-import { buildLiveParadigmHtml, layerBadgeClass, renderAblationStrip, wikilinkText } from './article.js';
+import { buildLiveParadigmHtml, gramLabel, LAYER_RANK, layerBadgeClass, renderAblationStrip, wikilinkText } from './article.js';
 import { articleHash, articleLabel } from './data.js';
 import { specialHash, specialKey, t } from './strings.js';
 
-const GRAM_KEY = {
-  Noun: 'gram.pos.Noun',
-  Verb: 'gram.pos.Verb',
-  Adjective: 'gram.pos.Adjective',
-  Adverb: 'gram.pos.Adverb',
-  Pronoun: 'gram.pos.Pronoun',
-  Preposition: 'gram.pos.Preposition',
-  Conjunction: 'gram.pos.Conjunction',
-  Numeral: 'gram.pos.Numeral',
-  Particle: 'gram.pos.Particle',
-  Nominative: 'gram.abbr.Nominative',
-  Vocative: 'gram.abbr.Vocative',
-  Accusative: 'gram.abbr.Accusative',
-  Genitive: 'gram.abbr.Genitive',
-  Ablative: 'gram.abbr.Ablative',
-  Dative: 'gram.abbr.Dative',
-  Instrumental: 'gram.abbr.Instrumental',
-  Locative: 'gram.abbr.Locative',
-  Singular: 'gram.abbr.Singular',
-  Dual: 'gram.abbr.Dual',
-  Plural: 'gram.abbr.Plural',
-  Masculine: 'gram.abbr.Masculine',
-  Feminine: 'gram.abbr.Feminine',
-  Neuter: 'gram.abbr.Neuter',
-  Animate: 'gram.abbr.Animate',
-  Inanimate: 'gram.abbr.Inanimate',
-  Definite: 'gram.abbr.Definite',
-  Indefinite: 'gram.abbr.Indefinite',
-  First: 'gram.person.First',
-  Second: 'gram.person.Second',
-  Third: 'gram.person.Third',
-};
-
-// Inherited layers first; 6 and above are English words respelled.
-const LAYER_RANK = { S1: 1, S1a: 2, S2: 3, S2m: 4, S3: 5, S5v: 5, S5o: 5, S4f: 6, S4o: 7 };
-
-function fmtFeature(v) {
-  if (!v) return '';
-  const s = String(v);
-  const cap = s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
-  const key = GRAM_KEY[s] || GRAM_KEY[cap];
-  return key ? t(key) : s;
-}
+const fmtFeature = (v) => gramLabel(v, true);
 
 const SYNTAX_CODES = new Set([
   'host', 'clitic', 'position', 'order', 'government', 'verb',

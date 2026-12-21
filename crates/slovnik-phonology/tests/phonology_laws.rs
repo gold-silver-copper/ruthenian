@@ -7,8 +7,9 @@
 
 use slovnik_phonology::{
     LoanDeclension, LoanGender, adapt_greek, adapt_latin, adapt_modern_ipa, adapt_sanskrit,
-    be_to_ruthenian, derive_psl, derive_psl_mechanical, generate_nonce_words, generate_ocs_doublet,
-    is_eligible_for_ocs_doublet, is_valid_ruthenian_ascii, levenshtein_chars, normalize_psl,
+    be_to_ruthenian, derive_psl, derive_psl_ablate, derive_psl_mechanical, generate_nonce_words,
+    generate_ocs_doublet, is_eligible_for_ocs_doublet, is_valid_ruthenian_ascii, levenshtein_chars,
+    normalize_psl,
     ocs_doublet::{OCS_DOUBLET_LAWS, ocs_doublet_program},
     phoneme_stats, project_to_polish_approx, project_to_russian, project_to_ukrainian,
     project_trace_to_russian, project_trace_to_ukrainian,
@@ -1133,6 +1134,239 @@ fn psl_override_reasons_are_ruthenian_and_cite_sections() {
                 "override {} reason contains non-Ruthenian word `{word}`: {:?}",
                 ov.normalized_proto,
                 ov.reason
+            );
+        }
+    }
+}
+
+#[test]
+fn law_9_ablation_idempotence_and_subset_invariants() {
+    let protos = [
+        "*golvà", "*gordъ", "*lěsъ", "*rǫka", "*pętь", "*světъ", "*svěťa", "*medja", "*noťь",
+        "*melko",
+    ];
+
+    for proto in protos {
+        let base = derive_psl(proto);
+        // Empty skip set equals derive_psl identically.
+        let empty = derive_psl_ablate(proto, &[]);
+        assert_eq!(empty, base, "empty skip must equal derive_psl for {proto}");
+
+        // Skipping non-firing / unknown rules equals mechanical derivation (without overrides).
+        let noop = derive_psl_ablate(proto, &["nonexistent_rule".into(), "bogus_law".into()]);
+        assert_eq!(
+            noop,
+            derive_psl_mechanical(proto),
+            "non-firing skip must equal derive_psl_mechanical for {proto}"
+        );
+
+        // Duplicate and reversed skip lists produce identical traces.
+        let firing: Vec<String> = base
+            .steps
+            .iter()
+            .filter(|s| !s.rule.starts_with("render_") && !s.rule.starts_with("clean_"))
+            .map(|s| s.rule.clone())
+            .collect();
+        if firing.len() >= 2 {
+            let a = vec![firing[0].clone(), firing[1].clone()];
+            let rev = vec![firing[1].clone(), firing[0].clone()];
+            let dup = vec![firing[0].clone(), firing[1].clone(), firing[0].clone()];
+            let tr_a = derive_psl_ablate(proto, &a);
+            assert_eq!(
+                tr_a,
+                derive_psl_ablate(proto, &rev),
+                "skip order invariance for {proto}"
+            );
+            assert_eq!(
+                tr_a,
+                derive_psl_ablate(proto, &dup),
+                "skip idempotence for {proto}"
+            );
+            for skipped in &a {
+                assert!(
+                    tr_a.steps.iter().all(|s| &s.rule != skipped),
+                    "skipped rule {skipped} still appeared for {proto}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn law_10_east_slavic_exhaustive_singles_and_pairs_round_trip() {
+    // All 32 Ukrainian letters excluding ґ (documented lossy merger with г -> g).
+    let uk_alpha: Vec<char> = "абвгдеєжзиіїйклмнопрстуфхцчшщьюя".chars().collect();
+    let mut uk_failures = Vec::new();
+    for &a in &uk_alpha {
+        // Word-initial ь is phonotactically impossible; `j` without a preceding consonant is `й`.
+        if a == 'ь' {
+            continue;
+        }
+        let s = a.to_string();
+        let r = verify_uk_round_trip(&s);
+        if !r.exact {
+            uk_failures.push(format!("{s} -> {} -> {}", r.ruthenian, r.round_tripped));
+        }
+        for &b in &uk_alpha {
+            // `ь` only occurs after a consonant; `й` after a consonant can occur in compounds.
+            if b == 'ь' && "аеєиіїоуюяйь".contains(a) {
+                continue;
+            }
+            let pair: String = [a, b].into_iter().collect();
+            let r = verify_uk_round_trip(&pair);
+            if !r.exact {
+                uk_failures.push(format!("{pair} -> {} -> {}", r.ruthenian, r.round_tripped));
+            }
+        }
+    }
+    assert!(
+        uk_failures.is_empty(),
+        "UK round-trip failures ({}): {:?}",
+        uk_failures.len(),
+        &uk_failures[..uk_failures.len().min(20)]
+    );
+
+    // All 32 Belarusian letters including ў.
+    let be_alpha: Vec<char> = "абвгдеёжзійклмнопрстуўфхцчшыьэюя".chars().collect();
+    let mut be_failures = Vec::new();
+    for &a in &be_alpha {
+        if a == 'ь' {
+            continue;
+        }
+        let s = a.to_string();
+        let r = verify_be_round_trip(&s);
+        if !r.exact {
+            be_failures.push(format!("{s} -> {} -> {}", r.ruthenian, r.round_tripped));
+        }
+        for &b in &be_alpha {
+            if b == 'ь' && "аеёіоуыэюяйь".contains(a) {
+                continue;
+            }
+            let pair: String = [a, b].into_iter().collect();
+            let r = verify_be_round_trip(&pair);
+            if !r.exact {
+                be_failures.push(format!("{pair} -> {} -> {}", r.ruthenian, r.round_tripped));
+            }
+        }
+    }
+    assert!(
+        be_failures.is_empty(),
+        "BE round-trip failures ({}): {:?}",
+        be_failures.len(),
+        &be_failures[..be_failures.len().min(20)]
+    );
+
+    // Real Ukrainian consonant+й words (regression for `d'j` decoding as `ь` instead of `й`),
+    // plus tricky 3-letter boundary triples across both alphabets.
+    for word in [
+        "підйом",
+        "зйомка",
+        "обйом",
+        "відйом",
+        "вйо",
+        "Підйом",
+        "ПІДЙОМ",
+        "м'ясо",
+        "з'їзд",
+        "об'єкт",
+        "бьа",
+    ] {
+        let r = verify_uk_round_trip(word);
+        assert!(
+            r.exact,
+            "UK word round-trip failed for {word}: {} -> {}",
+            r.ruthenian, r.round_tripped
+        );
+    }
+    let uk_tricky: Vec<char> = "бдзсцчшщйьаеєиіїоуюя".chars().collect();
+    let mut uk_triples = Vec::new();
+    for &a in &uk_tricky {
+        if a == 'ь' {
+            continue;
+        }
+        for &b in &uk_tricky {
+            if b == 'ь' && "аеєиіїоуюяйь".contains(a) {
+                continue;
+            }
+            for &c in &uk_tricky {
+                if c == 'ь' && "аеєиіїоуюяйь".contains(b) {
+                    continue;
+                }
+                let s: String = [a, b, c].into_iter().collect();
+                let r = verify_uk_round_trip(&s);
+                if !r.exact {
+                    uk_triples.push(format!("{s} -> {} -> {}", r.ruthenian, r.round_tripped));
+                }
+            }
+        }
+    }
+    assert!(
+        uk_triples.is_empty(),
+        "UK triple round-trip failures ({}): {:?}",
+        uk_triples.len(),
+        &uk_triples[..uk_triples.len().min(20)]
+    );
+
+    let be_tricky: Vec<char> = "бдзсцчшйьуўаеёіоэюя".chars().collect();
+    let mut be_triples = Vec::new();
+    for &a in &be_tricky {
+        if a == 'ь' {
+            continue;
+        }
+        for &b in &be_tricky {
+            if b == 'ь' && "аеёіоуэюяйь".contains(a) {
+                continue;
+            }
+            for &c in &be_tricky {
+                if c == 'ь' && "аеёіоуэюяйь".contains(b) {
+                    continue;
+                }
+                let s: String = [a, b, c].into_iter().collect();
+                let r = verify_be_round_trip(&s);
+                if !r.exact {
+                    be_triples.push(format!("{s} -> {} -> {}", r.ruthenian, r.round_tripped));
+                }
+            }
+        }
+    }
+    assert!(
+        be_triples.is_empty(),
+        "BE triple round-trip failures ({}): {:?}",
+        be_triples.len(),
+        &be_triples[..be_triples.len().min(20)]
+    );
+}
+
+#[test]
+fn law_11_ocs_doublet_idempotence_and_orthography() {
+    let words = [
+        "golova", "gorod", "moloko", "bjerjeg", "djerjevo", "svjetcza", "mjedzza", "odin",
+        "oljenj", "dom", "kniga", "voda", "polje", "ruka", "noczj", "lis", "svit", "vorota",
+        "zoloto", "poroh",
+    ];
+    for w in words {
+        let d1 = generate_ocs_doublet(w);
+        assert!(
+            is_valid_ruthenian_ascii(&d1.learned),
+            "OCS doublet of {w:?} is not valid Ruthenian ASCII: {:?}",
+            d1.learned
+        );
+        if d1.eligible {
+            assert_ne!(
+                d1.learned, d1.native,
+                "eligible OCS doublet of {w:?} must differ from native"
+            );
+            // Applying OCS doublet conversion a second time is idempotent.
+            let d2 = generate_ocs_doublet(&d1.learned);
+            assert_eq!(
+                d2.learned, d1.learned,
+                "OCS doublet not idempotent for {w:?} -> {:?} -> {:?}",
+                d1.learned, d2.learned
+            );
+        } else {
+            assert_eq!(
+                d1.learned, d1.native,
+                "ineligible word {w:?} must return native unchanged"
             );
         }
     }
