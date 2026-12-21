@@ -83,8 +83,8 @@ pub use phonetics::{
 };
 pub use playground::{PlaygroundOutput, PlaygroundWordResult, run_custom_rules};
 pub use psl::{
-    DerivationStep, DerivationTrace, PslOverride, derive_psl, derive_psl_mechanical, normalize_psl,
-    psl_overrides, psl_program, sound_law_label,
+    DerivationStep, DerivationTrace, PslOverride, derive_psl, derive_psl_ablate,
+    derive_psl_mechanical, normalize_psl, psl_overrides, psl_program, sound_law_label,
 };
 
 /// Skladyvajet razlozzenyje poslidovatjeljnosti `Unicode NFD` (osnovnaja bukva

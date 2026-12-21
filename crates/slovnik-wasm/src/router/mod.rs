@@ -71,6 +71,31 @@ fn syllables(word: &str) -> Value {
     })
 }
 
+fn derivation(trace: ph::DerivationTrace) -> Value {
+    let word = &trace.output;
+    // The laws that fired, named in Ruthenian, with the forms in ASCII; a
+    // step whose forms read the same is not shown.
+    let steps: Vec<Value> = trace
+            .steps
+            .iter()
+            .filter_map(|step| {
+                let before = ling::sanitize_ruthenian_ascii(&step.before).to_ascii_lowercase();
+                let after = ling::sanitize_ruthenian_ascii(&step.after).to_ascii_lowercase();
+                (!before.eq_ignore_ascii_case(&after)).then(|| {
+                    json!({"rule": step.rule, "law": ph::sound_law_label(&step.rule), "before": before, "after": after})
+                })
+            })
+            .collect();
+    json!({
+        "trace": trace,
+        "steps": steps,
+        "russian": ph::project_trace_to_russian(&trace),
+        "ukrainian": ph::project_trace_to_ukrainian(&trace, word.ends_with("tj")),
+        "polish": ph::project_to_polish_approx(word),
+        "doublet": ph::is_eligible_for_ocs_doublet(word).then(|| ph::generate_ocs_doublet(word))
+    })
+}
+
 routes! {
     "ping" {} => Ok(json!({"version": env!("CARGO_PKG_VERSION"), "ops": OPS})),
     "inflect_noun" { lemma: String } => morphology::noun_table(&lemma),
@@ -83,30 +108,11 @@ routes! {
     "analyze_form" {
         surface: String, known_lemmas: Option<BTreeMap<String, Vec<Pos>>>
     } => Ok(json!(ling::analyze_form(&surface, known_lemmas.as_ref()))),
-    "derive_psl" { proto: String } => {
-        let trace = ph::derive_psl(&proto);
-        let word = &trace.output;
-        // The laws that fired, named in Ruthenian, with the forms in ASCII; a
-        // step whose forms read the same is not shown.
-        let steps: Vec<Value> = trace
-            .steps
-            .iter()
-            .filter_map(|step| {
-                let before = ling::sanitize_ruthenian_ascii(&step.before).to_ascii_lowercase();
-                let after = ling::sanitize_ruthenian_ascii(&step.after).to_ascii_lowercase();
-                (!before.eq_ignore_ascii_case(&after)).then(|| {
-                    json!({"law": ph::sound_law_label(&step.rule), "before": before, "after": after})
-                })
-            })
-            .collect();
-        Ok(json!({
-            "trace": trace,
-            "steps": steps,
-            "russian": ph::project_trace_to_russian(&trace),
-            "ukrainian": ph::project_trace_to_ukrainian(&trace, word.ends_with("tj")),
-            "polish": ph::project_to_polish_approx(word),
-            "doublet": ph::is_eligible_for_ocs_doublet(word).then(|| ph::generate_ocs_doublet(word))
-        }))
+    "derive_psl" { proto: String } => Ok(derivation(ph::derive_psl(&proto))),
+    "derive_psl_ablate" { proto: String, skip: Vec<String> } => {
+        let mut result = derivation(ph::derive_psl_ablate(&proto, &skip));
+        result["skipped"] = json!(skip);
+        Ok(result)
     },
     "ocs_doublet" { word: String } => Ok(json!(ph::generate_ocs_doublet(&word))),
     "adapt_loan" {

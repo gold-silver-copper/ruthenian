@@ -53,6 +53,17 @@ export function wikilinkText(text, esc, highlight = '') {
   }).join('');
 }
 
+export function renderAblationStrip(proto, steps, esc) {
+  const laws = [...new Set((steps || [])
+    .filter(s => s.law && !s.rule?.startsWith('render_') && !s.rule?.startsWith('clean_'))
+    .map(s => s.law))];
+  if (!proto || !laws.length) return '';
+  return `<div class="ablate-bar" data-ablate="${esc(proto)}">
+    <div class="chips">${laws.map(law => `<button type="button" data-skip="${esc(law)}" aria-pressed="false">✓ ${esc(law)}</button>`).join('')}</div>
+    <div class="ablate-out dim" hidden></div>
+  </div>`;
+}
+
 async function reflexes(ctx, proto, word) {
   const { esc } = ctx;
   const d = await ctx.wasm.call('derive_psl', { proto }).catch(() => null);
@@ -69,7 +80,7 @@ async function reflexes(ctx, proto, word) {
   return `<div class="scroll-x"><table class="wikitable">
     <thead><tr>${columns.map(([label]) => `<th>${esc(label)}</th>`).join('')}</tr></thead>
     <tbody><tr>${columns.map(([, value]) => `<td>${value}</td>`).join('')}</tr></tbody>
-  </table></div>`;
+  </table></div>${renderAblationStrip(proto, d.steps, esc)}`;
 }
 
 export function renderParadigmGrid(ctx, cells, rows = CASES, rowKey = 'case', cols = NUMBERS, colKey = 'number', flash = false) {
@@ -326,7 +337,7 @@ export async function renderArticle(container, ctx, rawWord, subTab = ROUTES.sub
 
   container.innerHTML = `
     <h1 class="article-title">
-      <span>${esc(primary.word)}</span>
+      <span>${esc(primary.word)} <button type="button" class="mini-btn speak-btn" data-speak="${esc(primary.word)}" aria-pressed="false" aria-label="${esc(primary.word)}">♪</button></span>
       ${entries.length === 1 ? `<span class="layer-tag ${layerBadgeClass(prov.layer)}">${esc(prov.layer_short || ctx.layerShort(prov.layer))}</span>` : ''}
     </h1>
     ${ctx.nested ? '' : `<div class="article-sub">${esc(t('article.from_slovnik'))} · ${esc(entries.length > 1 ? t('article.sections_count', { n: entries.length }) : (primary.pos_qru || ctx.posLabel(primary.pos)))}</div>`}

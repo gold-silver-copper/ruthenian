@@ -2,6 +2,7 @@
 // smart query routing, inline inspection, and Grift's Great Schema cloth.
 
 import { renderQuery, inspectClick } from './inspect.js';
+import { speakRuthenian } from './voice.js';
 import { createWasmClient } from './wasm.js';
 import { articleHash, articleLabel, createDataClient } from './data.js';
 import { layerBadgeClass } from './article.js';
@@ -182,6 +183,7 @@ async function renderMainPage(container, ctx) {
         <h3>╬ ${esc(t('rail.wotd'))}</h3>
         <p>
           <a class="wikilink" href="${articleHash(wotd.word)}"><b style="font-size:17px">${esc(wotd.word)}</b></a>
+          <button type="button" class="mini-btn speak-btn" data-speak="${esc(wotd.word)}" aria-pressed="false" aria-label="${esc(wotd.word)}">♪</button>
           <span class="layer-tag ${layerBadgeClass(wotd.provenance?.layer)}">${esc(wotd.provenance?.layer_short || 'S1')}</span>
           <span class="dim">(${esc(wotd.pos_qru || posLabel(wotd.pos))})</span>
         </p>
@@ -517,6 +519,10 @@ async function hydrateChrome() {
   }
 }
 
+document.addEventListener('click', (event) => {
+  const speakBtn = event.target.closest('button[data-speak]');
+  if (speakBtn) speakRuthenian(speakBtn.dataset.speak, speakBtn);
+});
 document.getElementById('wiki-content')?.addEventListener('click', (event) => {
   if (activeCtx) inspectClick(event, activeCtx);
 });
