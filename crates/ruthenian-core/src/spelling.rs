@@ -279,15 +279,28 @@ fn ends_with_letter(stem: &str, letter: &str) -> bool {
     }
 }
 
+/// Konczajet li sja osnova na szipjaszczij soglasnyj (`zz`, `sz`, `cz`, `szcz`)
+/// (§2.2, §3.8 pravilo 2).
+///
+/// Odin istocznik istiny dlja [`SEAM`] i dlja cztjenijego mjagkih osnovov
+/// srjednogo rodogo na `-e` v `lemma.rs` (`czudoviszcze`, `lozze`).
+pub(crate) fn ends_with_hushing(stem: &str) -> bool {
+    ["zz", "sz", "cz", "szcz"]
+        .iter()
+        .any(|h| ends_with_letter(stem, h))
+}
+
 /// Primjenjajet [`SEAM`] — pravila szovogo iz §3.8, v porjadoci spisokogo. Ta
 /// funkcija jest interprjetator i nje sodjerzzajet lingvistiki; pravila jesut
 /// v objavljeniji.
 ///
 /// Pravilo 2 pokryvajet zvatjeljnyj padjezz (`otjecze`, `druzze`),
-/// nastojaszczije okonczanija glagologo (`piszesz`, §7.3) i rjad
-/// `-jem`/`-jego`, kotoryj po tjeh osnovah jest prosto `-om` i `-ogo` — tam
-/// nikogda nje jest bylo `j`, kotoryj by bylo nudzzno opuskatj, potomu czto
-/// pravilo 2 jego tam boljsze nje stavit.
+/// nastojaszczije okonczanija glagologo (`piszesz`, §7.3), sravnitjeljnuju
+/// stjepjenj (`dorozzejsz`, §4.3), mjagkije osnovy srjednogo rodogo na
+/// szipjaszczij (`czudoviszcze`, `czudoviszczego`, `czudoviszczem`, §3.4) i
+/// mnozzestvjennoje czislo trjetogo sklonjenijego (`noczev`, `noczam`, §3.6).
+/// Tvjerdyje osnovy na szipjaszczij i na `c` prinimajut tvjerdyje okonczanija
+/// `-om` i `-ogo` (`nozzom`, `otjecogo`) bjez izminjenijego.
 ///
 /// **Mjezzdu pravilom 1 i pravilom 3 jest ranjsze stojalo jeszcze odno pravilo,
 /// i jego ustranjenije jest sdilalo pravilo 2 prostym.** Ono jest glasilo: *po
@@ -405,7 +418,7 @@ const VOWELS: [char; 6] = ['a', 'e', 'i', 'o', 'u', 'y'];
 /// assert_eq!(join("nozz", "jy"), "nozzi");
 /// assert_eq!(join("sj", "im"), "sjim");       // the stem is invariant (§2.5)
 /// assert_eq!(join("kon", "ji"), "konji");
-/// assert_eq!(join("czitaj", "jesz"), "czitajesz"); // rule 3b: jj is one ja
+/// assert_eq!(join("czitaj", "jesz"), "czitajesz"); // rule 3b: jj is one j
 /// ```
 pub fn join(stem: &str, ending: &str) -> String {
     format!("{stem}{}", spell_ending(stem, ending))

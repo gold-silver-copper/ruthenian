@@ -54,12 +54,12 @@ fn corpus_row_count() {
     // rather than a number that moves on its own.
     //
     // Counted by part of speech, so a paradigm cannot be added or lost without
-    // a deliberate edit here. §3: 11 nouns × 24. §4: 48 long + 42 short (the
+    // a deliberate edit here. §3/§12.3: 13 nouns × 24. §4: 48 long + 42 short (the
     // long has no vocative, so six fewer). §5: 88 personal, 14 clitics, 6 + 2
     // reflexive, 23 pronominal, 7 `tot`, 7 + 7 interrogative, 12 relative.
     // §6: 63 cardinals, 15 ordinals. §7: 12 non-past, 9 for the copula, 9 future, 6 imperative, 9 `l`-participle, 1 infinitive, and 8
     // derivations from §7.12.
-    let want = 11 * 24 // §3
+    let want = 13 * 24 // §3 & §12.3
         + 48 + 42 // §4
         + 88 + 14 + 6 + 2 + 23 + 7 + 7 + 7 + 12 // §5
         + 63 + 15 // §6
@@ -201,7 +201,16 @@ fn every_fallback_exercised() {
 #[test]
 fn paradigm_is_form() {
     for lemma in [
-        "dom", "Konj", "Drug", "okno", "polje", "zzena", "nacija", "noczj'",
+        "dom",
+        "Konj",
+        "Drug",
+        "okno",
+        "polje",
+        "czudoviszcze",
+        "taksi",
+        "zzena",
+        "nacija",
+        "noczj'",
     ] {
         let n = Noun::new(lemma);
         let table = n.paradigm();
@@ -274,10 +283,30 @@ fn paradigm_totality() {
     // hardnesses and both animacies, and fails if any resolves onto a missing
     // cell — the only way `noun` can emit UNREADABLE on a readable lemma.
     let lemmas = [
-        "dom", "Drug", "otjec", "Konj", "nozz", "nozzj", // II masculine
-        "okno", "polje", // II neuter
-        "zzena", "kniga", "zjemlja", "nacija", "Sluga'", // I
-        "noczj'", "kostj'", "Myszj'", // III — the last animate, on a hushing stem
+        "dom",
+        "Drug",
+        "otjec",
+        "Konj",
+        "nozz",
+        "nozzj", // II masculine
+        "okno",
+        "polje",
+        "czudoviszcze",
+        "Czudoviszcze",
+        "taksi",
+        "kenguru",
+        "Kjenguru",
+        "kafe", // II neuter
+        "zzena",
+        "kniga",
+        "zjemlja",
+        "nacija",
+        "vrjemja",
+        "imja",
+        "Sluga'", // I
+        "noczj'",
+        "kostj'",
+        "Myszj'", // III — the last animate, on a hushing stem
     ];
     for lemma in lemmas {
         for case in Case::ALL {

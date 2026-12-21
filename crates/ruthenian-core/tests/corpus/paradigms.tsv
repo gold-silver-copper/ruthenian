@@ -1,6 +1,6 @@
 # ruthenian-core conformance corpus
 # the paradigm cells the grammar states; edit a cell only with the rule that produces it
-# rows	652
+# rows	700
 pos	lemma	features	form	section
 noun	dom	Nominative.Singular	dom	3.3
 noun	dom	Vocative.Singular	domje	3.3
@@ -122,6 +122,30 @@ noun	polje	Ablative.Plural	poljem	3.4
 noun	polje	Dative.Plural	poljem	3.4
 noun	polje	Instrumental.Plural	poljami	3.4
 noun	polje	Locative.Plural	poljah	3.4
+noun	czudoviszcze	Nominative.Singular	czudoviszcze	3.4
+noun	czudoviszcze	Vocative.Singular	czudoviszcze	3.4
+noun	czudoviszcze	Accusative.Singular	czudoviszcze	3.4
+noun	czudoviszcze	Genitive.Singular	czudoviszczego	3.4
+noun	czudoviszcze	Ablative.Singular	czudoviszcza	3.4
+noun	czudoviszcze	Dative.Singular	czudoviszczu	3.4
+noun	czudoviszcze	Instrumental.Singular	czudoviszczem	3.4
+noun	czudoviszcze	Locative.Singular	czudoviszczi	3.4
+noun	czudoviszcze	Nominative.Dual	czudoviszczi	3.4
+noun	czudoviszcze	Vocative.Dual	czudoviszczi	3.4
+noun	czudoviszcze	Accusative.Dual	czudoviszczi	3.4
+noun	czudoviszcze	Genitive.Dual	czudoviszczu	3.4
+noun	czudoviszcze	Ablative.Dual	czudoviszczema	3.4
+noun	czudoviszcze	Dative.Dual	czudoviszczema	3.4
+noun	czudoviszcze	Instrumental.Dual	czudoviszczema	3.4
+noun	czudoviszcze	Locative.Dual	czudoviszczu	3.4
+noun	czudoviszcze	Nominative.Plural	czudoviszcza	3.4
+noun	czudoviszcze	Vocative.Plural	czudoviszcza	3.4
+noun	czudoviszcze	Accusative.Plural	czudoviszcza	3.4
+noun	czudoviszcze	Genitive.Plural	czudoviszczev	3.4
+noun	czudoviszcze	Ablative.Plural	czudoviszczem	3.4
+noun	czudoviszcze	Dative.Plural	czudoviszczem	3.4
+noun	czudoviszcze	Instrumental.Plural	czudoviszczami	3.4
+noun	czudoviszcze	Locative.Plural	czudoviszczah	3.4
 noun	zzena	Nominative.Singular	zzena	3.5
 noun	zzena	Vocative.Singular	zzeno	3.5
 noun	zzena	Accusative.Singular	zzenu	3.5
@@ -266,6 +290,30 @@ noun	noczj'	Ablative.Plural	noczam	3.6
 noun	noczj'	Dative.Plural	noczam	3.6
 noun	noczj'	Instrumental.Plural	noczami	3.6
 noun	noczj'	Locative.Plural	noczah	3.6
+noun	taksi	Nominative.Singular	taksi	12.3
+noun	taksi	Vocative.Singular	taksi	12.3
+noun	taksi	Accusative.Singular	taksi	12.3
+noun	taksi	Genitive.Singular	taksijego	12.3
+noun	taksi	Ablative.Singular	taksija	12.3
+noun	taksi	Dative.Singular	taksiju	12.3
+noun	taksi	Instrumental.Singular	taksijem	12.3
+noun	taksi	Locative.Singular	taksiji	12.3
+noun	taksi	Nominative.Dual	taksiji	12.3
+noun	taksi	Vocative.Dual	taksiji	12.3
+noun	taksi	Accusative.Dual	taksiji	12.3
+noun	taksi	Genitive.Dual	taksiju	12.3
+noun	taksi	Ablative.Dual	taksijema	12.3
+noun	taksi	Dative.Dual	taksijema	12.3
+noun	taksi	Instrumental.Dual	taksijema	12.3
+noun	taksi	Locative.Dual	taksiju	12.3
+noun	taksi	Nominative.Plural	taksija	12.3
+noun	taksi	Vocative.Plural	taksija	12.3
+noun	taksi	Accusative.Plural	taksija	12.3
+noun	taksi	Genitive.Plural	taksijev	12.3
+noun	taksi	Ablative.Plural	taksijem	12.3
+noun	taksi	Dative.Plural	taksijem	12.3
+noun	taksi	Instrumental.Plural	taksijami	12.3
+noun	taksi	Locative.Plural	taksijah	12.3
 short_adjective	dobr	Nominative.Singular.Masculine	dobr	4.1
 short_adjective	dobr	Vocative.Singular.Masculine	dobrje	4.1
 short_adjective	dobr	Accusative.Singular.Masculine	dobr	4.1
