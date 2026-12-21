@@ -51,12 +51,12 @@ pub enum Pos {
 
 /// Glagoly pjervogo klassa na soglasnyj, kotoryh citatnuju formu njeljzja
 /// vosstanovitj iz liczna okonczanija, i kotoryje `ruthenian_core` nje hranit v
-/// tablici skrytyh osnovov: `njesti` (`njes-`), `vjezti` (`vjez-`) i pristavocznyj
+/// tablici skrytyh osnovov: `idti` (`id-`), `njesti` (`njes-`), `vjezti` (`vjez-`) i pristavocznyj
 /// `pomoczj` (`pomog-`).
-const CONSONANT_VERBS: &[&str] = &["njesti", "vjezti", "pomoczj"];
+const CONSONANT_VERBS: &[&str] = &["idti", "njesti", "vjezti", "pomoczj"];
 
 /// Zamknutyj spisok glagolov, kotoryh formy analizator iszczet po tablici:
-/// glagoly so skrytoj osnovoj iz dvizzka (`hidden_stem_verbs`: `zzitj`, `itj`,
+/// glagoly so skrytoj osnovoj iz dvizzka (`hidden_stem_verbs`: `zzitj`, `jisti`,
 /// `vjesti`, `moczj`…) i `CONSONANT_VERBS`. Analizator hranit toljko citatnyje
 /// formy; kazzduju formu strojit dvizzok (§7.3), potomu v `l`-priczastiji `l`
 /// sja sohranjajet po kazzdom soglasnom (`mogl`, `njesl`, `pjekl`), kromje `d` i
@@ -909,10 +909,10 @@ mod tests {
         for (word, lemma, person, number) in [
             ("zzivu", "zzitj", Person::First, Number::Singular),
             ("plyvu", "plytj", Person::First, Number::Singular),
-            ("idu", "itj", Person::First, Number::Singular),
-            ("idjet", "itj", Person::Third, Number::Singular),
-            ("idjeta", "itj", Person::Second, Number::Dual),
-            ("idjetje", "itj", Person::Third, Number::Dual),
+            ("idu", "idti", Person::First, Number::Singular),
+            ("idjet", "idti", Person::Third, Number::Singular),
+            ("idjeta", "idti", Person::Second, Number::Dual),
+            ("idjetje", "idti", Person::Third, Number::Dual),
             ("hoczu", "hotjetj", Person::First, Number::Singular),
             ("hoczesz", "hotjetj", Person::Second, Number::Singular),
             ("njesu", "njesti", Person::First, Number::Singular),
@@ -927,7 +927,7 @@ mod tests {
         }
         require("hotisz", "hotjetj", Pos::Verb, "present");
         for inf in [
-            "itj", "njesti", "vjesti", "vjezti", "moczj", "pomoczj", "pjeczj", "tjeczj",
+            "idti", "jisti", "njesti", "vjesti", "vjezti", "moczj", "pomoczj", "pjeczj", "tjeczj",
         ] {
             require(inf, inf, Pos::Verb, "infinitive");
         }
@@ -936,7 +936,10 @@ mod tests {
                 .iter()
                 .any(|a| a.lemma == "njesti")
         );
-        assert!(!analyze_form("idu", None).iter().any(|a| a.lemma == "idti"));
+        // "Go" and "eat" no longer share a form.
+        assert!(!analyze_form("idu", None).iter().any(|a| a.lemma == "jisti"));
+        assert!(!analyze_form("jidu", None).iter().any(|a| a.lemma == "idti"));
+        require("jidu", "jisti", Pos::Verb, "irregular_present");
         for (word, lemma) in [
             ("mogl", "moczj"),
             ("pomogl", "pomoczj"),

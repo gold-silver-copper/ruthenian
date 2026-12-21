@@ -119,6 +119,8 @@ pub fn sound_law_label(rule: &str) -> &'static str {
         "Naprjazzennyj jer"
     } else if starts(&["liquid_jer", "syllabic_", "tautosyllabic_"]) {
         "Jer pri plavnom"
+    } else if rule == "prothetic_j_yat" {
+        "Protjeticzeskij j pjerjed jatjem"
     } else if starts(&["yat_"]) {
         "Jatj v i"
     } else if starts(&["pleophony", "telt_"]) {
@@ -235,6 +237,18 @@ const PSL_OVERRIDES: &[PslOverride] = &[
         ruthenian: "svjetcza",
         russian_yat_form: "svjetcza",
         reason: "Zapisj etimonogo v slovarji; ustanovlenaja forma jest svjetcza (§2.6, §2.6a).",
+    },
+    PslOverride {
+        normalized_proto: "jьti",
+        ruthenian: "idti",
+        russian_yat_form: "idti",
+        reason: "Infinitiv vyrovnjan po osnovi id- (idu, idjesz), kak russkoje idti: citatnaja forma pokazyvajet osnovu, i glagol sja sprjagajet po pravilu bjez tablicy (§7.3).",
+    },
+    PslOverride {
+        normalized_proto: "iti",
+        ruthenian: "idti",
+        russian_yat_form: "idti",
+        reason: "Zapisj etimona bjez naczaljna j; ustanovlenaja forma jest idti (§7.3).",
     },
     PslOverride {
         normalized_proto: "pьsati",
@@ -460,6 +474,11 @@ pub fn normalize_psl(proto: &str) -> String {
 ///     jatj s `e`; togda mistnyj padjezz `dome` byl by ravn zvatjeljnomu
 ///     padjezzu `domje`, i grammatika by utratila razliczije padjezzov.
 ///     Starocjerkovnoslavjanskij jazyk hranit `ě`.
+///     Pjerjed tim zakonom jatj v naczali slova prinimajet `j`
+///     (`prothetic_j_yat`), kak v vsjeh vostocznoslavjanskih jazykah: `*ěsti` →
+///     `jisti`, `*ěda` → `jida`, kak `*jěxati` → `jihatj`. Bjez togo zakona
+///     prisutstvije `j` by zavisilo ot napisanija rjekonstrukcijy, a `isti` by
+///     sovpadalo s `idti` v vsjeh licznyh formah (`idu`).
 /// 14. **Ozvonczenije `s`** (`s_voicing_zdorov`): po padjeniji jerogo `s` pjerjed
 ///     zvonkim szumnym soglasnym dajet `z`. Pravilo jest zapisano toljko dlja
 ///     odinogo korjenjego: `*sъdorvъ` → `zdorov`.
@@ -658,7 +677,9 @@ pub const PSL_LAWS: RuleSet<'static> = sound_laws! {
         infinitive_eti: "ěti" => "etᵽ" / "" _ "$";
         infinitive_ti: "ti" => "tᵽ" / "{V_FULL}" _ "$";
 
-        // 13. Yat reflex (*ě -> i — Ukrainian reflex, §2.6)
+        // 13. Yat reflex (*ě -> i — Ukrainian reflex, §2.6). Word-initial yat first
+        //     takes the East Slavic prothetic j (*ěsti -> jisti, like *jěxati -> jihatj).
+        prothetic_j_yat: "ě" => "jě" / "^" _ "";
         yat_to_i: "ě" => "i";
 
         // 14. Post-jer voicing assimilation on s + voiced obstruent (e.g. *sъdorvъ -> zdorov)

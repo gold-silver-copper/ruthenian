@@ -380,6 +380,9 @@ pub fn ru_to_ruthenian(word: &str) -> String {
         match c {
             'ё' => pre.push('е'),
             'Ё' => pre.push('Е'),
+            // Word-initial yat takes the prothetic j, as in the sound law
+            // `prothetic_j_yat` (ѣхать -> jihatj, like *ěsti -> jisti).
+            'ѣ' | 'Ѣ' if pre.is_empty() => pre.push_str("йи"),
             'ѣ' | 'Ѣ' => pre.push('и'),
             'і' | 'І' => pre.push('и'),
             'ѳ' | 'Ѳ' => pre.push('ф'),
@@ -529,6 +532,8 @@ pub fn ocs_to_ruthenian(word: &str) -> String {
                 }
             }
             'ы' => out.push('y'),
+            // Word-initial yat takes the prothetic j (`prothetic_j_yat`).
+            'ѣ' if out.is_empty() => out.push_str("ji"),
             'ѣ' => out.push('i'),
             'ю' => out.push_str("ju"),
             'я' | 'ꙗ' | 'ѧ' | 'ѩ' => out.push_str("ja"),
