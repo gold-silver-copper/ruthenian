@@ -4,33 +4,33 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#050404" />
-  <title>SLOVNIK — Svobodnyj rusinskij slovarj</title>
+  <title>SLOVNIK</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23050404'/%3E%3Crect x='2' y='2' width='28' height='28' fill='none' stroke='%23cfb53b' stroke-width='2'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-size='20' fill='%23e8e2d2'%3E%E2%95%AC%3C/text%3E%3C/svg%3E" />
-  <meta name="description" content="Slovnik: svobodnyj pjatislojnyj rusinskij slovarj, viki-statji, zzivoje slovoizmjenjenije VASM i prilozzjenija po grammatikje." />
+  <meta name="description" content="" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
   <canvas id="fx" aria-hidden="true"></canvas>
 
-  <!-- The tab bar of the whole site; this page is its Rusinskij tab. -->
-  <nav class="site-nav" aria-label="Razdjely sajta">
-    <a href="../#home">☦ Naczalo</a>
+  <!-- The tab bar of the whole site; this page is its qru tab. -->
+  <nav class="site-nav" data-i18n-aria="nav.aria">
+    <a href="../#home" data-i18n="nav.home"></a>
     <a href="../#grift">Grift</a>
-    <a href="./" aria-current="page">Rusinskij</a>
-    <a href="../#linguistics">Jazykoznanije</a>
+    <a href="./" aria-current="page" data-i18n="nav.rusinskij"></a>
+    <a href="../#linguistics" data-i18n="nav.linguistics"></a>
     <a href="../#ratatui">Ratatui</a>
   </nav>
 
   <div class="wiki-shell">
     <!-- Left MediaWiki navigation rail -->
-    <aside class="wiki-rail" id="wiki-rail" aria-label="Navigacija Slovnika">
+    <aside class="wiki-rail" id="wiki-rail" data-i18n-aria="rail.aria">
       <div class="rail-brand">
-        <a href="#/Glavnaja" class="logo-link" aria-label="SLOVNIK">
+        <a href="#/" data-route-spec="main:home" class="logo-link" data-i18n-aria="site.brand">
           <div class="logo" aria-hidden="true">
             <span>S</span><span>L</span><span>O</span><span>V</span><span>N</span><span>I</span><span>K</span>
           </div>
           <div class="logo-sub">
-            <span class="gold">rusinskij</span> · <span class="silver">slovarj</span>
+            <span class="gold" data-i18n="rail.logo_sub_gold"></span> · <span class="silver" data-i18n="rail.logo_sub_silver"></span>
           </div>
         </a>
         <div class="rope" aria-hidden="true">─•─╬─•─</div>
@@ -38,46 +38,46 @@
 
       <nav class="rail-nav" id="rail-nav">
         <div class="rail-group">
-          <div class="rail-heading">Navigacija</div>
-          <a href="#/Glavnaja" data-route="Glavnaja">Glavnaja stranica</a>
-          <a href="#/Spjecialjnoje:Poisk" data-route="Spjecialjnoje:Poisk">Poisk po slovarju</a>
-          <a href="#/Spjecialjnoje:Sluczajnaja" id="random-link" data-route="Spjecialjnoje:Sluczajnaja">Sluczajnaja statja</a>
-          <a href="#/slovo/golova" id="wotd-link">Slovo dnja</a>
+          <div class="rail-heading" data-i18n="rail.heading.nav"></div>
+          <a href="#/" data-route-spec="main:home" data-i18n="rail.main_page"></a>
+          <a href="#/" data-route-spec="special:poisk" data-i18n="rail.search_dict"></a>
+          <a href="#/" id="random-link" data-route-spec="special:random" data-i18n="rail.random_article"></a>
+          <a href="#/" id="wotd-link" data-route-spec="word:golova" data-i18n="rail.wotd"></a>
         </div>
 
         <div class="rail-group">
-          <div class="rail-heading">Instrumjenty</div>
-          <a href="#/Spjecialjnoje:Sklonjenije" data-route="Spjecialjnoje:Sklonjenije">Sklonjenije i razbor</a>
-          <a href="#/Spjecialjnoje:Fonologija" data-route="Spjecialjnoje:Fonologija">Fonologija i pismo</a>
-          <a href="#/Spjecialjnoje:Sintaksis" data-route="Spjecialjnoje:Sintaksis">Sintaksis</a>
+          <div class="rail-heading" data-i18n="rail.heading.tools"></div>
+          <a href="#/" data-route-spec="special:sklonjenije" data-i18n="rail.inflection_analysis"></a>
+          <a href="#/" data-route-spec="special:fonologija" data-i18n="rail.phonology_script"></a>
+          <a href="#/" data-route-spec="special:sintaksis" data-i18n="rail.syntax"></a>
         </div>
 
         <div class="rail-group">
-          <div class="rail-heading">Prilozzjenija</div>
-          <a href="#/Prilozzjenije:Grammatika" data-route="Prilozzjenije:Grammatika">Grammatika</a>
-          <a href="#/Prilozzjenije:Tipologija" data-route="Prilozzjenije:Tipologija">Tipologija</a>
-          <a href="#/Prilozzjenije:Biblija" data-route="Prilozzjenije:Biblija">Biblija i korpus</a>
-          <a href="#/Prilozzjenije:Sravnjenije" data-route="Prilozzjenije:Sravnjenije">Korjeni i dialjekty</a>
-          <a href="#/Prilozzjenije:Kolofon" data-route="Prilozzjenije:Kolofon">Kolofon i mjetriki</a>
+          <div class="rail-heading" data-i18n="rail.heading.appendices"></div>
+          <a href="#/" data-route-spec="appendix:grammatika" data-i18n="rail.grammar"></a>
+          <a href="#/" data-route-spec="appendix:tipologija" data-i18n="rail.typology"></a>
+          <a href="#/" data-route-spec="appendix:biblija" data-i18n="rail.bible_corpus"></a>
+          <a href="#/" data-route-spec="appendix:sravnjenije" data-i18n="rail.roots_dialects"></a>
+          <a href="#/" data-route-spec="appendix:kolofon" data-i18n="rail.colophon_metrics"></a>
         </div>
 
         <div class="rail-group">
-          <div class="rail-heading">Izbrannoje</div>
+          <div class="rail-heading" data-i18n="rail.heading.featured"></div>
           <div class="rail-inline" id="rail-featured">
-            <a href="#/slovo/golova">golova</a> ·
-            <a href="#/slovo/svjetcza">svjetcza</a> ·
-            <a href="#/slovo/Drug">Drug</a> ·
-            <a href="#/slovo/noczj'">noczj'</a> ·
-            <a href="#/slovo/lis">lis</a> ·
-            <a href="#/slovo/nacija">nacija</a>
+            <a href="#/" data-route-spec="word:golova" data-i18n-word="true"></a> ·
+            <a href="#/" data-route-spec="word:svjetcza" data-i18n-word="true"></a> ·
+            <a href="#/" data-route-spec="word:drug" data-i18n-word="true"></a> ·
+            <a href="#/" data-route-spec="word:noczj" data-i18n-word="true"></a> ·
+            <a href="#/" data-route-spec="word:lis" data-i18n-word="true"></a> ·
+            <a href="#/" data-route-spec="word:nacija" data-i18n-word="true"></a>
           </div>
         </div>
       </nav>
 
       <div class="rail-foot">
-        <div id="rail-stats" class="dim">Zagruzka…</div>
-        <div id="wasm-pill" class="wasm-line dim">VASM: zagruzka…</div>
-        <button type="button" id="fx-toggle" class="mini-btn" aria-pressed="true">Fon: vkl.</button>
+        <div id="rail-stats" class="dim" data-i18n="rail.loading"></div>
+        <div id="wasm-pill" class="wasm-line dim" data-i18n="rail.wasm_loading"></div>
+        <button type="button" id="fx-toggle" class="mini-btn" aria-pressed="true" data-i18n="rail.bg_on"></button>
       </div>
     </aside>
 
@@ -85,40 +85,41 @@
     <div class="wiki-main">
       <header class="wiki-topbar">
         <div class="topbar-row">
-          <button type="button" id="rail-toggle" class="mini-btn rail-toggle" aria-label="Mjenju">≡ Mjenju</button>
+          <button type="button" id="rail-toggle" class="mini-btn rail-toggle" data-i18n-aria="topbar.menu_aria" data-i18n="topbar.menu_btn"></button>
           <div class="wiki-tabs" id="wiki-tabs" role="tablist"></div>
           <form class="wiki-search" id="wiki-search-form" autocomplete="off">
             <input
               type="text"
               id="wiki-search-input"
-              placeholder="Poisk v Slovnikje (/)"
-              aria-label="Poisk po rusinskim slovam"
+              data-i18n-placeholder="topbar.search_placeholder"
+              data-i18n-aria="topbar.search_aria"
               spellcheck="false"
               autocapitalize="off"
             />
-            <button type="submit">Najti</button>
+            <button type="submit" data-i18n="topbar.find"></button>
             <div class="search-drop" id="wiki-search-drop" hidden></div>
           </form>
         </div>
       </header>
 
       <main class="wiki-paper panel" id="wiki-content" tabindex="-1">
-        <div class="dim">Zapuska Slovnika…</div>
+        <div class="dim" data-i18n="main.boot"></div>
       </main>
 
       <footer class="wiki-footer">
         <div class="rope" aria-hidden="true">─•─•─•─•─╬─•─•─•─•─</div>
         <div class="footer-line">
-          <span>SLOVNIK · ASKII §2.1 · 8 padjezzej × 3 czisla</span>
+          <span data-i18n="footer.summary"></span>
           <span class="dim">·</span>
-          <span id="footer-stats">Slovarj</span>
+          <span id="footer-stats" data-i18n="footer.dict"></span>
           <span class="dim">·</span>
-          <span>100% avtonomno · Rast → VASM</span>
+          <span data-i18n="footer.runtime"></span>
         </div>
       </footer>
     </div>
   </div>
 
+  <script type="module" src="./js/strings.js"></script>
   <script type="module" src="./js/app.js"></script>
 </body>
 </html>

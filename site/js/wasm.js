@@ -1,5 +1,7 @@
-// Slovnik VASM klijent — tocznoje sootvjetstvije ABI crates/slovnik-wasm
-// Eksportirujet createWasmClient() s asinhronnym call(op, payload)
+// Slovnik WASM client — matches crates/slovnik-wasm ABI.
+// Exports createWasmClient() with async call(op, payload).
+
+import { t } from './strings.js';
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8', { fatal: true });
@@ -16,7 +18,7 @@ export function createWasmClient(wasmUrl = './wasm/slovnik_wasm.wasm') {
     initPromise = (async () => {
       const response = await fetch(wasmUrl);
       if (!response.ok) {
-        throw new Error(`Oszibka zagruzki VASM: HTTP ${response.status} (${wasmUrl})`);
+        throw new Error(t('wasm.err_http', { status: response.status, url: wasmUrl }));
       }
       const bytes = await response.arrayBuffer();
       const { instance } = await WebAssembly.instantiate(bytes);
@@ -41,7 +43,7 @@ export function createWasmClient(wasmUrl = './wasm/slovnik_wasm.wasm') {
 
   function invokeRaw(op, payload = {}) {
     if (!exportsObj) {
-      throw new Error('VASM modujl nje inicializirovan');
+      throw new Error(t('wasm.err_uninit'));
     }
     const { memory, alloc, dealloc, dispatch } = exportsObj;
     const buffers = [];
@@ -50,7 +52,7 @@ export function createWasmClient(wasmUrl = './wasm/slovnik_wasm.wasm') {
       const bytes = encoder.encode(text);
       const ptr = alloc(bytes.length) >>> 0;
       if (!ptr) {
-        throw new RangeError('Vhodnyje dannyje VASM prjevyszajut prjedjel 4 MiB');
+        throw new RangeError(t('wasm.err_limit'));
       }
       const pair = [ptr, bytes.length];
       buffers.push(pair);
@@ -76,7 +78,7 @@ export function createWasmClient(wasmUrl = './wasm/slovnik_wasm.wasm') {
     }
 
     if (!parsed || parsed.ok !== true) {
-      const msg = parsed && parsed.error ? parsed.error : `Opjeracija VASM "${op}" nje udalasj`;
+      const msg = parsed && parsed.error ? parsed.error : t('wasm.err_op_failed', { op });
       throw new Error(msg);
     }
     return parsed.data;
