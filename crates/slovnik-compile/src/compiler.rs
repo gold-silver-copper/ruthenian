@@ -5,7 +5,7 @@ use std::fs::File;
 use std::io::{BufRead, BufReader};
 
 use rayon::prelude::*;
-use slovnik_ling::{EnQruLexicon, ParadigmTable, compound, segment_slavic_word};
+use slovnik_ling::{EnQruLexicon, ParadigmTable, attach_prefix, compound, segment_slavic_word};
 use slovnik_phonology::{adapt_greek, adapt_latin, adapt_modern_ipa, adapt_sanskrit, syllabify};
 
 use crate::CompileError;
@@ -21,8 +21,8 @@ use crate::model::{
 };
 use crate::ortho::{
     apply_section_2_1_citation_form, cognate_aligned_fallback, consonants, lemma_ortho,
-    long_adjective_citation, normalize_lookup_key, restore_velar_infinitive, same_consonants, sanitize_to_ruthenian_ascii,
-    slavic_ortho_to_ruthenian,
+    long_adjective_citation, normalize_lookup_key, restore_velar_infinitive, same_consonants,
+    sanitize_to_ruthenian_ascii, slavic_ortho_to_ruthenian,
 };
 use crate::paradigm::{extract_wiktionary_noun_pcfp, generate_entry_forms};
 use crate::raw::{
@@ -91,6 +91,254 @@ const SLAVIC_DUMPS: &[(&str, &str)] = &[
 
 const PCFP_MAX_PER_LANG: usize = 350;
 
+/// Every spelling of a verb prefix in the source languages, with its one
+/// Ruthenian form (§8.5): `(languages, spellings, prefix)`. Each language has
+/// voicing, vowel and dialect variants (`od-`, `від-`, `ад-`, `ode-`) of one
+/// prefix; without this table each of them would found its own headword.
+///
+/// Ukrainian, Belarusian and West Slavic `з-`/`z-` continue `*sъ-` with voicing,
+/// so they are `s-`. Russian and Church Slavonic `пре-` is the learned doublet
+/// of `пере-` and stays apart.
+const VERB_PREFIX_SPELLINGS: &[(&str, &str, &str)] = &[
+    ("ru uk", "пере", "pjerje"),
+    ("be", "пера", "pjerje"),
+    ("pl", "prze", "pjerje"),
+    ("cs", "pře", "pjerje"),
+    ("sh bg", "pre пре", "pjerje"),
+    ("ru cu", "пре прѣ", "prje"),
+    ("ru uk be bg cu sh", "пред предо перед перад", "pjerjed"),
+    ("pl cs sh", "przed przede před pred", "pjerjed"),
+    ("ru uk bg cu sh orv", "при", "pri"),
+    ("be", "пры", "pri"),
+    ("pl cs sh", "przy při pri", "pri"),
+    (
+        "ru uk be bg cu sh orv",
+        "раз рас разо роз рос розі розо",
+        "raz",
+    ),
+    ("pl cs sh", "roz roze raz ras", "raz"),
+    ("ru uk bg cu sh orv", "под подо підо під піді", "pod"),
+    ("be", "пад пада", "pod"),
+    ("pl cs sh", "pod pode", "pod"),
+    ("ru uk be bg cu sh orv", "над надо наді нада", "nad"),
+    ("pl cs sh", "nad nade", "nad"),
+    ("ru bg cu orv", "от ото отъ ѿ", "ot"),
+    ("uk", "від віді одо", "ot"),
+    ("be", "ад ада", "ot"),
+    ("sh", "од", "ot"),
+    ("pl cs sh", "od ode", "ot"),
+    ("ru bg cu sh orv", "из ис изо", "iz"),
+    ("sh", "iz is", "iz"),
+    ("ru bg cu sh orv", "с со съ", "s"),
+    ("uk be", "з зі зо с са", "s"),
+    ("pl cs sh", "z ze s se ś", "s"),
+    ("ru uk bg cu orv", "вз вс взо", "vz"),
+    ("be sh", "уз ус", "vz"),
+    ("pl cs", "wz ws wez vz vze", "vz"),
+    ("sh", "uz us", "vz"),
+    ("ru bg cu", "воз вос возо въз въс", "voz"),
+    ("ru uk bg cu orv", "в во", "v"),
+    ("pl cs", "w we v ve", "v"),
+    ("ru uk be bg cu sh orv", "у", "u"),
+    ("pl cs sh", "u", "u"),
+    ("ru uk bg cu sh orv", "об обо обі", "ob"),
+    ("be", "аб аба", "ob"),
+    ("pl cs sh", "ob obe", "ob"),
+    ("ru uk bg cu sh orv", "о", "o"),
+    ("be", "а", "o"),
+    ("pl cs sh", "o", "o"),
+    ("ru uk bg cu sh orv", "по", "po"),
+    ("be", "па", "po"),
+    ("pl cs sh", "po", "po"),
+    ("ru uk be bg cu sh orv", "на", "na"),
+    ("pl cs sh", "na", "na"),
+    ("ru uk be bg cu sh orv", "за", "za"),
+    ("pl cs sh", "za", "za"),
+    ("ru uk bg cu sh orv", "до", "do"),
+    ("uk", "ді", "do"),
+    ("be", "да", "do"),
+    ("pl cs sh", "do", "do"),
+    ("ru be orv", "вы", "vy"),
+    ("uk", "ви", "vy"),
+    ("pl cs", "wy vy", "vy"),
+    ("ru uk bg cu sh orv", "про", "pro"),
+    ("be", "пра", "pro"),
+    ("pl cs sh", "pro", "pro"),
+    ("ru bg cu", "низ нис", "niz"),
+];
+
+/// The verb prefixes of one language, `(spelling, Ruthenian prefix)`, longest first.
+fn verb_prefixes(lang: &str) -> Vec<(&'static str, &'static str)> {
+    let mut out: Vec<_> = VERB_PREFIX_SPELLINGS
+        .iter()
+        .filter(|(langs, _, _)| langs.split(' ').any(|l| l == lang))
+        .flat_map(|&(_, spellings, qru)| spellings.split(' ').map(move |sp| (sp, qru)))
+        .collect();
+    out.sort_by_key(|(sp, _)| std::cmp::Reverse(sp.chars().count()));
+    out
+}
+
+/// Is this a Ruthenian infinitive (§7.3)? A fused `-czj` is not.
+fn is_infinitive(word: &str) -> bool {
+    let bare = word
+        .strip_suffix("sja")
+        .unwrap_or(word)
+        .trim_end_matches('\'');
+    !word.contains(' ') && !bare.ends_with("czj") && (bare.ends_with("tj") || bare.ends_with("ti"))
+}
+
+/// Is a verb still written with the fused `-czj` that hides its root (§7.3)?
+fn is_fused(word: &str) -> bool {
+    word.strip_suffix("sja").unwrap_or(word).ends_with("czj")
+}
+
+/// Can `qru` be the Ruthenian verb behind the source verb `raw`? An index hit
+/// alone is not enough: Russian `обосновать` is not `ob` + `osnutj`, `ушибиться`
+/// is not `u` + `szibatj`. Both must have the same consonants, vowels that
+/// correspond regularly, and the same theme vowel.
+fn verb_fits(lang: &str, raw: &str, qru: &str) -> bool {
+    let plain = |w: &str| {
+        w.trim_end_matches('\'')
+            .strip_suffix("sja")
+            .unwrap_or(w.trim_end_matches('\''))
+            .to_owned()
+    };
+    let (own, qru) = (plain(&lemma_ortho(lang, raw, "verb")), plain(qru));
+    // `go` is suppletive in spelling everywhere, and Bulgarian has no infinitive.
+    if qru == "idti" || !(is_infinitive(&own) || is_fused(&own)) {
+        return true;
+    }
+    if !same_consonants(&own, &qru) {
+        return false;
+    }
+    // Polish `zgarniać` is not `garnutj` + `atj`: a seam makes no new hiatus.
+    let hiatus = |w: &str| {
+        w.as_bytes()
+            .windows(2)
+            .filter(|pair| pair.iter().all(|b| b"aeiouy".contains(b)))
+            .count()
+    };
+    if hiatus(&qru) > hiatus(&own) {
+        return false;
+    }
+    // The ending is no part of the stem: `péct` and `pjekti` have one vowel each.
+    let vowels = |w: &str| -> Vec<char> {
+        ["czj", "tj", "ti"]
+            .iter()
+            .find_map(|ending| w.strip_suffix(ending))
+            .unwrap_or(w)
+            .replace("ou", "u")
+            .replace("ie", "e")
+            .chars()
+            .filter(|c| "aeiouy".contains(*c))
+            .collect()
+    };
+    let (a, b) = (vowels(&own), vowels(&qru));
+    let regular = |x: char, y: char| {
+        x == y
+            || matches!((x, y), ('i', 'y') | ('y', 'i') | ('e', 'a') | ('a', 'e'))
+            || (lang == "uk" && x == 'i' && matches!(y, 'e' | 'o'))
+            || (lang == "be" && x == 'a' && y == 'o')
+            || (lang == "sh" && x == 'i' && y == 'e')
+    };
+    let theme = match (a.last(), b.last()) {
+        (Some(&x), Some(&y)) => regular(x, y) && !(x != y && (x == 'o' || y == 'o')),
+        _ => false,
+    };
+    match lang {
+        "ru" | "uk" | "be" | "orv" => {
+            a.len() == b.len() && theme && a.iter().zip(&b).all(|(&x, &y)| regular(x, y))
+        }
+        // Pleophony gives Ruthenian more vowels than West and South Slavic.
+        _ => a.len() <= b.len() && theme,
+    }
+}
+
+/// The velar verb a fused spelling without any forms stands for: Serbo-Croatian
+/// `vleći` beside `vljekti`.
+fn velar_match(lang: &str, raw: &str, velar_verbs: &BTreeSet<String>) -> Option<String> {
+    let own = lemma_ortho(lang, raw, "verb").replace("ie", "je");
+    if !is_fused(&own) {
+        return None;
+    }
+    let vowels = |w: &str| -> String { w.chars().filter(|c| "aeiouy".contains(*c)).collect() };
+    let mut hits = velar_verbs.iter().filter(|verb| {
+        let bare = verb.strip_suffix("ti").unwrap_or(verb);
+        same_consonants(&own, verb)
+            && vowels(own.strip_suffix("czj").unwrap_or(&own)) == vowels(bare)
+    });
+    // Two candidates (`k` and `g`) decide nothing.
+    hits.next().filter(|_| hits.next().is_none()).cloned()
+}
+
+/// A prefixed verb read as a prefix and a verb its own language already has:
+/// Czech `dopéct` is `do` + `péct`, so it is `do` + `pjekti`.
+///
+/// `base` names the Ruthenian verb of a source verb, and `own` is the word's own
+/// spelling after its forms were read: `podići` that shows a `g` is not `pod` +
+/// `idti`. The longest prefix wins.
+/// Returns the headword, its base and the derivation steps.
+fn join_prefixed_verb(
+    lang: &str,
+    norm: &str,
+    own: &str,
+    base: &dyn Fn(&str) -> Option<String>,
+) -> Option<(String, String, Vec<String>)> {
+    if norm.contains(' ') {
+        return None;
+    }
+    let (qru_prefix, rest, verb, root) =
+        verb_prefixes(lang).into_iter().find_map(|(sp, qru)| {
+            let rest = norm.strip_prefix(sp)?;
+            // `учить` is not `у` + `чить`, and a one-letter prefix needs more of a verb.
+            if rest.chars().count() < if sp.chars().count() == 1 { 4 } else { 3 } {
+                return None;
+            }
+            let velar = |w: &str| {
+                let w = w.strip_suffix("sja").unwrap_or(w);
+                w.ends_with("kti") || w.ends_with("gti")
+            };
+            let base = |rest: &str| {
+                base(rest).filter(|v| verb_fits(lang, rest, v) && (!velar(own) || velar(v)))
+            };
+            let (verb, root) = base(rest).map(|verb| (verb.clone(), verb)).or_else(|| {
+                // The prefix may bring the reflexive with it: `наесться`.
+                let plain = match lang {
+                    "ru" | "uk" => rest
+                        .strip_suffix("ся")
+                        .or_else(|| rest.strip_suffix("сь"))
+                        .map(str::to_owned),
+                    "be" => rest.strip_suffix("цца").map(|r| format!("{r}ць")),
+                    _ => None,
+                }?;
+                base(&plain).map(|verb| (format!("{}sja", verb.trim_end_matches('\'')), verb))
+            })?;
+            Some((qru, rest, verb, root))
+        })?;
+    let mut word = attach_prefix(qru_prefix, &verb);
+    if own.ends_with("sja") && !word.ends_with("sja") {
+        word = format!("{}sja", word.trim_end_matches('\''));
+    }
+    let steps = vec![
+        format!("etym_template(prefix): {norm} + {rest} -> root={root}"),
+        format!("prefix(§8.5): {qru_prefix}- -> {word}"),
+    ];
+    Some((word, root, steps))
+}
+
+/// The Ruthenian verb a source verb already maps to.
+fn known_verb(
+    lang: &str,
+    norm: &str,
+    slavic_to_qru: &BTreeMap<(String, String), Vec<EntryKey>>,
+) -> Option<String> {
+    slavic_to_qru
+        .get(&(lang.to_owned(), norm.to_owned()))?
+        .iter()
+        .find(|k| k.1 == "verb" && is_infinitive(&k.0))
+        .map(|k| k.0.clone())
+}
+
 /// Map common Russian/Ukrainian/Polish derivational prefixes to Ruthenian §8.5 prefixes.
 fn map_slavic_prefix_to_qru(lang: &str, raw: &str) -> String {
     let trimmed = raw.trim().trim_end_matches('-');
@@ -131,10 +379,14 @@ fn map_slavic_suffix_to_qru(lang: &str, raw: &str) -> String {
         "ок" | "ек" | "ek" => "ok".to_owned(),
         "ный" | "ний" | "ny" => "nyj".to_owned(),
         "ский" | "ський" | "ski" => "skyj".to_owned(),
-        "овать" | "увати" | "ować" => "ovatj".to_owned(),
-        "ить" | "ити" | "ić" => "itj".to_owned(),
-        "ать" | "ати" | "ać" => "atj".to_owned(),
-        "нуть" | "нути" | "nąć" => "nutj".to_owned(),
+        "овать" | "увати" | "ować" | "аваць" | "ovat" | "ovati" | "овати" => {
+            "ovatj".to_owned()
+        }
+        "ить" | "ити" | "ić" | "yć" | "іць" | "ыць" | "it" | "iti" => {
+            "itj".to_owned()
+        }
+        "ать" | "ати" | "ać" | "аць" | "at" | "ati" => "atj".to_owned(),
+        "нуть" | "нути" | "nąć" | "нуць" | "nout" | "nuti" => "nutj".to_owned(),
         "ывать" | "ивать" => "yvatj".to_owned(),
         _ => slavic_ortho_to_ruthenian(lang, trimmed),
     }
@@ -150,7 +402,8 @@ fn try_replay_derivation(
     slavic_to_qru: &BTreeMap<(String, String), Vec<EntryKey>>,
     known_roots: &BTreeSet<String>,
 ) -> Option<(String, String, Vec<String>)> {
-    let mut prefixes = Vec::new();
+    let mut prefixes: Vec<String> = Vec::new();
+    let mut source_prefixes = String::new();
     let mut suffixes = Vec::new();
     let mut stems: Vec<(String, String)> = Vec::new(); // (qru_root, raw_part)
     let mut first_stem_is_verb: Option<bool> = None;
@@ -161,7 +414,15 @@ fn try_replay_derivation(
             continue;
         }
         if part.ends_with('-') && !part.starts_with('-') {
-            prefixes.push(map_slavic_prefix_to_qru(lang, part));
+            let spelling = normalize_lookup_key(lang, part.trim_end_matches('-'));
+            let verbal = verb_prefixes(lang)
+                .into_iter()
+                .find(|(sp, _)| pos == "verb" && *sp == spelling);
+            prefixes.push(verbal.map_or_else(
+                || map_slavic_prefix_to_qru(lang, part),
+                |(_, qru)| qru.to_owned(),
+            ));
+            source_prefixes.push_str(&slavic_ortho_to_ruthenian(lang, &spelling));
         } else if part.starts_with('-') && !part.ends_with('-') {
             suffixes.push(map_slavic_suffix_to_qru(lang, part));
         } else {
@@ -240,7 +501,7 @@ fn try_replay_derivation(
         for p in &prefixes {
             pfx.push_str(p);
         }
-        formed = format!("{pfx}{formed}");
+        formed = attach_prefix(&pfx, &formed);
         steps.push(format!("prefix(§8.5): {pfx}- -> {formed}"));
     }
 
@@ -272,6 +533,9 @@ fn try_replay_derivation(
     // Ruthenian root in place of the source one (`carica` is `cisarica`): a
     // stacked suffix or a lost stem is a word nobody ever said.
     let mut expected = consonants(&slavic_ortho_to_ruthenian(lang, attested));
+    if let Some(rest) = expected.strip_prefix(&consonants(&source_prefixes)) {
+        expected = format!("{}{rest}", consonants(&prefixes.concat()));
+    }
     for (qru_root, raw_part) in &stems {
         let source_root = consonants(&slavic_ortho_to_ruthenian(lang, raw_part));
         if !source_root.is_empty() {
@@ -717,6 +981,26 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
             };
             let entry_hints = extract_grammatical_hints(&raw, tier_weight);
 
+            // The word's own Ruthenian spelling, with the root consonant its forms show.
+            let restored = |word: &str| {
+                restore_velar_infinitive(
+                    lang,
+                    word,
+                    std::iter::once(raw_word.as_str())
+                        .chain(raw.forms.iter().map(|form| form.form.as_str()))
+                        .chain(
+                            raw.senses
+                                .iter()
+                                .flat_map(|sense| &sense.alt_of)
+                                .map(|alt| alt.word.as_str()),
+                        ),
+                )
+            };
+            let mut ortho_candidate = lemma_ortho(lang, &raw_word, &pos);
+            if pos == "verb" {
+                ortho_candidate = restored(&ortho_candidate);
+            }
+
             // Step A: Layer 1 cognate join (descendant tree OR upward `sla-pro` / Polish Etymology tree)
             let ancestor = extract_psl_etymon(&raw);
             let borrowed = raw.etymology_templates.iter().any(|t| {
@@ -807,8 +1091,16 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
                 (!key.0.is_empty() && compatible).then_some(key)
             };
             if !raw_word.chars().next().is_some_and(char::is_uppercase)
-                && let Some((qru_w, target_pos, extra_psl)) =
-                    direct.or_else(|| if abbreviated { None } else { upward() })
+                && let Some((qru_w, target_pos, extra_psl)) = direct
+                    .or_else(|| if abbreviated { None } else { upward() })
+                    .map(|(word, target_pos, etymon)| {
+                        if target_pos == "verb" && is_fused(&word) {
+                            (restored(&word), target_pos, etymon)
+                        } else {
+                            (word, target_pos, etymon)
+                        }
+                    })
+                    .filter(|(word, target_pos, _)| target_pos != "verb" || !is_fused(word))
             {
                 let steps = vec![format!(
                     "upward_psl({lang}): {raw_word} <- {extra_psl} -> {qru_w}"
@@ -890,23 +1182,42 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
             // word: stacked suffixes (`bjezobraznik` + `-nica`), dropped stems and
             // half-resolved compounds otherwise yield words nobody ever said. A
             // rejected word keeps its attested shape through the steps below.
-            if let Some(affix) = extract_affix_etymon(&raw)
-                && let Some((qru_w, root, steps)) = try_replay_derivation(
-                    lang,
-                    &pos,
-                    &raw_word,
-                    &affix,
-                    &slavic_to_qru,
-                    &known_roots,
-                )
-            {
+            let replayed = extract_affix_etymon(&raw)
+                .and_then(|affix| {
+                    let (word, root, steps) = try_replay_derivation(
+                        lang,
+                        &pos,
+                        &raw_word,
+                        &affix,
+                        &slavic_to_qru,
+                        &known_roots,
+                    )?;
+                    let etymon = format!("{lang}:{raw_word} ({})", affix.parts.join("+"));
+                    Some((word, root, steps, etymon))
+                })
+                .filter(|(word, ..)| {
+                    pos != "verb"
+                        || !is_infinitive(&ortho_candidate)
+                        || (is_infinitive(word) && verb_fits(lang, &raw_word, word))
+                })
+                .or_else(|| {
+                    if pos != "verb" || loan_source(&raw).is_some() {
+                        return None;
+                    }
+                    let (word, root, steps) =
+                        join_prefixed_verb(lang, &norm_word, &ortho_candidate, &|rest| {
+                            known_verb(lang, rest, &slavic_to_qru)
+                        })?;
+                    Some((word, root, steps, format!("{lang}:{raw_word}")))
+                });
+            if let Some((qru_w, root, steps, etymon)) = replayed {
                 let (effective_layer, pair) = upsert_entry(
                     &mut entries,
                     qru_w.clone(),
                     pos.clone(),
                     Layer::Layer2DerivationReplay,
                     Confidence::DerivationRule,
-                    format!("{lang}:{} ({})", raw_word, affix.parts.join("+")),
+                    etymon,
                     steps,
                     lang,
                     &raw_word,
@@ -941,16 +1252,10 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
             }
 
             // Step C2: Layer 2 Morphological Segmentation against known Layer 1 root inventory
-            let mut ortho_candidate = lemma_ortho(lang, &raw_word, &pos);
-            if pos == "verb" {
-                ortho_candidate = restore_velar_infinitive(
-                    lang,
-                    &ortho_candidate,
-                    raw.forms.iter().map(|form| form.form.as_str()),
-                );
-            }
             if !ortho_candidate.contains(' ')
                 && ortho_candidate.len() >= 4
+                // A fused infinitive hides its root: `sjeczj` is not `sjecz` + `j`.
+                && (pos != "verb" || is_infinitive(&ortho_candidate))
                 && let Some(seg) = segment_slavic_word(&ortho_candidate, &known_roots)
                 && (!seg.prefix.is_empty() || !seg.suffix.is_empty())
                 // `brat` is not `br` + `at`: a root has at least three letters.
@@ -1024,6 +1329,120 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
                 break;
             }
         }
+    }
+
+    // 3b. A deferred verb may be a prefix and a verb that came later in the dump,
+    // or one that is itself deferred. Shorter verbs settle first, so every base
+    // is final when it is used.
+    let deferred: BTreeMap<(String, String), String> = pending_layer5
+        .iter()
+        .filter(|item| item.pos == "verb" && is_infinitive(&item.ortho))
+        .map(|item| {
+            (
+                (
+                    item.lang.clone(),
+                    normalize_lookup_key(&item.lang, &item.raw_word),
+                ),
+                item.ortho.clone(),
+            )
+        })
+        .collect();
+    let mut order: Vec<usize> = (0..pending_layer5.len()).collect();
+    order.sort_by_key(|&idx| {
+        pending_layer5
+            .get(idx)
+            .map_or(0, |item| item.raw_word.chars().count())
+    });
+    let velar_verbs: BTreeSet<String> = entries
+        .keys()
+        .filter(|(word, pos, _)| {
+            pos == "verb" && !word.contains(' ') && (word.ends_with("kti") || word.ends_with("gti"))
+        })
+        .map(|(word, _, _)| word.clone())
+        .collect();
+    let mut joined: BTreeSet<usize> = BTreeSet::new();
+    for idx in order {
+        let Some(item) = pending_layer5.get(idx) else {
+            continue;
+        };
+        if item.pos != "verb" || item.loan.is_some() {
+            continue;
+        }
+        let norm = normalize_lookup_key(&item.lang, &item.raw_word);
+        let known = |rest: &str| known_verb(&item.lang, rest, &slavic_to_qru);
+        let own = item.ortho.as_str();
+        let settled = join_prefixed_verb(&item.lang, &norm, own, &known)
+            .or_else(|| {
+                join_prefixed_verb(&item.lang, &norm, own, &|rest| {
+                    deferred.get(&(item.lang.clone(), rest.to_owned())).cloned()
+                })
+            })
+            .or_else(|| {
+                let word = velar_match(&item.lang, &norm, &velar_verbs)?;
+                let step = format!("morph_segment({}): {} -> {word}", item.lang, item.raw_word);
+                Some((word.clone(), word, vec![step]))
+            })
+            .or_else(|| {
+                join_prefixed_verb(&item.lang, &norm, own, &|rest| {
+                    velar_match(&item.lang, rest, &velar_verbs)
+                })
+            });
+        let Some((word, root, steps)) = settled else {
+            continue;
+        };
+        let (layer, pair) = upsert_entry(
+            &mut entries,
+            word.clone(),
+            item.pos.clone(),
+            Layer::Layer2DerivationReplay,
+            Confidence::DerivationRule,
+            format!("{}:{}", item.lang, item.raw_word),
+            steps,
+            &item.lang,
+            &item.raw_word,
+            item.senses.clone(),
+            None,
+            Some(root.clone()),
+        );
+        word_families
+            .entry(root.clone())
+            .or_default()
+            .insert(pair.clone());
+        link_derivative(&mut entries, &root, &word);
+        grammatical_hints
+            .entry(pair.clone())
+            .or_default()
+            .merge(&item.hints);
+        let targets = slavic_to_qru.entry((item.lang.clone(), norm)).or_default();
+        if !targets.contains(&pair) {
+            targets.push(pair);
+        }
+        audit.record_mapped(&item.lang, item.raw_sense_count, layer, None);
+        joined.insert(idx);
+    }
+    pending_layer5 = pending_layer5
+        .into_iter()
+        .enumerate()
+        .filter(|(idx, _)| !joined.contains(idx))
+        .map(|(_, item)| item)
+        .collect();
+    // What is still fused is no infinitive of a known root: a participle filed as a
+    // verb (Serbo-Croatian `trenirajući`) or a dialect word without a trace of its
+    // consonant. §7.3 has no verb in `-czj`, so it is a word of no known class.
+    for item in &mut pending_layer5 {
+        if item.pos == "verb" && is_fused(&item.ortho) {
+            item.pos = "other".to_owned();
+        }
+    }
+    pending_lookup.clear();
+    for (idx, item) in pending_layer5.iter().enumerate() {
+        pending_lookup
+            .entry((
+                item.lang.clone(),
+                normalize_lookup_key(&item.lang, &item.raw_word),
+            ))
+            .or_default()
+            .push(idx);
     }
 
     // 4. Stream `English.jsonl`: Translation Join + Layer 3/4 English Superset!
@@ -1293,14 +1712,13 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
     // 5. Finalize Layer 5: Resolve ALL remaining Slavic lemmas with cognate alignment or ortho fallback
     for (idx, item) in pending_layer5.into_iter().enumerate() {
         let aligned_map = pending_cognates.remove(&idx).unwrap_or_default();
-        let (qru_w, was_aligned, steps) =
-            cognate_aligned_fallback(
-                &item.lang,
-                &item.pos,
-                &item.raw_word,
-                item.ortho,
-                &aligned_map,
-            );
+        let (qru_w, was_aligned, steps) = cognate_aligned_fallback(
+            &item.lang,
+            &item.pos,
+            &item.raw_word,
+            item.ortho,
+            &aligned_map,
+        );
         let (layer, conf) = if was_aligned {
             (Layer::Layer5FallbackAligned, Confidence::CognateAligned)
         } else {
@@ -1443,6 +1861,13 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
         }
     }
 
+    // §7.3: an infinitive shows its root, so no verb is cited in `-czj`.
+    if let Some((word, ..)) = entries.keys().find(|k| k.1 == "verb" && is_fused(&k.0)) {
+        return Err(CompileError::SupersetInvariantViolation(format!(
+            "verb `{word}` hides its root behind -czj (§7.3)"
+        )));
+    }
+
     // 6. HARD CHECKED INVARIANT: 100.00% Superset Totality Audit!
     audit.total_qru_entries = entries.len();
     let unique_words: BTreeSet<&str> = entries.keys().map(|(w, _, _)| w.as_str()).collect();
@@ -1552,7 +1977,85 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
 
 #[cfg(test)]
 mod tests {
-    use super::{Layer, etymon_key};
+    use super::{Layer, etymon_key, is_infinitive, join_prefixed_verb, verb_prefixes};
+
+    #[test]
+    fn a_prefixed_verb_joins_the_root_of_its_base() {
+        let base = |rest: &str| {
+            Some(
+                match rest {
+                    "péct" | "piec" | "пячы" => "pjekti",
+                    "ići" | "jít" | "йти" => "idti",
+                    "основать" => "osnutj",
+                    "шибиться" => "szibatjsja",
+                    "ратиться" => "rotitj",
+                    _ => return None,
+                }
+                .to_owned(),
+            )
+        };
+        for (lang, word, expected) in [
+            ("cs", "dopéct", "dopjekti"),
+            ("pl", "dopiec", "dopjekti"),
+            ("be", "дапячы", "dopjekti"),
+            ("sh", "podići", "podoidti"),
+            ("cs", "odjít", "otoidti"),
+            ("ru", "обосновать", "x"),
+            ("ru", "ушибиться", "x"),
+            ("ru", "обратиться", "x"),
+        ] {
+            let own = &super::lemma_ortho(lang, word, "verb");
+            let got = join_prefixed_verb(lang, word, own, &base);
+            if expected == "x" {
+                assert!(got.is_none(), "{word}: {got:?}");
+            } else {
+                assert_eq!(got.unwrap().0, expected, "{word}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_reflexive_has_the_root_of_its_plain_verb() {
+        let drink = |rest: &str| (rest == "пить").then(|| "pitj".to_owned());
+        let (word, root, _) = join_prefixed_verb("ru", "напиться", "napitjsja", &drink).unwrap();
+        assert_eq!((word.as_str(), root.as_str()), ("napitjsja", "pitj"));
+    }
+
+    #[test]
+    fn the_forms_of_a_verb_overrule_its_spelling() {
+        let go = |rest: &str| (rest == "ići").then(|| "idti".to_owned());
+        assert!(join_prefixed_verb("sh", "podići", "podigti", &go).is_none());
+        let verbs = std::collections::BTreeSet::from(["vljekti", "sjekti"].map(str::to_owned));
+        assert_eq!(
+            super::velar_match("sh", "vleči", &verbs).as_deref(),
+            Some("vljekti")
+        );
+        assert_eq!(super::velar_match("sh", "saći", &verbs), None);
+        assert!(!super::verb_fits("pl", "zgarniać", "sgarnuatj"));
+        assert!(!super::verb_fits("pl", "zbijać", "sbatj"));
+    }
+
+    #[test]
+    fn every_dialect_spelling_has_one_prefix() {
+        for (lang, spelling, expected) in [
+            ("uk", "від", "ot"),
+            ("be", "ад", "ot"),
+            ("cs", "od", "ot"),
+            ("ru", "от", "ot"),
+            ("be", "па", "po"),
+            ("pl", "roz", "raz"),
+            ("uk", "з", "s"),
+            ("ru", "с", "s"),
+        ] {
+            let found: Vec<_> = verb_prefixes(lang)
+                .into_iter()
+                .filter(|(sp, _)| *sp == spelling)
+                .collect();
+            assert_eq!(found, [(spelling, expected)], "{lang}");
+        }
+        assert!(is_infinitive("pjekti") && is_infinitive("uczitjsja"));
+        assert!(!is_infinitive("dopeczj") && !is_infinitive("dom"));
+    }
 
     #[test]
     fn classical_length_and_accusative_are_not_new_origins() {

@@ -38,6 +38,20 @@
 
 ### Changed
 
+- **One root, every word (§8).** `derive_root("pjek-", n)` gives every noun, verb
+  and adjective the grammar allows from a bare root in up to three steps, attested
+  or not; illegal seams (hiatus, new geminates, five consonants) are refused.
+  Verbs are built on their stem, not on the spelling of the infinitive: `pjekti`
+  gives `pjeczenije`, `Pjeczitjelj`, `pjeklo` (it gave `pjektczenije`), `vjesti`
+  gives `vjelo`. Verbs now also give adjectives and participles. The grammar page
+  stars the words that are possible but not in the dictionary.
+- **Prefixed verbs join their root.** Czech `dopéct` and Polish `dopiec` are
+  `do-` + `pjekti`. One table maps every language's spelling of a prefix to its
+  §8.5 form, so `od-`, `від-`, `ад-` are `ot-` and no longer found separate
+  headwords. A base is accepted only if its consonants, vowels and theme match.
+- **No verb is cited in `-czj`,** and the compiler refuses to build one. A word's
+  own forms show its root: Serbo-Croatian `podići` is `podigti` by `podignem` and
+  `podoidti` by `podiđem`.
 - **Root yat is `je`; only endings keep `-i` (§2.6, §3.2).** `*lěsъ` → `ljes`,
   `*světъ` → `svjet`, `*ěsti` → `jesti`, while the endings stay `domi`, `polji`,
   `ruci`. The case system needs yat apart from `e` only in the endings, where

@@ -454,10 +454,7 @@ fn unprefixed(mut stem: &str) -> &str {
 /// stojit `d`, a v `mjesti` i `pljesti` stojit `t`.
 /// `jesti` (`jed-`, iz `*ěsti` po zakonu `*ě → je` v korjenjah) i `idti` (`id-`)
 /// sja razliczajetje v kazzdoj formi.
-const HIDDEN_STEMS: &[(&str, &str, &str)] = &[
-    ("zzitj", "zzi", "zziv"),
-    ("plytj", "ply", "plyv"),
-];
+const HIDDEN_STEMS: &[(&str, &str, &str)] = &[("zzitj", "zzi", "zziv"), ("plytj", "ply", "plyv")];
 
 /// Soglasnyj osnovy, kogda [`VerbLemma`] davajet toliko citatnuju formu.
 /// V inyh infinitivah na `-sti` ostajet sja `s`.
@@ -955,6 +952,30 @@ pub fn l_participle<'a>(word: impl Into<VerbLemma<'a>>, gender: Gender, number: 
             .unwrap_or(&v.infinitive),
         ending,
     )
+}
+
+/// Infinitivnaja osnova glagola (§7.3): osnova bjez `-tj` ili `-ti`, s jeje
+/// nastojaszczim posljednim soglasnym.
+///
+/// Slovoobrazovanije (§8) strojit na toj osnovi, a nje na zapisi infinitivogo:
+/// `vjesti` skryvajet `d`, i odin zapis jego nje pokazyvajet.
+///
+/// Jesli slovo njeljzja proczitatj jako glagol, funkcija vozvraszczajet
+/// `UNREADABLE`.
+///
+/// ```
+/// use ruthenian_core::infinitive_stem;
+/// assert_eq!(infinitive_stem("czitatj"), "czita");
+/// assert_eq!(infinitive_stem("pjekti"), "pjek");
+/// assert_eq!(infinitive_stem("vjesti"), "vjed");
+/// assert_eq!(infinitive_stem("idti"), "id");
+/// assert_eq!(infinitive_stem("dom"), "?");
+/// ```
+pub fn infinitive_stem<'a>(word: impl Into<VerbLemma<'a>>) -> String {
+    match Verb::read(word) {
+        Some(v) => v.infinitive,
+        None => UNREADABLE.to_string(),
+    }
 }
 
 /// `bytj`, svjazka (§7.9) — **jedinstvjennyj** suppletivnyj glagol jazykogo, v

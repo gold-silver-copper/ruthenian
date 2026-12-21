@@ -289,7 +289,7 @@ pub use pronoun::{
 };
 pub use verb::{
     Sti, VerbLemma, bytj, conditional, future, future_auxiliary, imperative, infinitive,
-    l_participle, past_active_participle, past_gerund, past_passive_participle, perfect,
-    pluperfect, present_active_participle, present_gerund, present_passive_participle, verb,
-    verb_paradigm,
+    infinitive_stem, l_participle, past_active_participle, past_gerund, past_passive_participle,
+    perfect, pluperfect, present_active_participle, present_gerund, present_passive_participle,
+    verb, verb_paradigm,
 };

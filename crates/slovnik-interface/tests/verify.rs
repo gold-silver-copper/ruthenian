@@ -601,6 +601,7 @@ fn site_files_contain_no_unconverted_interface_literals() {
         "adapt_loan",
         "run_rule_playground",
         "generate_word_family",
+        "derive_root",
         "generate_sentence",
         "clitic_place",
         "mt_transduce",
@@ -860,6 +861,7 @@ fn site_files_contain_no_unconverted_interface_literals() {
         "Poljskij",
         "Starocjerkovnoslavjanskij",
         // Explicit linguistic playground preset inputs in special.js & appendix.js
+        "pjekti",
         "dom",
         "Drug",
         "drug",

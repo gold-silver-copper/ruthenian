@@ -273,23 +273,25 @@ const PROBES = {
     title: () => t('ui.layer.Layer2DerivationReplay'),
     btn: () => t('phon.derive_btn'),
     aria: () => t('morph.citation_aria'),
-    presets: ['dom', 'gorod', 'golova', 'drug'],
+    presets: ['pjekti', 'idti', 'dom', 'golova'],
     run: async (ctx, val) => {
       const { esc, fmtNum } = ctx;
-      const rows = await ctx.wasm.call('generate_word_family', { root: val, pos: 'noun' });
+      const rows = await ctx.wasm.call('derive_root', { root: val, steps: 2 });
       if (!rows.length) return `<p class="dim">${esc(t('morph.analyze_empty'))}</p>`;
+      // The grammar says a word is possible; only the dictionary says it is attested.
+      const attested = await Promise.all(rows.map((d) => ctx.data.loadEntry(d.word).then((es) => es.some((e) => e.word === d.word), () => false)));
+      const groups = new Map();
+      rows.forEach((d, i) => {
+        if (!groups.has(d.pos)) groups.set(d.pos, []);
+        groups.get(d.pos).push({ ...d, attested: attested[i] });
+      });
       return `
-        <p class="dim">${esc(t('search.found_count', { n: fmtNum(rows.length) }))}</p>
-        <div class="scroll-x"><table class="wikitable">
-          <thead><tr><th>${esc(t('common.word'))}</th><th>${esc(t('grammar.kind.rule'))}</th><th>${esc(t('common.pos'))}</th></tr></thead>
-          <tbody>${rows.slice(0, 24).map((d) => `
-            <tr>
-              <td><a class="wikilink" href="${articleHash(d.word)}"><b>${esc(d.word)}</b></a></td>
-              <td class="mono gold">${esc(d.rule)}</td>
-              <td class="dim">${esc(posText(ctx, d.pos))}</td>
-            </tr>`).join('')}
-          </tbody>
-        </table></div>`;
+        <p class="dim">${esc(t('search.found_count', { n: fmtNum(rows.length) }))} · * ${esc(t('morph.derive_possible'))}</p>
+        ${[...groups].map(([pos, words]) => `
+          <details class="wiki-box" open><summary>${esc(posText(ctx, pos))} (${fmtNum(words.length)})</summary><div class="box-body">
+            ${words.sort((a, b) => Number(b.attested) - Number(a.attested) || a.step - b.step).map((d) => (
+              `<span title="${esc(`${d.source} ${d.rule}`)}">${d.attested ? '' : '*'}<a class="wikilink" href="${articleHash(d.word)}">${esc(d.word)}</a></span>`)).join(' · ')}
+          </div></details>`).join('')}`;
     },
   },
   alphabet: {

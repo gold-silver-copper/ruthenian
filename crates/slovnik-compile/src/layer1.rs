@@ -188,9 +188,27 @@ fn velar_infinitive(raw: &RawEntry, psl_norm: &str) -> Option<String> {
                 .strip_suffix("lъ")?
                 .chars()
                 .last()
-                .filter(|c| matches!(c, 'k' | 'g'))
-        })?;
+                .filter(|c| matches!(c, 'k' | 'g' | 'x'))
+        })
+        .or_else(|| ukrainian_velar(&raw.descendants))?;
     Some(format!("{stem}{velar}ti"))
+}
+
+/// Ukrainian alone keeps the velar before `-ти` (`прягти`, `пекти`), so its
+/// descendant shows the consonant when the page has no participle.
+fn ukrainian_velar(nodes: &[RawDescendant]) -> Option<char> {
+    nodes.iter().find_map(|node| {
+        let own = node.word.as_deref().filter(|_| node.lang_code == "uk");
+        own.and_then(|word| {
+            let plain: String = word.chars().filter(|c| *c != '\u{301}').collect();
+            match plain.strip_suffix("ти")?.chars().last()? {
+                'к' => Some('k'),
+                'г' => Some('g'),
+                _ => None,
+            }
+        })
+        .or_else(|| ukrainian_velar(&node.descendants))
+    })
 }
 
 /// The same restoration for a prefixed verb cited without a page of its own:
@@ -235,11 +253,7 @@ fn attested_reflexes(
                 let glagolitic = word.chars().any(|c| ('\u{2C00}'..='\u{2C5F}').contains(&c));
                 let pre_reform =
                     matches!(node.lang_code.as_str(), "ru" | "uk" | "be") && word.ends_with('ъ');
-                if !word.is_empty()
-                    && !word.starts_with(['*', '-'])
-                    && !glagolitic
-                    && !pre_reform
-                {
+                if !word.is_empty() && !word.starts_with(['*', '-']) && !glagolitic && !pre_reform {
                     out.entry(node.lang_code.as_str())
                         .or_default()
                         .push((borrowed, word));
@@ -267,7 +281,9 @@ fn attested_reflexes(
                 })
                 .collect();
             let closest = ranked.iter().map(|(distance, _)| *distance).min()?;
-            let (_, word) = ranked.iter().find(|(distance, _)| *distance <= closest + 1)?;
+            let (_, word) = ranked
+                .iter()
+                .find(|(distance, _)| *distance <= closest + 1)?;
             Some((lang.to_owned(), (*word).clone()))
         })
         .collect()
@@ -991,34 +1007,45 @@ mod reflex_tests {
             ("peťi", "peklъ", "pjekti"),
             ("moťi", "moglъ", "mogti"),
             ("berťi", "berglъ", "bjerjegti"),
+            ("vьrťi", "vьrxlъ", "vjerhti"),
         ] {
             let restored = velar_infinitive(&page(word, participle), word).unwrap();
             assert_eq!(derive_psl(&restored).output, expected);
         }
+        let ukrainian = raw(
+            r#"{"word":"pręťi","pos":"verb","descendants":[{"lang_code":"uk","word":"прягти́"}]}"#,
+        );
+        assert_eq!(
+            velar_infinitive(&ukrainian, "pręťi").as_deref(),
+            Some("pręgti")
+        );
         let known = BTreeMap::from([("peťi".to_owned(), "pekti".to_owned())]);
         let cited = restore_cited_velar("zapeťi", &known).unwrap();
         assert_eq!(derive_psl(&cited).output, "zapjekti");
         assert_eq!(restore_cited_velar("dъťi", &known), None);
-        assert_eq!(velar_infinitive(&page("vьrťi", "vьrxlъ"), "vьrťi"), None);
+
         assert_eq!(velar_infinitive(&page("pasti", "paslъ"), "pasti"), None);
     }
 
     #[test]
     fn attested_reflexes_skip_derivatives_loans_and_old_spellings() {
-        let page = raw(
-            r#"{"word":"*drugъ","pos":"noun","descendants":[
+        let page = raw(r#"{"word":"*drugъ","pos":"noun","descendants":[
             {"lang_code":"ru","word":"друго́й"},{"lang_code":"ru","word":"другъ"},{"lang_code":"ru","word":"друг"},
             {"lang_code":"pl","word":"las"},{"lang_code":"pl","word":"les"},
             {"lang_code":"cu","word":"ⰴⱃⱆⰳⱏ"},{"lang_code":"cu","word":"дроугъ"},
-            {"lang_code":"uk","word":"град","tags":["borrowed"]},{"lang_code":"uk","word":"го́род"}]}"#,
-        );
+            {"lang_code":"uk","word":"град","tags":["borrowed"]},{"lang_code":"uk","word":"го́род"}]}"#);
         let projections = BTreeMap::from([
             ("ru", "друг".to_owned()),
             ("pl", "les".to_owned()),
             ("uk", "град".to_owned()),
         ]);
         let found = attested_reflexes(&page.descendants, &projections);
-        for (lang, form) in [("ru", "друг"), ("pl", "las"), ("cu", "дроугъ"), ("uk", "город")] {
+        for (lang, form) in [
+            ("ru", "друг"),
+            ("pl", "las"),
+            ("cu", "дроугъ"),
+            ("uk", "город"),
+        ] {
             assert_eq!(found[lang], form, "{lang}");
         }
     }
