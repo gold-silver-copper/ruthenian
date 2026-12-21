@@ -167,12 +167,7 @@
 //! Citatnaja forma nje pokazyvajet ni vidovoj pary, ni pjerjehodnosti.
 //! Slidujuszczije pravila jazykogo jesut tu toliko opisany.
 //!
-//! ## §7.3 Odina paradigma dvuh glagolov
-//!
-//! `itj` i `isti` imitje odinu osnovu `id-`: `idu`, `idjet`, `il`. Jatj v
-//! `*ěsti` dajet `i`. Ostavajet sja vopros, nuzzen li pjerjed takim `i`
-//! v naczali slovogo soglasnyj `j` (`jisti`, `jidu`). To jest vopros
-//! zvukovogo zakonogo, a nje sprjazzenijego.
+//! ## §7.3 Odina citatnaja forma dvuh glagolov
 //!
 //! U `pasti` jestje dvje osnovi: `pas-` (`pasti stado`) i `pad-` (`padatj`).
 //! Citatnaja forma odina, i iz jeje njeljzja uznatj, kotoraja osnova nuzzna.
@@ -241,13 +236,13 @@
 //!
 //! | oprjedjeljenyj — odin raz, odino napravljenije | njeoprjedjeljenyj — obycznoje ili raznonapravljenoje dvizzenije |
 //! |---|---|
-//! | `itj` | `hoditj` |
+//! | `idti` | `hoditj` |
 //! | `njesti` | `nositj` |
 //! | `vjesti` | `voditj` |
 //! | `bjezzatj` | `bjegatj` |
 //!
 //! Okolo czetyrnadjesjat parov; spisok jest zamknut i zapisan. Oni jesut
-//! suppletivny — `itj` i `hoditj` nje imitje obszczego korjenjego — i to jest
+//! suppletivny — `idti` i `hoditj` nje imitje obszczego korjenjego — i to jest
 //! jedinstvjennoje misto, kuda ustranjenije suppletivizmogo iz §1 nje dohodit.
 //! Ono jest sohranjeno, jako to razliczije jest obszczeslavjanskoje, jest v
 //! starocjerkovnoslavjanskom jazyci i nosit smysl, kotoryj niczto inoje nje
@@ -396,18 +391,18 @@ fn unprefixed(mut stem: &str) -> &str {
 /// osnova i nastojaszczaja osnova. Pristavka ostajet sja pri oboju osnovu.
 ///
 /// `zzitj` i `plytj` nje pokazyvajut `v` nastojaszczoj osnovy (`zzivu`, `plyvu`).
-/// `itj` nje pokazyvajet `d` osnovy `id-`. Pjerjed `-ti` i `d` i `t` davajetje
-/// `s`. Poetomu v `njesti` ostajet sja `s`, no v `vjesti`, `isti`, `sisti`, `klasti` i
+/// `idti` pokazyvajet svoju osnovu `id-` v citatnoj formi i v tablici nje
+/// stojit. V inyh glagolah pjerjed `-ti` i `d` i `t` davajetje
+/// `s`. Poetomu v `njesti` ostajet sja `s`, no v `vjesti`, `jisti`, `sisti`, `klasti` i
 /// `krasti` za `s` stojit `d`, a v `mjesti` i `pljesti` stojit `t`.
 /// Iz `-czj` njeljzja uznatj, byl li to `g` (`moczj`) ili `k` (`pjeczj`, `tjeczj`).
-/// `isti` sprjagajet sja praviljno, jako `itj`: jatj jest dal `i`, i oba
-/// glagola imitje odinu osnovu `id-` vo vsjeh formah kromje infinitivogo.
+/// `jisti` (`jid-`) i `idti` (`id-`) sja razliczajetje v kazzdoj formi: jatj v
+/// naczali slova prinimajet `j` (`*ěsti` → `jisti`, `jidu`, `jil`).
 const HIDDEN_STEMS: &[(&str, &str, &str)] = &[
     ("zzitj", "zzi", "zziv"),
     ("plytj", "ply", "plyv"),
-    ("itj", "id", "id"),
     ("vjesti", "vjed", "vjed"),
-    ("isti", "id", "id"),
+    ("jisti", "jid", "jid"),
     ("sisti", "sid", "sid"),
     ("mjesti", "mjet", "mjet"),
     ("klasti", "klad", "klad"),
@@ -420,7 +415,7 @@ const HIDDEN_STEMS: &[(&str, &str, &str)] = &[
 
 /// Citatnyje formy glagolov so skrytym soglasnym osnovy (§7.3), bjez pristavok.
 ///
-/// Iz liczna okonczanija njeljzja vosstanovitj jih infinitiv (`idu` → `itj`,
+/// Iz liczna okonczanija njeljzja vosstanovitj jih infinitiv (`jidu` → `jisti`,
 /// `mogu` → `moczj`), potomu obratnyj analiz iszczet jih po tomu spisku.
 ///
 /// ```
@@ -497,9 +492,10 @@ impl Verb {
     ///
     /// Po glasnom infinitiv imit `-tj`, po soglasnom `-ti`. Toliko pri cztjeniji
     /// prinimajet sja i `-tj` po soglasnom. Osnova na soglasnyj nje poluczajet
-    /// `j`: `itj` → `idu`, `idjesz`, `idi`; `njesti` → `njesu`. `-dti` i `-tti`
-    /// nje jesut rusinskije okonczanija. Toliko na vhodi `idti` s pristavkoj ili
-    /// bjez pristavki stojit za `itj`, a citatnaja forma jest `itj`. Skrytyj
+    /// `j`: `idti` → `idu`, `idjesz`, `idi`; `njesti` → `njesu`. `-dti` i `-tti`
+    /// nje jesut rusinskije okonczanija, kromje odinogo glagola: `idti` (i s
+    /// pristavkoj: `poidti`, `priidti`) hranit `d` osnovy v citatnoj formi,
+    /// cztoby osnova `id-` byla vidna i glagol nje sovpadal s `jisti`. Skrytyj
     /// soglasnyj davajet `HIDDEN_STEMS`; bjez zapisanoj osnovy infinitiv na `-czj`
     /// njeljzja proczitatj odnoznaczno.
     fn read(word: &str) -> Option<Self> {
@@ -527,13 +523,10 @@ impl Verb {
         let root = unprefixed(stem);
         let prefix = &stem[..stem.len() - root.len()];
         let mono = vowels(root) == 1;
-        let citation = if root == "id" && ending == "ti" {
-            format!("{prefix}itj")
-        } else if stem.ends_with(['d', 't']) && ending == "ti" {
+        if stem.ends_with(['d', 't']) && ending == "ti" && root != "id" {
             return None;
-        } else {
-            format!("{stem}{ending}")
-        };
+        }
+        let citation = format!("{stem}{ending}");
         if let Some(&(_, past, present)) = HIDDEN_STEMS
             .iter()
             .find(|row| row.0 == &citation[prefix.len()..])
@@ -812,8 +805,8 @@ crate::dsl::table! {
 /// Tot znak jest morfologija, a nje zvuk (§2.1), i poetomu nje jest czastj
 /// slovogo: `pisatj'` jest citatnaja forma, a `pisatj` jest jeje infinitiv.
 /// Po glasnom stojit `-tj`, po soglasnom `-ti`, a `-kti` i `-gti` davajetje
-/// `-czj` (§7.3). `njestj` i `idti` jestje dopuszczeni toliko na vhodi;
-/// citatnyje formy jestje `njesti` i `itj`.
+/// `-czj` (§7.3). `njestj` jest dopuszczeno toliko na vhodi; citatnaja forma
+/// jest `njesti`. Glagol `idti` hranit `d` osnovy.
 ///
 /// ```
 /// use ruthenian_core::infinitive;

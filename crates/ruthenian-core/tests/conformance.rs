@@ -233,7 +233,7 @@ fn consonant_infinitives() {
     use Number::*;
     use Person::*;
     for (lemma, stem) in [
-        ("itj", "id"),
+        ("idti", "id"),
         ("sisti", "sid"),
         ("pasti", "pas"),
         ("mjesti", "mjet"),
@@ -252,9 +252,9 @@ fn consonant_infinitives() {
         assert_eq!(imperative(lemma, Second, Singular), format!("{stem}i"));
         assert_eq!(imperative(lemma, Third, Singular), format!("{stem}jet"));
     }
-    assert_eq!(infinitive("idti"), "itj");
+    assert_eq!(infinitive("idti"), "idti");
     assert_eq!(infinitive("prijdti"), ruthenian_core::fallback::UNREADABLE);
-    assert_eq!(infinitive("priidti"), "priitj");
+    assert_eq!(infinitive("priidti"), "priidti");
     assert_eq!(infinitive("mjetti"), ruthenian_core::fallback::UNREADABLE);
     assert_eq!(infinitive("vjedti"), ruthenian_core::fallback::UNREADABLE);
     assert_eq!(l_participle("idti", Gender::Masculine, Singular), "il");
@@ -366,9 +366,11 @@ fn listed_consonants() {
         "pomogl"
     );
     assert_eq!(l_participle("pjeczj", Gender::Feminine, Singular), "pjekla");
-    for lemma in ["itj", "isti"] {
-        assert_eq!(infinitive(lemma), lemma);
-        assert_eq!(verb(lemma, First, Singular), "idu");
-        assert_eq!(verb(lemma, Third, Singular), "idjet");
-    }
+    // "Go" and "eat" are distinct in every cell.
+    assert_eq!(infinitive("jisti"), "jisti");
+    assert_eq!(verb("jisti", First, Singular), "jidu");
+    assert_eq!(verb("jisti", Third, Singular), "jidjet");
+    assert_eq!(l_participle("jisti", Gender::Masculine, Singular), "jil");
+    assert_eq!(verb("idti", First, Singular), "idu");
+    assert_eq!(verb("poidti", Third, Singular), "poidjet");
 }

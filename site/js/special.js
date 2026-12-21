@@ -149,7 +149,7 @@ async function renderMorphologySpecial(container, ctx, param) {
   const presets = {
     noun: ['dom', 'Drug', 'drug', "noczj'", 'noczj', "sluga'", 'zzena', 'okno', 'polje', 'konj', 'golova'],
     adj: ['dobryj', 'novyj', 'svjetlyj', 'sladkij'],
-    verb: ["pisatj'", 'czitatj', 'govoritj', 'vidjetj', 'njesti', 'moczj', 'itj', 'bytj'],
+    verb: ["pisatj'", 'czitatj', 'govoritj', 'vidjetj', 'njesti', 'moczj', 'idti', 'jisti', 'bytj'],
     pronoun: ['personal', 'clitic', 'reflexive', 'this', 'that', 'who', 'what', 'relative'],
     numeral: ['1', '2', '3', '4', '5', '11', '21', '1988'],
   };
