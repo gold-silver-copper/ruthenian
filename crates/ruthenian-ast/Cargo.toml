@@ -1,0 +1,18 @@
+[package]
+name = "ruthenian-ast"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+ruthenian-core = { path = "../ruthenian-core" }
+ruthenian-orthography = { path = "../ruthenian-orthography" }
+slovnik-ling = { path = "../slovnik-ling" }
+slovnik-phonology = { path = "../slovnik-phonology" }
+serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+serde_json = "1"

@@ -12,6 +12,7 @@ description = "JSON interface to Slovnik's local language engines"
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
+ruthenian-ast = { path = "../ruthenian-ast" }
 ruthenian-core = { path = "../ruthenian-core" }
 ruthenian-orthography = { path = "../ruthenian-orthography" }
 slovnik-ling = { path = "../slovnik-ling" }

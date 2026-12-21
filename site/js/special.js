@@ -610,6 +610,32 @@ async function renderSyntaxSpecial(container, ctx, param) {
         <div id="sx-mt-out"></div>
       </div>
     </details>
+
+    <details class="wiki-box" id="sx-ast-box">
+      <summary>${esc(t('rail.grammar'))} · ${esc(t('rail.syntax'))} (AST)</summary>
+      <div class="box-body">
+        <div class="chips" id="sx-ast-pre"></div>
+        <div class="form-row">
+          <select id="sx-ast-reg" style="max-width:100%" aria-label="${esc(t('article.tab_law'))}">
+            <option value="Plain">${esc(t('ui.layer.Layer1ProtoSlavic'))}</option>
+            <option value="Liturgical">${esc(t('ui.layer.Layer1OcsDoublet'))}</option>
+          </select>
+          <select id="sx-ast-scr" style="max-width:100%" aria-label="${esc(t('appendix.typo.col_lang'))}">
+            <option value="Latin">${esc(t('ui.lang.qru'))} (ASCII)</option>
+            <option value="Cyrillic">${esc(t('ui.lang.cu'))}</option>
+          </select>
+          <select id="sx-ast-foot" aria-label="${esc(t('appendix.typo.col_stress'))}">
+            <option value="">—</option>
+            <option value="Iamb">˘ /</option>
+            <option value="Trochee">/ ˘</option>
+            <option value="Dactyl">/ ˘ ˘</option>
+            <option value="Amphibrach">˘ / ˘</option>
+            <option value="Anapest">˘ ˘ /</option>
+          </select>
+        </div>
+        <div id="sx-ast-out"></div>
+      </div>
+    </details>
   `;
 
   const sxIn = container.querySelector('#sx-in');
@@ -788,4 +814,81 @@ async function renderSyntaxSpecial(container, ctx, param) {
   mtLang.onchange = runMt;
   container.querySelector('#sx-mt-go').onclick = runMt;
   await runMt();
+
+  const astPre = container.querySelector('#sx-ast-pre');
+  const astReg = container.querySelector('#sx-ast-reg');
+  const astScr = container.querySelector('#sx-ast-scr');
+  const astFoot = container.querySelector('#sx-ast-foot');
+  const astOut = container.querySelector('#sx-ast-out');
+  const astItems = await ctx.wasm.call('ast_showcase', {}).catch(() => []);
+  let astIdx = 0;
+  astPre.innerHTML = astItems.map((it, i) => `<button type="button" data-idx="${i}">${esc(it.title_qru)}</button>`).join('');
+  async function runAst() {
+    const item = astItems[astIdx];
+    if (!item) { astOut.innerHTML = ''; return; }
+    const register = astReg.value;
+    const script = astScr.value;
+    const foot = astFoot.value;
+    try {
+      let realized;
+      let scansion = '';
+      let meterHtml = '';
+      let ok = true;
+      if (foot) {
+        const m = await ctx.wasm.call('optimize_meter', { clause: item.clause, foot, feet: 6, register, script });
+        realized = m.best.realized;
+        scansion = m.best.scansion;
+        meterHtml = `<div class="scroll-x"><table class="wikitable">
+          <thead><tr><th>#</th><th>${esc(t('appendix.typo.col_stress'))}</th><th>${esc(t('ui.lang.qru'))}</th></tr></thead>
+          <tbody>${(m.candidates || []).slice(0, 4).map((c) => `
+            <tr>
+              <td class="mono">${c.cost}</td>
+              <td class="mono gold">${esc(c.scansion)}</td>
+              <td>${script === 'Cyrillic' ? esc(c.realized.surface) : wikilinkText(c.realized.latin, esc)}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table></div>`;
+      } else {
+        const r = await ctx.wasm.call('realize_ast', { clause: item.clause, register, script });
+        realized = r.realized;
+        scansion = r.scansion || '';
+        ok = !(r.check?.issues?.length);
+      }
+      const lineHtml = script === 'Cyrillic'
+        ? `<b>${esc(realized.surface)}</b> <span class="dim">(${wikilinkText(realized.latin, esc)})</span>`
+        : wikilinkText(realized.latin, esc);
+      const tokens = realized.tokens || [];
+      const witnesses = item.witnesses || [];
+      astOut.innerHTML = `
+        <div class="said-box">
+          <div>${lineHtml} <button type="button" class="mini-btn speak-btn" data-speak="${esc(realized.latin)}" aria-pressed="false" aria-label="${esc(realized.latin)}">♪</button> ${ok ? '<span class="gold">✓</span>' : ''}</div>
+          ${scansion ? `<div class="dim mono" style="overflow-wrap:anywhere">${esc(scansion)}</div>` : ''}
+        </div>
+        ${meterHtml}
+        <div class="scroll-x"><table class="wikitable">
+          <thead><tr><th>${esc(t('common.word'))}</th><th>${esc(t('appendix.col.col_lemmas'))}</th><th>${esc(t('article.col_case'))}</th><th>${esc(t('morph.col_stem'))}</th></tr></thead>
+          <tbody>${tokens.map((tk) => {
+            const feats = [tk.pos, tk.case, tk.number, tk.gender, tk.person].filter(Boolean).map(fmtFeature).join(' · ');
+            const syl = (tk.syllables || []).map((s, si) => (si === tk.stress_syllable && !tk.is_clitic ? `<b>${esc(s)}</b>` : esc(s))).join('·');
+            return `<tr>
+              <td><a class="wikilink" href="${articleHash(tk.surface)}"><b>${esc(tk.surface)}</b></a></td>
+              <td><a class="wikilink" href="${articleHash(tk.lemma)}">${esc(tk.lemma)}</a></td>
+              <td class="dim">${esc(feats)}</td>
+              <td class="mono">${syl || '—'}</td>
+            </tr>`;
+          }).join('')}</tbody>
+        </table></div>
+        ${witnesses.length ? `<div class="said-box dim" style="overflow-wrap:anywhere">${witnesses.map((w) => `<code>${esc(w.ast_path)}</code> → <b>${esc(w.surface)}</b> (${esc([w.case, w.number].filter(Boolean).map(fmtFeature).join(' · '))})`).join(' · ')}</div>` : ''}`;
+    } catch {
+      astOut.innerHTML = `<div class="err-box">${esc(t('syntax.err'))}</div>`;
+    }
+  }
+  astPre.onclick = (e) => {
+    const i = e.target.dataset?.idx;
+    if (i !== undefined) { astIdx = Number(i); runAst(); }
+  };
+  astReg.onchange = runAst;
+  astScr.onchange = runAst;
+  astFoot.onchange = runAst;
+  await runAst();
 }

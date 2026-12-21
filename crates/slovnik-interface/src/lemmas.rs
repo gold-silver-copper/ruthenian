@@ -5547,3 +5547,36 @@ pub fn resolve_lemma(id: LemmaId) -> ResolvedLemma {
 pub fn all_lemmas() -> Vec<ResolvedLemma> {
     LEMMAS.iter().map(|s| resolve_lemma(s.id)).collect()
 }
+
+/// Slovarj intjerfjejsogo kak [`ruthenian_ast::Lexicon`] dlja tipizirovannogo drjevogo rjeczi.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct SlovnikLexicon;
+
+impl ruthenian_ast::Lexicon for SlovnikLexicon {
+    type Id = LemmaId;
+
+    fn resolve(&self, id: Self::Id) -> ruthenian_ast::Lexeme {
+        let resolved = resolve_lemma(id);
+        let pos = match resolved.spec.pos {
+            LemmaPos::Noun => Pos::Noun,
+            LemmaPos::Adjective => Pos::Adjective,
+            LemmaPos::Verb => Pos::Verb,
+            LemmaPos::Invariable => Pos::Other,
+        };
+        let mut lex = match pos {
+            Pos::Noun => ruthenian_ast::Lexeme::noun(resolved.citation),
+            Pos::Adjective => ruthenian_ast::Lexeme::adj(resolved.citation),
+            Pos::Verb => ruthenian_ast::Lexeme::verb(resolved.citation),
+            _ => ruthenian_ast::Lexeme::invariable(resolved.citation),
+        };
+        if matches!(resolved.spec.source, Source::Psl(_))
+            && slovnik_phonology::is_eligible_for_ocs_doublet(&lex.lemma)
+        {
+            let dbl = slovnik_phonology::generate_ocs_doublet(&lex.lemma);
+            if dbl.learned != lex.lemma {
+                lex = lex.with_ocs_doublet(dbl.learned);
+            }
+        }
+        lex
+    }
+}

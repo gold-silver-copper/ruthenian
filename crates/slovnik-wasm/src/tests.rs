@@ -41,10 +41,22 @@ fn all_advertised_operations_are_deterministic() {
         "typology_profile":{},
         "translate_en_to_qru":{"text":"from the house"}
     });
+    let mut requests = requests.as_object().unwrap().clone();
+    let sample_clause = json!({
+        "subject": { "head": { "Noun": { "lemma": "Bog", "pos": "Noun" } } },
+        "predicate": { "Verbal": { "verb": { "lemma": "sotvoritj", "pos": "Verb" }, "tense": "Perfect" } },
+        "args": [["Location", { "Pp": { "prep": "VIn", "object": { "head": { "Noun": { "lemma": "naczalo", "pos": "Noun" } } } } }]]
+    });
+    requests.insert("realize_ast".into(), json!({ "clause": sample_clause }));
+    requests.insert(
+        "optimize_meter".into(),
+        json!({ "clause": sample_clause, "foot": "Iamb", "feet": 4 }),
+    );
+    requests.insert("ast_showcase".into(), json!({}));
     let ping = call("ping", json!({}));
     let ops = ping["ops"].as_array().unwrap();
-    assert_eq!(ops.len(), 29);
-    for (op, req) in requests.as_object().unwrap() {
+    assert_eq!(ops.len(), 32);
+    for (op, req) in &requests {
         assert!(ops.contains(&json!(op)), "{op}");
         assert_eq!(call(op, req.clone()), call(op, req.clone()), "{op}");
     }
@@ -61,6 +73,37 @@ fn syntax_fix_reports_verified_repairs() {
         assert_eq!(data["fixed"], fixed);
         assert_eq!(data["changed"], true);
         assert_eq!(data["remaining_issues"], json!([]));
+    }
+}
+
+#[test]
+fn ast_showcase_realize_and_meter_work_over_json() {
+    let items = call("ast_showcase", json!({}));
+    let arr = items.as_array().unwrap();
+    assert_eq!(arr.len(), 4);
+    for item in arr {
+        let realized = call(
+            "realize_ast",
+            json!({
+                "clause": item["clause"],
+                "register": "Liturgical",
+                "script": "Cyrillic"
+            }),
+        );
+        assert_eq!(realized["check"]["issues"], json!([]));
+        assert!(!realized["realized"]["cyrillic"].as_str().unwrap().is_empty());
+        assert!(!realized["scansion"].as_str().unwrap().is_empty());
+
+        let metered = call(
+            "optimize_meter",
+            json!({
+                "clause": item["clause"],
+                "foot": "Trochee",
+                "feet": 6
+            }),
+        );
+        assert!(metered["permutations_evaluated"].as_u64().unwrap() >= 1);
+        assert!(!metered["best"]["scansion"].as_str().unwrap().is_empty());
     }
 }
 

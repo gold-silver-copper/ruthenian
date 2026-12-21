@@ -1,4 +1,5 @@
 #![forbid(unsafe_code)]
+use ruthenian_ast as ast;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use slovnik_ling::{self as ling, Pos};
@@ -184,4 +185,40 @@ routes! {
         let lex = ling::EnQruLexicon::new();
         Ok(json!({ "output": ling::translate_en_to_qru(&text, &lex) }))
     },
+    "realize_ast" {
+        clause: ast::Clause<ast::Lexeme>,
+        register: Option<ast::Register>,
+        script: Option<ast::Script>,
+        capitalize: Option<bool>
+    } => {
+        let cfg = ast::RealizeConfig {
+            register: register.unwrap_or(ast::Register::Plain),
+            script: script.unwrap_or(ast::Script::Latin),
+            capitalize: capitalize.unwrap_or(true),
+        };
+        let realized = ast::realize_clause(&clause, &ast::DirectLexicon, &cfg);
+        let check = ling::check_sentence(&realized.latin);
+        let scansion = ast::scansion_marks(&ast::scansion(&realized));
+        Ok(json!({ "realized": realized, "check": check, "scansion": scansion }))
+    },
+    "optimize_meter" {
+        clause: ast::Clause<ast::Lexeme>,
+        foot: ast::Foot,
+        feet: usize,
+        rhyme_tail: Option<String>,
+        register: Option<ast::Register>,
+        script: Option<ast::Script>
+    } => {
+        if !(1..=16).contains(&feet) {
+            return Err("expected 1 <= feet <= 16".into());
+        }
+        let cfg = ast::RealizeConfig {
+            register: register.unwrap_or(ast::Register::Plain),
+            script: script.unwrap_or(ast::Script::Latin),
+            capitalize: true,
+        };
+        let spec = ast::MeterSpec { foot, feet, rhyme_tail };
+        Ok(json!(ast::optimize_meter(&clause, &ast::DirectLexicon, &cfg, &spec)))
+    },
+    "ast_showcase" {} => Ok(json!(ast::build_showcase())),
 }
