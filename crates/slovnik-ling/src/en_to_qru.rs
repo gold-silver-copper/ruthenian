@@ -1288,30 +1288,17 @@ pub fn sanitize_ruthenian_ascii(raw: &str) -> String {
 fn enforce_ruthenian_ortho(word: &str) -> String {
     let mut s = word.replace("''", "'");
     // §2.2 Rule 2a: never `j` after cz/szcz/sz/zz before a vowel
-    for (pat, rep) in [
-        ("czja", "cza"),
-        ("czje", "cze"),
-        ("czji", "czi"),
-        ("czjo", "czo"),
-        ("czju", "czu"),
-        ("szja", "sza"),
-        ("szje", "sze"),
-        ("szji", "szi"),
-        ("szjo", "szo"),
-        ("szju", "szu"),
-        ("zzja", "zza"),
-        ("zzje", "zze"),
-        ("zzji", "zzi"),
-        ("zzjo", "zzo"),
-        ("zzju", "zzu"),
-        ("czjy", "czy"),
-        ("szjy", "szy"),
-        ("zzjy", "zzy"),
-        ("jj", "j"),
-    ] {
-        while s.contains(pat) {
-            s = s.replace(pat, rep);
+    for h in ["cz", "sz", "zz"] {
+        for v in ["a", "e", "i", "o", "u", "y"] {
+            let pat = format!("{h}j{v}");
+            let rep = format!("{h}{v}");
+            while s.contains(&pat) {
+                s = s.replace(&pat, &rep);
+            }
         }
+    }
+    while s.contains("jj") {
+        s = s.replace("jj", "j");
     }
     s.trim_matches('\'').to_owned()
 }
@@ -1974,6 +1961,29 @@ pub fn translate_en_to_qru(text: &str, lexicon: &EnQruLexicon) -> String {
     let mut pending_def = Definiteness::None;
     let mut pending_adjs: Vec<(String, String, Option<AdjDegree>, Definiteness)> = Vec::new();
 
+    let render_adj = |cit: &str,
+                      deg: Option<AdjDegree>,
+                      gender: Gender,
+                      case: Case,
+                      number: Number,
+                      animacy: Animacy,
+                      def: Definiteness| {
+        if let Some(d) = deg {
+            let stem = adj_stem_for_core(cit);
+            if !stem.is_empty() && !is_unreadable(stem) && !cit.contains(' ') {
+                let c = match d {
+                    AdjDegree::Comparative => comparative(stem),
+                    AdjDegree::Superlative => superlative(stem),
+                };
+                if !c.is_empty() && !is_unreadable(&c) {
+                    return c;
+                }
+            }
+            strip_citation_marks(cit)
+        } else {
+            inflect_adj_safe(cit, gender, case, number, animacy, def)
+        }
+    };
     let flush_pending_adjs = |adjs: &mut Vec<(String, String, Option<AdjDegree>, Definiteness)>,
                               out: &mut Vec<String>,
                               gender: Gender,
@@ -1981,26 +1991,21 @@ pub fn translate_en_to_qru(text: &str, lexicon: &EnQruLexicon) -> String {
                               number: Number,
                               animacy: Animacy| {
         for (lead, cit, deg, def) in adjs.drain(..) {
-            let surface = if let Some(d) = deg {
-                let stem = adj_stem_for_core(&cit);
-                if !stem.is_empty() && !is_unreadable(stem) && !cit.contains(' ') {
-                    let c = match d {
-                        AdjDegree::Comparative => comparative(stem),
-                        AdjDegree::Superlative => superlative(stem),
-                    };
-                    if !c.is_empty() && !is_unreadable(&c) {
-                        c
-                    } else {
-                        strip_citation_marks(&cit)
-                    }
-                } else {
-                    strip_citation_marks(&cit)
-                }
-            } else {
-                inflect_adj_safe(&cit, gender, case, number, animacy, def)
-            };
+            let surface = render_adj(&cit, deg, gender, case, number, animacy, def);
             out.push(format!("{lead}{surface}"));
         }
+    };
+    let flush_default = |adjs: &mut Vec<(String, String, Option<AdjDegree>, Definiteness)>,
+                         out: &mut Vec<String>,
+                         pending_case: Option<Case>| {
+        flush_pending_adjs(
+            adjs,
+            out,
+            Gender::Masculine,
+            pending_case.unwrap_or(Case::Nominative),
+            Number::Singular,
+            Animacy::Inanimate,
+        );
     };
 
     let mut idx = 0;
@@ -2011,14 +2016,7 @@ pub fn translate_en_to_qru(text: &str, lexicon: &EnQruLexicon) -> String {
 
         // Pure punctuation / numeric token
         if p.core.is_empty() {
-            flush_pending_adjs(
-                &mut pending_adjs,
-                &mut out_words,
-                Gender::Masculine,
-                pending_case.unwrap_or(Case::Nominative),
-                Number::Singular,
-                Animacy::Inanimate,
-            );
+            flush_default(&mut pending_adjs, &mut out_words, pending_case);
             let clean = sanitize_ruthenian_ascii(p.lead);
             if !clean.is_empty() {
                 out_words.push(clean);
@@ -2034,14 +2032,7 @@ pub fn translate_en_to_qru(text: &str, lexicon: &EnQruLexicon) -> String {
 
         // Preserve pure numeric / version / section tokens (e.g., `12.4`, `2026`, `100%`)
         if p.core.chars().all(|c| c.is_ascii_digit()) {
-            flush_pending_adjs(
-                &mut pending_adjs,
-                &mut out_words,
-                Gender::Masculine,
-                pending_case.unwrap_or(Case::Nominative),
-                Number::Singular,
-                Animacy::Inanimate,
-            );
+            flush_default(&mut pending_adjs, &mut out_words, pending_case);
             out_words.push(format!(
                 "{}{}{}",
                 sanitize_ruthenian_ascii(p.lead),
@@ -2105,14 +2096,7 @@ pub fn translate_en_to_qru(text: &str, lexicon: &EnQruLexicon) -> String {
                     continue;
                 }
                 ClosedKind::Prep(qru_prep, gov_case) => {
-                    flush_pending_adjs(
-                        &mut pending_adjs,
-                        &mut out_words,
-                        Gender::Masculine,
-                        pending_case.unwrap_or(Case::Nominative),
-                        Number::Singular,
-                        Animacy::Inanimate,
-                    );
+                    flush_default(&mut pending_adjs, &mut out_words, pending_case);
                     if !qru_prep.is_empty() {
                         out_words.push(format!("{clean_lead}{qru_prep}{clean_trail}"));
                     } else if !clean_lead.is_empty() {
@@ -2138,39 +2122,16 @@ pub fn translate_en_to_qru(text: &str, lexicon: &EnQruLexicon) -> String {
                 };
                 if breaks_phrase {
                     let case = pending_case.unwrap_or(Case::Nominative);
-                    flush_pending_adjs(
-                        &mut pending_adjs,
-                        &mut out_words,
+                    flush_default(&mut pending_adjs, &mut out_words, pending_case);
+                    let surface = render_adj(
+                        &citation,
+                        degree,
                         Gender::Masculine,
                         case,
                         Number::Singular,
                         Animacy::Inanimate,
+                        def,
                     );
-                    let surface = if let Some(d) = degree {
-                        let stem = adj_stem_for_core(&citation);
-                        if !stem.is_empty() && !is_unreadable(stem) && !citation.contains(' ') {
-                            let c = match d {
-                                AdjDegree::Comparative => comparative(stem),
-                                AdjDegree::Superlative => superlative(stem),
-                            };
-                            if !c.is_empty() && !is_unreadable(&c) {
-                                c
-                            } else {
-                                strip_citation_marks(&citation)
-                            }
-                        } else {
-                            strip_citation_marks(&citation)
-                        }
-                    } else {
-                        inflect_adj_safe(
-                            &citation,
-                            Gender::Masculine,
-                            case,
-                            Number::Singular,
-                            Animacy::Inanimate,
-                            def,
-                        )
-                    };
                     out_words.push(format!("{clean_lead}{surface}{clean_trail}"));
                     pending_case = None;
                     pending_def = Definiteness::None;
@@ -2203,14 +2164,7 @@ pub fn translate_en_to_qru(text: &str, lexicon: &EnQruLexicon) -> String {
                 pending_def = Definiteness::None;
             }
             ResolvedWord::Verb { citation, form } => {
-                flush_pending_adjs(
-                    &mut pending_adjs,
-                    &mut out_words,
-                    Gender::Masculine,
-                    pending_case.unwrap_or(Case::Nominative),
-                    Number::Singular,
-                    Animacy::Inanimate,
-                );
+                flush_default(&mut pending_adjs, &mut out_words, pending_case);
                 let surface = match form {
                     VerbForm::Infinitive => strip_citation_marks(&citation),
                     VerbForm::ThirdSg => inflect_verb_3sg_safe(&citation),
@@ -2229,14 +2183,7 @@ pub fn translate_en_to_qru(text: &str, lexicon: &EnQruLexicon) -> String {
                 pending_def = Definiteness::None;
             }
             ResolvedWord::Adv(adv) => {
-                flush_pending_adjs(
-                    &mut pending_adjs,
-                    &mut out_words,
-                    Gender::Masculine,
-                    pending_case.unwrap_or(Case::Nominative),
-                    Number::Singular,
-                    Animacy::Inanimate,
-                );
+                flush_default(&mut pending_adjs, &mut out_words, pending_case);
                 out_words.push(format!("{clean_lead}{adv}{clean_trail}"));
                 if breaks_phrase {
                     pending_case = None;
@@ -2244,14 +2191,7 @@ pub fn translate_en_to_qru(text: &str, lexicon: &EnQruLexicon) -> String {
                 }
             }
             ResolvedWord::Fixed(word_qru) => {
-                flush_pending_adjs(
-                    &mut pending_adjs,
-                    &mut out_words,
-                    Gender::Masculine,
-                    pending_case.unwrap_or(Case::Nominative),
-                    Number::Singular,
-                    Animacy::Inanimate,
-                );
+                flush_default(&mut pending_adjs, &mut out_words, pending_case);
                 match closed {
                     Some(ClosedKind::Personal(p, n, g, default)) => {
                         if pending_case.unwrap_or(default) == Case::Nominative {
@@ -2285,14 +2225,7 @@ pub fn translate_en_to_qru(text: &str, lexicon: &EnQruLexicon) -> String {
     }
 
     // Flush any trailing adjectives
-    flush_pending_adjs(
-        &mut pending_adjs,
-        &mut out_words,
-        Gender::Masculine,
-        pending_case.unwrap_or(Case::Nominative),
-        Number::Singular,
-        Animacy::Inanimate,
-    );
+    flush_default(&mut pending_adjs, &mut out_words, pending_case);
 
     let joined = out_words
         .into_iter()

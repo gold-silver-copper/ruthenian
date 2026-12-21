@@ -7,8 +7,6 @@
 //! English, zero Polish, zero Ukrainian, and zero Russian Cyrillic.
 
 use std::collections::BTreeMap;
-use std::fs::{self, File};
-use std::io::{BufWriter, Write};
 use std::path::Path;
 use std::sync::OnceLock;
 
@@ -730,29 +728,7 @@ pub use slovnik_interface::UiQruCatalog;
 /// Emit `site-data/ui_qru.json`: the labels the pages look up by code, built
 /// by rule in `slovnik-interface`.
 pub fn emit_ui_qru_catalog(site_data_dir: &Path) -> Result<(), CompileError> {
-    fs::create_dir_all(site_data_dir).map_err(|e| CompileError::Io {
-        path: site_data_dir.display().to_string(),
-        source: e,
-    })?;
-    let path = site_data_dir.join("ui_qru.json");
-    let file = File::create(&path).map_err(|e| CompileError::Io {
-        path: path.display().to_string(),
-        source: e,
-    })?;
-    let mut writer = BufWriter::with_capacity(64 * 1024, file);
-    serde_json::to_writer_pretty(&mut writer, catalog()).map_err(|e| CompileError::Serialize {
-        path: path.display().to_string(),
-        source: e,
-    })?;
-    writer.write_all(b"\n").map_err(|e| CompileError::Io {
-        path: path.display().to_string(),
-        source: e,
-    })?;
-    writer.flush().map_err(|e| CompileError::Io {
-        path: path.display().to_string(),
-        source: e,
-    })?;
-    Ok(())
+    crate::emit::write_json_pretty(&site_data_dir.join("ui_qru.json"), catalog())
 }
 
 /// Recursive purity validator for emitted `site-data/` JSON trees (used in tests).
