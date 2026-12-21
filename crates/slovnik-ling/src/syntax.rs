@@ -716,9 +716,20 @@ fn check_clause(
             continue;
         }
         // Full pronouns can coincide with weak ones (§5.1a); `ni` is also the
-        // negative particle/conjunction (§9.3, §9.4).
+        // negative particle/conjunction (§9.3, §9.4); `sja` is also fem. nom. sg. of `sjej` (§5.4).
         let strong = (matches!(w.text, "vy" | "ju" | "jih" | "jim")
             && (i == 0 || !cases.is_empty()))
+            || (w.text == "sja"
+                && (i == 0 || i != host(words))
+                && words.get(i + 1).is_some_and(|n| {
+                    n.modifier()
+                        || n.forms.iter().any(|m| {
+                            m.pos == Pos::Noun
+                                && m.case == Some(Case::Nominative)
+                                && m.number == Some(Singular)
+                                && m.gender == Some(Gender::Feminine)
+                        })
+                }))
             || (w.text == "ni"
                 && (i == 0
                     || words.iter().filter(|x| x.text == "ni").count() >= 2
