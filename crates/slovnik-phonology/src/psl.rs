@@ -1,88 +1,87 @@
 //! Vyvod rusinskoj formy iz praslavjanskoj (§2.6): istoriczeskije zvukovyje
-//! zakony na jazyci pakjetogo `sound-law`, poszagovyj slid vyvodogo i malyj
+//! zakony na jazyci pakjetogo `sound-law`, poszagovyj sljed vyvodogo i malyj
 //! spisok obosnovanyh iskljuczenijev.
 //!
-//! # Zvukovyje sootvitstvija (§2.6)
+//! # Zvukovyje sootvjetstvija (§2.6)
 //!
 //! Tablica pokazyvajet, kakij refljeks vybirajet rusinskij jazyk dlja kazzdogo
-//! obszczeslavjanskogo rashozzdenijego. **Fonologija slidujet russkomu jazyku**
+//! obszczeslavjanskogo rashozzdenijego. **Fonologija sljedujet russkomu jazyku**
 //! (§1), s iskljuczenijami, kotoryje jesut nazvany nizze.
 //!
-//! | | praslavjanskij | rusinskij | starocjerkovnoslavjanskij | primir |
+//! | | praslavjanskij | rusinskij | starocjerkovnoslavjanskij | primjer |
 //! |---|---|---|---|---|
 //! | polnoglasije `*TorT`, `*TolT`, `*TerT` | `*golvà`, `*gordъ`, `*melkò` | `-oro-`, `-olo-`, `-jerje-` | `-ra-`, `-la-`, `-rje-` | `golova`, `gorod`, `moloko`, `bjerjeg` |
-//! | `*tj`, `*dj` (vnutri slovogo) | `*medja`, `*světja` | `tcz`, `dzz` | `szt` (`szcz` v §2.6a), `zzd` | `mjedzza`, `svjetcza` (iskljuczenije; mjehaniczeski `svitcza`) |
+//! | `*tj`, `*dj` (vnutri slovogo) | `*medja`, `*světja` | `tcz`, `dzz` | `szt` (`szcz` v §2.6a), `zzd` | `mjedzza`, `svjetcza` |
 //! | soczetanija `*stj`/`*skj`, `*zdj`/`*zgj` | `*pustja`, `*dъzdjь` | `szcz`, `zzdzz` | `szt`, `zzd` | `puszcza`, `dozzdzzj` |
-//! | konjecznyje `*-ktь`/`*-tjь` i infinitivy `*-kti`/`*-gti` | `*noťь`, `*pekti` | `-czj` | `szt` | `noczj`, `pjeczj`, `moczj` |
+//! | konjecznyje `*-ktь`/`*-tjь` | `*noťь`, `*peťь` | `-czj` | `szt` | `noczj`, `pjeczj` (imja) |
+//! | zadnjejazycznyje infinitivy `*-kti`/`*-gti` | `*pekti`, `*mogti` | `-kti`, `-gti` | `-szt` | `pjekti`, `mogti`, `tjekti` |
 //! | nosovyje glasnyje `*ǫ`, `*ę` | `*rǫka`, `*pętь` | `u`, `ja` | `ǫ`, `ę` | `ruka`, `pjatj` |
 //! | `*dl`, `*tl` | `*mydlo` | uproszczeno v `l` | uproszczeno | `mylo` |
 //! | naczaljnoje `*je-`, `*o-` | `*edinъ`, `*elenь` | `o-` | `je-` | `odin`, `oljenj` |
-//! | **jatj `*ě`** | `*lěsъ`, `*domě`, `*světъ` | **`-i`** (ukrainskij refljeks) | `ě` | `lis`, `domi`, `svit` |
+//! | **jatj `*ě` (v korjenjah)** | `*lěsъ`, `*světъ`, `*věra`, `*květъ` | **`je`** (v imjennyh okonczanijah `-i`, §3.2) | `ě` | `ljes`, `svjet`, `vjera`, `cvjet` (`domi`, `ruci`) |
 //!
 //! **Granicy additivnogo refljeksogo `*tj`/`*dj`.** Vnutri slovogo pjerjed glasnym
 //! `*tj` dajet `tcz` i `*dj` dajet `dzz`: smycznyje `t` i `d` sja sohranjajetje
 //! pjerjed szipjaszczim, cztoby korjenj ostaval sja vidimym (`*medja` → `mjedzza`,
-//! `*světja` → mjehaniczeski `svitcza`, a v slovarji ustanovljena forma `svjetcza`
-//! czerjez tablicu [`psl_overrides`]). Sje jest trjetoje otstupljenije ot pravila
-//! "slidovatj russkomu jazyku", prinjatoje radi prozracznosti korjenjego, a nje
+//! `*světja` → `svjetcza` bjez iskljuczenijego). Sje jest otstupljenije ot pravila
+//! "sljedovatj russkomu jazyku", prinjatoje radi prozracznosti korjenjego, a nje
 //! radi katjegorijy; niczto v grammatici ot sjega nje zavisit. V dvuh pozicijah
 //! istoriczeskije zakony §2.6 dajut drugoj ishod:
 //! - **Soczetanija `*stj`, `*skj`, `*sť`, `*šč` → `szcz` i `*zdj`, `*zgj`, `*zď`,
 //!   `*ždž` → `zzdzz`** stojajut pjerjed `*tj`/`*dj`, ibo tje gruppy jesut slili
 //!   sja jeszcze v obszczeslavjanskom i vostocznoslavjanskom jazyci i dajut
 //!   ustanovlenyje zaglavnyje slova slovarjego. Sinhronnaja jotacija osnovy
-//!   glagologo (§7.11) jest otdiljnoje pravilo slovoizmjenjenijego: tam mutacija
-//!   dijstvujet na poslidnyj soglasnyj osnovy (`st` → `stcz`, `sk` → `skcz`).
-//! - **Konjecznyje `*-ktь`, `*-tjь`, `*-ťь` i zadnjejazycznyje infinitivy
-//!   `*-kti`, `*-gti`, `*-ťi`** dajut prostoje `-czj` (`*noťь` → `noczj`, `*peťь`
-//!   → `pjeczj`, `*moťь` → `moczj`, `*pekti` → `pjeczj`, `*mogti` → `moczj`). Oni
-//!   proishodjat iz zadnjejazycznych soczetanijev `*kt`/`*gt`, nje imjat korjenjego
-//!   na `t` i hranjat ustanovlenuju vostocznoslavjanskuju formu na `-czj`.
+//!   glagologo (§7.11) jest otdjeljnoje pravilo slovoizmjenjenijego: tam mutacija
+//!   djejstvujet na posljednyj soglasnyj osnovy (`st` → `stcz`, `sk` → `skcz`).
+//! - **Konjecznyje `*-ktь`, `*-tjь`, `*-ťь`** dajut prostoje `-czj` (`*noťь` →
+//!   `noczj`, `*peťь` → `pjeczj`, `*moťь` → `moczj`, §3.6), a **zadnjejazycznyje
+//!   infinitivy `*-kti`, `*-gti`** hranjat svoj soglasnyj osnovy pjerjed `-ti`
+//!   (`*pekti` → `pjekti`, `*mogti` → `mogti`, `*tekti` → `tjekti`, `*bergti` →
+//!   `bjerjegti`, kak v ukrainskom jazyci `пекти`, `могти`), cztoby citatnaja
+//!   forma glagologo nikogda nje skryvala razliczijego mjezzdu `k` i `g` (§7.3).
 //!
-//! **Jatj `*ě` → `i` i iskljuczenije `svjetcza`.** Poslidnaja stroka tablicy jest
-//! pjervoje iskljuczenije iz pravila "slidovatj russkomu jazyku". Russkij jazyk
-//! jest slil jatj s `e`; togda mistnyj padjezz jedinstvjennogo czislogo `dome` byl
-//! by ravn zvatjeljnomu padjezzu `domje`, i propalo by razliczije padjezzov,
-//! kotoroje jest nuzzno grammatici. Po zakonu `yat_to_i` kazzdyj njeinfinitivnyj
-//! jatj dajet `i` (`*lěsъ` → `lis`, `*světъ` → `svit`, `*světja` mjehaniczeski →
-//! `svitcza`). Forma `svjetcza` nje sljedujet iz zakonogo jatjego: ona jest
-//! otdiljnoje ljeksiczeskoje iskljuczenije v tablici [`psl_overrides`], kotoraja
-//! hranit ustanovljenoje zaglavnoje slovo i jego knizznyj dubljet §2.6a
-//! (`svjetcza` / `svjeszcza`). Vtoroje iskljuczenije jest vtoraja palatalizacija
-//! (§2.4), kotoruju russkij jazyk jest sovsjem utratil (0 %).
+//! **Jatj `*ě` → `je` v korjenjah, `-i` v imjennyh okonczanijah (§2.6, §3.2).**
+//! V korjenjah jatj `*ě` davajet `je` (`*lěsъ` → `ljes`, `*světъ` → `svjet`,
+//! `*věra` → `vjera`, `*rěka` → `rjeka`, `*sněgъ` → `snjeg`, `*květъ` → `cvjet`,
+//! `*svěťa` → `svjetcza`, `*viděti` → `vidjetj`), bjez ljeksiczeskih iskljuczenijev
+//! i bjez osobogo pravila dlja `-ěti`. V imjennyh okonczanijah (`ruthenian-core`,
+//! §3.2–§3.5) jatj ostajet sja `-i` (`domi`, `polji`, `okni`, `ruci`, `nozi`),
+//! cztoby mjestnyj padjezz (`domi`) nje sovpadal s zvatjeljnym (`domje`), mjagkij
+//! srjednij rod (`polji`) nje sovpadal s imjenitjeljnym (`polje`), a vtoraja
+//! palatalizacija (§2.4) hranila razliczije (`ruci`, `nozi`).
 //!
 //! **Stolbjec starocjerkovnoslavjanskogo jazykogo.** Juzznyj
 //! starocjerkovnoslavjanskij jazyk imit `szt`, `zzd`; vostocznoslavjanskij
 //! cjerkovnoslavjanskij knizznyj registr, kotoryj stroit modulj `ocs_doublet`
 //! (§2.6a), pjerjedajet `szt` kak `szcz` (`svjeszcza`, `mjezzda`).
 //!
-//! Sji sootvitstvija jesut vzjaty iz sravnitjeljnoj litjeratury, a nje
-//! izmirjeny: istoriczeskije zvukovyje zakony njeljzja sosczitatj po
-//! sovrjemjennomu korpusu. Izmirjenoje jest opisano v `ruthenian_core::design`.
+//! Sji sootvjetstvija jesut vzjaty iz sravnitjeljnoj litjeratury, a nje
+//! izmjerjeny: istoriczeskije zvukovyje zakony njeljzja sosczitatj po
+//! sovrjemjennomu korpusu. Izmjerjenoje jest opisano v `ruthenian_core::design`.
 //!
 //! # Vnutrjennaja zapisj
 //!
 //! Vnutri vsje pravila rabotajut s simvolami slavjanskoj fonjemnoj zapisi
-//! (`č š ž ŝ ć đ Ž x ě ǫ ę ъ ь ľ ň ř ś`), gdi kazzdaja fonjema jest odin znak
+//! (`č š ž ŝ ć đ Ž x ě ǫ ę ъ ь ľ ň ř ś`), gdje kazzdaja fonjema jest odin znak
 //! `Unicode`. Poetomu pravila dlja soczetanijev, polnoglasije i zakon Gavlikogo,
 //! kotoryj prohodit slovo sprava nalivo i povtorjajet sja, nikogda nje
 //! stalkivajut sja s rusinskimi digrafami `ASCII` (`cz sz zz szcz tcz dzz`).
-//! Poslidnaja stupjenj vydajet praviljnuju rusinskuju zapisj `ASCII`
+//! Posljednaja stupjenj vydajet praviljnuju rusinskuju zapisj `ASCII`
 //! (§2.1–§2.6).
 //!
 //! # Jeszcze nje v kodi
 //!
 //! - Sjej modulj vyvodit rodnuju rusinskuju formu; knizznuju formu stroit modulj
 //!   `ocs_doublet` (§2.6a).
-//! - Sootvitstvija nje jesut izmirjeny; tjesty sravnivajut vyvod toljko s
-//!   primirami i s potomokami v drugih jazykah.
+//! - Sootvjetstvija nje jesut izmjerjeny; tjesty sravnivajut vyvod toljko s
+//!   primjerami i s potomokami v drugih jazykah.
 
 use std::sync::OnceLock;
 
 use serde::{Deserialize, Serialize};
 use sound_law::{Program, RuleSet, sound_laws};
 
-/// Odin szag v poszagovom slidi vyvodogo: odino srabotavszeje pravilo.
+/// Odin szag v poszagovom sljedi vyvodogo: odino srabotavszeje pravilo.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DerivationStep {
     /// Nazvanije pravilogo v nabori pravilov; `override` znaczit iskljuczenije
@@ -122,7 +121,7 @@ pub fn sound_law_label(rule: &str) -> &'static str {
     } else if rule == "prothetic_j_yat" {
         "Protjeticzeskij j pjerjed jatjem"
     } else if starts(&["yat_"]) {
-        "Jatj v i"
+        "Jatj v je"
     } else if starts(&["pleophony", "telt_"]) {
         "Polnoglasije"
     } else if starts(&["init_or_", "init_ol_"]) {
@@ -142,7 +141,7 @@ pub fn sound_law_label(rule: &str) -> &'static str {
         "Refljeks *tj / *dj"
     } else if starts(&["cluster_"]) {
         "Soczetanija *stj / *zdj"
-    } else if starts(&["velar_infinitive", "infinitive_", "render_inf"]) {
+    } else if starts(&["infinitive_"]) {
         "Infinitiv na -tj"
     } else if rule == "go_stem_id" {
         "Osnova id- v infinitivi"
@@ -179,7 +178,7 @@ pub fn sound_law_label(rule: &str) -> &'static str {
     }
 }
 
-/// Polnyj slid vyvodogo rusinskoj formy iz praslavjanska etimona.
+/// Polnyj sljed vyvodogo rusinskoj formy iz praslavjanska etimona.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DerivationTrace {
     /// Etimon, kak on jest dan.
@@ -190,20 +189,22 @@ pub struct DerivationTrace {
     pub output: String,
     /// Srabotavszije pravila po porjadoku.
     pub steps: Vec<DerivationStep>,
-    /// Priczina iskljuczenijego. Ona jest toljko togda, kogda jest priminjeno
+    /// Priczina iskljuczenijego. Ona jest toljko togda, kogda jest primjenjeno
     /// opisanoje etimologiczeskoje iskljuczenije.
     pub override_reason: Option<String>,
-    /// Promjezzutocznaja forma s vostocznoslavjanskim njeukrainskim refljeksom
-    /// jatjego (`*ě → je/e`). Ona jest nuzzna dlja tocznoj projekcijy v russkij
-    /// jazyk v kommutativnom kvadrati.
+    /// Promjezzutocznaja forma s vostocznoslavjanskim refljeksom jatjego
+    /// (`*ě → je/e`); sovpadajet s [`Self::output`].
     pub russian_yat_form: String,
-    /// Istina, jesli v etimoni jest hotja by odin jatj (`*ě`), kotoryj dajet
-    /// `i`.
+    /// Dvojnaja vjetvj s ukrainskim refljeksom jatjego (`*ě → i`), nuzzna dlja
+    /// tocznoj projekcijy v ukrainskij jazyk (`*ě → і`, `*i → и`).
+    #[serde(default)]
+    pub ukrainian_yat_form: String,
+    /// Istina, jesli v etimoni jest hotja by odin jatj (`*ě`).
     pub has_yat: bool,
 }
 
 /// Opisanoje i etimologiczeski obosnovanoje iskljuczenije: ishod, kotoryj
-/// jest istino njepraviljn ili prjamo prjedpisan normoj i potomu nje slidujet
+/// jest istino njepraviljn ili prjamo prjedpisan normoj i potomu nje sljedujet
 /// mjehaniczeski iz zakonom §2.6.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PslOverride {
@@ -215,42 +216,23 @@ pub struct PslOverride {
     /// Ta zze forma s russkim refljeksom jatjego, dlja projekcijy v russkij
     /// jazyk.
     pub russian_yat_form: &'static str,
-    /// Priczina iskljuczenijego; ona popadajet v slid vyvodogo.
+    /// Priczina iskljuczenijego; ona popadajet v sljed vyvodogo.
     pub reason: &'static str,
 }
 
 /// Tablica iskljuczenijev. Ona jest mala naroczno: kazzdaja zapisj nosit svoju
 /// priczinu.
 ///
-/// - `*světja` (i zapisj `*svěťa` iz slovarja `Wiktionary`) → `svjetcza`.
-///   Mjehaniczeskij vyvod po zakonu `yat_to_i` (§2.6) dajet `svitcza` (kak
-///   `*světъ` → `svit`); ljeksiczeskoje iskljuczenije hranit ustanovlenuju
-///   formu slovarjego `svjetcza` s glasnym `je` i jeje knizznyj dubljet
-///   `svjeszcza` (§2.6, §2.6a).
 /// - `*pьsati` → `pisatj'`. Sjej glagol prinadlezzit szestomu klassu (`pisz-`,
 ///   §7.3, znak citaty `'` po §2.1) i nosit vostocznoslavjanskij glasnyj
 ///   korjenjego `i` iz osnovy nastojaszczogo vrjemjy. Mjehaniczeskij vyvod dal
 ///   by `psatj`.
-const PSL_OVERRIDES: &[PslOverride] = &[
-    PslOverride {
-        normalized_proto: "světja",
-        ruthenian: "svjetcza",
-        russian_yat_form: "svjetcza",
-        reason: "Ustanovlenaja forma slovarjego (§2.6, §2.6a): svjetcza s glasnym je vmisto mjehaniczeskogo svitcza.",
-    },
-    PslOverride {
-        normalized_proto: "svěťa",
-        ruthenian: "svjetcza",
-        russian_yat_form: "svjetcza",
-        reason: "Zapisj etimonogo v slovarji; ustanovlenaja forma jest svjetcza (§2.6, §2.6a).",
-    },
-    PslOverride {
-        normalized_proto: "pьsati",
-        ruthenian: "pisatj'",
-        russian_yat_form: "pisatj",
-        reason: "Glagol szestogo klassogo (§7.3, osnova pisz-, znak citaty ' po §2.1) s vostocznoslavjanskim glasnym korjenjego i vmisto mjehaniczeskogo psatj.",
-    },
-];
+const PSL_OVERRIDES: &[PslOverride] = &[PslOverride {
+    normalized_proto: "pьsati",
+    ruthenian: "pisatj'",
+    russian_yat_form: "pisatj",
+    reason: "Glagol szestogo klassogo (§7.3, osnova pisz-, znak citaty ' po §2.1) s vostocznoslavjanskim glasnym korjenjego i vmjesto mjehaniczeskogo psatj.",
+}];
 
 /// Vozvraszczajet tablicu obosnovanyh praslavjanskih iskljuczenijev, kotoraja
 /// jest zapisana v kodi.
@@ -260,12 +242,12 @@ pub fn psl_overrides() -> &'static [PslOverride] {
 
 /// Normalizujet praslavjanskoje zaglavnoje slovo (iz fajla `ProtoSlavic.jsonl`
 /// slovarjego `Wiktionary` ili iz vvoda poljzovatjeljego):
-/// - ubirajet naczaljnuju zvizdoczku `*` i probjely v naczali i v konjeci;
+/// - ubirajet naczaljnuju zvjezdoczku `*` i probjely v naczali i v konjeci;
 /// - ubirajet konjecznoje `(n)` po prjedlozi (`vъ(n)`, `sъ(n)`, `kъ(n)`):
 ///   pristavnoje `n-` po prjedlozi rusinskij jazyk nje prinimajet (§1, §5.1);
 /// - pjerjevodit bukvy `Unicode` v malyje (i `Ž`, `Č`, `Š`, `Ě` i t. d.);
-/// - zaminjajet kirilliczeskije bukvy, shozzije s latinskimi, kotoryje sja
-///   vstriczajut v vygruzkah `Wiktionary` (`а`→`a`, `о`→`o`, `р`→`p`, `е`→`e`, `с`→`s`, `х`→`x`);
+/// - zamjenjajet kirilliczeskije bukvy, shozzije s latinskimi, kotoryje sja
+///   vstrjeczajut v vygruzkah `Wiktionary` (`а`→`a`, `о`→`o`, `р`→`p`, `е`→`e`, `с`→`s`, `х`→`x`);
 /// - ubirajet znaki udarjenijego, tonogo i dolgoty, no sohranjajet fonjemnyje
 ///   `ě`, `ǫ`, `ę`, `ъ`, `ь`, `č`, `š`, `ž`, `ť`, `ď`, `ľ`, `ň`, `ř`, `ś`
 ///   i sostavnoj slogovoj kruzzok `\u{0325}`.
@@ -352,7 +334,7 @@ pub fn normalize_psl(proto: &str) -> String {
 /// rusinskij jazyk (§2.6). Porjadok jest czastj pravilogo: kazzdyj zakon vidit
 /// rjezuljtat prjedyduszczih zakonov.
 ///
-/// Vnutrjennyje simvoly, kotoryje zzivut do poslidnoj stupjeni, to jest do
+/// Vnutrjennyje simvoly, kotoryje zzivut do posljednoj stupjeni, to jest do
 /// zapisi `ASCII`:
 /// - `ŝ` = `szcz` (`*stj`/`*skj`/`*sť`/`*šč`)
 /// - `Ž` = `zzdzz` (`*zdj`/`*zgj`/`*zď`/`*ždž`)
@@ -361,12 +343,10 @@ pub fn normalize_psl(proto: &str) -> String {
 /// - `Ä` = jotovanoje `ja` (iz `*ę` po njeszipjaszczom soglasnom)
 /// - `Ъ` / `Ь` = siljnyj tvjerdyj / mjagkij jer (zakon Gavlikogo)
 /// - `ᵂ` / `ᵽ` = slabyj tvjerdyj / mjagkij jer (zakon Gavlikogo)
-/// - `ᵴ` = mjagkij znak infinitivogo na `-czj`; zakon Gavlikogo sczitajet jego
-///   slabym jerom
 ///
 /// Infinitiv `idti` hranit osnovu `id-` (`idu`, `idjesz`) i bjez pristavki,
 /// i po kazzdoj glagoljnoj pristavki (`naidti`, `priidti`, `voidti`). Pravilo
-/// `go_stem_id` czitajet ciluju cjepj pristavok, a nje odin konjec slovogo:
+/// `go_stem_id` czitajet cjeluju cjepj pristavok, a nje odin konjec slovogo:
 /// `biti`, `piti`, `liti` nje jesut formy glagola `idti`. Pjerjed `idti`
 /// pristavka prinimajet polnuju formu (`vo-`, `obo-`, `pjerje-`).
 ///
@@ -375,9 +355,9 @@ pub fn normalize_psl(proto: &str) -> String {
 /// `HUSH_OR_J` i `HUSH_OR_C` — szipjaszczije s `j` i s `c`; `LABIAL` — gubnyje;
 /// `LIQUID` — plavnyje; `SOFT_SON` — mjagkije `ľ ň ř ś`; `V_FULL`, `V_FRONT`,
 /// `V_PLAIN`, `V_BACK` — polnyje, pjerjednyje, prostyje i zadnyje glasnyje;
-/// `JER` — jery; `NEXT_SYL` — glasnyj slidujuszczogo slogogo v zakoni Gavlikogo;
+/// `JER` — jery; `NEXT_SYL` — glasnyj sljedujuszczogo slogogo v zakoni Gavlikogo;
 /// `NON_V` — soglasnyje vnutri slovogo (bjez probjelogo i djefisogo, cztoby zakon
-/// Gavlikogo rabotal v kazzdom slovi otdiljno); `VOICED_OBST` — zvonkije
+/// Gavlikogo rabotal v kazzdom slovi otdjeljno); `VOICED_OBST` — zvonkije
 /// szumnyje; `SOFT_KEEP_BEFORE` — soglasnyje, pjerjed kotorymi `lj` hranit
 /// mjagkij znak; `PALATALIZABLE_C`, `PALATALIZABLE_OR_HUSH` — soglasnyje,
 /// kotoryje nosjat mjagkij znak v konjeci slovogo; `BACK_OR_CONS` — zadnyje
@@ -386,7 +366,7 @@ pub fn normalize_psl(proto: &str) -> String {
 /// Otobrazzenija: `SOFT_BASE` snimajet mjagkostj (`ľ` → `l`); `SON_J` i `FRIC_J`
 /// dajut ishod soglasnogo pjerjed `j`; `RENDER_HUSH` zapisyvajet szipjaszczije
 /// digrafami. Soglasovanije `HAVLIK` jest tablica zakonogo Gavlikogo: po jeru i po
-/// slidujuszczomu glasnomu ona dajet siljnyj ili slabyj jer.
+/// sljedujuszczomu glasnomu ona dajet siljnyj ili slabyj jer.
 ///
 /// Gruppy pravilov nosjat tje zze nomjery, czto i v kodi.
 ///
@@ -394,38 +374,33 @@ pub fn normalize_psl(proto: &str) -> String {
 ///    `r`, `l`, `n` s kruzzokom → `ьr`, `ьl`, `ьn`.
 /// 2. **Vtoraja palatalizacija czerjez `v` i `*dz` → `z`** (`kv_front`,
 ///    `gv_front`, `dz_to_z`; §2.4). Pjerjed pjerjednym glasnym `kv` → `cv`,
-///    `gv` → `zv`: `*květъ` → `cvit`, `*gvězda` → `zvizda`. Zvuk `dz` v
+///    `gv` → `zv`: `*květъ` → `cvjet`, `*gvězda` → `zvjezda`. Zvuk `dz` v
 ///    rusinskom jazyci nje jest: starocjerkovnoslavjanskij jazyk dajet jego kak
 ///    ishod vtoroj palatalizacijy `g` (`kъnędzь`), a rusinskij, kak vsje
 ///    vostocznoslavjanskije jazyki, dajet `z` (`*kъnędzь` → `knjazj`).
-///    Vtoraja palatalizacija jest vtoroje iskljuczenije iz pravila "fonologija
-///    slidujet russkomu jazyku": russkij jazyk jest jeje utratil (0 %),
-///    ukrainskij hranit (99 %), starocjerkovnoslavjanskij hranit (66 %).
-/// 3. **Jotacija soczetanijev, infinitivy na zadnjejazycznyj i refljeksy
-///    `*tj`, `*dj`.**
+///    Vtoraja palatalizacija jest iskljuczenije iz pravila "fonologija sljedujet
+///    russkomu jazyku": russkij jazyk jest jeje utratil (0 %), ukrainskij
+///    hranit (99 %), starocjerkovnoslavjanskij hranit (66 %).
+/// 3. **Jotacija soczetanijev i refljeksy `*tj`, `*dj`.**
 ///    - `cluster_stj`, `cluster_zdj`: `*stj`, `*skj`, `*sť`, `*šč` → `szcz`;
 ///      `*zdj`, `*zgj`, `*zď`, `*ždž` → `zzdzz`. Sji istoriczeskije pravila §2.6
 ///      stojajut pjerjed `*tj`/`*dj`, ibo tje soczetanija jesut slili sja v
 ///      obszczeslavjanskom i vostocznoslavjanskom jazyci i dajut ustanovlenyje
 ///      slova slovarjego; oni sja otliczajut ot sinhronnoj jotacijy glagoljnoj
-///      osnovy (§7.11), kotoraja dijstvujet na poslidnyj soglasnyj osnovy.
-///    - `velar_infinitive`: `*-kti`, `*-gti`, `*-ťi` v konjeci slovogo → `-czj`
-///      (`*pekti` → `pjeczj`, `*mogti` → `moczj`).
+///      osnovy (§7.11), kotoraja djejstvujet na posljednyj soglasnyj osnovy.
 ///    - `final_kt_tj_jer`: `*-ktь`, `*-tjь`, `*-ťь` v konjeci slovogo → `-czj`
-///      (`*noťь` → `noczj`, `*peťь` → `pjeczj`, `*moťь` → `moczj`, §3.6). Sji
-///      slova proishodjat iz zadnjejazycznych soczetanijev `*kt`/`*gt`, nje
-///      imjat korjenjego na `t` i hranjat ustanovlenuju vostocznoslavjanskuju
-///      formu na `-czj`; potomu tu refljeks nje jest additivn.
+///      (`*noťь` → `noczj`, `*peťь` → `pjeczj`, `*moťь` → `moczj`, §3.6).
+///      Zadnjejazycznyje infinitivy `*-kti`, `*-gti` ostajut sja `-kti`, `-gti`
+///      (`*pekti` → `pjekti`, `*mogti` → `mogti`, `*tekti` → `tjekti`, §7.3).
 ///    - `additive_tj`, `additive_dj`, `kt_front`: **additivnyj refljeks** vnutri
-///      slovogo `*tj`/`*ť`/`*kt` (pjerjed pjerjednym glasnym) → `tcz`,
-///      `*dj`/`*ď` → `dzz` (`*medja` → `mjedzza`, `*světja` mjehaniczeski →
-///      `svitcza`, a ustanovlena forma `svjetcza` prihodit iz [`psl_overrides`]).
-///      Juzznyj starocjerkovnoslavjanskij jazyk dajet `szt`, `zzd` (v
-///      vostocznoslavjanskom knizznom registri §2.6a `szcz`, `zzd`); russkij
+///      slovogo `*tj`/`*ť`/`*kt` (pjerjed pjerjednym glasnym, kromje infinitivogo
+///      `*-kti`) → `tcz`, `*dj`/`*ď` → `dzz` (`*medja` → `mjedzza`, `*světja` →
+///      `svjetcza`). Juzznyj starocjerkovnoslavjanskij jazyk dajet `szt`, `zzd`
+///      (v vostocznoslavjanskom knizznom registri §2.6a `szcz`, `zzd`); russkij
 ///      dajet `cz`, `zz`. Smycznyje `t` i `d` sja sohranjajetje pjerjed
 ///      szipjaszczim radi prozracznosti korjenjego (`mjedzza` hranit `mjed-`,
-///      `svitcza`/`svjetcza` hranit `t`, a russkije slova `свеча`, `межа`
-///      smycznyj skryvajut).
+///      `svjetcza` hranit `t`, a russkije slova `свеча`, `межа` smycznyj
+///      skryvajut).
 ///    - `labial_j`: gubnyj soglasnyj + `j` → gubnyj + mjagkoje `l` (`*zemja` →
 ///      `zjemlja`).
 ///    - `sonorant_j`, `fricative_j`: `nj`, `lj`, `rj` → mjagkije `ň`, `ľ`, `ř`;
@@ -440,7 +415,7 @@ pub fn normalize_psl(proto: &str) -> String {
 ///    `robota`, `*olkъtь` → `lokotj`).
 /// 6. **Polnoglasije** (`pleophony_*`), toljko mjezzdu soglasnymi: `*TorT` →
 ///    `ToroT`, `*TolT` → `ToloT`, `*TerT` → `TjerjeT`, `*TelT` → `ToloT`, a po
-///    szipjaszczom soglasnom `*TelT` → `TeloT`. Primiry: `*golvà` → `golova`,
+///    szipjaszczom soglasnom `*TelT` → `TeloT`. Primjery: `*golvà` → `golova`,
 ///    `*gordъ` → `gorod`, `*melkò` → `moloko`, `*bergъ` → `bjerjeg`, `*šelmъ` →
 ///    `szelom`. Starocjerkovnoslavjanskij jazyk dajet tu `-ra-`, `-la-`,
 ///    `-rje-`. Po sjemu refljeksu vjetvj jazykogo jest slyszna: `golova`, a nje
@@ -464,19 +439,20 @@ pub fn normalize_psl(proto: &str) -> String {
 ///     siljn. Jer pjerjed polnym glasnym, pjerjed siljnym jerom ili v konjeci
 ///     slovogo jest slab. Siljnyj `ъ` → `o`, siljnyj `ь` → `e` (`*sъnъ` → `son`,
 ///     `*dьnь` → `djenj`). Slabyj `ъ` isczezajet; toljko pjerjed `j` + glasnyj
-///     on dajet razdjelitjelj `'` (`*obъjězdъ` → `ob'jizd`).
-/// 12. **Infinitiv** (`infinitive_*`, §7.3): `-ěti` → `-jetj` (klass 5 i
-///     osnovy iz odinogo slogogo; `*viděti` → `vidjetj`); `-ti` po glasnom → `-tj`;
-///     `-sti` sja nje minjajet (`*nesti` → `njesti`).
-/// 13. **Jatj `*ě` → `i`** (`yat_to_i`), ukrainskij refljeks: `*lěsъ` → `lis`,
-///     `*domě` → `domi`, `*xlěbъ` → `hlib`. Sje jest pjervoje iskljuczenije iz
-///     pravila "fonologija slidujet russkomu jazyku". Russkij jazyk jest slil
-///     jatj s `e`; togda mistnyj padjezz `dome` byl by ravn zvatjeljnomu
-///     padjezzu `domje`, i grammatika by utratila razliczije padjezzov.
-///     Starocjerkovnoslavjanskij jazyk hranit `ě`.
+///     on dajet razdjelitjelj `'` (`*obъjězdъ` → `ob'jezd`).
+/// 12. **Infinitiv** (`infinitive_ti`, §7.3): `-ti` po glasnom → `-tj`
+///     (`*viděti` → `vidjetj`, `*znati` → `znatj`); po soglasnom `-ti` sja nje
+///     mjenjajet (`*nesti` → `njesti`, `*pekti` → `pjekti`, `*mogti` → `mogti`).
+/// 13. **Jatj `*ě` → `je` v korjenjah** (`yat_to_je`, §2.6): `*lěsъ` → `ljes`,
+///     `*světъ` → `svjet`, `*věra` → `vjera`, `*rěka` → `rjeka`, `*sněgъ` →
+///     `snjeg`, `*květъ` → `cvjet`, `*svěťa` → `svjetcza`, `*xlěbъ` → `hljeb`.
+///     V imjennyh okonczanijah (`ruthenian-core`, §3.2–§3.5) jatj ostajet sja
+///     `-i` (`domi`, `polji`, `okni`, `ruci`, `nozi`), cztoby mjestnyj padjezz
+///     nje sovpadal s zvatjeljnym (`domje`) i mjagkij srjednij rod nje sovpadal
+///     s imjenitjeljnym (`polje`). Starocjerkovnoslavjanskij jazyk hranit `ě`.
 ///     Pjerjed tim zakonom jatj v naczali slova prinimajet `j`
 ///     (`prothetic_j_yat`), kak v vsjeh vostocznoslavjanskih jazykah: `*ěsti` →
-///     `jisti`, `*ěda` → `jida`, kak `*jěxati` → `jihatj`. Bjez togo zakona
+///     `jesti`, `*ěda` → `jeda`, kak `*jěxati` → `jehatj`. Bjez togo zakona
 ///     prisutstvije `j` by zavisilo ot napisanija rjekonstrukcijy, a `isti` by
 ///     sovpadalo s `idti` v vsjeh licznyh formah (`idu`).
 /// 14. **Ozvonczenije `s`** (`s_voicing_zdorov`): po padjeniji jerogo `s` pjerjed
@@ -502,8 +478,8 @@ pub fn normalize_psl(proto: &str) -> String {
 ///     `lja`); `ľy` → `li`; v konjeci slovogo sja piszet `j` (`*konjь` → `konj`);
 ///     pjerjed `j` i pjerjed soglasnym mjagkostj sja nje piszet.
 /// 17. **Zapisj `ASCII`** (`render_*`, §2.1–§2.3): `e` → `je`, kromje pozicijy po
-///     szipjaszczom soglasnom i po `j`, gdi `e` sja nje minjajet; `Ä` → `ja`;
-///     szipjaszczije i `x` → digrafy i `h`; `ᵴ` → `j`.
+///     szipjaszczom soglasnom i po `j`, gdje `e` sja nje mjenjajet; `Ä` → `ja`;
+///     szipjaszczije i `x` → digrafy i `h`.
 /// 18. **Orfograficzeskaja czistka** (`clean_*`), soglasno s pakjetom
 ///     `ruthenian-orthography`: `j` nje stojajet mjezzdu szipjaszczim soglasnym
 ///     i glasnym (§2.2, §3.8, pravilo 2); `j` nje stojajet po `c` v konjeci
@@ -546,7 +522,7 @@ pub const PSL_LAWS: RuleSet<'static> = sound_laws! {
         V_PLAIN = ["a", "e", "i", "o", "u", "y", "Ä"];
         V_BACK = ["a", "o", "u"];
         JER = ["ъ", "ь"];
-        NEXT_SYL = ["a", "e", "i", "o", "u", "y", "ě", "Ä", "Ъ", "Ь", "ᵂ", "ᵽ", "ᵴ"];
+        NEXT_SYL = ["a", "e", "i", "o", "u", "y", "ě", "Ä", "Ъ", "Ь", "ᵂ", "ᵽ"];
         // Non-vowel word-internal consonants for Havlík's law syllable scan
         // (deliberately excludes space and hyphen so multi-word entries scan per word).
         NON_V = [
@@ -602,11 +578,11 @@ pub const PSL_LAWS: RuleSet<'static> = sound_laws! {
         ];
     }
     agreements {
-        // Havlík's Law: jer before weak jer (ᵂ/ᵽ/ᵴ) -> strong (Ъ/Ь);
+        // Havlík's Law: jer before weak jer (ᵂ/ᵽ) -> strong (Ъ/Ь);
         // jer before full vowel, strong jer, or word end ("") -> weak (ᵂ/ᵽ).
         HAVLIK = [
-            ("ъ", "ᵂ") => "Ъ", ("ъ", "ᵽ") => "Ъ", ("ъ", "ᵴ") => "Ъ",
-            ("ь", "ᵂ") => "Ь", ("ь", "ᵽ") => "Ь", ("ь", "ᵴ") => "Ь",
+            ("ъ", "ᵂ") => "Ъ", ("ъ", "ᵽ") => "Ъ",
+            ("ь", "ᵂ") => "Ь", ("ь", "ᵽ") => "Ь",
             ("ъ", "a") => "ᵂ", ("ъ", "e") => "ᵂ", ("ъ", "i") => "ᵂ", ("ъ", "o") => "ᵂ",
             ("ъ", "u") => "ᵂ", ("ъ", "y") => "ᵂ", ("ъ", "ě") => "ᵂ", ("ъ", "Ä") => "ᵂ",
             ("ъ", "Ъ") => "ᵂ", ("ъ", "Ь") => "ᵂ", ("ъ", "") => "ᵂ",
@@ -630,15 +606,16 @@ pub const PSL_LAWS: RuleSet<'static> = sound_laws! {
         go_stem_id: "{[jьti|iti]}" => "idti" / "^{GO_PREFIX|GO_SHORT*}" _ "$";
         go_prefix: "{p:GO_SHORT}" => "{p|GO_FULL}" / "" _ "idti$";
 
-        // 3. Consonant-cluster iotation & velar infinitives (before *tj/*dj)
+        // 3. Consonant-cluster iotation (before *tj/*dj); velar infinitives *-kti/*-gti stay -kti/-gti (§7.3)
         cluster_stj: "{[stj|skj|sť|šč]}" => "ŝ";
         cluster_zdj: "{[zdj|zgj|zď|ždž]}" => "Ž";
-        velar_infinitive: "{[kti|gti|ťi]}" => "čᵴ" / "" _ "$";
-        // Word-final *ktь / *ťь (*noťь -> noczj, *peťь -> pjeczj, *moťь -> moczj, §3.6)
+        // Word-final *ktь / *ťь / *ťi (*noťь -> noczj, *peťь -> pjeczj, *dъťi -> doczj, §3.6);
+        // velar infinitives *-kti / *-gti preserve their consonant before -ti (*pekti -> pjekti, *mogti -> mogti, §7.3).
         final_kt_tj_jer: "{[kt|ť|tj]}" => "č" / "" _ "ь$";
+        final_kt_tj_i: "ťi" => "čᵽ" / "" _ "$";
         additive_tj: "{[tj|ť]}" => "ć";
         additive_dj: "{[dj|ď]}" => "đ";
-        kt_front: "kt" => "ć" / "" _ "{V_FRONT}";
+        kt_front: "kt" => "ć" / "" _ "{V_FRONT}" unless "" _ "i$";
         labial_j: "{c:LABIAL}j" => "{c}ľ";
         sonorant_j: "{c:[n|l|r]}j" => "{c|SON_J}";
         fricative_j: "{c:[s|z|x]}j" => "{c|FRIC_J}";
@@ -684,19 +661,17 @@ pub const PSL_LAWS: RuleSet<'static> = sound_laws! {
         havlik[rtl, iterative]: "{j:JER}" => "{j|HAVLIK[n]}" / "" _ "{gap:NON_V*}{n:NEXT_SYL?}";
         strong_hard_jer: "Ъ" => "o";
         strong_soft_jer: "Ь" => "e";
-        // Weak hard jer before j + vowel survives as Ruthenian hard-sign separator `'` (*obъjězdъ -> ob'jizd)
+        // Weak hard jer before j + vowel survives as Ruthenian hard-sign separator `'` (*obъjězdъ -> ob'jezd)
         weak_hard_jer_before_j: "ᵂ" => "'" / "{C_NO_J}" _ "j";
         weak_hard_jer: "ᵂ" => "";
 
-        // 12. Infinitive reduction (§7.3: Class-5 / monosyllabic -ěti -> -jetj;
-        //     other -ti -> -tj after vowel; -sti stays -sti)
-        infinitive_eti: "ěti" => "etᵽ" / "" _ "$";
+        // 12. Infinitive reduction (§7.3: -ti -> -tj after vowel; -sti/-kti/-gti stay -ti)
         infinitive_ti: "ti" => "tᵽ" / "{V_FULL}" _ "$";
 
-        // 13. Yat reflex (*ě -> i — Ukrainian reflex, §2.6). Word-initial yat first
-        //     takes the East Slavic prothetic j (*ěsti -> jisti, like *jěxati -> jihatj).
+        // 13. Yat reflex in lexical roots (*ě -> je, §2.6; nominal endings keep -i in ruthenian-core).
+        //     Word-initial yat first takes East Slavic prothetic j (*ěsti -> jesti, *jěxati -> jehatj).
         prothetic_j_yat: "ě" => "jě" / "^" _ "";
-        yat_to_i: "ě" => "i";
+        yat_to_je: "ě" => "e";
 
         // 14. Post-jer voicing assimilation on s + voiced obstruent (e.g. *sъdorvъ -> zdorov)
         s_voicing_zdorov: "s" => "z" / "^" _ "dorov";
@@ -730,7 +705,6 @@ pub const PSL_LAWS: RuleSet<'static> = sound_laws! {
         render_je: "e" => "je" unless "{HUSH_OR_J}" _ "";
         render_ja: "Ä" => "ja";
         render_hush_and_x: "{h:[č|š|ž|ŝ|ć|đ|Ž|x]}" => "{h|RENDER_HUSH}";
-        render_inf_soft_j: "ᵴ" => "j";
 
         // 18. Orthographic cleanup matching `ruthenian-orthography`
         // No `j` before a vowel after hushing consonants (§2.2, §3.8 rule 2)
@@ -760,9 +734,9 @@ pub fn psl_program() -> &'static Program<'static> {
 }
 
 /// Czistit stroku do rusinska alfavita `ASCII`: ubirajet vsje znaki vni
-/// alfavitogo, zaminjajet `q` → `k`, `w` → `v`, `x` → `ks`, svodit povtornyje
+/// alfavitogo, zamjenjajet `q` → `k`, `w` → `v`, `x` → `ks`, svodit povtornyje
 /// razdjelitjeli `'` v odin i ubirajet razdjelitjelj v naczali stroki. Sama
-/// funkcija razdjelitjelj `'` nje vstavljajet: on jest toljko tam, gdi jego
+/// funkcija razdjelitjelj `'` nje vstavljajet: on jest toljko tam, gdje jego
 /// dajet pravilo.
 pub(crate) fn sanitize_ruthenian_ascii(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
@@ -803,7 +777,7 @@ fn render_retained(form: &str) -> String {
     let mut chars = form.chars().peekable();
     while let Some(ch) = chars.next() {
         match ch {
-            'ě' => out.push('e'),
+            'ě' => out.push('i'),
             'ǫ' => out.push_str("on"),
             'ę' => out.push_str("en"),
             'ъ' | 'Ъ' | 'ᵂ' => {
@@ -839,12 +813,12 @@ fn skip_rule(name: &str, skip_laws: &[String]) -> bool {
     })
 }
 
-/// Priminjajet pravila programmy po odinomu i zapisyvajet szagi slidogo. Pjerjed
-/// pravilom `yat_to_i` vyvod sja razdvajajet: vtoraja vjetvj zaminjajet `ě` na
-/// `e` i prohodit vsje ostaljnyje pravila, i tak dajet formu s russkim
-/// refljeksom jatjego.
+/// Primjenjajet pravila programmy po odinomu i zapisyvajet szagi sljedogo. Pjerjed
+/// pravilom `yat_to_je` vyvod sja razdvajajet: vtoraja vjetvj zamjenjajet `ě` na
+/// `i` i prohodit vsje ostaljnyje pravila, i tak dajet formu s ukrainskim
+/// refljeksom jatjego (`ukrainian_yat_form`).
 ///
-/// Obi vjetvi propuskajut odni i tje zze pravila iz `skip_laws`.
+/// Obje vjetvi propuskajut odni i tje zze pravila iz `skip_laws`.
 fn step_program_with_yat_fork(
     program: &'static Program<'static>,
     proto: &str,
@@ -863,7 +837,7 @@ fn step_program_with_yat_fork(
         }
         after
     };
-    let mut russian: Option<String> = None;
+    let mut ukrainian: Option<String> = None;
     let mut render_pending = !skip_laws.is_empty();
 
     for rule in program.rules() {
@@ -873,14 +847,14 @@ fn step_program_with_yat_fork(
         }
         if render_pending && name.starts_with("render_") {
             render_pending = false;
-            russian = russian.map(|form| render_retained(&form));
+            ukrainian = ukrainian.map(|form| render_retained(&form));
             let after = render_retained(&current);
             current = record("render_retained", current, after);
         }
         let single = Program::from_rules(std::slice::from_ref(rule));
-        if name == "yat_to_i" && current.contains('ě') {
-            russian = Some(current.replace('ě', "e"));
-        } else if let Some(form) = &mut russian {
+        if name == "yat_to_je" && current.contains('ě') {
+            ukrainian = Some(current.replace('ě', "i"));
+        } else if let Some(form) = &mut ukrainian {
             *form = single.apply(form);
         }
         let after = single.apply(&current);
@@ -888,8 +862,9 @@ fn step_program_with_yat_fork(
     }
 
     let output = sanitize_ruthenian_ascii(&current);
-    let has_yat = russian.is_some();
-    let russian_yat_form = russian
+    let has_yat = ukrainian.is_some();
+    let russian_yat_form = output.clone();
+    let ukrainian_yat_form = ukrainian
         .as_deref()
         .map_or_else(|| output.clone(), sanitize_ruthenian_ascii);
     DerivationTrace {
@@ -899,6 +874,7 @@ fn step_program_with_yat_fork(
         steps,
         override_reason: None,
         russian_yat_form,
+        ukrainian_yat_form,
         has_yat,
     }
 }
@@ -911,7 +887,7 @@ pub fn derive_psl_mechanical(proto: &str) -> DerivationTrace {
 
 /// Vyvodit formu iz praslavjanska etimona bjez vybranyh zvukovyh zakonov.
 /// `skip_laws` dajet nazvanija pravilov ili grupp po [`sound_law_label`].
-/// Pustoj spisok dajet [`derive_psl`] so vsimi iskljuczenijami; inacze
+/// Pustoj spisok dajet [`derive_psl`] so vsjemi iskljuczenijami; inacze
 /// ostaljnyje pravila rabotajut po porjadoku bjez iskljuczenijev.
 pub fn derive_psl_ablate(proto: &str, skip_laws: &[String]) -> DerivationTrace {
     if skip_laws.is_empty() {
@@ -921,9 +897,9 @@ pub fn derive_psl_ablate(proto: &str, skip_laws: &[String]) -> DerivationTrace {
 }
 
 /// Vyvodit rusinskuju formu iz praslavjanska etimona po zakonom §2.6. Funkcija
-/// prohodit pravila `Program::rules()` po odinomu i tak dajet polnyj slid.
-/// Opisanoje iskljuczenije ona priminjajet toljko togda, kogda etimon prjamo
-/// stojajet v tablici [`psl_overrides`]; togda slid poluczajet jeszcze odin szag
+/// prohodit pravila `Program::rules()` po odinomu i tak dajet polnyj sljed.
+/// Opisanoje iskljuczenije ona primjenjajet toljko togda, kogda etimon prjamo
+/// stojajet v tablici [`psl_overrides`]; togda sljed poluczajet jeszcze odin szag
 /// s nazvanijem `override`.
 pub fn derive_psl(proto: &str) -> DerivationTrace {
     let mut trace = derive_psl_mechanical(proto);
@@ -953,13 +929,13 @@ mod tests {
     #[test]
     fn ablation_replays_remaining_laws() {
         for (proto, skip, expected) in [
-            ("*lěsъ", "yat_to_i", "ljes"),
+            ("*lěsъ", "yat_to_je", "lis"),
             ("*golvà", "Polnoglasije", "golva"),
             ("*rǫka", "nasal_o", "ronka"),
             ("*pętь", "Nosovyje glasnyje", "pjentj"),
-            ("*světъ", " JATJ V I ", "svjet"),
+            ("*světъ", " JATJ V JE ", "svit"),
             ("*sъdorvъ", "havlik", "sodorov"),
-            ("*světja", "nasal_o", "svitcza"),
+            ("*světja", "nasal_o", "svjetcza"),
         ] {
             let trace = derive_psl_ablate(proto, &[skip.into()]);
             assert_eq!(trace.output, expected, "{proto}");
@@ -974,7 +950,7 @@ mod tests {
                 "render_hush_and_x".into(),
             ],
         );
-        assert_eq!(trace.output, "hljeb");
+        assert_eq!(trace.output, "hlib");
         assert_eq!(trace.russian_yat_form, trace.output);
         assert!(!trace.has_yat);
     }

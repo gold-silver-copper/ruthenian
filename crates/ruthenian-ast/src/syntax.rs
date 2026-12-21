@@ -120,7 +120,7 @@ pub struct ParticipleMod<L> {
     #[serde(default)]
     pub style: AdjStyle,
 }
-/// Otnositjeljnoje mistoimjenije (§5.5).
+/// Otnositjeljnoje mjestoimjenije (§5.5).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub enum RelPron {
     /// `izze`.
@@ -133,12 +133,12 @@ pub enum RelPron {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(bound(deserialize = "L: Deserialize<'de>"))]
 pub struct RelClause<L> {
-    /// Otnositjeljnoje mistoimjenije.
+    /// Otnositjeljnoje mjestoimjenije.
     #[serde(default)]
     pub pron: RelPron,
-    /// Rolj mistoimjenijego v pridatocznom prjedlozzeniji.
+    /// Rolj mjestoimjenijego v pridatocznom prjedlozzeniji.
     pub role: Role,
-    /// Prjedlog pri mistoimjeniji, jesli jest.
+    /// Prjedlog pri mjestoimjeniji, jesli jest.
     #[serde(default)]
     pub prep: Option<Prep>,
     /// Pridatocznoje prjedlozzenije.
@@ -207,7 +207,7 @@ pub enum NumSpec {
     /// Ciframi.
     Digits(u64),
 }
-/// Vid mistoimjenijego.
+/// Vid mjestoimjenijego.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Copy)]
 pub enum PronKind {
     /// Licznoje.
@@ -229,7 +229,7 @@ pub enum PronKind {
 pub enum Head<L> {
     /// Suszczestvitjeljnoje.
     Noun(L),
-    /// Mistoimjenije.
+    /// Mjestoimjenije.
     Pronoun {
         /// Vid.
         kind: PronKind,
@@ -382,7 +382,7 @@ pub enum Arg<L> {
     Np(Np<L>),
     /// Prjedlozznaja gruppa.
     Pp(Pp<L>),
-    /// Kratkoje mistoimjenije.
+    /// Kratkoje mjestoimjenije.
     CliticPron {
         /// Lico.
         #[serde(with = "feature")]
@@ -470,7 +470,7 @@ pub struct Sentence<L> {
     #[serde(default)]
     pub punctuation: Punctuation,
 }
-/// Cilyj tjekst.
+/// Cjelyj tjekst.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(bound(deserialize = "L: Deserialize<'de>"))]
 pub struct Document<L> {

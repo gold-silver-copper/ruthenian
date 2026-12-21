@@ -8,7 +8,7 @@
 //! osobno ([`VerbLemma`]).
 //!
 //! Vid takozze nje jest paramjetr. On mjenjajet smysl formy, no nikogda nje
-//! mjenjajet samoj formy: okonczanija oboju vidu jesut odinakova, i vid riszajet
+//! mjenjajet samoj formy: okonczanija oboju vidu jesut odinakova, i vid rjeszajet
 //! toliko to, jest li `NonPast` nastojaszczeje vrjemja ili buduszczeje (§7.8).
 //!
 //! # §7.1 Katjegorii
@@ -23,14 +23,14 @@
 //! | czislo | jedinstvjennoje, **dvojstvjennoje**, mnozzestvjennoje |
 //!
 //! **Vsjakoje proszedszeje vrjemja jest sostavno.** Sintjeticzeskogo proszedszego
-//! jazyk nje imit sovsim:
+//! jazyk nje imit sovsjem:
 //!
 //! | Vrjemja | Smysl | Postrojenije |
 //! |---|---|---|
 //! | **pjerfjekt** | proszedszeje | svjazka + priczastije na `-l` — `jesm czital` |
 //! | **pljuskvampjerfjekt** | proszedszeje pjerjed proszedszim | svjazka + `byl` + priczastije na `-l` |
 //!
-//! Starocjerkovnoslavjanskij jazyk jest imil tri sintjeticzeskije proszedszije
+//! Starocjerkovnoslavjanskij jazyk jest imjel tri sintjeticzeskije proszedszije
 //! formy, i prjezznjaja rjedakcija jest vosstanovila dvje iz jim. Dovod jest byl
 //! tot, czto protivopostavljenije aoristogo i impjerfjektogo djelajet
 //! konsjervativnyj slavjanskij standart konsjervativnym. Oba jestje ustranjena, i
@@ -43,13 +43,13 @@
 //! czislogo nastojaszczego vrjemjy, i v vtorom i trjetom lici jedinstvjennogo
 //! czislogo aoristogo — v kazzdom glagoli trjetogo klassogo.
 //!
-//! Za jim jest slidoval impjerfjekt. Bjez aoristogo on juzze nje jest byl
+//! Za jim jest sljedoval impjerfjekt. Bjez aoristogo on juzze nje jest byl
 //! *impjerfjekt*, a toliko «sintjeticzeskoje proszedszeje», kotoroje sja niczemu
-//! nje protivopostavljajet. A vid juzze oboznaczajet zakonczenostj dijstvijego na
-//! kazzdom glagoli: imjenno vidom slavjanskije jazyki jesut zaminili staruju
-//! sistjemu vrjemjev. Cina impjerfjektogo jest byla vidna v paradigmah: dvje
+//! nje protivopostavljajet. A vid juzze oboznaczajet zakonczenostj djejstvijego na
+//! kazzdom glagoli: imjenno vidom slavjanskije jazyki jesut zamjenili staruju
+//! sistjemu vrjemjev. Cjena impjerfjektogo jest byla vidna v paradigmah: dvje
 //! proszedszaja formi odinogo glagologo jestje byla postrojeni na raznyh osnovah.
-//! Tak `dvinutj` jest imil `dvinjah` rjadom s `dvinul`, a `govoritj` — `govorjah`
+//! Tak `dvinutj` jest imjel `dvinjah` rjadom s `dvinul`, a `govoritj` — `govorjah`
 //! rjadom s `govoril`; tjematiczeskij glasnyj jest byl viden v odinoj formi i nje
 //! jest byl viden v inoj.
 //!
@@ -65,7 +65,7 @@
 //!
 //! *V §7.5 i §7.6 jestje byla aorist i impjerfjekt. Tje nomjera jesut sohranjeny
 //! pustymi, a nje ustranjeny, cztoby vsjakaja ssylka na §7.7 i dalje — tu, v
-//! `ruthenian_core::design` i v cilom kodi — pokazyvala tuda zze, kuda i
+//! `ruthenian_core::design` i v cjelom kodi — pokazyvala tuda zze, kuda i
 //! prjezzdje.*
 //!
 //! # §7.3 Klassy sprjazzenijego
@@ -86,9 +86,9 @@
 //!
 //! Mutacija sja primjenjajet **po klassu**, nikogda po formi osnovy: glagol
 //! pjervogo klassogo s gubnym soglasnym v konjeci osnovy nje poluczajet nikakoj
-//! mutacijy. To jest provirjeno na 1 977 russkih glagolah bjez iskljuczenijego.
+//! mutacijy. To jest provjerjeno na 1 977 russkih glagolah bjez iskljuczenijego.
 //!
-//! **Vzryvnyj soglasnyj sohranjajet svoje misto pjerjed svojim rjefljeksom;
+//! **Vzryvnyj soglasnyj sohranjajet svoje mjesto pjerjed svojim rjefljeksom;
 //! szczeljevyj soglasnyj sja slivajet s svojim.**
 //!
 //! | | | | |
@@ -98,7 +98,7 @@
 //! | `s` → `sz` | `z` → `zz` | `h` → `sz` | |
 //!
 //! Pjervaja dvje stroci jestje **additivni**: soglasnyj jest sohranjen, i rjefljeks
-//! slidujet za jim. Trjetaja stroka jest **zaminjajuszczaja**.
+//! sljedujet za jim. Trjetaja stroka jest **zamjenjajuszczaja**.
 //!
 //! ```text
 //! vidjetj  → vidzz-    vidzzu     (korjenj vid- jest jeszcze viden)
@@ -120,11 +120,11 @@
 //! poetomu sja piszet toliko rjefljeks.
 //!
 //! Gubnyje pravila jesut vsjegda byli additivna — `p` → `plj` sohranjajet `p`.
-//! Tak vzryvnyje soglasnyje slidujut pravilu, kotoroje ta tablica juzze jest
-//! imila, a szczeljevym to nikogda nje jest bylo vozmozzno.
+//! Tak vzryvnyje soglasnyje sljedujut pravilu, kotoroje ta tablica juzze jest
+//! imjela, a szczeljevym to nikogda nje jest bylo vozmozzno.
 //!
-//! Dva omografa tak isczezajetje, i priczina jest misto toj granicy. `voditj` i
-//! `vozitj` jestje oba davala `vozzu`, kogda `d` jest bylo zaminjajuszczeje; `d`
+//! Dva omografa tak isczezajetje, i priczina jest mjesto toj granicy. `voditj` i
+//! `vozitj` jestje oba davala `vozzu`, kogda `d` jest bylo zamjenjajuszczeje; `d`
 //! jest vzryvnyj, a `z` szczeljevyj, i nynje ona davajetje `vodzzu` i `vozzu`. Tak
 //! zze `letjetj` jest sovpadalo s `leczitj` v `leczu`, a nynje davajet `letczu`.
 //!
@@ -137,11 +137,11 @@
 //! `gzz` jesut odnoznaczny pri zzadnom cztjeniji.
 //!
 //! `ov` → `u` **nje** jest v tablici. To jest postrojenije osnovy vtorogo klassogo
-//! (§7.3, `njegodovatj` → `njegoduj-`), a nje jotacija, i ono zaminjajet.
+//! (§7.3, `njegodovatj` → `njegoduj-`), a nje jotacija, i ono zamjenjajet.
 //!
 //! **Additivnostj sja otnosit toliko k jotaciji — nikogda k palatalizacijam
-//! §2.4.** Tje jesut pozicionnyje izminjenija pjerjed pjerjednim glasnym, i oni
-//! *zaminjajut*: `drug` → zvatjeljnyj padjezz `druzze`, a nje `*drugzze`. Dva
+//! §2.4.** Tje jesut pozicionnyje izmjenjenija pjerjed pjerjednim glasnym, i oni
+//! *zamjenjajut*: `drug` → zvatjeljnyj padjezz `druzze`, a nje `*drugzze`. Dva
 //! processa imitje pohozzije rjezuljtaty i nje jestje odino pravilo.
 //!
 //! # §7.12 Priczastija i djejepriczastija
@@ -166,7 +166,7 @@
 //! # Jeszcze nje v kodi
 //!
 //! Citatnaja forma nje pokazyvajet ni vidovoj pary, ni pjerjehodnosti.
-//! Slidujuszczije pravila jazykogo jesut tu toliko opisany.
+//! Sljedujuszczije pravila jazykogo jesut tu toliko opisany.
 //!
 //! ## §7.2 Vid: vyczisljen, s dvoma zapisanyma klassoma
 //!
@@ -181,13 +181,13 @@
 //! | pristavka + `-yva-`/`-iva-` | snova **njesovjerszennyj** | `napisyvatj` |
 //!
 //! Suffiks `-yva-` jest siljnjejszij pristavki: vtoricznyj njesovjerszennyj glagol
-//! ispolnjajet oba usloviji, i riszajet suffiks.
+//! ispolnjajet oba usloviji, i rjeszajet suffiks.
 //!
 //! ### Czto nje jest vyczislimo
 //!
 //! Prjezznjaja rjedakcija jest govorila, czto vid jest *polno* vyczislim i czto
 //! `po-` jest pusta pristavka, kotoraja strojit kazzduju paru. Ni odino iz toga nje
-//! jest vydjerzzalo vstriczi s dannymi.
+//! jest vydjerzzalo vstrjeczi s dannymi.
 //!
 //! **1. Zamknutyj klass prostyh glagolov jest sovjerszennyj sam po sjebje.**
 //! `datj`, `statj`, `sisti`, `pasti` (`pad-`) jesut sovjerszenny bjez pristavki v kazzdom
@@ -212,7 +212,7 @@
 //! pary.
 //!
 //! **3. Poetomu vidovaja para jest zapisana.** Njeljzja prjedskazatj, kakaja
-//! pristavka tirjajet svoje znaczenije pri dannom glagoli, i to jest svoje v
+//! pristavka tjerjajet svoje znaczenije pri dannom glagoli, i to jest svoje v
 //! kazzdom jazyci: `czitatj` → `proczitatj`, `pisatj` → `napisatj`, `djelatj` →
 //! `sdjelatj`. Kazzdyj njesovjerszennyj glagol zapisyvajet svoju sovjerszennuju
 //! paru, jako to djelajut starocjerkovnoslavjanskij i kazzdyj sovrjemjennyj
@@ -225,7 +225,7 @@
 //!
 //! ## §7.2a Oprjedjeljenoje i njeoprjedjeljenoje dvizzenije
 //!
-//! Trjetaja osj, kotoraja pjerjesikajet vid; ona jest unaslidovana iz
+//! Trjetaja osj, kotoraja pjerjesjekajet vid; ona jest unasljedovana iz
 //! starocjerkovnoslavjanska jazyka. Oba czljena jestje **njesovjerszenna**; ona
 //! sja razliczajetje napravljenijem.
 //!
@@ -238,7 +238,7 @@
 //!
 //! Okolo czetyrnadjesjat parov; spisok jest zamknut i zapisan. Oni jesut
 //! suppletivny — `idti` i `hoditj` nje imitje obszczego korjenjego — i to jest
-//! jedinstvjennoje misto, kuda ustranjenije suppletivizmogo iz §1 nje dohodit.
+//! jedinstvjennoje mjesto, kuda ustranjenije suppletivizmogo iz §1 nje dohodit.
 //! Ono jest sohranjeno, jako to razliczije jest obszczeslavjanskoje, jest v
 //! starocjerkovnoslavjanskom jazyci i nosit smysl, kotoryj niczto inoje nje
 //! vyrazzajet.
@@ -248,7 +248,7 @@
 //! **Trjetoje lico: czastica + izjavitjeljnoje naklonjenije nastojaszczego
 //! vrjemjy.** Ni odin slavjanskij jazyk nje strojit sintjeticzeskogo trjetogo
 //! licogo povjelitjeljnogo naklonjenijego, i rusinskij takozze. Tri czasticy jesut
-//! razriszeny, i jih mozzno zaminjatj odinu inoj — to jest dilo stiljego i
+//! razrjeszeny, i jih mozzno zamjenjatj odinu inoj — to jest djelo stiljego i
 //! vkusogo, a nje grammatiki:
 //!
 //! ```text
@@ -258,8 +258,8 @@
 //! ```
 //!
 //! `da` jest v spisoci pjervaja, i jeje davajet gjenjerator, kogda niczto inoje
-//! nje jest trjebovano. Kogda `da` juzze sluzzit sojuzom cili (§10.5), smysl
-//! riszajet kontjekst, toczno jako v starocjerkovnoslavjanskom jazyci.
+//! nje jest trjebovano. Kogda `da` juzze sluzzit sojuzom cjeli (§10.5), smysl
+//! rjeszajet kontjekst, toczno jako v starocjerkovnoslavjanskom jazyci.
 //! [`imperative`] vozvraszczajet toliko formu glagologo; czasticu stavit
 //! vyzyvajuszczij kod.
 //!
@@ -268,7 +268,7 @@
 //! Suszczestvovanije priczastijev jest strukturno: sovjerszennyj glagol nje imit
 //! priczastijev nastojaszczego vrjemjy i djejepriczastijego nastojaszczego vrjemjy;
 //! njepjerjehodnyj glagol nje imit stradatjeljnogo priczastijego. Kromje svjazki
-//! `bytj`, funkcijy strojat formu bjez provirki: citatnaja forma sama nje
+//! `bytj`, funkcijy strojat formu bjez provjerki: citatnaja forma sama nje
 //! davajet ni vidogo, ni pjerjehodnosti.
 
 use crate::fallback::{ABSENT, UNREADABLE};
@@ -279,7 +279,7 @@ use crate::spelling::{Palatal, join, mutate_present_stem, palatalize};
 ///
 /// | Klass | Nastojaszczaja osnova | Infinitivy | Sprjazzenije | Primjer |
 /// |---|---|---|---|---|
-/// | 1 | osnova jest sohranjena, po glasnom prisojedinjajet sja `-j-` | `-ti`, `-czj`, `-atj`, `-ytj`, odnoslozznyje `-itj` i `-jetj` | pjervoje | `czitatj` → `czitaj-`, `mytj` → `myj-`, `pitj` → `pij-` |
+/// | 1 | osnova jest sohranjena, po glasnom prisojedinjajet sja `-j-` | `-ti`, `-atj`, `-ytj`, odnoslozznyje `-itj` i `-jetj` | pjervoje | `czitatj` → `czitaj-`, `mytj` → `myj-`, `pitj` → `pij-`, `pjekti` → `pjek-`, `mogti` → `mog-` |
 /// | 2 | `ova` → `uj` | `-ovatj` | pjervoje | `njegodovatj` → `njegoduj-` |
 /// | 3 | tjematiczeskij glasnyj otpadajet | `-nutj` | pjervoje | `dvinutj` → `dvin-` |
 /// | 4 | tjematiczeskij glasnyj otpadajet, pjervoje lico jedinstvjennogo czislogo mutirujet | mnogoslozznyje `-itj` | vtoroje | `govoritj` → `govor-` |
@@ -333,7 +333,7 @@ impl Class {
     }
 }
 
-/// Poslidnyj soglasnyj osnovy pjerjed `-ti` v infinitivi na `-sti` (§7.3).
+/// Posljednyj soglasnyj osnovy pjerjed `-ti` v infinitivi na `-sti` (§7.3).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Sti {
     /// `pas-` → `pasti stado`.
@@ -348,7 +348,7 @@ impl TryFrom<char> for Sti {
     /// Bukva, kotoraja nje jest soglasnyj skrytoj osnovy.
     type Error = char;
 
-    /// Czitajet poslidnij soglasnyj osnovy iz zapisi slovarjego (§7.3).
+    /// Czitajet posljednij soglasnyj osnovy iz zapisi slovarjego (§7.3).
     fn try_from(c: char) -> Result<Self, Self::Error> {
         match c {
             's' => Ok(Self::S),
@@ -361,7 +361,7 @@ impl TryFrom<char> for Sti {
 
 /// §7.3. Citatnaja forma glagologo, sama ili so skrytym soglasnym.
 ///
-/// `-sti` jest jedinstvjennoje misto, gdje odina citatnaja forma davajet dvje
+/// `-sti` jest jedinstvjennoje mjesto, gdje odina citatnaja forma davajet dvje
 /// paradigmi: pjerjed `-ti` i `s`, i `d`, i `t` davajut `s`. U `pasti` jestje
 /// dvje osnovi: `pas-` (`pasti stado`) i `pad-` (`padatj`). Iz samoj citatnoj
 /// formy njeljzja uznatj, kotoraja osnova nuzzna. Bjez ukazanija soglasnogo
@@ -378,7 +378,7 @@ impl TryFrom<char> for Sti {
 pub enum VerbLemma<'a> {
     /// Citatnaja forma bjez ukazanija soglasnogo.
     Citation(&'a str),
-    /// Citatnaja forma na `-sti` i poslidnyj soglasnyj osnovy.
+    /// Citatnaja forma na `-sti` i posljednyj soglasnyj osnovy.
     Sti(&'a str, Sti),
 }
 
@@ -417,7 +417,7 @@ const PREFIXES: &[&str] = &[
     "s", "v",
 ];
 
-/// Osnova bjez pristavok. Poslidnyj glasnyj prinadljezzit osnovi, nje pristavci.
+/// Osnova bjez pristavok. Posljednyj glasnyj prinadljezzit osnovi, nje pristavci.
 /// `s` i `v` pjerjed glasnym ili `j` mogut sami naczatj korjenj (`vjesti`).
 /// Toljko `idti` hranit `d` pjerjed `-ti`. Potomu konjec `-idti` sam pokazujet
 /// granicu osnovy, i spisok pristavok dlja njego nje nuzzen (`proizoidti`).
@@ -446,26 +446,25 @@ fn unprefixed(mut stem: &str) -> &str {
 ///
 /// `zzitj` i `plytj` nje pokazyvajut `v` nastojaszczoj osnovy (`zzivu`, `plyvu`).
 /// `idti` pokazyvajet svoju osnovu `id-` v citatnoj formi i v tablici nje
-/// stojit. V inyh glagolah pjerjed `-ti` i `d` i `t` davajetje
-/// `s`. Poetomu v `njesti` ostajet sja `s`, no v `vjesti`, `jisti`, `sisti`, `klasti` i
-/// `krasti` za `s` stojit `d`, a v `mjesti` i `pljesti` stojit `t`.
-/// Iz `-czj` njeljzja uznatj, byl li to `g` (`moczj`) ili `k` (`pjeczj`, `tjeczj`).
-/// `jisti` (`jid-`) i `idti` (`id-`) sja razliczajetje v kazzdoj formi: jatj v
-/// naczali slova prinimajet `j` (`*ěsti` → `jisti`, `jidu`, `jil`).
+/// stojit. Zadnjejazycznyje glagoly hranjat svoju osnovu pjerjed `-ti`
+/// (`pjekti` → `pjek-`, `mogti` → `mog-`, `tjekti` → `tjek-`, `bjerjegti` → `bjerjeg-`),
+/// poetomu oni nje imjat skrytogo soglasnogo i v tablici nje stojat.
+/// V inyh glagolah pjerjed `-ti` i `d` i `t` davajetje `s`. Poetomu v `njesti`
+/// ostajet sja `s`, no v `vjesti`, `jesti`, `sjesti`, `klasti` i `krasti` za `s`
+/// stojit `d`, a v `mjesti` i `pljesti` stojit `t`.
+/// `jesti` (`jed-`, iz `*ěsti` po zakonu `*ě → je` v korjenjah) i `idti` (`id-`)
+/// sja razliczajetje v kazzdoj formi.
 const HIDDEN_STEMS: &[(&str, &str, &str)] = &[
     ("zzitj", "zzi", "zziv"),
     ("plytj", "ply", "plyv"),
-    ("moczj", "mog", "mog"),
-    ("pjeczj", "pjek", "pjek"),
-    ("tjeczj", "tjek", "tjek"),
 ];
 
 /// Soglasnyj osnovy, kogda [`VerbLemma`] davajet toliko citatnuju formu.
 /// V inyh infinitivah na `-sti` ostajet sja `s`.
 const STI_DEFAULTS: &[(&str, Sti)] = &[
     ("vjesti", Sti::D),
-    ("jisti", Sti::D),
-    ("sisti", Sti::D),
+    ("jesti", Sti::D),
+    ("sjesti", Sti::D),
     ("mjesti", Sti::T),
     ("klasti", Sti::D),
     ("pljesti", Sti::T),
@@ -474,12 +473,15 @@ const STI_DEFAULTS: &[(&str, Sti)] = &[
 
 /// Citatnyje formy glagolov so skrytym soglasnym osnovy (§7.3), bjez pristavok.
 ///
-/// Iz liczna okonczanija njeljzja vosstanovitj jih infinitiv (`jidu` → `jisti`,
-/// `mogu` → `moczj`), potomu obratnyj analiz iszczet jih po tomu spisku.
+/// Iz liczna okonczanija njeljzja vosstanovitj jih infinitiv (`jedu` → `jesti`,
+/// `zzivu` → `zzitj`), potomu obratnyj analiz iszczet jih po tomu spisku.
+/// Zadnjejazycznyje glagoly na `-kti`/`-gti` (`pjekti`, `mogti`, `tjekti`)
+/// hranjat soglasnyj v infinitivi i nje vhodjat v tot spisok.
 ///
 /// ```
 /// use ruthenian_core::verb::hidden_stem_verbs;
-/// assert!(hidden_stem_verbs().contains(&"moczj"));
+/// assert!(hidden_stem_verbs().contains(&"zzitj"));
+/// assert!(!hidden_stem_verbs().contains(&"mogti"));
 /// assert!(!hidden_stem_verbs().contains(&"njesti"));
 /// ```
 pub fn hidden_stem_verbs() -> Vec<&'static str> {
@@ -503,7 +505,7 @@ impl Verb {
     ///
     /// | Okonczanije | Klass |
     /// |---|---|
-    /// | `-ti` po soglasnom, `-czj` | 1 |
+    /// | `-ti` po soglasnom (`-sti`, `-kti`, `-gti`, `idti`) | 1 |
     /// | `-ovatj` | 2 |
     /// | `-nutj` | 3 |
     /// | `-itj` | 1, jesli osnova jest odnoslozzna, inacze 4 |
@@ -511,7 +513,7 @@ impl Verb {
     /// | `-ytj` | 1 |
     /// | `-atj` | 1, **ili 6, jesli citatnaja forma nosit `'` v konjeci** |
     ///
-    /// `-atj` jest bylo jedinstvjennoje nastojaszcze njerazriszimoje okonczanije —
+    /// `-atj` jest bylo jedinstvjennoje nastojaszcze njerazrjeszimoje okonczanije —
     /// `czitatj` → `czitaj-` protiv `pisatj` → `pisz-`, i niczto vidimoje jih nje
     /// razliczajet. Znak citaty v konjeci slovogo (§2.1) davajet imjenno tot odin bit,
     /// kotoryj jest nuzzen. Tak **sama citatnaja forma oprjedjeljajet klass**, i
@@ -523,7 +525,7 @@ impl Verb {
     /// ```
     ///
     /// Znak jest czastj citatnoj formy, a nje argumjent; poetomu on idjet s slovom v
-    /// kazzdoje misto — v slovarj, v slovarnuju zapisj, v citatu. Jego cina jest ta,
+    /// kazzdoje mjesto — v slovarj, v slovarnuju zapisj, v citatu. Jego cjena jest ta,
     /// czto pisjmo glagologo szestogo klassogo *bjez znakogo* jest praviljnaja
     /// citatnaja forma inogo glagologo: `pisatj` by sja sprjagal po pjervomu klassu i
     /// daval `pisaju`. Citatnaja forma sja piszet s svojim znakom, ili ona jest inoje
@@ -553,14 +555,15 @@ impl Verb {
     ///
     /// # Osnova na soglasnyj
     ///
-    /// Po glasnom infinitiv imit `-tj`, po soglasnom `-ti`. Toliko pri cztjeniji
-    /// prinimajet sja i `-tj` po soglasnom. Osnova na soglasnyj nje poluczajet
-    /// `j`: `idti` → `idu`, `idjesz`, `idi`; `njesti` → `njesu`. `-dti` i `-tti`
-    /// nje jesut rusinskije okonczanija, kromje odinogo glagola: `idti` (i s
-    /// pristavkoj: `poidti`, `priidti`, `voidti`, `otoidti`) hranit `d` osnovy v citatnoj formi,
-    /// cztoby osnova `id-` byla vidna i glagol nje sovpadal s `jisti`. `-jti` nje jest
-    /// rusinskoje okonczanije. Skrytyj soglasnyj davajet [`VerbLemma`] ili slovarj;
-    /// bjez zapisanoj osnovy infinitiv na `-czj` njeljzja proczitatj odnoznaczno.
+    /// Po glasnom infinitiv imit `-tj`, po soglasnom `-ti` (`njesti`, `idti`,
+    /// `pjekti`, `mogti`, `tjekti`, `bjerjegti`). Toliko pri cztjeniji prinimajet
+    /// sja i `-tj` po soglasnom. Osnova na soglasnyj nje poluczajet `j`:
+    /// `idti` → `idu`, `idjesz`, `idi`; `njesti` → `njesu`; `pjekti` → `pjeku`,
+    /// `pjeczesz`; `mogti` → `mogu`, `mozzesz`. `-dti` i `-tti` nje jesut
+    /// rusinskije okonczanija, kromje odinogo glagola: `idti` (i s pristavkoj:
+    /// `poidti`, `priidti`, `voidti`, `otoidti`) hranit `d` osnovy v citatnoj
+    /// formi, cztoby osnova `id-` byla vidna i glagol nje sovpadal s `jesti`.
+    /// `-jti` nje jest rusinskoje okonczanije.
     fn read<'a>(word: impl Into<VerbLemma<'a>>) -> Option<Self> {
         let (word, consonant) = match word.into() {
             VerbLemma::Citation(word) => (word, None),
@@ -572,18 +575,14 @@ impl Verb {
         if !lower.chars().all(|c| c.is_ascii_alphabetic() || c == '\'') {
             return None;
         }
-        let (stem, ending) = if let Some(stem) = lower.strip_suffix("czj") {
-            (stem, "czj")
-        } else {
-            let stem = lower
-                .strip_suffix("tj")
-                .or_else(|| lower.strip_suffix("ti"))?;
-            let vocalic = stem.ends_with(['a', 'e', 'i', 'o', 'u', 'y']);
-            if vocalic && lower.ends_with("ti") {
-                return None;
-            }
-            (stem, if vocalic { "tj" } else { "ti" })
-        };
+        let stem = lower
+            .strip_suffix("tj")
+            .or_else(|| lower.strip_suffix("ti"))?;
+        let vocalic = stem.ends_with(['a', 'e', 'i', 'o', 'u', 'y']);
+        if vocalic && lower.ends_with("ti") {
+            return None;
+        }
+        let ending = if vocalic { "tj" } else { "ti" };
         if vowels(stem) == 0 {
             return None;
         }
@@ -629,9 +628,6 @@ impl Verb {
                 mono,
                 class: Class::One,
             });
-        }
-        if ending == "czj" {
-            return None;
         }
         let infinitive = stem.to_string();
         let class = if infinitive.ends_with("ova") {
@@ -777,9 +773,9 @@ crate::dsl::table! {
     /// `czitatj`: `czitaju, czitajesz, czitajet` · `czitajevje, czitajeta, czitajetje`
     /// · `czitajemy, czitajetje, czitajut`.
     ///
-    /// Cilaja raznica jest tjematiczeskij glasnyj: `-je-` protiv `-i-`, i trjetoje
+    /// Cjelaja raznica jest tjematiczeskij glasnyj: `-je-` protiv `-i-`, i trjetoje
     /// lico mnozzestvjennogo czislogo `-ut` protiv `-jat`. Stroki pjervogo licogo
-    /// jedinstvjennogo czislogo **namjerjeno nje jest**: to jest `-u`/`-ju`, i riszajet
+    /// jedinstvjennogo czislogo **namjerjeno nje jest**: to jest `-u`/`-ju`, i rjeszajet
     /// mutacija samoj osnovy (§7.4). To jest logika o osnovi, a nje jaczejka toj
     /// tablicy.
     pub const NON_PAST: [(Person, Number); 2] = [
@@ -808,7 +804,7 @@ crate::dsl::table! {
 /// czasticu i izjavitjeljnoje naklonjenije nastojaszczego vrjemjy — `da idjet`,
 /// `nehaj idjet`, `pustj idjet`. Dlja tjeh jaczejkov funkcija vozvraszczajet imjenno
 /// tu formu nastojaszczego vrjemjy, k kotoroj sja czastica prisojedinjajet;
-/// czasticu davajet vyzyvajuszczij kod. To jest ukazanaja zamina iz spisoka v
+/// czasticu davajet vyzyvajuszczij kod. To jest ukazanaja zamjena iz spisoka v
 /// [`crate::fallback`].
 ///
 /// Glagol `bytj` imit tu svoj korjenj `bud-` (§7.9): `budj`, `budjta`, `budjtje`,
@@ -871,7 +867,7 @@ crate::dsl::table! {
     ///
     /// Ta osnova jest nastojaszczaja osnova i `-i`, ili golaja osnova po `j`.
     /// Trjetoje lico i pjervoje lico jedinstvjennogo czislogo nje imjat stroki: ni
-    /// odin slavjanskij jazyk jih nje strojit, i ukazanaja zamina jest forma
+    /// odin slavjanskij jazyk jih nje strojit, i ukazanaja zamjena jest forma
     /// nastojaszczego vrjemjy, k kotoroj sja czastica prisojedinjajet (`da idjet`).
     pub const IMPERATIVE: [(Person, Number); 1] = [
         (Person::Second, Number::Singular) =>  "";
@@ -886,9 +882,9 @@ crate::dsl::table! {
 ///
 /// Tot znak jest morfologija, a nje zvuk (§2.1), i poetomu nje jest czastj
 /// slovogo: `pisatj'` jest citatnaja forma, a `pisatj` jest jeje infinitiv.
-/// Po glasnom stojit `-tj`, po soglasnom `-ti`, a `-kti` i `-gti` davajetje
-/// `-czj` (§7.3). `njestj` jest dopuszczeno toliko na vhodi; citatnaja forma
-/// jest `njesti`. Glagol `idti` hranit `d` osnovy.
+/// Po glasnom stojit `-tj`, po soglasnom `-ti` (`njesti`, `idti`, `pjekti`,
+/// `mogti`, `tjekti`, §7.3). `njestj` jest dopuszczeno toliko na vhodi;
+/// citatnaja forma jest `njesti`. Glagol `idti` hranit `d` osnovy.
 ///
 /// ```
 /// use ruthenian_core::infinitive;
@@ -910,7 +906,7 @@ pub fn infinitive<'a>(word: impl Into<VerbLemma<'a>>) -> String {
 /// | | `czital` | `czitala` | `czitalo` | `czitala` | `czitali` |
 ///
 /// Pjerjed `l` soglasnyje `d` i `t` otpadajut (`vjesti` → `vjel`, `vjela`).
-/// Inyje soglasnyje ostajut sja: `njesti` → `njesl`, `moczj` → `mogl`.
+/// Inyje soglasnyje ostajut sja: `njesti` → `njesl`, `mogti` → `mogl`, `pjekti` → `pjekl`.
 ///
 /// To jest polovina pjerfjektogo i pljuskvampjerfjektogo:
 ///
@@ -921,11 +917,11 @@ pub fn infinitive<'a>(word: impl Into<VerbLemma<'a>>) -> String {
 /// `*czital`.
 ///
 /// Pljuskvampjerfjekt primjenjajet to zze srjedstvo dva raza: `byl` jest
-/// priczastije na `-l` glagologo `bytj`. Prjezznjaja rjedakcija jest imila
+/// priczastije na `-l` glagologo `bytj`. Prjezznjaja rjedakcija jest imjela
 /// `byh czital` rjadom s `bjah czital` — vspomogatjeljnyj glagol v aoristi protiv
 /// vspomogatjeljnogo glagologo v impjerfjekti. Oba jestje isczeznula s
 /// sintjeticzeskimi proszedszimi formami, kotoryje jih jesut nosili (§7.1); a to,
-/// czto jih zaminjajet, nje trjebujet formy, kotoroj jazyk juzze nje jest imil.
+/// czto jih zamjenjajet, nje trjebujet formy, kotoroj jazyk juzze nje jest imjel.
 ///
 /// Stolbjec dvojstvjennogo czislogo jest odina forma dlja trjeh rodov, i stolbjec
 /// mnozzestvjennogo czislogo takozze.
@@ -975,7 +971,7 @@ pub fn l_participle<'a>(word: impl Into<VerbLemma<'a>>, gender: Gender, number: 
 ///
 /// Svjazka imit osobyje funkcijy, a nje osobyj hod v obszczom putji: inacze by
 /// jeje njepraviljnostj byla razbrosana po kazzdoj stupjeni togo putjego, i niczto
-/// by nje govorilo czitatjelju, czto nado najti pjatj mistov.
+/// by nje govorilo czitatjelju, czto nado najti pjatj mjestov.
 ///
 /// **Dva korjenja, dvje funkciji.** `jes-` jest nastojaszczeje vrjemja, a `bud-`
 /// buduszczeje ([`future_auxiliary`]). Ona jestje sojedinjena suppletivno, a nje
@@ -997,7 +993,7 @@ pub fn l_participle<'a>(word: impl Into<VerbLemma<'a>>, gender: Gender, number: 
 /// s formoj `pitj` i `mytj`. `byti` jest byla starocjerkovnoslavjanskaja citatnaja
 /// forma, sohranjena bjez pricziny.
 ///
-/// **Odina iz tjem formam jest praviljna i nje jest zapisana ni v odinom misti.**
+/// **Odina iz tjem formam jest praviljna i nje jest zapisana ni v odinom mjesti.**
 /// Priczastije jest pravilo §7.7 na osnovi `by-`, i jego davajet obycznyj
 /// mjehanizm iz citatnoj formy `bytj`. Suppletivny jesut nastojaszczeje vrjemja,
 /// buduszczeje vrjemja i povjelitjeljnoje naklonjenije — dva korjenja i trjetaja
@@ -1005,12 +1001,12 @@ pub fn l_participle<'a>(word: impl Into<VerbLemma<'a>>, gender: Gender, number: 
 /// svoju funkciju: [`bytj`], [`future_auxiliary`] i [`imperative`].
 ///
 /// Nuljevaja svjazka russkogo jazykogo (`он врач`) jest vostocznoslavjanskaja
-/// novacija. Rusinskij jazyk slidujet starocjerkovnoslavjanskomu, poljskomu i
+/// novacija. Rusinskij jazyk sljedujet starocjerkovnoslavjanskomu, poljskomu i
 /// ukrainskomu: `on jest vracz`.
 ///
 /// # `bytj` jest jedinstvjennyj suppletivnyj glagol, i to namjerjeno
 ///
-/// §1 ustranjajet suppletivizm v vsjakom inom misti. `bytj` jego sohranjajet, jako
+/// §1 ustranjajet suppletivizm v vsjakom inom mjesti. `bytj` jego sohranjajet, jako
 /// to jest samyj czastyj glagol jazykogo i kazzdyj indojevropjejskij jazyk tjerpit
 /// suppletivizm imjenno v tom slovi — latinskoje `sum`/`fui`, anglijskoje
 /// `is`/`was`/`been`, starocjerkovnoslavjanskoje `jesmь`/`byxъ`/`bǫdǫ`.
@@ -1018,26 +1014,26 @@ pub fn l_participle<'a>(word: impl Into<VerbLemma<'a>>, gender: Gender, number: 
 /// Osnovy i jih istoczniki. Nastojaszczeje vrjemja jest `jes-` v kazzdoj jaczejci
 /// i nosit **atjematiczeskije** okonczanija — `-m`, `-si`, `-t`, potom obszczije
 /// `-vje`, `-ta`, `-tje`, `-my`, `-tje`, `-ut`. Poczti kazzdaja forma jest
-/// zasvidjetjeljstvovana forma v rusinskom pisjmi: `jesmь` i `estь` tirjajut jery
+/// zasvjedjetjeljstvovana forma v rusinskom pisjmi: `jesmь` i `estь` tjerjajut jery
 /// i davajut `jesm` i `jest`, `esvě` piszet svoj jatj i davajet `jesvje`, a
-/// cjerkovnoslavjanskij jazyk prjamo zasvidjetjeljstvujet `есмы` dlja `jesmy`.
+/// cjerkovnoslavjanskij jazyk prjamo zasvjedjetjeljstvujet `есмы` dlja `jesmy`.
 /// `jesi` jest `jes` + `-si`, i `ss` sja piszet odin raz. To slijanije nje jest
 /// iskljuczenije, a samoje staroje pravilo paradigmy: praindojevropjejskoje
 /// `*h₁és-si` sja jest juzze uprostilo v `*h₁ési`. Tak `jesi` jest rjezuljtat toj
-/// djerivacijy bjez izminjenijego, ot praindojevropjejska jazyka czerjez
+/// djerivacijy bjez izmjenjenijego, ot praindojevropjejska jazyka czerjez
 /// starocjerkovnoslavjanskij (`ѥси`) do starorusska (`еси`).
 ///
 /// Toliko dvje jaczejci jestje sobstvjenno rusinski. Trjetoje lico
 /// mnozzestvjennogo czislogo jest bylo `sǫtъ` — praindojevropjejskaja **nuljevaja
 /// stupjenj** `*h₁s-énti`, ablaut togo rodogo, kotoryj §2.5 i §3.9 ustranjajut v
-/// vsjakom inom misti. Ono jest vyrovnjano v `jes-` + `-ut`: `jesut`, jako
+/// vsjakom inom mjesti. Ono jest vyrovnjano v `jes-` + `-ut`: `jesut`, jako
 /// sjerbohorvatskij jazyk jest vyrovnjal svoje v `jesu`. A
 /// starocjerkovnoslavjanskoje pjervoje lico mnozzestvjennogo czislogo `ѥсмъ` by
 /// sovpadalo s pjervym licom jedinstvjennogo czislogo, kogda jery otpadajut
 /// (`jesmь` i `jesmъ` sja niczem inym nje razliczajetje); to juzze ispravljajet
-/// zasvidjetjeljstvovanoje srjednjevjekovoje `есмы`:
+/// zasvjedjetjeljstvovanoje srjednjevjekovoje `есмы`:
 ///
-/// | misto | osnova | iz | praviljno? |
+/// | mjesto | osnova | iz | praviljno? |
 /// |---|---|---|---|
 /// | nastojaszczeje vrjemja | `jes-`, v kazzdoj jaczejci | praindojevropjejskoje `*h₁es-` «bytj, suszczestvovatj» | **da** — atjematiczeskije okonczanija na odinoj osnovi |
 /// | priczastije na `-l` | `by-` | `*bʰuH-` | **da** — pravilo §7.7 na toj zze osnovi |
@@ -1053,12 +1049,12 @@ pub fn l_participle<'a>(word: impl Into<VerbLemma<'a>>, gender: Gender, number: 
 /// bral stativnuju svjazku, a pljuskvampjerfjekt dinamiczeskij glagol.
 ///
 /// To jest otklonjeno, jako razdjeljenije nje ustranjajet suppletivizmogo: glagol
-/// ot `*bʰuH-` sam imit `by-` protiv `bud-`. Cina by byla vyravnivanije na odinu
+/// ot `*bʰuH-` sam imit `by-` protiv `bud-`. Cjena by byla vyravnivanije na odinu
 /// iz tjem osnovam. Na `bud-` — potirja `bytj`, `byl` i proszedszego, s formoj
 /// `budjel`; na `by-` — potirja `budu`, samogo uznavajemogo znakogo buduszczego
-/// vrjemjy v slavjanskih jazykah. V oboju sluczaju sja tirjajet obszczeslavjanskij
+/// vrjemjy v slavjanskih jazykah. V oboju sluczaju sja tjerjajet obszczeslavjanskij
 /// matjerial, kotoryj kazzdyj slavjanin uznavajet s pjerva vzgljada. Odin
-/// suppletivnyj glagol jest maljejszaja cina.
+/// suppletivnyj glagol jest maljejszaja cjena.
 ///
 /// ```
 /// use ruthenian_core::{bytj, Number::*, Person::*};
@@ -1101,7 +1097,7 @@ pub fn bytj(person: Person, number: Number) -> String {
 /// jestje odina osnova s dvoma sprjazzenijema. Vrjemjy `Future` nje jest, jako
 /// buduszczeje vrjemja praviljnogo glagologo jest ili to zze, czto jego `NonPast`
 /// (sovjerszennyj vid), ili dva slovi (njesovjerszennyj vid), i ni odino nje
-/// trjebujet osobogo mistogo.
+/// trjebujet osobogo mjestogo.
 ///
 /// ```
 /// use ruthenian_core::{future_auxiliary, Number::*, Person::*};
@@ -1187,9 +1183,9 @@ pub fn future<'a>(word: impl Into<VerbLemma<'a>>, person: Person, number: Number
     }
 }
 
-/// §7.10. Uslovnoje naklonjenije: priczastije na `-l` i njeizminjajemaja
-/// czastica `by`, bjez svjazki. V prjedlozzeniji `by` stojit na vtorom misti,
-/// po `li` i pjerjed mistoimjenijami (§10.1a).
+/// §7.10. Uslovnoje naklonjenije: priczastije na `-l` i njeizmjenjajemaja
+/// czastica `by`, bjez svjazki. V prjedlozzeniji `by` stojit na vtorom mjesti,
+/// po `li` i pjerjed mjestoimjenijami (§10.1a).
 ///
 /// ```
 /// use ruthenian_core::{conditional, Gender::Masculine, Number::Singular};
@@ -1225,9 +1221,9 @@ pub fn verb_paradigm<'a>(word: impl Into<VerbLemma<'a>>) -> Vec<(Person, Number,
 // --- §7.12 participles and gerunds ------------------------------------------
 
 /// Svjazka nje imit praviljnoj nastojaszczoj osnovy (§7.9) i nje imit
-/// stradatjeljnogo zalogogo. Dlja tjeh formov zamina jest [`ABSENT`].
+/// stradatjeljnogo zalogogo. Dlja tjeh formov zamjena jest [`ABSENT`].
 /// Dlja inyh glagolov citatnaja forma nje pokazyvajet ni pjerjehodnosti,
-/// ni vidogo; funkcija strojit formu, no nje provirjajet jeje suszczestvovanijego.
+/// ni vidogo; funkcija strojit formu, no nje provjerjajet jeje suszczestvovanijego.
 fn present_or_passive<'a>(
     word: impl Into<VerbLemma<'a>>,
     derive: impl FnOnce(Verb) -> String,
@@ -1313,15 +1309,15 @@ pub fn present_passive_participle<'a>(word: impl Into<VerbLemma<'a>>) -> String 
 }
 
 /// Osnova **stradatjeljnogo priczastijego proszedszego vrjemjy** (§7.12): `-n-`,
-/// `-jen-` ili `-t-`; riszajet klass, i suffiks nje jest zapisan.
+/// `-jen-` ili `-t-`; rjeszajet klass, i suffiks nje jest zapisan.
 ///
-/// §7.12 govorit, czto riszajet klass, no nje govorit, jako. Djeljenije jest to
-/// zze, czto v russkom jazyci, i ono slidujet iz toga, czto kazzdyj klass djelajet
+/// §7.12 govorit, czto rjeszajet klass, no nje govorit, jako. Djeljenije jest to
+/// zze, czto v russkom jazyci, i ono sljedujet iz toga, czto kazzdyj klass djelajet
 /// s osnovoj:
 ///
 /// | | suffiks | na | priczina |
 /// |---|---|---|---|
-/// | klassy 4 i 5, osnova na soglasnyj v pjervom klassi | `-jen` | **nastojaszczaja** osnova | tjematiczeskij glasnyj jest ustranjen, i suffiks vstriczajet goluju osnovu |
+/// | klassy 4 i 5, osnova na soglasnyj v pjervom klassi | `-jen` | **nastojaszczaja** osnova | tjematiczeskij glasnyj jest ustranjen, i suffiks vstrjeczajet goluju osnovu |
 /// | klass 3 i odnoslozznyj klass 1 na glasnyj | `-t` | infinitivnaja osnova | nje jest tjematiczeskogo glasnogo, kotoryj by nosil `-n` |
 /// | inacze | `-n` | infinitivnaja osnova | tjematiczeskij glasnyj jest tam i nosit jego |
 ///

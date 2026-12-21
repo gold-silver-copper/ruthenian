@@ -323,7 +323,7 @@ function initSearchBox() {
     const examples = [
       ['*golvà', t('phon.psl_heading')],
       ['iz doma', t('rail.syntax')],
-      [`${t('example.golova')}, ${t('example.lis')}`, t('route.appendix.sravnjenije')],
+      [`${t('example.golova')}, ${t('example.ljes')}`, t('route.appendix.sravnjenije')],
     ];
     drop.innerHTML = examples.map(([word, label]) =>
       `<a class="search-row" href="${articleHash(word)}"><span class="s-word">${esc(word)}</span><span></span><span class="dim s-gloss">${esc(label)}</span></a>`

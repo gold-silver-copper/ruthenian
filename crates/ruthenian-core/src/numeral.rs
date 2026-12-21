@@ -2,7 +2,7 @@
 //!
 //! **Toljko sjej modulj hranit slova, i zakony sje pozvoljajut.** Zakon
 //! `Not a dictionary` govorit o otkrytyh klassah: svjedjenije o odinom
-//! suszczestvitjeljnom nje jest na misti v pakjeti, kotoryj sklonjajet kazzdoje
+//! suszczestvitjeljnom nje jest na mjesti v pakjeti, kotoryj sklonjajet kazzdoje
 //! suszczestvitjeljnoje. Czislitjeljnyje jesut *zakrytyj* klass, i jazyk jih
 //! pjerjeczisljajet cjelikom. Potomu jedinicy nizze jesut to samoje, czto tablicy
 //! okonczanijev: konjecznyj spisok, kotoryj jest ustanovil sam jazyk.
@@ -106,7 +106,7 @@ const UNITS: [&str; 11] = [
 ///
 /// **Korotkaja szkala**, kak v anglijskom jazyci: kazzdyj szag umnozzajet na
 /// tysjaczu, potomu `biljon` jest `10⁹`, a nje `10¹²`. Slovo dlinnoj szkaly
-/// `miljard`, kotoroje jest ranjsze imjel §6.3, jest ustranjeno vmjesti s jeju.
+/// `miljard`, kotoroje jest ranjsze imjel §6.3, jest ustranjeno vmjestje s jeju.
 /// `q` nje jest v alfaviti (§2.1), potomu `quadrillion` jest `kvadriljon`.
 const SCALES: [(u64, &str); 6] = [
     (1_000_000_000_000_000_000, "kvintiljon"),
@@ -323,7 +323,7 @@ fn scale_gender(name: &str) -> Gender {
 /// srjednogo rodogo sklonjenijego II, a slovo na soglasnyj jest czislitjeljnoje
 /// sklonjenijego III. Tak §6.4 govorit o kazzdom czislitjeljnom ot pjati.
 ///
-/// **`odin`** sja sklonjajet **po mistoimjennomu sklonjeniju** i soglasujet sja v
+/// **`odin`** sja sklonjajet **po mjestoimjennomu sklonjeniju** i soglasujet sja v
 /// rodi, czisli i padjezzi: `odin dom`, `odina tysjacza`, `odinogo domogo`,
 /// `odinoj zzeny`. Jego imjenitjeljnyj padjezz muzzskogo rodogo jest golaja
 /// osnova, kak u `tot`.
@@ -332,7 +332,7 @@ fn scale_gender(name: &str) -> Gender {
 /// sja razliczajetje v 13 okonczanijah iz 17 (§4.2), i obje formi primjerogo,
 /// `odinogo` i `odinoj`, jestje mjezzdu czetyrjmi obszczimi. Potomu primjer
 /// niczego nje jest rjeszal. Rjeszajet jaczejka imjenitjeljnogo padjezzogo
-/// zzenskogo rodogo: polnoje prilagatjeljnoje by dalo `odinaja`, mistoimjennoje
+/// zzenskogo rodogo: polnoje prilagatjeljnoje by dalo `odinaja`, mjestoimjennoje
 /// sklonjenije dajet `odina`, i russkij jazyk imit `одна` (`odina tysjacza`).
 ///
 /// Osnova jest vjezdje `odin-`, a nje `odn-`: §3.9 jest ustranil bjeglyj glasnyj
@@ -347,7 +347,7 @@ fn scale_gender(name: &str) -> Gender {
 /// | | muzz./srjedn. | zzen. |
 /// |---|---|---|
 /// | imjenitjeljnyj / vinitjeljnyj | `dva` | `dvje` |
-/// | roditjeljnyj / mistnyj | `dvu` | `dvu` |
+/// | roditjeljnyj / mjestnyj | `dvu` | `dvu` |
 /// | datjeljnyj / tvoritjeljnyj / otlozznyj | `dvoma` | `dvoma` |
 ///
 /// V dvojstvjennom czisli vinitjeljnyj padjezz jest ravnyj imjenitjeljnomu
@@ -403,7 +403,7 @@ fn decline(word: &str, case: Case, gender: Gender, animacy: Animacy) -> String {
 /// | | `tri` | `czetyrje` |
 /// |---|---|---|
 /// | imjenitjeljnyj | `tri` | `czetyrje` |
-/// | roditjeljnyj / mistnyj | `trjeh` | `czetyrjeh` |
+/// | roditjeljnyj / mjestnyj | `trjeh` | `czetyrjeh` |
 /// | datjeljnyj | `trjem` | `czetyrjem` |
 /// | tvoritjeljnyj | `trjemi` | `czetyrjmi` |
 ///

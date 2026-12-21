@@ -1,5 +1,5 @@
 // A continuous article, with one section per dictionary identity.
-import { renderEtymTreeSvg } from './atlas.js';
+import { renderEtymTreeSvg, sisterForms } from './atlas.js';
 import { articleHash, articleLabel } from './data.js';
 import { ROUTES, specialHash, t } from './strings.js';
 
@@ -79,22 +79,19 @@ export function renderAblationStrip(proto, steps, esc) {
   </div>`;
 }
 
-async function reflexes(ctx, proto, word) {
+async function reflexes(ctx, proto, word, attested) {
   const { esc } = ctx;
   const d = await ctx.wasm.call('derive_psl', { proto }).catch(() => null);
   if (!d) return { html: '', data: null };
   const link = w => `<a class="wikilink" href="${articleHash(w)}">${esc(w)}</a>`;
-  const columns = [
+  const rows = [
     [t('ui.lang.sla-pro'), link(proto)],
     [t('ui.lang.qru'), `<b>${esc(word)}</b>`],
-    [t('ui.lang.ru'), esc(d.russian)],
-    [t('ui.lang.uk'), esc(d.ukrainian)],
-    [t('ui.lang.pl'), esc(d.polish)],
+    ...sisterForms(attested, d).map(([lang, form]) => [t(`ui.lang.${lang}`), esc(form)]),
   ];
-  if (d.doublet?.learned) columns.push([t('ui.lang.cu'), link(d.doublet.learned)]);
+  if (d.doublet?.learned) rows.push([t('phon.doublet_lbl'), link(d.doublet.learned)]);
   const html = `<div class="scroll-x"><table class="wikitable">
-    <thead><tr>${columns.map(([label]) => `<th>${esc(label)}</th>`).join('')}</tr></thead>
-    <tbody><tr>${columns.map(([, value]) => `<td>${value}</td>`).join('')}</tr></tbody>
+    <tbody>${rows.map(([label, value]) => `<tr><th scope="row">${esc(label)}</th><td>${value}</td></tr>`).join('')}</tbody>
   </table></div>${renderAblationStrip(proto, d.steps, esc)}`;
   return { html, data: d };
 }
@@ -264,7 +261,7 @@ export async function renderArticle(container, ctx, rawWord, subTab = ROUTES.sub
     }
     const proto = p.layer_short === 'S1' && p.source_etymon?.replace(/ \(\d+\)$/, '');
     const reflex = !ctx.nested && showZakon && proto && proto.startsWith('*')
-      ? await reflexes(ctx, proto, entry.word) : { html: '', data: null };
+      ? await reflexes(ctx, proto, entry.word, p.reflexes) : { html: '', data: null };
     const etymTreeHtml = !ctx.nested && showZakon ? renderEtymTreeSvg(entry, reflex.data, derived, esc) : '';
     const steps = Array.isArray(p.derivation_steps) ? p.derivation_steps : [];
     const srcCounts = p.source_counts && typeof p.source_counts === 'object' ? Object.entries(p.source_counts) : [];

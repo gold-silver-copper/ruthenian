@@ -22,7 +22,7 @@ pub struct TokenQuery {
     /// Klitika ili polnoje slovo.
     pub is_clitic: Option<bool>,
 }
-/// Slovo vmisti s jego prjedlozzenijem.
+/// Slovo vmjestje s jego prjedlozzenijem.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Witness {
     /// Forma slova.

@@ -4,7 +4,7 @@
 //! stjepjeni. Upravljenije pjerjehodit czerjez promjezzutok, toljko jesli v jem
 //! jesut toljko probjely. Sje nje jest sintaksiczeskij razbor (§9.2): naprimjer,
 //! odin russkij prjedlog `в` nje dajet pravogo zamjenitj vinitjeljnyj padjezz
-//! mistnym.
+//! mjestnym.
 
 use crate::Pos;
 use ruthenian_core::{
@@ -117,11 +117,11 @@ enum Government {
     Relation,
     /// Napravljenije: `через`, `про`, `сквозь` → vinitjeljnyj padjezz.
     Direction,
-    /// Cilj: `к`, `по`, `благодаря` → datjeljnyj padjezz.
+    /// Cjelj: `к`, `по`, `благодаря` → datjeljnyj padjezz.
     Goal,
-    /// Soprovozzdjenije ili misto: `с`, `между`, `перед`, `над`, `под`, `за` → tvoritjeljnyj padjezz.
+    /// Soprovozzdjenije ili mjesto: `с`, `между`, `перед`, `над`, `под`, `за` → tvoritjeljnyj padjezz.
     Companion,
-    /// Misto: `в`, `на`, `о`, `при` → mistnyj padjezz s `-i` iz jatja i s vtoroj
+    /// Mjesto: `в`, `на`, `о`, `при` → mjestnyj padjezz s `-i` iz jatja i s vtoroj
     /// palatalizacijej (§3.1).
     Place,
     /// Para: `два`, `оба` → dvojstvjennoje czislo.
@@ -170,7 +170,7 @@ impl Government {
 }
 
 /// Pohozze li slovo na formu tvoritjeljnogo padjezzogo: sudit po okonczaniju i
-/// po spisoku mistoimjenijev. Osnova dolzzna imjetj glasnyj: `дом` nje jest
+/// po spisoku mjestoimjenijev. Osnova dolzzna imjetj glasnyj: `дом` nje jest
 /// tvoritjeljnyj padjezz na `-ом`.
 fn instrumental(lang: EastSlavicLang, word: &str) -> bool {
     matches!(word, "ним" | "нею" | "ними" | "мною" | "тобою")
@@ -222,7 +222,7 @@ fn count(lang: EastSlavicLang, word: &str) -> Option<u64> {
 ///
 /// Russkij prjedlog `с` i ukrainskij `з` znaczat soprovozzdjenije, toljko jesli
 /// sljedujuszczeje slovo pohozze na tvoritjeljnyj padjezz; inacze znaczat
-/// istocznik. Pri `za` i `pod` tvoritjeljnyj padjezz znaczit misto, a
+/// istocznik. Pri `za` i `pod` tvoritjeljnyj padjezz znaczit mjesto, a
 /// vinitjeljnyj napravljenije. Dva dajet `Pair`, tri i czetyrje dajut `Few`,
 /// czisla ot pjati dajut `Many`.
 fn governor(lang: EastSlavicLang, word: &str, next: &str) -> Option<(String, Government)> {
@@ -328,7 +328,7 @@ fn latin(lang: EastSlavicLang, source: &str) -> String {
 // Prefer an attested lemma to an orthographic guess. In particular, Russian
 // -е says nothing about whether the citation form was дом, рука or окно.
 /// Vozmozznyje ishodnyje citatnyje formy dlja kosvjennoj formy pri dannom
-/// upravljeniji. Zasvidjetjeljstvovanaja citatnaja forma jest vazznjejsza
+/// upravljeniji. Zasvjedjetjeljstvovanaja citatnaja forma jest vazznjejsza
 /// dogadki: russkoje `-е` nje govorit, jest li citatnaja forma `дом`, `рука`
 /// ili `окно`. Snaczala vosstanavlivajet osnovy s bjeglym glasnym (§2.5):
 /// rusinskaja osnova jest njeizmjenna.
@@ -412,7 +412,7 @@ fn candidates(lang: EastSlavicLang, word: &str, gov: Government) -> Vec<String> 
 fn infer_lemma(lang: EastSlavicLang, source: &str) -> String {
     // Lexically conditioned reflexes cannot be inferred from spelling (§2.6).
     match (lang, source) {
-        (EastSlavicLang::Ru, "лес") => "lis".into(),
+        (EastSlavicLang::Ru, "лес") | (EastSlavicLang::Uk, "ліс") => "ljes".into(),
         (EastSlavicLang::Uk, "дім") => "dom".into(),
         (EastSlavicLang::Uk, "книга") => "kniga".into(),
         (EastSlavicLang::Uk, "отець") => "otjec".into(),
@@ -420,7 +420,7 @@ fn infer_lemma(lang: EastSlavicLang, source: &str) -> String {
     }
 }
 
-/// Licznoje mistoimjenije v imjenitjeljnom padjezzi: vozvraszczajet lico,
+/// Licznoje mjestoimjenije v imjenitjeljnom padjezzi: vozvraszczajet lico,
 /// czislo i rod.
 fn subject(lang: EastSlavicLang, word: &str) -> Option<(Person, Number, Gender)> {
     use EastSlavicLang::{Ru, Uk};
@@ -440,7 +440,7 @@ fn subject(lang: EastSlavicLang, word: &str) -> Option<(Person, Number, Gender)>
     })
 }
 
-/// Kosvjennaja forma mistoimjenijego po prjedlozi. Rusinskij jazyk nje imit
+/// Kosvjennaja forma mjestoimjenijego po prjedlozi. Rusinskij jazyk nje imit
 /// pristavnogo `n-` (§5.1): `у него` → `u jego`.
 fn oblique(word: &str, gov: Government) -> Option<String> {
     use Gender::*;
@@ -550,7 +550,7 @@ fn after_naj(word: &str) -> Option<String> {
 type Analysis = (String, TransductionMethod, Vec<String>);
 
 /// Razbirajet odino slovo. Porjadok: gotovaja forma iz slovarja, citatnaja
-/// forma iz slovarja, upravljajuszczeje slovo, mistoimjenije, glagoljnyje
+/// forma iz slovarja, upravljajuszczeje slovo, mjestoimjenije, glagoljnyje
 /// pravila i nakonjec sklonjenije po upravljeniju prjedyduszczego slovogo.
 fn analyze(
     lang: EastSlavicLang,
@@ -850,7 +850,7 @@ mod tests {
     fn government_drives_case_and_number_without_a_dictionary() {
         let lex = TransducerLexicon::default();
         for (lang, text, expected) in [
-            (Ru, "из дома, из леса, от бога", "iz doma, iz lisa, ot boga"),
+            (Ru, "из дома, из леса, от бога", "iz doma, iz ljesa, ot boga"),
             (Ru, "в доме, в руке, о друге", "v domi, v ruci, o druzi"),
             (Ru, "два дома, две книги", "dva doma, dvje knizi"),
             (
@@ -873,7 +873,7 @@ mod tests {
                 "skvozj knigu, blagodarja drugu",
             ),
             (Ru, "сна, отца", "sona, otjeca"),
-            (Uk, "з лісу, від бога", "iz lisa, ot boga"),
+            (Uk, "з лісу, від бога", "iz ljesa, ot boga"),
             (Uk, "в руці, дві книги", "v ruci, dvje knizi"),
         ] {
             let result = transduce_east_slavic(text, lang, &lex);

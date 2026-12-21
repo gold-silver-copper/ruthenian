@@ -14,7 +14,7 @@
 //!    part of speech, so a dialect spelling never defines its own word.
 //! 2. Only an equivalent attested by an East Slavic language *in that concept*
 //!    counts: `gvozd` is "forest" in Czech and Serbo-Croatian alone, and so
-//!    does not define `lis`.
+//!    does not define `ljes`.
 //! 3. A concept counts for a headword when at least half as many East Slavic
 //!    languages attest it there as attest its best concept; fewer is one
 //!    language's private sense, or a homograph.
@@ -802,6 +802,7 @@ mod tests {
                 pbs_etymon: None,
                 derivation_steps: Vec::new(),
                 attested_sources: attested,
+                reflexes: BTreeMap::new(),
                 tier: SourceTier::Primary,
                 confidence: Confidence::ExactSoundLaw,
                 english_origin: None,
@@ -842,7 +843,7 @@ mod tests {
             entry("nogotj", l1, None, &[("ru", "ноготь"), ("uk", "ніготь")]),
             entry("klin", l1, None, &[("sh", "klin"), ("ru", "клин")]),
             entry(
-                "lis",
+                "ljes",
                 l1,
                 None,
                 &[("ru", "лес"), ("uk", "ліс"), ("pl", "las")],
@@ -903,7 +904,7 @@ mod tests {
         let english = ev.define_all(&entries).english;
         let word = |en: &str| english.get(&(en.to_owned(), "noun".to_owned())).cloned();
         assert_eq!(word("nail").as_deref(), Some("gvozdj"));
-        assert_eq!(word("forest").as_deref(), Some("lis"));
+        assert_eq!(word("forest").as_deref(), Some("ljes"));
         assert_eq!(word("head").as_deref(), Some("golova"));
 
         // Rule 6: a form the source dictionary calls a diminutive defines no base word.
@@ -913,7 +914,7 @@ mod tests {
         assert_eq!(glosses(&ev, &entries, "gvozdj"), ["cvjah"]);
         assert!(glosses(&ev, &entries, "nogotj").is_empty());
         // Rule 2: a word no East Slavic language uses in the sense defines nothing.
-        assert!(glosses(&ev, &entries, "lis").is_empty());
+        assert!(glosses(&ev, &entries, "ljes").is_empty());
         // Rule 1: the Belarusian spelling of `voda` is `voda`.
         assert!(glosses(&ev, &entries, "voda").is_empty());
         // Rule 5: the diminutive does not define its base, but the base defines it.
@@ -1167,7 +1168,7 @@ mod tests {
 
     #[test]
     fn shared_glosses_matches_reversed_pairs_and_blocks_diminutives() {
-        let mut lis = entry("lis", Layer::Layer1ProtoSlavic, None, &[("ru", "лес")]);
+        let mut lis = entry("ljes", Layer::Layer1ProtoSlavic, None, &[("ru", "лес")]);
         lis.senses.push(CompiledSense {
             sections: BTreeMap::new(),
             glosses: vec!["woods, forest".to_owned()],
@@ -1187,7 +1188,7 @@ mod tests {
 
         // Higher attestation rank than `bor`, but marked diminutive so Rule 6 must reject it.
         let mut lisok = entry(
-            "lisok",
+            "ljesok",
             Layer::Layer1ProtoSlavic,
             None,
             &[("ru", "лесок"), ("uk", "лісок"), ("be", "лясок")],
@@ -1213,6 +1214,6 @@ mod tests {
             .collect();
 
         let ev = TranslationEvidence::default();
-        assert_eq!(glosses(&ev, &entries, "lis"), ["bor"]);
+        assert_eq!(glosses(&ev, &entries, "ljes"), ["bor"]);
     }
 }

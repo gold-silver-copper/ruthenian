@@ -1,6 +1,6 @@
 //! Zzivaja pisocznica zvukovyh zakonov poljzovatjeljego. Modulj bjezopasno
 //! razbirajet kratkij opisatjeljnyj jazyk pravilov v [`sound_law::RuleSet`] /
-//! [`sound_law::Program`] i vypolnjajet pravila s poszagovym slidom. Strogije
+//! [`sound_law::Program`] i vypolnjajet pravila s poszagovym sljedom. Strogije
 //! granicy zaszcziszczajut `WASM` ot pjerjegruzki (`DoS`).
 //!
 //! Sintaksis (odino objavljenije v stroczci; `#` ili `//` naczinajet
@@ -36,7 +36,7 @@ const MAX_LINE_LEN: usize = 512;
 /// slovo daljsze sjej granicy, vypolnjenije sja ostanavlivajet s oszibkoj.
 const MAX_INTERMEDIATE_LEN: usize = 256;
 
-/// Slid dlja odinogo vhodnogo slovogo v pisocznici.
+/// Sljed dlja odinogo vhodnogo slovogo v pisocznici.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PlaygroundWordResult {
     /// Vhodnoje slovo.
@@ -54,7 +54,7 @@ pub struct PlaygroundOutput {
     pub class_count: usize,
     /// Czislo pravilov v programmi.
     pub rule_count: usize,
-    /// Slidy, po odinomu na kazzdoje vhodnoje slovo, v porjadoci vhodogo.
+    /// Sljedy, po odinomu na kazzdoje vhodnoje slovo, v porjadoci vhodogo.
     pub results: Vec<PlaygroundWordResult>,
 }
 
@@ -79,15 +79,15 @@ struct OwnedMap {
 /// Pravilo, razobranoje iz odinoj stroczki. Struktura hranit sobstvjennyje
 /// stroki, na kotoryje potom ssylajet sja `sound_law::Rule`.
 struct OwnedRule {
-    /// Nazvanije pravilogo; ono popadajet v slid.
+    /// Nazvanije pravilogo; ono popadajet v sljed.
     name: String,
-    /// Cilj: to, czto pravilo zaminjajet.
+    /// Cjelj: to, czto pravilo zamjenjajet.
     target: String,
-    /// Zamina: to, czto pravilo stavit vmjesto ciljego.
+    /// Zamjena: to, czto pravilo stavit vmjesto cjeljego.
     replacement: String,
-    /// Kontjekst sliva ot cilja. Pustaja stroka znaczit ljuboj kontjekst.
+    /// Kontjekst sliva ot cjelja. Pustaja stroka znaczit ljuboj kontjekst.
     left: String,
-    /// Kontjekst sprava ot cilja. Pustaja stroka znaczit ljuboj kontjekst.
+    /// Kontjekst sprava ot cjelja. Pustaja stroka znaczit ljuboj kontjekst.
     right: String,
     /// Zaprjeszczenyj kontjekst po slovi `unless`: para "sliva, sprava".
     excluded: Option<(String, String)>,
@@ -95,7 +95,7 @@ struct OwnedRule {
     rtl: bool,
     /// Opcija `once`: pravilo srabatyvajet toljko odin raz.
     once: bool,
-    /// Opcija `iterative`: pravilo sja priminjajet povtorno.
+    /// Opcija `iterative`: pravilo sja primjenjajet povtorno.
     iterative: bool,
 }
 
@@ -113,9 +113,9 @@ fn unquote(s: &str) -> String {
 }
 
 /// Ubirajet kommjentarij iz stroczki. Stroczka, kotoraja sja naczinajet znakom
-/// `#`, cilikom jest kommjentarij. Vnutri pravilogo znak `#` sja sohranjajet,
+/// `#`, cjelikom jest kommjentarij. Vnutri pravilogo znak `#` sja sohranjajet,
 /// potomu czto tam on znaczit granicu slovogo. Znaki `//` naczinajut
-/// kommjentarij v ljubom misti stroczki.
+/// kommjentarij v ljubom mjesti stroczki.
 fn strip_comment(line: &str) -> &str {
     // Strip `//` comments; keep `#` when used as a word-boundary metacharacter inside a rule,
     // and treat leading `#` lines as comments.
@@ -158,7 +158,7 @@ fn check_pattern_complexity(rule_name: &str, pat: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// Razbirajet okruzzenije `sliva _ sprava` v paru strokov. Misto ciljego jest
+/// Razbirajet okruzzenije `sliva _ sprava` v paru strokov. Mjesto cjeljego jest
 /// odinokij znak `_` vni skobkov `{...}`. Funkcija trjebujet rovno odin takij
 /// znak; inacze ona vozvraszczajet oszibku s nazvanijem pravilogo `rule_name`.
 fn parse_context_pair(ctx: &str, rule_name: &str) -> Result<(String, String), String> {
@@ -189,9 +189,9 @@ fn parse_context_pair(ctx: &str, rule_name: &str) -> Result<(String, String), St
 }
 
 /// Razbirajet odinu stroczku pravilogo:
-/// `nazvanije[opcijy]: cilj => zamina / sliva _ sprava unless sliva _ sprava`.
+/// `nazvanije[opcijy]: cjelj => zamjena / sliva _ sprava unless sliva _ sprava`.
 /// Opcijy jesut `rtl`, `once` i `iterative`. Vmjesto `=>` mozzno pisatj `->`.
-/// Kazzdyj obrazjec prohodit provirku [`check_pattern_complexity`]. Nomjer
+/// Kazzdyj obrazjec prohodit provjerku [`check_pattern_complexity`]. Nomjer
 /// stroczki `line_no` popadajet v tjekst oszibki.
 fn parse_rule_line(line: &str, line_no: usize) -> Result<OwnedRule, String> {
     let Some((header, body)) = line.split_once(':') else {
@@ -278,12 +278,12 @@ fn parse_rule_line(line: &str, line_no: usize) -> Result<OwnedRule, String> {
 
 /// Razbirajet zvukovyje zakony poljzovatjeljego v programmu [`Program`]
 /// pakjetogo `sound-law` i vypolnjajet jih na slovah `words` s poszagovym
-/// slidom.
+/// sljedom.
 ///
-/// Snaczala funkcija provirjajet granicy vhodogo. Potom ona razbirajet
+/// Snaczala funkcija provjerjajet granicy vhodogo. Potom ona razbirajet
 /// stroczki `class`, `map` i pravila. Ona kompilirujet vjesj nabor, cztoby
-/// proviritj jego cilostj, i jeszcze kazzdoje pravilo otdiljno, cztoby zapisatj
-/// slid po szagom. Jesli granica jest naruszena ili stroczka sja nje razbirajet,
+/// provjeritj jego cjelostj, i jeszcze kazzdoje pravilo otdjeljno, cztoby zapisatj
+/// sljed po szagom. Jesli granica jest naruszena ili stroczka sja nje razbirajet,
 /// funkcija vozvraszczajet tjekst oszibki.
 pub fn run_custom_rules(rules_text: &str, words: &[&str]) -> Result<PlaygroundOutput, String> {
     if words.len() > MAX_WORDS {

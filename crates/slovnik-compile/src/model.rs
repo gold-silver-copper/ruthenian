@@ -145,6 +145,10 @@ pub struct Provenance {
     pub pbs_etymon: Option<String>,
     pub derivation_steps: Vec<String>,
     pub attested_sources: BTreeMap<String, Vec<String>>,
+    /// The attested reflex of the Proto-Slavic etymon in each sister language,
+    /// as the etymon's own descendant list spells it (Layer 1 only).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub reflexes: BTreeMap<String, String>,
     pub tier: SourceTier,
     pub confidence: Confidence,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -231,7 +235,7 @@ pub struct WiktextractForm {
 
 /// Slovo, czastj rjeczi i etimon. Novuju statju dajut raznyje praslavjanskije
 /// etimony (i raznyje nomjera etimologiji), klassiczeskije etimony ili
-/// zasvidjetjeljstvovannyje zaimstvovanija iz njeslavjanskih jazykov.
+/// zasvjedjetjeljstvovannyje zaimstvovanija iz njeslavjanskih jazykov.
 /// Inoje napisanije, transliteracija ili povtornoje slovotvorjenije samo
 /// po sjebje nje razdjeljajet slova. Nomjer statji nje vhodit v kljucz.
 pub type EntryKey = (String, String, String);

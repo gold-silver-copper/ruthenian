@@ -13,9 +13,8 @@ use ruthenian_orthography::{Ruthenian, to_cyrillic};
 use serde::{Deserialize, Serialize};
 use slovnik_ling::{DeriveStep, derive_chain, generate_word_family};
 use slovnik_phonology::{
-    self as ph, DerivationStep, DerivationTrace, adapt_greek, adapt_latin, adapt_modern_ipa,
-    adapt_sanskrit, derive_psl, derive_psl_ablate, generate_ocs_doublet, project_to_polish_approx,
-    project_trace_to_russian, project_trace_to_ukrainian, sound_law_label,
+    DerivationStep, adapt_greek, adapt_latin, adapt_modern_ipa, adapt_sanskrit, derive_psl,
+    derive_psl_ablate, generate_ocs_doublet, sound_law_label,
 };
 
 /// Znak citatnoj formy §2.1 dlja praslavjanskogo korjenjego.
@@ -88,7 +87,7 @@ struct RootSpec {
     pos: Pos,
     /// Istocznik vyvodogo.
     origin: RootOrigin,
-    /// Primir mnogoszagovoj cjepoczki slovoobrazovanijego.
+    /// Primjer mnogoszagovoj cjepoczki slovoobrazovanijego.
     chain: &'static [(&'static str, Pos)],
 }
 
@@ -130,7 +129,7 @@ pub struct RuleStep {
 /// Odina diagnosticzeskaja forma slovoizmjenjenijego.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct InflectionCell {
-    /// Kratkaja mjetka jaczejki (`Rod.Jed`, `Otl.Jed`, `Mist.Jed`, ...).
+    /// Kratkaja mjetka jaczejki (`Rod.Jed`, `Otl.Jed`, `Mjest.Jed`, ...).
     pub label: String,
     /// Gotovaja rusinskaja forma.
     pub form: String,
@@ -176,7 +175,7 @@ pub struct KornjeslovEntry {
     pub override_reason: Option<String>,
     /// Sootvjetstvija v drugih jazykah.
     pub sisters: Vec<SisterForm>,
-    /// Poszagovyj slid pravil.
+    /// Poszagovyj sljed pravil.
     pub steps: Vec<RuleStep>,
     /// Kljuczevyje formy sklonjenijego ili sprjazzenijego.
     pub inflections: Vec<InflectionCell>,
@@ -186,7 +185,7 @@ pub struct KornjeslovEntry {
     pub chain: Vec<DerivativeItem>,
 }
 
-/// Polnyj otvit kataloga diagnosticzeskih korjenjev.
+/// Polnyj otvjet kataloga diagnosticzeskih korjenjev.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct KornjeslovShowcase {
     /// Vosmjer osi ocjenki jazykogo.
@@ -208,9 +207,9 @@ pub struct KornjeslovAblation {
     pub ablated: String,
     /// Novaja forma kirillicej.
     pub cyrillic: String,
-    /// Izminila li sja forma.
+    /// Izmjenila li sja forma.
     pub changed: bool,
-    /// Poszagovyj slid novogo vyvodogo.
+    /// Poszagovyj sljed novogo vyvodogo.
     pub steps: Vec<RuleStep>,
     /// Novyje formy slovoizmjenjenijego.
     pub inflections: Vec<InflectionCell>,
@@ -222,13 +221,13 @@ pub struct KornjeslovAblation {
 const AXES: &[(&str, &str, &str)] = &[
     (
         "yat",
-        "Jatj *e -> i (§2.6)",
-        "Ukrainskij refljeks jatjego, infinitiv na -jetj i iskljuczenije svjetcza",
+        "Jatj *e -> je v korjenjah, -i v okonczanijah (§2.6, §3.2)",
+        "Korjennyj jatj *e -> je (ljes, svjet, vjera, rjeka, snjeg, cvjet, svjetcza) pri imjennyh okonczanijah na -i (domi, ruci)",
     ),
     (
         "additive",
-        "Additivnyje *tj / *dj -> tcz / dzz (§2.6)",
-        "Sohranjenije t/d v korjenji, soczetanija szcz/zzdzz i konjecznoje -czj",
+        "Additivnyje *tj / *dj -> tcz / dzz i -kti / -gti (§2.6, §7.3)",
+        "Sohranjenije t/d v korjenji, soczetanija szcz/zzdzz, -czj v imjenah i -kti/-gti v glagolah (pjekti, mogti)",
     ),
     (
         "pleophony",
@@ -757,7 +756,7 @@ const ROOTS: &[RootSpec] = &[
         pos: Pos::Noun,
         origin: RootOrigin::Sanskrit {
             iast: "deva",
-            pos_hint: "noun anim",
+            pos_hint: "noun masc",
         },
         chain: &[],
     },
@@ -971,7 +970,7 @@ fn diagnostic_inflections(word: &str, pos: Pos, hidden: Option<char>) -> Vec<Inf
             push("Im.Jed", r::noun(word, Case::Nominative, Number::Singular));
             push("Rod.Jed", r::noun(word, Case::Genitive, Number::Singular));
             push("Otl.Jed", r::noun(word, Case::Ablative, Number::Singular));
-            push("Mist.Jed", r::noun(word, Case::Locative, Number::Singular));
+            push("Mjest.Jed", r::noun(word, Case::Locative, Number::Singular));
             push("Im.Dv", r::noun(word, Case::Nominative, Number::Dual));
         }
         Pos::Verb => {
@@ -1059,44 +1058,63 @@ fn diagnostic_derivatives(word: &str, pos: Pos) -> Vec<DerivativeItem> {
     picked
 }
 
-/// Strojit sravnitjeljnyje formy rodstvjennyh jazykov po kommutativnomu kvadratu.
-fn psl_sisters(trace: &DerivationTrace, pos: Pos, ocs: Option<&str>) -> Vec<SisterForm> {
-    let mut out = Vec::new();
-    let ru = project_trace_to_russian(trace);
-    if !ru.is_empty() {
-        out.push(SisterForm {
-            lang: "ru".into(),
-            form: ru,
-        });
-    }
-    let uk = project_trace_to_ukrainian(trace, pos == Pos::Verb);
-    if !uk.is_empty() {
-        out.push(SisterForm {
-            lang: "uk".into(),
-            form: uk,
-        });
-    }
-    let be = ph::ruthenian_to_be(&trace.output);
-    if !be.is_empty() {
-        out.push(SisterForm {
-            lang: "be".into(),
-            form: be,
-        });
-    }
-    let pl = project_to_polish_approx(&trace.output);
-    if !pl.is_empty() {
-        out.push(SisterForm {
-            lang: "pl".into(),
-            form: pl,
-        });
-    }
-    if let Some(learned) = ocs {
-        out.push(SisterForm {
-            lang: "cu".into(),
-            form: learned.into(),
-        });
-    }
-    out
+/// Prjamyje potomki praslavjanskih korjenjev, izvljeczennyje iz angliskogo
+/// slovarja `Wiktionary` (`ProtoSlavic.jsonl`): starorusinskij (`zle-ort`),
+/// russkij (`ru`), ukrainskij (`uk`), bjelorusskij (`be`), poljskij (`pl`) i
+/// starocjerkovnoslavjanskij (`cu`).
+const WIKTIONARY_PSL_COGNATES: &[(&str, &[(&str, &str)])] = &[
+    ("*lěsъ", &[("zle-ort", "лѣсъ"), ("ru", "лес"), ("uk", "ліс"), ("be", "лес"), ("pl", "las"), ("cu", "лѣсъ")]),
+    ("*světъ", &[("zle-ort", "свѣтъ"), ("ru", "свет"), ("uk", "світ"), ("be", "свет"), ("pl", "świat"), ("cu", "свѣтъ")]),
+    ("*věra", &[("zle-ort", "вѣра"), ("ru", "вера"), ("uk", "віра"), ("be", "вера"), ("pl", "wiara"), ("cu", "вѣра")]),
+    ("*viděti", &[("zle-ort", "видѣти"), ("ru", "видеть"), ("uk", "видіти"), ("be", "відзець"), ("pl", "widzieć"), ("cu", "видѣти")]),
+    ("*svěťa", &[("zle-ort", "свѣча"), ("ru", "свеча"), ("uk", "свіча"), ("be", "свяча"), ("pl", "świeca"), ("cu", "свѣща")]),
+    ("*rěka", &[("ru", "река"), ("uk", "ріка"), ("be", "рака"), ("pl", "rzeka"), ("cu", "рѣка")]),
+    ("*sněgъ", &[("zle-ort", "снѣгъ"), ("ru", "снег"), ("uk", "сніг"), ("be", "снег"), ("pl", "śnieg"), ("cu", "снѣгъ")]),
+    ("*medja", &[("ru", "межа"), ("uk", "межа"), ("be", "мяжа"), ("pl", "miedza"), ("cu", "межда")]),
+    ("*pustja", &[("zle-ort", "пуща"), ("ru", "пуща"), ("uk", "пуща"), ("be", "пушча"), ("pl", "puszcza")]),
+    ("*dъzdjь", &[("zle-ort", "дожджъ"), ("ru", "дождь"), ("uk", "дощ"), ("be", "дождж"), ("pl", "deszcz"), ("cu", "дъждь")]),
+    ("*noťь", &[("zle-ort", "ночъ"), ("ru", "ночь"), ("uk", "ніч"), ("be", "ноч"), ("pl", "noc"), ("cu", "нощь")]),
+    ("*pekti", &[("zle-ort", "печи"), ("ru", "печь"), ("uk", "пекти"), ("be", "пячы"), ("pl", "piec"), ("cu", "пещи")]),
+    ("*xotěti", &[("zle-ort", "хотѣти"), ("ru", "хотеть"), ("uk", "хотіти"), ("be", "хацець"), ("pl", "chcieć"), ("cu", "хотѣти")]),
+    ("*golvà", &[("zle-ort", "голова"), ("ru", "голова"), ("uk", "голова"), ("be", "галава"), ("pl", "głowa"), ("cu", "глава")]),
+    ("*gordъ", &[("zle-ort", "градъ"), ("ru", "город"), ("uk", "город"), ("be", "горад"), ("pl", "gród"), ("cu", "градъ")]),
+    ("*melkò", &[("zle-ort", "молоко"), ("ru", "молоко"), ("uk", "молоко"), ("be", "малако"), ("pl", "mleko"), ("cu", "млѣко")]),
+    ("*bergъ", &[("zle-ort", "берегъ"), ("ru", "берег"), ("uk", "беріг"), ("be", "бераг"), ("pl", "brzeg"), ("cu", "брѣгъ")]),
+    ("*dervo", &[("ru", "дерево"), ("uk", "дерево"), ("be", "дзерава"), ("pl", "drzewo"), ("cu", "дрѣво")]),
+    ("*vorta", &[("zle-ort", "ворота"), ("ru", "ворота"), ("uk", "ворота"), ("be", "вароты"), ("pl", "wrota"), ("cu", "врата")]),
+    ("*edinъ", &[("zle-ort", "одинъ"), ("ru", "один"), ("uk", "один"), ("be", "адзін"), ("pl", "jeden"), ("cu", "единъ")]),
+    ("*elenь", &[("zle-ort", "олень"), ("ru", "олень"), ("uk", "олень"), ("be", "алень"), ("pl", "jeleń"), ("cu", "ѥлень")]),
+    ("*rǫka", &[("zle-ort", "рука"), ("ru", "рука"), ("uk", "рука"), ("be", "рука"), ("pl", "ręka"), ("cu", "рѫка")]),
+    ("*pętь", &[("zle-ort", "пѧть"), ("ru", "пять"), ("uk", "п'ять"), ("be", "пяць"), ("pl", "pięć"), ("cu", "пѧть")]),
+    ("*mydlo", &[("zle-ort", "мыло"), ("ru", "мыло"), ("uk", "мило"), ("be", "мыла"), ("pl", "mydło"), ("cu", "мꙑло")]),
+    ("*sъnъ", &[("zle-ort", "сонъ"), ("ru", "сон"), ("uk", "сон"), ("be", "сон"), ("pl", "sen"), ("cu", "сънъ")]),
+    ("*dьnь", &[("zle-ort", "день"), ("ru", "день"), ("uk", "день"), ("be", "дзень"), ("pl", "dzień"), ("cu", "дьнь")]),
+    ("*květъ", &[("zle-ort", "цвѣтъ"), ("ru", "цвет"), ("uk", "цвіт"), ("be", "цвет"), ("pl", "kwiat"), ("cu", "цвѣтъ")]),
+    ("*gъrdlo", &[("ru", "горло"), ("uk", "горло"), ("be", "горла"), ("pl", "gardło"), ("cu", "гръло")]),
+    ("*vьlkъ", &[("zle-ort", "вовкъ"), ("ru", "волк"), ("uk", "вовк"), ("be", "воўк"), ("pl", "wilk"), ("cu", "влькъ")]),
+    ("*domъ", &[("zle-ort", "домъ"), ("ru", "дом"), ("uk", "дім"), ("be", "дом"), ("pl", "dom"), ("cu", "домъ")]),
+    ("*noga", &[("ru", "нога"), ("uk", "нога"), ("be", "нага"), ("pl", "noga"), ("cu", "нога")]),
+    ("*sluga", &[("zle-ort", "слуга"), ("ru", "слуга"), ("uk", "слуга"), ("be", "слуга"), ("pl", "sługa"), ("cu", "слоуга")]),
+    ("*kostь", &[("zle-ort", "кость"), ("ru", "кость"), ("uk", "кість"), ("be", "косць"), ("pl", "kość"), ("cu", "кость")]),
+    ("*drugъ", &[("zle-ort", "другъ"), ("ru", "друг"), ("uk", "друг"), ("be", "друг"), ("pl", "drug"), ("cu", "дроугъ")]),
+    ("*pasti", &[("ru", "пасти"), ("uk", "пасти"), ("be", "пасці"), ("pl", "paść"), ("cu", "пасти")]),
+    ("*nesti", &[("zle-ort", "нести"), ("ru", "нести"), ("uk", "нести"), ("be", "несці"), ("pl", "nieść"), ("cu", "нести")]),
+    ("*mogti", &[("ru", "мочь"), ("uk", "могти"), ("be", "магчы"), ("pl", "móc"), ("cu", "мощи")]),
+    ("*byti", &[("zle-ort", "быти"), ("ru", "быть"), ("uk", "бути"), ("be", "быць"), ("pl", "być"), ("cu", "бꙑти")]),
+];
+
+/// Zasvjedjetjeljstvovanyje formy rodstvjennyh jazykov iz [`WIKTIONARY_PSL_COGNATES`].
+/// Projekcij tu nje jest: kazzdyj praslavjanskij korjenj imit svoju stroku v tablici.
+fn psl_sisters(proto: &str) -> Vec<SisterForm> {
+    WIKTIONARY_PSL_COGNATES
+        .iter()
+        .filter(|(p, _)| *p == proto)
+        .flat_map(|(_, rows)| *rows)
+        .map(|&(lang, form)| SisterForm {
+            lang: lang.into(),
+            form: form.into(),
+        })
+        .collect()
 }
 
 /// Strojit odinu kartoczku korjenjego iz `RootSpec`.
@@ -1112,7 +1130,7 @@ fn build_entry(spec: &RootSpec) -> KornjeslovEntry {
                 let word = apply_mark(trace.output.clone(), mark);
                 let dbl = generate_ocs_doublet(&trace.output);
                 let ocs = dbl.eligible.then(|| apply_mark(dbl.learned, mark));
-                let sisters = psl_sisters(&trace, spec.pos, ocs.as_deref());
+                let sisters = psl_sisters(proto);
                 let steps = psl_steps(&trace.steps);
                 let ety = match hidden_stem {
                     Some(c) => format!("{proto} ({c}-osnova)"),

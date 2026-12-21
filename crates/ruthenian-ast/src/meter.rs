@@ -77,21 +77,21 @@ fn distance(actual: &[bool], latin: &str, spec: &MeterSpec) -> usize {
 pub struct MeterCandidate {
     /// Porjadok grupp.
     pub order: Vec<Slot>,
-    /// Cina otklonjenija.
+    /// Cjena otklonjenija.
     pub cost: usize,
     /// Zapisj udarjenijev.
     pub scansion: String,
     /// Gotovyj stih.
     pub realized: RealizedText,
 }
-/// Luczszyje porjadki po cini i zapisi.
+/// Luczszyje porjadki po cjeni i zapisi.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MeteredResult {
     /// Luczszyj stih.
     pub best: MeterCandidate,
     /// Do szesti luczszyh stihov.
     pub candidates: Vec<MeterCandidate>,
-    /// Czislo provirjennyh porjadkov.
+    /// Czislo provjerjennyh porjadkov.
     pub permutations_evaluated: usize,
 }
 /// Pjerjebirajet naczialjnyje czasti v slovarnom porjadoci.
@@ -107,7 +107,7 @@ fn permutations(rest: &[Slot], prefix: &mut Vec<Slot>, visit: &mut impl FnMut(&[
         prefix.pop();
     }
 }
-/// Mjenjajet mistami pjervyje szestj czastej, pri kazzdoj zamini snova stavit klitiki.
+/// Mjenjajet mjestami pjervyje szestj czastej, pri kazzdoj zamjeni snova stavit klitiki.
 pub fn optimize_meter<L, R: ResolveLexeme<L>>(
     clause: &Clause<L>,
     lex: &R,
@@ -173,7 +173,7 @@ pub struct StanzaSpec {
     /// Porjadok rifmovanijego.
     #[serde(default)]
     pub rhyme: RhymeScheme,
-    /// Czislo poslidnih znakov dlja rifmy.
+    /// Czislo posljednih znakov dlja rifmy.
     #[serde(default = "default_rhyme_len")]
     pub rhyme_len: usize,
 }
@@ -182,7 +182,7 @@ pub struct StanzaSpec {
 pub struct StanzaResult {
     /// Izbrannyje stroki.
     pub lines: Vec<MeterCandidate>,
-    /// Obszczaja cina otklonjenijego.
+    /// Obszczaja cjena otklonjenijego.
     pub total_cost: usize,
     /// Czislo sovpavszih par rifmy.
     pub matched_rhyme_pairs: usize,
@@ -191,7 +191,7 @@ pub struct StanzaResult {
     /// Gotovaja strofa.
     pub text: RealizedText,
 }
-/// Poslidneje slovo stroki malymi bukvami bjez znakov prjepinanijego.
+/// Posljedneje slovo stroki malymi bukvami bjez znakov prjepinanijego.
 fn final_word(latin: &str) -> String {
     latin
         .split_whitespace()
@@ -200,7 +200,7 @@ fn final_word(latin: &str) -> String {
         .trim_matches(|c: char| !c.is_ascii_alphabetic() && c != '\'')
         .to_ascii_lowercase()
 }
-/// Proverjajet rifmu dvuh strok po poslidnim `len` znakam raznyh slovov.
+/// Proverjajet rifmu dvuh strok po posljednim `len` znakam raznyh slovov.
 fn lines_rhyme(a: &str, b: &str, len: usize) -> bool {
     if len == 0 {
         return true;
@@ -276,7 +276,7 @@ fn line_pool<L, R: ResolveLexeme<L>>(
     }
     candidates
 }
-/// Podbor porjadka slovov dlja ciloj strofy s uczetom razmjera i rifmy.
+/// Podbor porjadka slovov dlja cjeloj strofy s uczetom razmjera i rifmy.
 pub fn optimize_stanza<L, R: ResolveLexeme<L>>(
     clauses: &[Clause<L>],
     lex: &R,

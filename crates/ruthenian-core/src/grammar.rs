@@ -15,7 +15,7 @@
 ///
 /// **Otlozznyj** padjezz jest vosstanovljenoje praindojevropjejskoje `*-ōd`.
 /// On imit svoju formu toljko v jedinstvjennom czisli muzzskogo i srjednogo
-/// rodogo. V drugih mistah on sovpadajet s roditjeljnym padjezzom (zzenskij
+/// rodogo. V drugih mjestah on sovpadajet s roditjeljnym padjezzom (zzenskij
 /// rod, jedinstvjennoje czislo) ili s datjeljnym (dvojstvjennoje i
 /// mnozzestvjennoje czislo).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -35,7 +35,7 @@ pub enum Case {
     Dative,
     /// Tvoritjeljnyj padjezz: srjedstvo, soprovozzdjenije, skazujemoje.
     Instrumental,
-    /// Mistnyj padjezz: misto, tjema (`o` czem). Nikogda bjez prjedlogogo.
+    /// Mjestnyj padjezz: mjesto, tjema (`o` czem). Nikogda bjez prjedlogogo.
     Locative,
 }
 

@@ -19,7 +19,7 @@ fn all_advertised_operations_are_deterministic() {
         "inflect_numeral":{"value":42},
         "analyze_form":{"surface":"domogo","known_lemmas":{"dom":["noun"]}},
         "derive_psl":{"proto":"*gordъ"},
-        "derive_psl_ablate":{"proto":"*lěsъ","skip":["yat_to_i"]},
+        "derive_psl_ablate":{"proto":"*lěsъ","skip":["yat_to_je"]},
         "ocs_doublet":{"word":"gorod"},
         "adapt_loan":{"source_lang":"latin","lemma":"natio","genitive":"nationis"},
         "run_rule_playground":{"rules_text":"shift: k => g","words":["kolo"]},
@@ -61,7 +61,7 @@ fn all_advertised_operations_are_deterministic() {
     requests.insert("kornjeslov_showcase".into(), json!({}));
     requests.insert(
         "kornjeslov_ablate".into(),
-        json!({ "id": "yat_lis", "skip": ["yat_to_i"] }),
+        json!({ "id": "yat_lis", "skip": ["yat_to_je"] }),
     );
     let ping = call("ping", json!({}));
     let ops = ping["ops"].as_array().unwrap();
@@ -153,7 +153,7 @@ fn ast_showcase_realize_and_meter_work_over_json() {
     assert!(ks["entries"].as_array().unwrap().len() >= 60);
     let abl = call(
         "kornjeslov_ablate",
-        json!({ "id": "yat_svjetcza", "skip": ["override"] }),
+        json!({ "id": "yat_svjetcza", "skip": ["yat_to_je"] }),
     );
     assert_eq!(abl["baseline"], "svjetcza");
     assert_eq!(abl["ablated"], "svitcza");
@@ -164,16 +164,16 @@ fn ast_showcase_realize_and_meter_work_over_json() {
 fn ablation_reports_counterfactual_steps() {
     let data = call(
         "derive_psl_ablate",
-        json!({"proto":"*lěsъ","skip":["yat_to_i"]}),
+        json!({"proto":"*lěsъ","skip":["yat_to_je"]}),
     );
-    assert_eq!(data["trace"]["output"], "ljes");
-    assert_eq!(data["skipped"], json!(["yat_to_i"]));
+    assert_eq!(data["trace"]["output"], "lis");
+    assert_eq!(data["skipped"], json!(["yat_to_je"]));
     let steps = data["steps"].as_array().unwrap();
-    assert!(steps.iter().all(|s| s["rule"] != "yat_to_i"));
+    assert!(steps.iter().all(|s| s["rule"] != "yat_to_je"));
     assert!(
         steps
             .iter()
-            .any(|s| s["rule"] == "render_je" && s["after"] == "ljes")
+            .any(|s| s["rule"] == "render_retained" && s["after"] == "lis")
     );
 }
 

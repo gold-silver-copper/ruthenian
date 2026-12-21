@@ -2,15 +2,15 @@
 //! drugu i kakije stroki jesut praviljny.
 //!
 //! Alfavit nje jest toljko spisok znakov. Tri kontjekstnyje pravila vhodjat v
-//! jego opisanije. Oni dilajut sootvjetstvije vzaimno odnoznacznym, i obratnoje
+//! jego opisanije. Oni djelajut sootvjetstvije vzaimno odnoznacznym, i obratnoje
 //! cztjenije nikogda nje gadajet:
 //!
-//! * za `ъ` stojajet `е ё ю я и` — toljko v tjeh mistah russkoje pisjmo stavit
-//!   jego. Potomu `'` pjerjed `j`/`i` jest tvjerdyj znak, a `'` v drugih mistah
+//! * za `ъ` stojajet `е ё ю я и` — toljko v tjeh mjestah russkoje pisjmo stavit
+//!   jego. Potomu `'` pjerjed `j`/`i` jest tvjerdyj znak, a `'` v drugih mjestah
 //!   jest czistyj razdjelitjelj.
 //! * `ь` stojajet za soglasnym, a `й` nje stojajet za jim. Oba sja piszetje `j`,
 //!   potomu czitatjelj otliczajet ja po prjedyduszczej bukvi; tje pravila
-//!   dilajut jego rjeszenije tocznym, a nje dogadkoj.
+//!   djelajut jego rjeszenije tocznym, a nje dogadkoj.
 //! * za `ж ш ч щ` nje stojajet `э`. Za jimi sja piszet `e`, a nje `je`, potomu
 //!   `e` za szipjaszczim soglasnym sja czitajet kak `е` (sm. [`is_hushing`]).
 //!
@@ -54,7 +54,7 @@
 //!
 //! Sootvjetstvije jest **vzaimno odnoznaczno dlja vsjakogo kirilliczeskogo
 //! slovogo**. Potomu jazyki-istoczniki sja czitajut mjehaniczeski. Kontjekstnyje
-//! pravila, kotoryje dilajut sootvjetstvije obratimym, jesut opisany vysze —
+//! pravila, kotoryje djelajut sootvjetstvije obratimym, jesut opisany vysze —
 //! v naczali togo moduljego.
 //!
 //! # §2.2 Soglasnyje
@@ -79,7 +79,7 @@
 //! tjem nje mjenje, jako §3.2 strojit mjagkije okonczanija kak `j` + tvjerdyje. Jesli
 //! by digraf izczeznul v dvu jaczejku, roditjeljnyj `zjemljy` i datjeljnyj
 //! `zjemlji` stala by odinoj formoj. Pisjmo jest morfofonjemno: ono piszet
-//! okonczanije i ostavljajet slijanije czitajuszczemu, kak §2.5 dilajet s
+//! okonczanije i ostavljajet slijanije czitajuszczemu, kak §2.5 djelajet s
 //! ogluszenijem v konjeci slovogo, a §3.9 s njeizmjennymi osnovami.
 //!
 //! **Pjatj iskljuczenijev imit dvje raznaja priczini.** `j` jest sam njebnyj
@@ -97,7 +97,7 @@
 //!
 //! **Glasnogo `jo` nje jest.** Russkoje `ё` nje jest osobyj glasnyj: to jest
 //! udarnoje `е` posli vostocznoslavjanskogo pjerjehodogo `*e > o`, potomu `нёс` i
-//! `несу` jestje odin korjenj, i razliczno jest toljko misto udarjenijego. §2.1 nje
+//! `несу` jestje odin korjenj, i razliczno jest toljko mjesto udarjenijego. §2.1 nje
 //! piszet udarjenijego. Jesli by pisjmo pisalo tot pjerjehod, ono zapisalo by
 //! czerjedovanije, kotorogo jazyk nje vidit, i osnova nje byla by
 //! njeizmjenna (§2.5). To jest to zze vozrazzenije, kotoroje jest ustranilo bjeglyj
@@ -128,7 +128,7 @@
 //! | | pjerjed | `k` | `g` | `h` | **`c`** | kdje djejstvujet |
 //! |---|---|---|---|---|---|---|
 //! | **pjervaja** | pjerjednymi glasnymi, `j` | `cz` | `zz` | `sz` | **`cz`** | zvatjeljnyj padjezz na `-je`, nastojaszczaja osnova, sravnitjeljnaja stjepjenj |
-//! | **vtoraja** | `-i` iz jatja | `c` | `z` | `s` | — | mistnyj padjezz jedinstvjennogo czislogo, datjeljnyj padjezz jedinstvjennogo czislogo zzenskogo rodogo, dvojstvjennoje czislo |
+//! | **vtoraja** | `-i` iz jatja | `c` | `z` | `s` | — | mjestnyj padjezz jedinstvjennogo czislogo, datjeljnyj padjezz jedinstvjennogo czislogo zzenskogo rodogo, dvojstvjennoje czislo |
 //! | **trjetja** | za `i`, `j`, `r` | `c` | `z` | `s` | — | njekotoryje slovoobrazovatjeljnyje suffiksy |
 //!
 //! Russkij jazyk jest polnostjju ustranil vtoruju (0 %); ukrainskij sohranjajet jeje
@@ -137,7 +137,7 @@
 //! **Pjervaja palatalizacija djejstvujet i na `c`.** `c` samo jest plod
 //! prjezznoj palatalizacijy i sja vozvraszczajet pjerjed pjerjednym glasnym:
 //! `otjec` → zvatjeljnyj `otjecze`, toczno kak starocjerkovnoslavjanskoje
-//! `otьcь` → `otьče`. To nje jest rjedkij sluczaj: jemu sljedujet cilyj klass na
+//! `otьcь` → `otьče`. To nje jest rjedkij sluczaj: jemu sljedujet cjelyj klass na
 //! `-jec` (`otjec`, `hlopjec`, `konjec`, `kupjec`), a on jest vjelik i czast.
 //!
 //! V rusinskom jazyci **nje jest `dz`** `[dz]`. V jem jest `dzz` `[dʒ]`; to jest
@@ -152,7 +152,7 @@
 //! ## §2.5 Fonotaktika
 //!
 //! Najdlinnjejszij slog jest `CCCVCC`. **Bjeglogo glasnogo nje jest**: osnova jest
-//! njeizmjenna v ciloj paradigmi, potomu `son` davajet `sona`, `sonu`, `sonom`,
+//! njeizmjenna v cjeloj paradigmi, potomu `son` davajet `sona`, `sonu`, `sonom`,
 //! a `otjec` davajet `otjeca`, `otjecu` (§3.9). Zvonkostj sja upodobljajet
 //! nazad vnutri slovogo; ogluszenije v konjeci slovogo sja **nje** piszet.
 //!
@@ -167,7 +167,7 @@
 /// russkom, ukrainskom i poljskom pisjmi i kak v mjezzduslavjanskom jazyci,
 /// kotoryj sovsjem nje zapisyvajet udarjenijego. Slovari i uczebnyje knigi mogut
 /// otmjeczatj jego nakladnym akutom nad glasnym (`pisátj`). Obycznyj tjekst
-/// nikogda togo nje dilajet, i napisanije s udarjenijem i bjez jego jestje dvje
+/// nikogda togo nje djelajet, i napisanije s udarjenijem i bjez jego jestje dvje
 /// raznaja stroki.
 pub const STRESS: char = '\u{0301}';
 
@@ -179,7 +179,7 @@ pub const STRESS: char = '\u{0301}';
 /// potomu to jest odina myslj, a nje dvje (§2.1).
 pub const SEP: char = '\'';
 
-/// Czto dilajet bukva: dlja kontjekstnyh pravilov i dlja togo, kak czitatjelj
+/// Czto djelajet bukva: dlja kontjekstnyh pravilov i dlja togo, kak czitatjelj
 /// rjeszajet o `j`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Class {
@@ -279,7 +279,7 @@ pub const DIGRAPHS: &[(&str, char)] = &[
 ];
 
 /// Bukvy, pjerjed kotorymi mozzet stojatj `ъ`. Spisok jest rasszirjen ot
-/// jotirovanym glasnym do `и`, jako v korpusi jesut zasvidjetjeljstvovany
+/// jotirovanym glasnym do `и`, jako v korpusi jesut zasvjedjetjeljstvovany
 /// `предъидешь`, `предъизбранным`, `предъизбрал` — pravilo jest vyvjedjeno iz
 /// trjem nastojaszczim slovom, a nje iz ljubovi k porjadku.
 /// `ъ` mozzet stojatj toljko pjerjed jimi. `ё` **nje** jest v jih czisli: jego
@@ -317,9 +317,9 @@ pub fn find_cyrillic(c: char) -> Option<&'static Letter> {
 }
 
 /// Njejtraljnyje znaki prohodjat bjez izmjenjenijego tuda i obratno: cifry,
-/// znaki prjepinanija, probily. V jih czisli naroczno nje jest [`SEP`] —
+/// znaki prjepinanija, probjely. V jih czisli naroczno nje jest [`SEP`] —
 /// jedinstvjennogo znakogo, kotoryj nje jest bukva, no imit znaczenije v
-/// rusinskom pisjmi, — i upravljajuszczih znakov, kromje probiljnyh. `BEL` nje
+/// rusinskom pisjmi, — i upravljajuszczih znakov, kromje probjeljnyh. `BEL` nje
 /// jest znak prjepinanija, i propuskatj jego znaczilo by molcza propuskatj to,
 /// protiv czego zadanyj alfavit jest sozdan. Novaja linija i tabuljacija
 /// sja ostavajut njejtraljny: oni jesut upravljajuszczije znaki, no i obycznyj
@@ -338,7 +338,7 @@ fn is_combining(c: char) -> bool {
     matches!(c as u32, 0x0300..=0x036F)
 }
 
-/// Poczemu znak ili misto v stroci nje vhodit v zadanyj alfavit.
+/// Poczemu znak ili mjesto v stroci nje vhodit v zadanyj alfavit.
 /// Vsjakij otkaz nazyvajet odinu iz tjeh priczinam; niczto nje prohodit molcza.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Unmapped {
@@ -353,7 +353,7 @@ pub enum Unmapped {
     ///
     /// Russkoje pisjmo samo pjeczatajet `е` vmjesto `ё` vnje slovarjev, potomu
     /// zamjena `ё` na `е` pjerjed pjerjevodom jest to, czto russkij tjekst i tak
-    /// obyczno dilajet. Jako `ё` jest vnje alfavita, pjerjevod tuda i obratno
+    /// obyczno djelajet. Jako `ё` jest vnje alfavita, pjerjevod tuda i obratno
     /// sja ostavajet toczen i nje tjerjajet niczego molcza.
     Yo,
     /// `э` za `ж ш ч щ`. Za szipjaszczimi soglasnymi stojajet `е` i nikogda
@@ -366,13 +366,13 @@ pub enum Unmapped {
     /// Kirillica, no nje russkaja: `ґ є ї ў` i drugije.
     ForeignCyrillic,
     /// Latinskije bukvy vnutri kirilliczeskogo tjekstogo. Obrazcovyj kod molcza
-    /// jest pjerjevodil jih i dilal iz `"cat дом"` stroku `"цат дом"`.
+    /// jest pjerjevodjel jih i djelal iz `"cat дом"` stroku `"цат дом"`.
     LatinInCyrillic,
     /// Kirilliczeskaja bukva vnutri rusinskogo tjekstogo.
     CyrillicInLatin,
     /// Latinskaja bukva bjez rusinskogo znaczenijego: `q`, `w`, `x`.
     NotInAlphabet,
-    /// Upravljajuszczij znak, kotoryj nje jest probiljnyj (sm.
+    /// Upravljajuszczij znak, kotoryj nje jest probjeljnyj (sm.
     /// [`is_neutral`]).
     Control,
     /// `'` v kirilliczeskom tjeksti. To jest rusinskij razdjelitjelj, potomu on
@@ -383,13 +383,13 @@ pub enum Unmapped {
     ForeignMark,
     /// Znak udarjenijego, kotoryj nje stojajet nad glasnym.
     StrayStress,
-    /// `ъ` vnje tjeh mist, v kotoryh russkoje pisjmo stavit jego (sm.
+    /// `ъ` vnje tjeh mjest, v kotoryh russkoje pisjmo stavit jego (sm.
     /// [`AFTER_HARD_SIGN`]).
     HardSignContext,
     /// Tvjerdyj znak, rjegistr kotorogo nje soglasujet sja s bukvoj za jim
     /// (`подЪезд`). `'` nje imit rjegistrogo v rusinskom pisjmi, potomu rjegistr
-    /// tvjerdogo znakogo sja vosstanavlivajet po susidnoj bukvi. Trjebovanije
-    /// soglasovanijego dilajet to vosstanovljenije tocznym, a nje dogadkoj.
+    /// tvjerdogo znakogo sja vosstanavlivajet po susjednoj bukvi. Trjebovanije
+    /// soglasovanijego djelajet to vosstanovljenije tocznym, a nje dogadkoj.
     /// Nastojaszczeje pisjmo nikogda nje naruszajet jego.
     HardSignCase,
     /// `ь` nje za soglasnym. I `ь`, i `й` sja piszetje `j`; to pravilo jest
@@ -399,13 +399,13 @@ pub enum Unmapped {
     ShortIContext,
 }
 
-/// Misto, kotoroje nje jest praviljno, s smjeszczenijem, po kotoromu mozzno
+/// Mjesto, kotoroje nje jest praviljno, s smjeszczenijem, po kotoromu mozzno
 /// ukazatj na jego.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct AlphabetError {
     /// Smjeszczenije v bajtah ot naczala stroki.
     pub offset: usize,
-    /// Znak, kotoryj jest najdjen na tom misti.
+    /// Znak, kotoryj jest najdjen na tom mjesti.
     pub found: char,
     /// Priczina otkazogo.
     pub kind: Unmapped,

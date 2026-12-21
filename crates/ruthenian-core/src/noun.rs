@@ -9,12 +9,12 @@
 //! `konju`); §3.1 nazyvajet ta dva okonczaniji prjamo.
 //!
 //! Prjezzdje kazzdoje sklonjenije jest imjelo dvje tablici, tvjerduju i
-//! mjagkuju. Dovod jest byl takoj: pravilo jest virno v 14 jaczejkah i njevirno
-//! v odinoj, i provirka takogo pravilogo jest trudnjejszaja provirki tablicy. To
+//! mjagkuju. Dovod jest byl takoj: pravilo jest vjerno v 14 jaczejkah i njevjerno
+//! v odinoj, i provjerka takogo pravilogo jest trudnjejszaja provjerki tablicy. To
 //! jest byla oszibka dvazzdy. Iskljuczenije jest dvje jaczejci, i ono jest
 //! nazvano. A poka mjagkij rjad jest byl pisan otdjeljno, on jest pjerjestal
 //! sovpadatj s tvjerdym: to zze smjagczennoje `-y` jest bylo pisano `-i` v §3.5
-//! i `-ji` v §3.3, i nikto togo nje jest zamitil.
+//! i `-ji` v §3.3, i nikto togo nje jest zamjetil.
 //!
 //! # Osmj padjezzov (§3.1)
 //!
@@ -27,7 +27,7 @@
 //! | **otlozznyj** | otl. | istocznik, proishozzdjenije, dvizzenije *ot* czega, priczina, sravnjenije |
 //! | datjeljnyj | dat. | kosvjennoje dopolnjenije, poluczatjelj |
 //! | tvoritjeljnyj | tv. | srjedstvo, soprovozzdjenije, skazujemoje |
-//! | mistnyj | mist. | misto, tjema (`about`) |
+//! | mjestnyj | mjest. | mjesto, tjema (`about`) |
 //!
 //! ## Poczemu rusinskij jazyk imit otlozznyj padjezz i otkuda on jest
 //!
@@ -41,7 +41,7 @@
 //!   czislogo `o`-osnovov (russkoje `дома`, starocjerkovnoslavjanskoje `доma`) jest
 //!   zakonomirnoje prodolzzenije **`*-ōd`**, to jest otlozznogo padjezzogo.
 //! - Praindojevropjejskoje `*-osyo` jest isczezlo iz slavjanskim
-//!   suszczestvitjeljnym, no ono jest cilo v sklonjeniji mistoimjenijev i
+//!   suszczestvitjeljnym, no ono jest cjelo v sklonjeniji mjestoimjenijev i
 //!   prilagatjeljnyh kak **`-ogo`**: russkoje `того`, `доброго`;
 //!   starocjerkovnoslavjanskoje `того`, `доброѥго`. Kazzdyj slavjanskij jazyk
 //!   jeszcze imit to okonczanije.
@@ -56,12 +56,12 @@
 //! | **otlozznyj jed. cz. (muzz. i srjed. rod)** | `-a` | praindojevropjejskoje `*-ōd`, nasljedovannaja forma otlozznogo padjezzogo |
 //!
 //! Potomu `doma` znaczit `from the house`, i to jest pjervoje znaczenije toj
-//! formy, a `domogo` znaczit `of the house`. Czelovik, kotoryj govorit na
+//! formy, a `domogo` znaczit `of the house`. Czelovjek, kotoryj govorit na
 //! ljubom slavjanskom jazyci, czitajet obje formi bjez obuczenijego.
 //!
 //! ## Gdje otlozznyj padjezz imit svoju formu i gdje nje imit
 //!
-//! Otlozznyj padjezz nje imit svojej formy vjezdje. Izmirjeno po rodstvjennym
+//! Otlozznyj padjezz nje imit svojej formy vjezdje. Izmjerjeno po rodstvjennym
 //! jazykom:
 //!
 //! | | otlozznyj nje sovpadajet s… | praindojevropjejskij | sanskrit |
@@ -74,16 +74,16 @@
 //!
 //! Rusinskij jazyk sljedujet tomu toczno. Otlozznyj padjezz imit **svoju formu
 //! toljko v jedinstvjennom czisli muzzskogo i srjednogo rodogo**; v inyh
-//! mistah on sovpadajet:
+//! mjestah on sovpadajet:
 //!
 //! - **zzenskij rod, jedinstvjennoje czislo** — otlozznyj = roditjeljnyj (kak v
 //!   praindojevropjejskom jazyci i v sanskriti, 99 %);
 //! - **dvojstvjennoje czislo** — otlozznyj = datjeljnyj = tvoritjeljnyj;
 //! - **mnozzestvjennoje czislo** — otlozznyj = datjeljnyj.
 //!
-//! Potomu cina novogo padjezzogo jest tak mala: on dobavljajet **odinu
+//! Potomu cjena novogo padjezzogo jest tak mala: on dobavljajet **odinu
 //! jaczejku** k dvoma paradigmama iz czetyrjem (`II_MASCULINE` i `II_NEUTER`).
-//! V kodi to dilajet [`resolve`] i jaczejka `abl` tablicov.
+//! V kodi to djelajet [`resolve`] i jaczejka `abl` tablicov.
 //!
 //! ## Zvatjeljnyj padjezz
 //!
@@ -91,7 +91,7 @@
 //! mnozzestvjennom czisli imjenitjeljnyj = zvatjeljnyj v 90–100 %
 //! (praindojevropjejskij 100 %, sanskrit 99 %, starocjerkovnoslavjanskij 90 %,
 //! ukrainskij 99 %). Potomu rusinskij jazyk nje imit zvatjeljnogo padjezzogo
-//! mnozzestvjennogo czislogo: na jego misti stojajet imjenitjeljnyj.
+//! mnozzestvjennogo czislogo: na jego mjesti stojajet imjenitjeljnyj.
 //!
 //! Okonczanija sljedujut starocjerkovnoslavjanskomu i ukrainskomu jazyku; ta
 //! dva jazyka tu poczti sovpadajetje:
@@ -113,22 +113,22 @@
 //! | Gruppa | Padjezzi | Rusinskoje okonczanije (tvjerdyj muzzskoj rod) |
 //! |---|---|---|
 //! | prjamaja | im. = zv. = vin. | `-a` |
-//! | priimjennaja | rod. = mist. | `-u` |
+//! | priimjennaja | rod. = mjest. | `-u` |
 //! | kosvjennaja | dat. = tv. = otl. | `-oma` |
 //!
 //! Istoczniki: starocjerkovnoslavjanskije `-a` / `-u` / `-oma`, rodstvjennyje
 //! sanskritskim `-au` / `-yoḥ` / `-bhyām`. Dvojstvjennoje czislo oznaczajet
 //! rovno dva prjedmjeta.
 //!
-//! ## Jatj, mistnyj padjezz i dvje palatalizaciji
+//! ## Jatj, mjestnyj padjezz i dvje palatalizaciji
 //!
-//! Starocjerkovnoslavjanskij jazyk razliczajet zvatjeljnyj i mistnyj padjezz
+//! Starocjerkovnoslavjanskij jazyk razliczajet zvatjeljnyj i mjestnyj padjezz
 //! jedinstvjennogo czislogo po proishozzdjeniju:
 //!
 //! | | Starocjerkovnoslavjanskij | iz czega |
 //! |---|---|---|
 //! | zvatjeljnyj jed. cz. | `dome` | praindojevropjejskoje `*-e`, golyj glasnyj osnovy v stupjeni `e` |
-//! | mistnyj jed. cz. | `domě` | praindojevropjejskoje `*-oi`, diftong, kotoryj jest stal **jatjem** (`ě`) |
+//! | mjestnyj jed. cz. | `domě` | praindojevropjejskoje `*-oi`, diftong, kotoryj jest stal **jatjem** (`ě`) |
 //!
 //! Dva raznaja okonczaniji. Potom vostocznoslavjanskije jazyki jesut postupili s
 //! jatjem po-raznomu:
@@ -139,32 +139,37 @@
 //! | bjelorusskij | `e` | sovpadjenije |
 //! | **ukrainskij** | **`i`** | **razliczije jest sohranjeno**, kak inyj glasnyj |
 //!
-//! Rusinskij jazyk prinimajet **ukrainskij rjefljeks**: kazzdoje okonczanije iz
-//! jatja sja piszet `-i`. To nje jest zaimstvovanije vmjesto konsjervativnosti:
-//! to jest jedinstvjennyj vostocznoslavjanskij rjefljeks, v kotorom
-//! starocjerkovnoslavjanskoje razliczije jest sohranjeno. `lěsъ` → `lis`,
-//! `chlěbъ` → `hlib`, `domě` → `domi`.
+//! Rusinskij jazyk razdjeljajet refljeks jatjego v korjenjah i v imjennyh
+//! okonczanijah (pravilo §2.6 / §3.2):
+//! - **v korjenjah** jatj `*ě` davajet **`je`** (vostocznoslavjanskij obrazjec:
+//!   `*lěsъ` → `ljes`, `*světъ` → `svjet`, `*věra` → `vjera`, `*rěka` → `rjeka`,
+//!   `*sněgъ` → `snjeg`, `*květъ` → `cvjet`, `*svěťa` → `svjetcza`);
+//! - **v imjennyh okonczanijah** jatj ostajet sja **`-i`** (`domi`, `polji`,
+//!   `okni`, `ruci`, `nozi`).
 //!
-//! Tak mistnyj padjezz jedinstvjennogo czislogo imit `-i`, a zvatjeljnyj imit
-//! `-je`, i mistnyj nje sovpadajet s zvatjeljnym, kak i v
-//! starocjerkovnoslavjanskom jazyci.
+//! Sje razdjeljenije hranit dva vazznaja morfologiczeskaja razliczija: mjestnyj
+//! padjezz jedinstvjennogo czislogo (`domi`) nje sovpadajet s zvatjeljnym
+//! (`domje`), a mjagkij srjednij rod (`polji` v mjestnom i dvojstvjennom) nje
+//! sovpadajet s imjenitjeljnym (`polje`), izbjegaja sjedmikratnogo sovpadjenija.
+//! Toj zze razdjel hranit i ekavskij sjerbohorvatskij jazyk (`svet`/`reka`/`sneg`
+//! v korjenjah pri `ruci`/`nozi` v okonczanijah).
 //!
-//! **Vtoraja palatalizacija dilajet to zze dilo v soglasnom.** Jatj iz `*-oi`
+//! **Vtoraja palatalizacija djelajet to zze djelo v soglasnom.** Jatj iz `*-oi`
 //! vyzyvajet *vtoruju* palatalizaciju soglasnyh `k`, `g`, `h`, a zvatjeljnoje
 //! `-e` vyzyvajet *pjervuju*. Potomu osnovy na `k`, `g`, `h` razliczajut ta dva
 //! padjezza dvazzdy — v glasnom i v soglasnom:
 //!
-//! | | pjervaja palatalizacija (zv. `-je`) | vtoraja palatalizacija (mist. `-i`) |
+//! | | pjervaja palatalizacija (zv. `-je`) | vtoraja palatalizacija (mjest. `-i`) |
 //! |---|---|---|
 //! | `k` | `cz` | `c` |
 //! | `g` | `zz` | `z` |
 //! | `h` | `sz` | `s` |
 //!
-//! `drug` → zvatjeljnyj `druzze`, mistnyj `druzi`.
+//! `drug` → zvatjeljnyj `druzze`, mjestnyj `druzi`.
 //!
 //! Sohranjatj li vtoruju palatalizaciju — to jest nastojaszczij vybor.
-//! Izmirjennyj otvit: **rusinskij jazyk stojajet s ukrainskim i
-//! starocjerkovnoslavjanskim protiv russkogo**. V datjeljnom i mistnom padjezzi
+//! Izmjerjennyj otvjet: **rusinskij jazyk stojajet s ukrainskim i
+//! starocjerkovnoslavjanskim protiv russkogo**. V datjeljnom i mjestnom padjezzi
 //! jedinstvjennogo czislogo zzenskih osnovov na `k`, `g`, `h`:
 //!
 //! | | vtoraja palatalizacija jest primjenjena |
@@ -180,7 +185,7 @@
 //! # Jeszcze nje v kodi
 //!
 //! - **Funkcijy padjezzov.** Tablica funkcijev v naczali togo moduljego jest
-//!   opisanije. Tot modulj strojit formy; on nje provirjajet, v kakoj funkciji
+//!   opisanije. Tot modulj strojit formy; on nje provjerjajet, v kakoj funkciji
 //!   padjezz stojajet.
 //! - **Dvojstvjennoje czislo s czislitjeljnym `dva`.** Po §3.1 dvojstvjennoje
 //!   czislo jest **objazatjeljno** s czislitjeljnym `dva`. Tot modulj davajet
@@ -189,11 +194,11 @@
 //!   padjezz jedinstvjennogo czislogo, i imjenitjeljnyj dvojstvjennogo (§3.3).
 //!   Ta dvje formi razliczajet soglasovanije: suszczestvitjeljnoje v dvojstvjennom
 //!   czisli trjebujet prilagatjeljnoje i glagol v dvojstvjennom czisli. Tot
-//!   modulj soglasovanijego nje provirjajet.
+//!   modulj soglasovanijego nje provjerjajet.
 //! - **Soglasovanije suszczestvitjeljnyh muzzskogo rodogo na `-a`.** Po §3.5
 //!   `sluga'` imit formy pjervogo sklonjenijego, no soglasovanije muzzskogo
 //!   rodogo: `moj sluga'`, nje `moja`. Tot modulj davajet toljko formy slova; rod
-//!   czitajet citatnaja forma, a soglasovanije jest dilo inyh moduljev.
+//!   czitajet citatnaja forma, a soglasovanije jest djelo inyh moduljev.
 
 use crate::fallback::UNREADABLE;
 use crate::grammar::{Animacy, Case, Gender, Number};
@@ -267,7 +272,7 @@ pub fn noun(word: &str, case: Case, number: Number) -> String {
 ///
 /// §3.1: zvatjeljnyj padjezz jest toljko v jedinstvjennom czisli (v inyh
 /// czislah stojajet imjenitjeljnyj); dvojstvjennoje czislo imit tri formy
-/// (im. = zv. = vin., rod. = mist., dat. = tv. = otl.); otlozznyj padjezz
+/// (im. = zv. = vin., rod. = mjest., dat. = tv. = otl.); otlozznyj padjezz
 /// sovpadajet s datjeljnym v dvojstvjennom i v mnozzestvjennom czisli. Potom
 /// §3.7 stavit vinitjeljnyj padjezz oduszevljennyh suszczestvitjeljnyh na
 /// otlozznyj v jedinstvjennom czisli i na roditjeljnyj v mnozzestvjennom.
@@ -314,7 +319,7 @@ pub(crate) fn resolve(set: Set, case: Case, number: Number, animacy: Animacy) ->
 /// **Mjagkoje** sootvjetstvije tvjerdogo okonczanijego (§3.2).
 ///
 /// Odino pravilo: `j` i tvjerdoje okonczanije, a `o` sja piszet `e` poslje
-/// `j`. Ono stojajet na misti trjeh zaminov, kotoryje jesut byli v §3.2 prjezzdje
+/// `j`. Ono stojajet na mjesti trjeh zamjenov, kotoryje jesut byli v §3.2 prjezzdje
 /// — `je` vmjesto `o`, `ju` vmjesto `u`, `i` vmjesto `y`. Potomu mjagkij rjad
 /// nje trjebujet svojej tablicy.
 ///
@@ -351,7 +356,7 @@ crate::dsl::paradigm! {
     /// §3.3 — vtoroje sklonjenije, muzzskoj rod, tvjerdyj rjad. `dom`, `drug`.
     ///
     /// Toljko tvjerdyj rjad stojajet v tablici, tu i nizze; mjagkij rjad
-    /// vyvodit [`soften`]. To nje jest ekonomija mistogo. Tak mjagkij rjad
+    /// vyvodit [`soften`]. To nje jest ekonomija mjestogo. Tak mjagkij rjad
     /// vsjegda sovpadajet s tvjerdym; poka on jest byl pisan otdjeljno, on nje
     /// jest sovpadal.
     ///
@@ -360,7 +365,7 @@ crate::dsl::paradigm! {
     /// mnozzestvjennogo czislogo `drugi`, roditjeljnyj `knigi`. Takoje `-i` nje
     /// jest iz jatja i nje vyzyvajet palatalizacijy. Toljko potomu `knigi`
     /// (roditjeljnyj) i `knizi` (datjeljnyj) nje sovpadajetje. Zvatjeljnoje
-    /// `-je` jest jedinstvjennoje misto pjervoj palatalizacijy v imjennom
+    /// `-je` jest jedinstvjennoje mjesto pjervoj palatalizacijy v imjennom
     /// sklonjeniji: `druzze`, `otjecze`.
     ///
     /// # Tvjerdyj rjad: `dom` (`house`, osnova `dom-`)
@@ -374,7 +379,7 @@ crate::dsl::paradigm! {
     /// | **otlozznyj** | `doma` | `domoma` | `domom` |
     /// | datjeljnyj | `domu` | `domoma` | `domom` |
     /// | tvoritjeljnyj | `domom` | `domoma` | `domami` |
-    /// | mistnyj | `domi` | `domu` | `domah` |
+    /// | mjestnyj | `domi` | `domu` | `domah` |
     ///
     /// `¹` oduszevljennyje suszczestvitjeljnyje prinimajut tu formu v vinitjeljnom
     /// padjezzi (§3.7).
@@ -390,7 +395,7 @@ crate::dsl::paradigm! {
     /// | **otlozznyj** | `konja` | `konjema` | `konjem` |
     /// | datjeljnyj | `konju` | `konjema` | `konjem` |
     /// | tvoritjeljnyj | `konjem` | `konjema` | `konjami` |
-    /// | mistnyj | `konji` | `konju` | `konjah` |
+    /// | mjestnyj | `konji` | `konju` | `konjah` |
     ///
     /// # Osnova na `k`, `g`, `h`: `drug` (`friend`, oduszevljennoje, osnova `drug-`)
     ///
@@ -403,11 +408,11 @@ crate::dsl::paradigm! {
     /// | **otlozznyj** | `druga` | `drugoma` | `drugom` |
     /// | datjeljnyj | `drugu` | `drugoma` | `drugom` |
     /// | tvoritjeljnyj | `drugom` | `drugoma` | `drugami` |
-    /// | mistnyj | `druzi` | `drugu` | `drugah` |
+    /// | mjestnyj | `druzi` | `drugu` | `drugah` |
     ///
     /// Imjenitjeljnyj padjezz mnozzestvjennogo czislogo `drugi` jest `-y`,
     /// pisanoje po pravilu 1. Zvatjeljnyj `druzze` imit **pjervuju**
-    /// palatalizaciju, a mistnyj `druzi` imit **vtoruju**: ta dvje jaczejci nje
+    /// palatalizaciju, a mjestnyj `druzi` imit **vtoruju**: ta dvje jaczejci nje
     /// sovpadajetje ni v soglasnom, ni v glasnom (§3.8).
     ///
     /// **O sovpadjeniji formov.** `doma` jest i otlozznyj padjezz jedinstvjennogo
@@ -425,7 +430,7 @@ crate::dsl::paradigm! {
     /// Ukrainskij jazyk jest rasprostranil `-ovi` iz `u`-osnovam na **65 %**
     /// suszczestvitjeljnyh muzzskogo rodogo (`domovi`). Takoje pravilo jest
     /// privljekatjeljno: datjeljnyj padjezz by togda nikogda nje sovpadal s
-    /// otlozznym na `-a` i s mistnym na `-i`. No rusinskij jazyk prinimajet
+    /// otlozznym na `-a` i s mjestnym na `-i`. No rusinskij jazyk prinimajet
     /// **`-u`**.
     ///
     /// `-u` jest starocjerkovnoslavjanskoje okonczanije (37 %). Jego imjat
@@ -434,7 +439,7 @@ crate::dsl::paradigm! {
     /// «najblizze k starocjerkovnoslavjanskomu, najblizze k vsjem slavjanskim
     /// jazykom», i `-u` pobjezzdajet i tam, i tam. Ono sozdajet sovpadjenije:
     /// datjeljnyj padjezz jedinstvjennogo czislogo `domu` = roditjeljnyj i
-    /// mistnyj dvojstvjennogo `domu`. To sovpadjenije jest nasljedovano iz
+    /// mjestnyj dvojstvjennogo `domu`. To sovpadjenije jest nasljedovano iz
     /// starocjerkovnoslavjanska jazyka, kotoryj imit toczno to zze.
     pub const II_MASCULINE = [
         //   singular        dual      plural
@@ -453,7 +458,7 @@ crate::dsl::paradigm! {
     /// Okonczanije `-i` dvojstvjennogo czislogo prodolzzajet
     /// starocjerkovnoslavjanskoje `-ě` (`dvě selě`), potomu ono jest iz jatja i
     /// vyzyvajet palatalizaciju. Zvatjeljnyj padjezz srjednogo rodogo jest
-    /// imjenitjeljnyj v kazzdom izmirjennom jazyci: sanskrit 84 % `∅`,
+    /// imjenitjeljnyj v kazzdom izmjerjennom jazyci: sanskrit 84 % `∅`,
     /// starocjerkovnoslavjanskij 45 %.
     ///
     /// # Tvjerdyj rjad: `okno` (`window`, osnova `okn-`)
@@ -467,7 +472,7 @@ crate::dsl::paradigm! {
     /// | **otlozznyj** | `okna` | `oknoma` | `oknom` |
     /// | datjeljnyj | `oknu` | `oknoma` | `oknom` |
     /// | tvoritjeljnyj | `oknom` | `oknoma` | `oknami` |
-    /// | mistnyj | `okni` | `oknu` | `oknah` |
+    /// | mjestnyj | `okni` | `oknu` | `oknah` |
     ///
     /// `¹` oduszevljennyje suszczestvitjeljnyje prinimajut tu formu v vinitjeljnom
     /// padjezzi (§3.7).
@@ -475,17 +480,17 @@ crate::dsl::paradigm! {
     /// # Mjagkij rjad: `polje` (`field`, osnova `pol-`)
     ///
     /// Imjenitjeljnyj `polje`, roditjeljnyj `poljego`, otlozznyj `polja`,
-    /// datjeljnyj `polju`, tvoritjeljnyj `poljem`, mistnyj `polji`;
+    /// datjeljnyj `polju`, tvoritjeljnyj `poljem`, mjestnyj `polji`;
     /// dvojstvjennoje czislo `polji` / `polju` / `poljema`; mnozzestvjennoje
     /// czislo `polja` / `poljev` / `poljem` / `poljami` / `poljah`.
     ///
-    /// Mistnyj padjezz i dvojstvjennoje czislo imitje `polji`, a nje `polje`,
-    /// i tu pravilo §3.2 pokazyvajet svoju cinu. Oba okonczaniji jestje `-i` iz
+    /// Mjestnyj padjezz i dvojstvjennoje czislo imitje `polji`, a nje `polje`,
+    /// i tu pravilo §3.2 pokazyvajet svoju cjenu. Oba okonczaniji jestje `-i` iz
     /// jatja, potomu oba davajetje mjagkoje `-ji`. S okonczanijem `-je` ona by
     /// sovpala s imjenitjeljnym padjezzom, i `polje` by stojalo v sjedmi
     /// jaczejkah: imjenitjeljnyj, zvatjeljnyj i vinitjeljnyj padjezz
     /// jedinstvjennogo czislogo, vsje tri jaczejki dvojstvjennogo czislogo i
-    /// mistnyj padjezz jedinstvjennogo. Tvjerdyj srjednij rod razliczajet `okno`
+    /// mjestnyj padjezz jedinstvjennogo. Tvjerdyj srjednij rod razliczajet `okno`
     /// i `okni`, a mjagkij topjerj razliczajet `polje` i `polji`.
     ///
     /// # Mjagkij rjad na szipjaszczij: `czudoviszcze` (osnova `czudoviszcz-`)
@@ -496,7 +501,7 @@ crate::dsl::paradigm! {
     /// (`czudoviszcze`, `pljetcze`, `lozze`), i sklonjajut sja toczno kak `polje`
     /// bjez `j`: imjenitjeljnyj `czudoviszcze`, roditjeljnyj `czudoviszczego`,
     /// otlozznyj `czudoviszcza`, datjeljnyj `czudoviszczu`, tvoritjeljnyj
-    /// `czudoviszczem`, mistnyj `czudoviszczi`; dvojstvjennoje czislo
+    /// `czudoviszczem`, mjestnyj `czudoviszczi`; dvojstvjennoje czislo
     /// `czudoviszczi` / `czudoviszczu` / `czudoviszczema`; mnozzestvjennoje
     /// czislo `czudoviszcza` / `czudoviszczev` / `czudoviszczem` /
     /// `czudoviszczami` / `czudoviszczah`.
@@ -509,7 +514,7 @@ crate::dsl::paradigm! {
     /// svoju citatnuju formu v imjenitjeljnom, zvatjeljnom i vinitjeljnom padjezzi
     /// jedinstvjennogo czislogo, a v ostaljnyh jaczejkah prinimajut mjagkij rjad
     /// sjej tablicy: `taksi`, roditjeljnyj `taksijego`, otlozznyj `taksija`,
-    /// datjeljnyj `taksiju`, tvoritjeljnyj `taksijem`, mistnyj `taksiji`;
+    /// datjeljnyj `taksiju`, tvoritjeljnyj `taksijem`, mjestnyj `taksiji`;
     /// dvojstvjennoje czislo `taksiji` / `taksiju` / `taksijema`; mnozzestvjennoje
     /// czislo `taksija` / `taksijev` / `taksijem` / `taksijami` / `taksijah`.
     pub const II_NEUTER = [
@@ -527,7 +532,7 @@ crate::dsl::paradigm! {
     /// §3.5 — pjervoje sklonjenije. `zzena`, `kniga` i (mjagkoje) `zjemlja`.
     ///
     /// Roditjeljnoje `-y` nje jest iz jatja: `kniga` -> `knigi` toljko po
-    /// pravilu 1, protiv datjeljnogo i mistnogo `knizi`. Pjervoje sklonjenije
+    /// pravilu 1, protiv datjeljnogo i mjestnogo `knizi`. Pjervoje sklonjenije
     /// hranit svoj vinitjeljnyj padjezz (`slugu`), potomu to jest jedinstvjennaja
     /// tablica s jaczejkoj `acc`.
     ///
@@ -542,14 +547,14 @@ crate::dsl::paradigm! {
     /// | **otlozznyj** | `zzeny` | `zzenama` | `zzenam` |
     /// | datjeljnyj | `zzeni` | `zzenama` | `zzenam` |
     /// | tvoritjeljnyj | `zzenoj` | `zzenama` | `zzenami` |
-    /// | mistnyj | `zzeni` | `zzenu` | `zzenah` |
+    /// | mjestnyj | `zzeni` | `zzenu` | `zzenah` |
     ///
     /// `¹` oduszevljennyje suszczestvitjeljnyje prinimajut tu formu v vinitjeljnom
     /// padjezzi (§3.7).
     ///
     /// Otlozznyj padjezz jedinstvjennogo czislogo **jest forma roditjeljnogo**,
     /// kak v praindojevropjejskom jazyci i v sanskriti (99 %). Datjeljnyj i
-    /// mistnyj padjezz sovpadajetje: oba prodolzzajetje starocjerkovnoslavjanskoje
+    /// mjestnyj padjezz sovpadajetje: oba prodolzzajetje starocjerkovnoslavjanskoje
     /// `-ě`, i ona sovpadajetje v starocjerkovnoslavjanskom, v russkom i v
     /// ukrainskom jazyci (ukrainskoje `-i` 55 % v oboju jaczejku). Razliczatj ja
     /// by bylo novszestvo, a nje sohranjenije starogo.
@@ -558,20 +563,20 @@ crate::dsl::paradigm! {
     ///
     /// Imjenitjeljnyj `kniga`, zvatjeljnyj `knigo`, vinitjeljnyj `knigu`,
     /// roditjeljnyj i otlozznyj `knigi` (toljko pravilo pisjmogo), **datjeljnyj i
-    /// mistnyj `knizi`** (vtoraja palatalizacija `g` → `z`), tvoritjeljnyj
+    /// mjestnyj `knizi`** (vtoraja palatalizacija `g` → `z`), tvoritjeljnyj
     /// `knigoj`; dvojstvjennoje czislo `knizi` / `knigu` / `knigama`;
     /// mnozzestvjennoje czislo `knigi` / `knigov` / `knigam` / `knigami` /
     /// `knigah`.
     ///
-    /// Roditjeljnyj padjezz `knigi` i datjeljnyj i mistnyj `knizi` razliczajet
+    /// Roditjeljnyj padjezz `knigi` i datjeljnyj i mjestnyj `knizi` razliczajet
     /// toljko palatalizacija: glasnyj jest tot zze. To jest toczno ukrainskij
     /// obrazjec (`knyhy` / `knyzi`). Russkij jazyk jego jest potirjal: tam
-    /// stojajut `книги` i `книге` s cilym `г`.
+    /// stojajut `книги` i `книге` s cjelym `г`.
     ///
     /// # Mjagkij rjad: `zjemlja` (`earth`, osnova `zjeml-`)
     ///
     /// Imjenitjeljnyj `zjemlja`, zvatjeljnyj `zjemljo`, vinitjeljnyj `zjemlju`,
-    /// roditjeljnyj i otlozznyj `zjemljy`, datjeljnyj i mistnyj `zjemlji`,
+    /// roditjeljnyj i otlozznyj `zjemljy`, datjeljnyj i mjestnyj `zjemlji`,
     /// tvoritjeljnyj `zjemljej`; dvojstvjennoje czislo `zjemlji` / `zjemlju` /
     /// `zjemljama`; mnozzestvjennoje czislo `zjemljy` / `zjemljev` / `zjemljam` /
     /// `zjemljami` / `zjemljah`.
@@ -584,7 +589,7 @@ crate::dsl::paradigm! {
     /// `zjemlja`:
     ///
     /// Imjenitjeljnyj `nacija`, zvatjeljnyj `nacijo`, vinitjeljnyj `naciju`,
-    /// roditjeljnyj i otlozznyj `nacijy`, datjeljnyj i mistnyj `naciji`,
+    /// roditjeljnyj i otlozznyj `nacijy`, datjeljnyj i mjestnyj `naciji`,
     /// tvoritjeljnyj `nacijej`; dvojstvjennoje czislo `naciji` / `naciju` /
     /// `nacijama`; mnozzestvjennoje czislo `nacijy` / `nacijev` / `nacijam` /
     /// `nacijami` / `nacijah`.
@@ -598,35 +603,35 @@ crate::dsl::paradigm! {
     /// ostavljen dlja dogadki pri kazzdom zaimstvovaniji.
     ///
     /// **Mjagkoje sklonjenije toczno sootvjetstvujet tvjerdomu, jaczejka v
-    /// jaczejku.** To jest provirka dlja pravilogo §3.2, i ono ju
+    /// jaczejku.** To jest provjerka dlja pravilogo §3.2, i ono ju
     /// prohodit:
     ///
-    /// | | roditjeljnyj jed. cz. | datjeljnyj i mistnyj jed. cz. | dvojstvjennoje czislo | imjenitjeljnyj mn. cz. |
+    /// | | roditjeljnyj jed. cz. | datjeljnyj i mjestnyj jed. cz. | dvojstvjennoje czislo | imjenitjeljnyj mn. cz. |
     /// |---|---|---|---|---|
     /// | tvjerdoje `zzena` | `zzeny` | `zzeni` | `zzeni` | `zzeny` |
     /// | mjagkoje `zjemlja` | `zjemljy` | `zjemlji` | `zjemlji` | `zjemljy` |
     /// | mjagkoje `nacija` | `nacijy` | `naciji` | `naciji` | `nacijy` |
     ///
-    /// Datjeljnyj i mistnyj padjezz sovpadajetje, kak trjebujet zamitka pod
+    /// Datjeljnyj i mjestnyj padjezz sovpadajetje, kak trjebujet zamjetka pod
     /// tablicoj `zzena`; roditjeljnyj stojajet otdjeljno ot jima; mnozzestvjennoje
-    /// czislo stojajet vmisti s roditjeljnym. To jest tot zze porjadok czetyrjeh
+    /// czislo stojajet vmjestje s roditjeljnym. To jest tot zze porjadok czetyrjeh
     /// jaczejkov v oboju rjadu, jako mjagkije okonczanija *jesut* tvjerdyje s
     /// `j`. Ni odinoj jaczejki nje jest bylo nudzzno vybiratj; kazzdaja vyhodit sama.
     ///
-    /// Prjezzdje tje jaczejki jesut byli riszeny po odinoj, i odino sovpadjenije
-    /// jest zaminjalo inoje. Datjeljnyj na `-ji` i mistnyj na `-i` jestje lomala
+    /// Prjezzdje tje jaczejki jesut byli rjeszeny po odinoj, i odino sovpadjenije
+    /// jest zaminjalo inoje. Datjeljnyj na `-ji` i mjestnyj na `-i` jestje lomala
     /// to sovpadjenije, kotoroje tot razdjel opravdyvajet. Okonczanije `-je` iz
     /// jatja poslje mjagkoj osnovy jest to popravilo, no togda `polje` jest
-    /// poglotilo svoj mistnyj padjezz i svoje dvojstvjennoje czislo, a
+    /// poglotilo svoj mjestnyj padjezz i svoje dvojstvjennoje czislo, a
     /// smjagczennoje `-y` jest bylo pisano `-i` tu i `-ji` v §3.3, i ni odina
-    /// zapisj nje jest byla oszibka sama po sjebje. Odin vyvod riszajet vsje
+    /// zapisj nje jest byla oszibka sama po sjebje. Odin vyvod rjeszajet vsje
     /// tje voprosy razom, i to jest dovod za odin vyvod.
     ///
     /// **Tu rusinskij jazyk rashodit s russkim i idjet za
     /// starocjerkovnoslavjanskim.** Russkij jazyk imit `земле`, `коне`, `поле`
     /// tam, gdje rusinskij imit `zjemlji`, `konji`, `polji`.
     /// Starocjerkovnoslavjanskij imit `земли`, `кони`, `поли`: mjagkije osnovy
-    /// jesut prinjali mistnyj padjezz `-i` iz `jo`-osnovam, a nje jatj iz
+    /// jesut prinjali mjestnyj padjezz `-i` iz `jo`-osnovam, a nje jatj iz
     /// `o`-osnovam. Tak starjejszij jazyk stojajet na storoni rusinskogo, a §1
     /// prinimajet grammatiku iz starocjerkovnoslavjanska jazyka i zvuki iz russka.
     /// To jest grammatika.
@@ -650,7 +655,7 @@ crate::dsl::paradigm! {
     ///
     /// Forma sljedujet sklonjeniju; soglasovanije sljedujet rodu. Niczto inoje
     /// nje jest osobo: paradigma jest vjezdje paradigma slovogo `zzena`. Potomu
-    /// `sluga'` davajet zvatjeljnyj `slugo`, datjeljnyj i mistnyj `sluzi`,
+    /// `sluga'` davajet zvatjeljnyj `slugo`, datjeljnyj i mjestnyj `sluzi`,
     /// dvojstvjennoje czislo `sluzi` / `slugu` / `slugama`, mnozzestvjennoje
     /// czislo `slugi` / `slugov` / `slugam` / `slugami` / `slugah` i tvoritjeljnyj
     /// padjezz jedinstvjennogo czislogo `slugoj`.
@@ -666,8 +671,8 @@ crate::dsl::paradigm! {
     /// # Staryje raznosklonjajemyje slova na `-mja` (§3.9)
     ///
     /// §3.9 ustranjajet raznosklonjajemyje osnovy (`vrjemja`/`vrjemjeni`,
-    /// `imja`/`imjeni`, `ditja`). Potomu slova `vrjemja`, `imja`, `simja`,
-    /// `znamja`, `pljemja`, `Ditja` sklonjajut sja tu kak pravilnoje mjagkoje
+    /// `imja`/`imjeni`, `djetja`). Potomu slova `vrjemja`, `imja`, `sjemja`,
+    /// `znamja`, `pljemja`, `Djetja` sklonjajut sja tu kak pravilnoje mjagkoje
     /// pjervoje sklonjenije, toczno kak `zjemlja`: `vrjemja`, `vrjemjo`,
     /// `vrjemju`, `vrjemjy`, `vrjemji`, `vrjemjej`; `imja`, `imjy`, `imji`,
     /// `imjej`.
@@ -702,7 +707,7 @@ crate::dsl::paradigm! {
     /// | **otlozznyj** | `noczi` | `noczjma` | `noczam` |
     /// | datjeljnyj | `noczi` | `noczjma` | `noczam` |
     /// | tvoritjeljnyj | `noczjju` | `noczjma` | `noczami` |
-    /// | mistnyj | `noczi` | `noczu` | `noczah` |
+    /// | mjestnyj | `noczi` | `noczu` | `noczah` |
     ///
     /// `¹` oduszevljennyje suszczestvitjeljnyje prinimajut tu formu v vinitjeljnom
     /// padjezzi (§3.7).
@@ -710,7 +715,7 @@ crate::dsl::paradigm! {
     /// Pjerjed glasnym `j` v okonczanijah jest **skoljzjaszczij zvuk**, potomu
     /// pravilo 2 iz §3.8 ubirajet jego poslje `cz`: mnozzestvjennoje czislo jest
     /// `noczev`, `noczam`, `noczami`, `noczah`, a nje `*noczjev`, a roditjeljnyj
-    /// i mistnyj dvojstvjennogo czislogo jest `noczu`. To jesut russkije `ночей`,
+    /// i mjestnyj dvojstvjennogo czislogo jest `noczu`. To jesut russkije `ночей`,
     /// `ночам`, `ночами`, `ночах`, i ni odino iz tjem slovom nje imit `ь`. Tam,
     /// gdje `j` nje stojit pjerjed glasnym, ono jest **mjagkij znak** (pravilo 3
     /// iz §3.8) i sja ostavajet: imjenitjeljnyj padjezz jest `noczj`,
@@ -722,7 +727,7 @@ crate::dsl::paradigm! {
     ///
     /// To jest nasljedovannoje praindojevropjejskoje sklonjenije `i`-osnovov. V
     /// jedinstvjennom czisli mnogije jego formy sovpadajut (`-i` v roditjeljnom,
-    /// otlozznom, datjeljnom i mistnom padjezzi) — v rusinskom jazyci tak zze,
+    /// otlozznom, datjeljnom i mjestnom padjezzi) — v rusinskom jazyci tak zze,
     /// kak v russkom, ukrainskom i starocjerkovnoslavjanskom. Tvoritjeljnoje
     /// `-jju` hranit mjagkij znak *i* prinimajet okonczanije, kak russkoje
     /// `ночью`.
@@ -762,9 +767,9 @@ fn table(set: Set) -> &'static crate::dsl::Paradigm {
 ///
 /// **Mjagkije zvatjeljnyje formy jesut nazvany, a nje vyvjedjeny, i to jest
 /// topjerj vybor, a nje poczinka** (§3.5). Pravilo §3.2 by dalo `zjemlje` iz
-/// tvjerda `-o` i `konje` iz tvjerda `-je`. Datjeljnyj i mistnyj padjezz
+/// tvjerda `-o` i `konje` iz tvjerda `-je`. Datjeljnyj i mjestnyj padjezz
 /// topjerj imitje `-ji`, potomu tje formy by ni s czem nje sovpali.
-/// Iskljuczenije jest sohranjeno radi svojej ciny: `-jo` ostavljajet vidimym
+/// Iskljuczenije jest sohranjeno radi svojej cjeny: `-jo` ostavljajet vidimym
 /// tvjerdoje zvatjeljnoje `-o`, a `-je` by jego skrylo; `konju` jest prjamo
 /// starocjerkovnoslavjanskoje `коню`. §3.1 davajet oba okonczaniji, i tak jest i daljsze.
 ///
@@ -827,7 +832,7 @@ pub(crate) fn nominal(
 /// czetyrje fakty sja czitajut iz napisanija; niczto nje jest hranjeno otdjeljno.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Reading {
-    /// Njeizminnaja osnova malymi bukvami (§2.5); `?` dlja njeczitajemoj stroki.
+    /// Njeizmjennaja osnova malymi bukvami (§2.5); `?` dlja njeczitajemoj stroki.
     pub stem: String,
     /// Rod, po kotoromu sja s slovom soglasujut drugije slova.
     pub gender: Gender,
@@ -873,7 +878,7 @@ impl Noun {
         }
     }
 
-    /// Citatnaja forma, kak ona jest dana, s cilymi znakami i s boljszoj
+    /// Citatnaja forma, kak ona jest dana, s cjelymi znakami i s boljszoj
     /// bukvoj.
     ///
     /// Oba fakta jestje morfologija (§2.1), potomu funkcija jih nje ubirajet:

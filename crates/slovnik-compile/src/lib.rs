@@ -323,6 +323,7 @@ mod tests {
 {"word":"*znati","pos":"verb","senses":[{"glosses":["to know"]}],"descendants":[{"lang_code":"ru","word":"знать"}]}
 {"word":"pasti","pos":"verb","etymology_number":"1","forms":[{"form":"paslъ","tags":["l-participle"]}],"senses":[{"glosses":["to pasture"]}],"descendants":[{"lang_code":"uk","word":"пасти"}]}
 {"word":"pàsti","pos":"verb","etymology_number":2,"forms":[{"form":"padlъ","tags":["l-participle"]}],"senses":[{"glosses":["to fall"]}],"descendants":[{"lang_code":"uk","word":"пасти"}]}
+{"word":"*padati","pos":"verb","senses":[{"glosses":["to fall"]}],"descendants":[{"lang_code":"ru","word":"падать"}]}
 {"word":"pьsati","pos":"verb","senses":[{"glosses":["to write"]}],"descendants":[{"lang_code":"ru","word":"писать"}]}
 "#).unwrap();
         fs::write(work.join("Polish.jsonl"),r#"{"word":"lis","pos":"noun","senses":[{"glosses":["abbreviation of listopad"],"tags":["abbreviation","alt-of"],"alt_of":[{"word":"listopad"}]}]}
@@ -333,7 +334,7 @@ mod tests {
 {"word":"писать","pos":"verb","etymology_number":"2","senses":[{"glosses":["to urinate, to pee, to piss"]}],"etymology_templates":[{"name":"bor+","args":{"2":"de","3":"pissen"}},{"name":"der","args":{"2":"la-vul","3":"*pissiāre"}}]}
 "#).unwrap();
         fs::write(work.join("English.jsonl"),r#"{"word":"know","pos":"verb","senses":[{"glosses":["know"]}],"translations":[{"code":"ru","word":"знать"},{"code":"ru","word":"ведать"}]}
-{"word":"fall","pos":"verb","senses":[{"glosses":["fall"]}],"translations":[{"code":"uk","word":"пасти"}]}
+{"word":"fall","pos":"verb","senses":[{"glosses":["fall"]}],"translations":[{"code":"uk","word":"пасти"},{"code":"ru","word":"падать"}]}
 {"word":"write","pos":"verb","senses":[{"glosses":["write"]}],"translations":[{"code":"ru","word":"писать"}]}
 {"word":"urinate","pos":"verb","senses":[{"glosses":["urinate"]}],"translations":[{"code":"ru","word":"писать"}]}
 "#).unwrap();
@@ -352,11 +353,11 @@ mod tests {
             ["лис"]
         );
         assert_eq!(
-            lookup("lis", "noun", "*lěsъ").provenance.attested_sources["ru"],
+            lookup("ljes", "noun", "*lěsъ").provenance.attested_sources["ru"],
             ["лес"]
         );
         assert!(
-            !lookup("lis", "noun", "*lěsъ")
+            !lookup("ljes", "noun", "*lěsъ")
                 .provenance
                 .attested_sources
                 .contains_key("pl")
@@ -369,25 +370,29 @@ mod tests {
                 .any(|w| w == "lis")
         );
         let see = lookup("vidjetj", "verb", "*viděti");
-        let know = lookup("vidjetj", "verb", "*věděti");
-        assert_ne!(see.h, know.h);
+        let know = lookup("vjedjetj", "verb", "*věděti");
+        assert_eq!((see.h, know.h), (None, None), "root yat keeps them apart");
         assert_eq!(know.first_gloss(), "znatj");
         assert!(see.senses.is_empty());
-        assert_eq!(lex.first("znatj", "verb").unwrap().synonyms[0].h, know.h);
+        assert_eq!(
+            lex.first("znatj", "verb").unwrap().synonyms[0].word,
+            know.word
+        );
+        let graze = lookup("pasti", "verb", "*pasti#1");
+        let fall = lookup("pasti", "verb", "*pasti#2");
+        assert_ne!(graze.h, fall.h);
         stations::emit_colexification(&work, &lex).unwrap();
         let report: serde_json::Value =
             serde_json::from_slice(&fs::read(work.join("colexification.json")).unwrap()).unwrap();
         let rows = report["synonym_layer_showcase"].as_array().unwrap();
-        let row = rows.iter().find(|r| r["head"]["word"] == "znatj").unwrap();
-        assert_eq!(row["candidates"][0]["word"], "vidjetj");
-        assert_eq!(row["candidates"][0]["h"], know.h.unwrap());
+        let row = rows.iter().find(|r| r["head"]["word"] == "padatj").unwrap();
+        assert_eq!(row["candidates"][0]["word"], "pasti");
+        assert_eq!(row["candidates"][0]["h"], fall.h.unwrap());
         assert!(
             !rows
                 .iter()
-                .any(|r| r["head"]["word"] == "vidjetj" && r["head"]["h"] == see.h.unwrap())
+                .any(|r| r["head"]["word"] == "pasti" && r["head"]["h"] == graze.h.unwrap())
         );
-        let graze = lookup("pasti", "verb", "*pasti#1");
-        let fall = lookup("pasti", "verb", "*pasti#2");
         assert_eq!(
             (graze.hidden_stem, fall.hidden_stem),
             (Some('s'), Some('d'))
@@ -463,7 +468,7 @@ mod tests {
             })
             .expect("derivational lemma царица must be preserved (not filtered as inflectional form-of)");
         assert_eq!(carica_entry.provenance.layer, Layer::Layer2DerivationReplay);
-        assert_eq!(carica_entry.word_family_root.as_deref(), Some("cisarj"));
+        assert_eq!(carica_entry.word_family_root.as_deref(), Some("cjesarj"));
 
         // 4. Cognate merging: PSl *golvà merges RU голова + UK голова + PL głowa + EN head into ONE `golova`!
         let golova = lex
@@ -523,20 +528,20 @@ mod tests {
             .expect("Greek φιλοσοφία -> filosofija must exist");
         assert_eq!(philo.provenance.layer, Layer::Layer3LearnedLoan);
 
-        // 8. Polish Etymology tree citing Proto-Slavic *lěsъ -> `lis`!
-        let lis = lex
-            .first("lis", "noun")
-            .expect("Polish las via Etymology tree *lěsъ -> lis must exist");
-        assert_eq!(lis.provenance.layer, Layer::Layer1ProtoSlavic);
+        // 8. Polish Etymology tree citing Proto-Slavic *lěsъ -> `ljes`!
+        let ljes = lex
+            .first("ljes", "noun")
+            .expect("Polish las via Etymology tree *lěsъ -> ljes must exist");
+        assert_eq!(ljes.provenance.layer, Layer::Layer1ProtoSlavic);
 
-        // 9. Layer 5 cognate-aligned yat recovery: RU `хлеб` + UK `хліб` joined via EN `bread` -> `hlib`!
-        let hlib = lex
-            .first("hlib", "noun")
-            .expect("RU хлеб aligned with UK хліб must recover yat -> hlib!");
-        assert_eq!(hlib.provenance.layer, Layer::Layer5FallbackAligned);
-        assert!(hlib.provenance.attested_sources.contains_key("ru"));
-        assert!(hlib.provenance.attested_sources.contains_key("uk"));
-        assert!(hlib.provenance.attested_sources.contains_key("en"));
+        // 9. Layer 5 cognate-aligned yat recovery: RU `хлеб` + UK `хліб` joined via EN `bread` -> `hljeb`!
+        let hljeb = lex
+            .first("hljeb", "noun")
+            .expect("RU хлеб aligned with UK хліб must confirm yat -> hljeb!");
+        assert_eq!(hljeb.provenance.layer, Layer::Layer5FallbackAligned);
+        assert!(hljeb.provenance.attested_sources.contains_key("ru"));
+        assert!(hljeb.provenance.attested_sources.contains_key("uk"));
+        assert!(hljeb.provenance.attested_sources.contains_key("en"));
 
         // 10. Layer 4 English IPA loan (`computer`) & spelling tail (`quasar` -> valid Ruthenian ASCII, no 'q'!)
         assert!(
@@ -668,6 +673,7 @@ mod tests {
                 pbs_etymon: None,
                 derivation_steps: Vec::new(),
                 attested_sources: BTreeMap::new(),
+                reflexes: BTreeMap::new(),
                 tier: SourceTier::Modern,
                 confidence: Confidence::ExactSoundLaw,
                 english_origin: None,
@@ -715,7 +721,7 @@ mod tests {
             &[("en", "computer")],
         );
         let e_l5a = mk_entry(
-            "hlib",
+            "hljeb",
             Layer::Layer5FallbackAligned,
             &[("ru", "хлеб"), ("uk", "хліб")],
         );

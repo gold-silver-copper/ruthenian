@@ -1,6 +1,6 @@
 //! Slovarj osnovnyh slovov intjerfjejsogo.
 //!
-//! Kazzdoje slovo jest objavljeno odin raz vmisti s jego istocznikom:
+//! Kazzdoje slovo jest objavljeno odin raz vmjestje s jego istocznikom:
 //! praslavjanskim etimonom (`slovnik_phonology::derive_psl`), knizznym
 //! dubljetom §2.6a (`slovnik_phonology::generate_ocs_doublet`),
 //! zaimstvovanijem (`slovnik_phonology::loans`), proizvodnym slovom iz
@@ -17,7 +17,7 @@ use slovnik_phonology::{
     generate_ocs_doublet,
 };
 
-/// Czastj riczi objavljenogo slovogo intjerfjejsogo.
+/// Czastj rjeczi objavljenogo slovogo intjerfjejsogo.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LemmaPos {
     /// Suszczestvitjeljnoje.
@@ -26,7 +26,7 @@ pub enum LemmaPos {
     Adjective,
     /// Glagol (infinitiv dlja `ruthenian_core::verb`).
     Verb,
-    /// Njeizminjajemyje slova: prjedlog, sojuz, czastica, nariczije.
+    /// Njeizmjenjajemyje slova: prjedlog, sojuz, czastica, narjeczije.
     Invariable,
 }
 
@@ -69,28 +69,28 @@ pub enum Source {
         lemma: &'static str,
         /// Njeobjazatjeljnyj roditjeljnyj padjezz dlja kosvjennoj osnovy.
         genitive: Option<&'static str>,
-        /// Priznak czasti riczi dlja `adapt_latin`.
+        /// Priznak czasti rjeczi dlja `adapt_latin`.
         pos: &'static str,
     },
     /// Grjeczeskoje zaimstvovanije czerjez `slovnik_phonology::adapt_greek`.
     Greek {
         /// Grjeczeskaja citatnaja forma.
         lemma: &'static str,
-        /// Priznak czasti riczi dlja `adapt_greek`.
+        /// Priznak czasti rjeczi dlja `adapt_greek`.
         pos: &'static str,
     },
     /// Sanskritskoje zaimstvovanije czerjez `slovnik_phonology::adapt_sanskrit`.
     Sanskrit {
         /// Sanskritskaja citatnaja forma v zapisi `IAST`.
         lemma: &'static str,
-        /// Priznak czasti riczi dlja `adapt_sanskrit`.
+        /// Priznak czasti rjeczi dlja `adapt_sanskrit`.
         pos: &'static str,
     },
     /// Novoje zaimstvovanije po napisaniju czerjez `adapt_modern_ipa("", spelling, pos)`.
     Modern {
         /// Napisanije istocznikogo.
         spelling: &'static str,
-        /// Priznak czasti riczi.
+        /// Priznak czasti rjeczi.
         pos: &'static str,
     },
     /// Slovoobrazovanije czerjez `slovnik_ling::generate_word_family`.
@@ -99,7 +99,7 @@ pub enum Source {
         base: LemmaId,
         /// Affiks v zapisi `DerivedWord::rule` (`po-`, `-nije`, `-n-`, `-sk-` i t. d.).
         rule: &'static str,
-        /// Czastj riczi proizvodnogo slovogo.
+        /// Czastj rjeczi proizvodnogo slovogo.
         target_pos: Pos,
     },
     /// Slovoslozzenije czerjez `slovnik_ling::compound`.
@@ -132,7 +132,7 @@ pub enum Source {
 pub struct LemmaSpec {
     /// Postojannoje imja slovogo.
     pub id: LemmaId,
-    /// Czastj riczi.
+    /// Czastj rjeczi.
     pub pos: LemmaPos,
     /// Istocznik vyvodogo.
     pub source: Source,
@@ -149,7 +149,7 @@ pub struct ResolvedLemma {
     pub base_form: String,
     /// Gotovaja citatnaja forma ili osnova prilagatjeljnogo dlja `ruthenian_core`.
     pub citation: String,
-    /// Slid praslavjanskogo vyvodogo, jesli istocznik jest `Psl` ili `PslOcs`.
+    /// Sljed praslavjanskogo vyvodogo, jesli istocznik jest `Psl` ili `PslOcs`.
     pub psl_trace: Option<DerivationTrace>,
 }
 
@@ -757,6 +757,7 @@ define_lemmas! {
     Grekskij: Adjective = aff(LemmaId::Grek, "-sk-", Pos::Adjective);
     Starogrekskij: Adjective = cmp(LemmaId::Star, LemmaId::Grekskij);
     Starorusskij: Adjective = cmp(LemmaId::Star, LemmaId::Russkij);
+    Starorusinskij: Adjective = cmp(LemmaId::Star, LemmaId::Rusinskij);
     Slovinskij: Adjective = aff(LemmaId::Slovin, "-sk-", Pos::Adjective);
     Praslovinskij: Adjective = aff(LemmaId::Slovinskij, "pra-", Pos::Adjective);
     Cjerkovjeslovinskij: Adjective = cmp(LemmaId::Cjerkovj, LemmaId::Slovinskij);

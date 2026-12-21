@@ -38,6 +38,20 @@
 
 ### Changed
 
+- **Root yat is `je`; only endings keep `-i` (§2.6, §3.2).** `*lěsъ` → `ljes`,
+  `*světъ` → `svjet`, `*ěsti` → `jesti`, while the endings stay `domi`, `polji`,
+  `ruci`. The case system needs yat apart from `e` only in the endings, where
+  `domi` (locative) faces `domje` (vocative); in roots Russian is followed like
+  everywhere else. `svjetcza` now follows from the law, so its override is gone.
+- **Velar infinitives keep their consonant (§7.3).** `pjekti`, `mogti`, `tjekti`,
+  `bjerjegti` replace `pjeczj`, `moczj`…, which hid whether the stem ends in `k`
+  or `g` and needed a table. Nouns keep `-czj` (`noczj`).
+- **Sanskrit final `-a` stays (§12.3).** `dharma` → `darma`, declension I;
+  masculine animates carry the citation mark (`Deva'`).
+- **Sister forms are attested, not projected.** Entries quote the reflexes listed
+  by the etymon itself (`*vьlkъ` → Ukrainian `вовк`); a form the sound laws only
+  predict is starred.
+
 - **`DIRECTION.md` is rewritten, and is now purely about `ruthenian-core`.** The
   old document described an eight-crate workspace — an extraction pipeline, a
   lexicon schema, a facade, an evaluator, a CLI and an xtask — six of which do not

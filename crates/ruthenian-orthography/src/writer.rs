@@ -1,7 +1,7 @@
 //! Pisatjelj: prostoje sootvjetstvije i razdjelitjelj vjezdje, kdje obratnoje
 //! cztjenije dalo by drugoj tjekst.
 //!
-//! Rjeszenije o razdjelitjelji jest *mistno*. Najdlinnjejszij digraf imit
+//! Rjeszenije o razdjelitjelji jest *mjestno*. Najdlinnjejszij digraf imit
 //! czetyrje znaki, i ni odin digraf nje sodjerzzajet `j`, `i` ili `'` nje v
 //! naczali. Potomu to, trjebujet li granica razdjelitjelj, rjeszajetje toljko
 //! dvje bukvi, kotoraja sja vstrjeczajetje na jej, i klass bukvy pjerjed jima
@@ -31,7 +31,7 @@ struct Unit {
 enum Item {
     /// Bukva alfavita.
     Letter(Unit),
-    /// Njejtraljnyj znak; on prohodit bjez izmjenjenijego i dilit slova.
+    /// Njejtraljnyj znak; on prohodit bjez izmjenjenijego i djelit slova.
     Neutral(char),
 }
 
@@ -66,7 +66,7 @@ pub fn write(cyrillic: &str) -> String {
 
 /// Piszet odino slovo — rjad bukvov bjez njejtraljnyh znakov.
 ///
-/// Slovo jest cilo zaglavno, jesli v jem jestje hotja by dvje bukvi i vsjakaja
+/// Slovo jest cjelo zaglavno, jesli v jem jestje hotja by dvje bukvi i vsjakaja
 /// jest zaglavna. Pjerjed vsjakoj bukvoj, kromje pjervoj, funkcija spraszivajet
 /// [`reads_back`] i stavit razdjelitjelj, jesli czitatjelj nje vosstanovil by
 /// paru.
@@ -101,7 +101,7 @@ fn write_token(items: &[Item], out: &mut String) {
 
 /// Piszet napisanije odinoj bukvy v jeje rjegistri i znak udarjenijego za jim.
 ///
-/// Strocznaja bukva sja piszet strocznymi znakami. Zaglavnaja bukva v cilo
+/// Strocznaja bukva sja piszet strocznymi znakami. Zaglavnaja bukva v cjelo
 /// zaglavnom slovi sja piszet zaglavnymi znakami (`SZCZ`), a v drugih slovah
 /// toljko jeje pjervyj znak jest zaglavnyj (`Szcz`).
 fn push_spelling(u: Unit, all_upper: bool, after_hushing: bool, out: &mut String) {
@@ -127,7 +127,7 @@ fn push_spelling(u: Unit, all_upper: bool, after_hushing: bool, out: &mut String
 /// Kak sja piszet bukva, jesli izvjestno, stojajet li pjerjed jeju szipjaszczij
 /// soglasnyj.
 ///
-/// `е` jest `je` vjezdje, kromje mistogo za `ж ш ч щ`. Tam `j` oznaczalo by
+/// `е` jest `je` vjezdje, kromje mjestogo za `ж ш ч щ`. Tam `j` oznaczalo by
 /// protivopostavljenije po mjagkosti, kotorogo nje imit ni odin iz czetyrjem
 /// (§2.2, §3.8, pravilo 2). Czitatjelj obraszczajet to toczno, jako alfavit
 /// glasit, czto za szipjaszczim soglasnym nje stojajet `э`.
@@ -183,7 +183,7 @@ fn reads_back(prev: &Letter, cur: &Letter, next: Option<&Letter>, before: Option
     letters.len() >= 2 && letters[0] == prev.lower && letters[1] == cur.lower
 }
 
-/// Dilit kirilliczeskuju stroku na bukvy i njejtraljnyje znaki. Znak
+/// Djelit kirilliczeskuju stroku na bukvy i njejtraljnyje znaki. Znak
 /// udarjenijego za bukvoj vhodit v jeje jedinicu.
 fn split(s: &str) -> Vec<Item> {
     let mut items = Vec::new();

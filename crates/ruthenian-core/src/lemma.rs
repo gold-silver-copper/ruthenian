@@ -1,7 +1,7 @@
 //! Cztjenije citatnoj formy: to, czto citatnaja forma nosit po §3.2, §3.7 i
 //! §2.1.
 //!
-//! Zakon 3: **vyvodi sostojanije; nikogda jego nje hrani.** Sjej modulj dilajet
+//! Zakon 3: **vyvodi sostojanije; nikogda jego nje hrani.** Sjej modulj djelajet
 //! tot zakon ljegkim: razbor sja vyczisljajet zanovo pri kazzdom vyzovi iz
 //! odnoj citatnoj formy i nikogda sja nje hranit v strukturi. Potomu nje
 //! suszczestvujet polje, kotoroje by otstalo ot slova.
@@ -48,8 +48,8 @@
 //! i potomu russkij jazyk piszet `и` po mjagkom soglasnom. Roditjeljnyj padjezz
 //! `zjemljy` i datjeljnyj `zjemlji` sja razliczajetje na pisjmi, a nje v
 //! rjeczi. **Tak jest zadumano.** Rusinskij jazyk piszet morfologiju i
-//! ostavljajet slijanija czitatjelju. Tot zze vybor dilajet §2.5 dlja
-//! konjecznogo ogluszenijego i §3.9 dlja njeizminnyh osnovov. Mjagkoje
+//! ostavljajet slijanija czitatjelju. Tot zze vybor djelajet §2.5 dlja
+//! konjecznogo ogluszenijego i §3.9 dlja njeizmjennyh osnovov. Mjagkoje
 //! sklonjenije, kotoroje by pisalo to, czto sja govorit, by utratilo
 //! razliczije padjezzov, kotoroje tvjerdoje sklonjenije hranit.
 //!
@@ -67,7 +67,7 @@
 //! oduszevljennoje suszczestvitjeljnoje kazzdogo rodogo. V **jedinstvjennom**
 //! czisli ono prinadljezzajet toljko muzzskomu rodu sklonjenijego II.
 //! Sklonjenije I hranit svoj vinitjeljnyj padjezz (`vizzu slugu`, §3.5).
-//! Sklonjenije III slidujet drugim slovam zzenskogo rodogo (`vizzu myszj`, kak
+//! Sklonjenije III sljedujet drugim slovam zzenskogo rodogo (`vizzu myszj`, kak
 //! russkoje `вижу мышь`). Srjednij rod hranit svoj imjenitjeljnyj padjezz
 //! (`vizzu czudoviszcze`). Ni odin slavjanskij jazyk nje govorit inacze.
 //! Prilagatjeljnoje imit odin stolbjec mnozzestvjennogo czislogo i odin
@@ -82,7 +82,7 @@
 //! tekst, kotoryj trjebujet boljszoj bukvy, stavit ju potom.
 //!
 //! Kotoraja kosvjennaja forma? Na tot vopros rusinskij jazyk dolzzen
-//! otvititj, a drugije slavjanskije jazyki nje dolzzny, potomu czto rusinskij
+//! otvjetitj, a drugije slavjanskije jazyki nje dolzzny, potomu czto rusinskij
 //! jazyk jest razdjelil roditjeljnyj padjezz i otlozznyj (§3.1):
 //!
 //! | | jedinstvjennoje czislo | mnozzestvjennoje czislo |
@@ -100,9 +100,9 @@
 //! Konstrukcija jest unasljedovana: starocjerkovnoslavjanskij jazyk ju stroit s
 //! `raba`, i kazzdyj slavjanskij jazyk poljzujet sja toj formoj na `-a`. No
 //! `-a` prodolzzajet praindojevropjejskoje `*-ōd`, a to jest **otlozznyj**
-//! padjezz — v tom jest cilyj dovod §3.1. Kogda rusinskij jazyk vozvraszczajet
+//! padjezz — v tom jest cjelyj dovod §3.1. Kogda rusinskij jazyk vozvraszczajet
 //! dvoma okonczanijema jih pjervyje nazvanija, vinitjeljnyj padjezz
-//! oduszevljennogo slova slidujet *formi*, na kotoroj on jest postrojen, a nje
+//! oduszevljennogo slova sljedujet *formi*, na kotoroj on jest postrojen, a nje
 //! nazvaniju, kotoroje jej tradicija jest dala potom. `konjego` by byla forma,
 //! kotoroj ni odin slavjanskij jazyk tu nikogda nje jest imjel.
 //!
@@ -125,9 +125,9 @@ const VOWELS: [char; 6] = ['a', 'e', 'i', 'o', 'u', 'y'];
 /// strozze: toljko bukvy i razdjelitjelj, i **hotja by odin glasnyj**, potomu
 /// czto kazzdyj rusinskij slog imit glasnyj (§2.5).
 ///
-/// Bjez provjerki glasnogo `noun("!", ..)` vozvraszczajet `"!"` — otvit,
+/// Bjez provjerki glasnogo `noun("!", ..)` vozvraszczajet `"!"` — otvjet,
 /// pohozzij na pravdu, na vopros, kotoryj nikogda nje jest byl slovo. Zakon 4
-/// trjebujet, cztoby kazzdaja funkcija byla polna, a nje cztoby ona dilala
+/// trjebujet, cztoby kazzdaja funkcija byla polna, a nje cztoby ona djelala
 /// vid, czto stroka bjez slova sja sklonjajet.
 fn is_word(bare: &str) -> bool {
     !bare.is_empty()
@@ -165,32 +165,32 @@ pub(crate) struct Nominal {
     /// Osnova: citatnaja forma bjez okonczanijego imjenitjeljnogo padjezzogo,
     /// malymi bukvami.
     ///
-    /// §2.5 dilajet ju njeizminnoj v ciloj paradigmi — bjeglyj glasnyj nje
+    /// §2.5 djelajet ju njeizmjennoj v cjeloj paradigmi — bjeglyj glasnyj nje
     /// suszczestvujet — potomu ona sja vyczisljajet odin raz i boljsze sja nje
     /// pjerjesmatrivajet.
     ///
-    /// **Bjeglyj glasnyj jest ustranjen cilikom** (§3.9), nje toljko v roditjeljnom
-    /// padjezzi mnozzestvjennogo czislogo. Dva fakta jestje sdilala polnoje
+    /// **Bjeglyj glasnyj jest ustranjen cjelikom** (§3.9), nje toljko v roditjeljnom
+    /// padjezzi mnozzestvjennogo czislogo. Dva fakta jestje sdjelala polnoje
     /// ustranjenije ljegkim. Pjervyj: roditjeljnyj padjezz mnozzestvjennogo
     /// czislogo jest vsjudu `-ov`, potomu okruzzenije s nuljevym okonczanijem,
     /// kotoroje jest davalo `okno` → `okon`, v paradigmi boljsze nje suszczestvujet.
-    /// Vtoryj: czeredovanije, kotoroje sja ostavajet v drugih mistah (`son`/`sna`,
+    /// Vtoryj: czeredovanije, kotoroje sja ostavajet v drugih mjestah (`son`/`sna`,
     /// `otjec`/`otca`), nje jest prjedskazujemo po vidu slova. `son` czeredujet, a
     /// `nos` nje czeredujet, i bjez etimologijy jih niczto nje razliczajet; slovarj
     /// takoj etimologijy dlja boljszinstvogo slovov nje imit (§12.2).
     ///
-    /// Potomu rusinskij jazyk imit njeizminnyje osnovy: `son`, `sona`, `sonu`,
+    /// Potomu rusinskij jazyk imit njeizmjennyje osnovy: `son`, `sona`, `sonu`,
     /// `sonom`; `otjec`, `otjeca`, `otjecu`. To jest uporjadoczenije czerjez
     /// ustranjenije, kak otkaz ot podvizzna udarjenija i ot raznosklonjajemym
     /// slovam. Osnova sja czitajet prjamo iz citatnoj formy kazzdogo
     /// suszczestvitjeljnogo: niczego nje jest nudzzno vosstanavlivatj iz kosvjennoj
-    /// formy, i ni odna statja slovarjego nje trjebujet pomitki o bjeglom glasnom.
+    /// formy, i ni odna statja slovarjego nje trjebujet pomjetki o bjeglom glasnom.
     pub stem: String,
     /// Rod, po kotoromu sja s slovom soglasujut drugije slova.
     ///
-    /// Rod nje vsjegda slidujet sklonjeniju. `sluga'`, `vojevoda'`, `junosza'`
-    /// jesut slova muzzskogo rodogo na `-a` (§3.5): **forma slidujet sklonjeniju,
-    /// soglasovanije slidujet rodu** — `moj sluga'`, no `vizzu slugu`, `o sluzi`.
+    /// Rod nje vsjegda sljedujet sklonjeniju. `sluga'`, `vojevoda'`, `junosza'`
+    /// jesut slova muzzskogo rodogo na `-a` (§3.5): **forma sljedujet sklonjeniju,
+    /// soglasovanije sljedujet rodu** — `moj sluga'`, no `vizzu slugu`, `o sluzi`.
     pub gender: Gender,
     /// Sklonjenije, to jest nabor okonczanijev (§3.2).
     pub declension: Declension,
@@ -221,8 +221,8 @@ impl Nominal {
     /// `None` znaczit, czto stroka sovsjem nje jest citatnaja forma: alfavit jeje
     /// nje czitajet, ona jest pusta, ili ona jest toljko okonczanije. `None`
     /// nikogda nje znaczit *citatnaja forma, klassa kotoroj nje jest bylo vozmozzno
-    /// riszitj*, potomu czto tablica §3.2 jest polna dlja praviljno postrojenyh
-    /// citatnyh formov: kazzdoje okonczanije riszajet svoju stroku, i konjecznyj
+    /// rjeszitj*, potomu czto tablica §3.2 jest polna dlja praviljno postrojenyh
+    /// citatnyh formov: kazzdoje okonczanije rjeszajet svoju stroku, i konjecznyj
     /// `'` davajet odin bit, kotoryj dvje stroki ostavljajetje otkrytym.
     ///
     /// # Sklonjenije, tvjerdostj i rod sja czitajut iz citatnoj formy
@@ -242,10 +242,10 @@ impl Nominal {
     /// | `-ja` **+ `'`** | **muzzskoj** | I | mjagkoje |
     /// | ljuboj drugoj soglasnyj | muzzskoj | II | tvjerdoje |
     ///
-    /// `konj` i `noczj'` jestje para, kotoraja dilajet znak citaty nudzznym: oba
+    /// `konj` i `noczj'` jestje para, kotoraja djelajet znak citaty nudzznym: oba
     /// slova sja konczajetje na `j`, i niczto drugoje nje razliczajet mjagkogo
     /// slovogo muzzskogo rodogo iz sklonjenija II ot slova zzenskogo rodogo iz
-    /// sklonjenija III. V drugih mistah riszajet okonczanije: mjagkoje sklonjenije
+    /// sklonjenija III. V drugih mjestah rjeszajet okonczanije: mjagkoje sklonjenije
     /// imjat formy na `j`, `ja`, `je`, formy srjednogo rodogo na `-e` poslje
     /// szipjaszczogo (`czudoviszcze`, `lozze`, `pljetcze`, gdje pravilo 2 iz §3.8
     /// zaprjeszczajet pisatj `j`) i zaimstvovanija na `-i`, `-u`, `-e`.
@@ -263,7 +263,7 @@ impl Nominal {
     /// na `-e` nje poslje `j` i nje poslje szipjaszczogo (`taksi`, `kenguru`,
     /// `kafe`) jest **srjednogo rodogo, vtorogo sklonjenijego**, i sja sklonjajet
     /// kak mjagkaja osnova na glasnyj (sravni `nacija` v §3.5): citatnaja forma
-    /// jest cila osnova i ostavajet sja golaja v imjenitjeljnom, zvatjeljnom i
+    /// jest cjela osnova i ostavajet sja golaja v imjenitjeljnom, zvatjeljnom i
     /// vinitjeljnom padjezzi jedinstvjennogo czislogo (`taksi`, `kenguru`,
     /// `kafe`), a v ostaljnyh jaczejkah prinimajet mjagkije okonczanija s `j`
     /// (`taksijego`, `taksija`, `taksiju`, `taksijem`, `taksiji`, `taksijev`;
@@ -271,13 +271,13 @@ impl Nominal {
     /// glasnaja i nje davajet formov tipa `*kenguruu` ili `*taksii`.
     ///
     /// **Staryje raznosklonjajemyje slova na `-mja` (§3.9).** §3.9 ustranjajet
-    /// raznosklonjajemyje slova (`vrjemja`/`vrjemjeni`, `imja`/`imjeni`, `ditja`,
+    /// raznosklonjajemyje slova (`vrjemja`/`vrjemjeni`, `imja`/`imjeni`, `djetja`,
     /// `matj'`, `doczj'`, `putj`) bjez zakrytogo spisokogo iskljuczenijev:
     /// rusinskij jazyk nje hranit osnov na `-en-` i `-er-`, a okonczanije `-mja`
     /// samo po sjebje nje razliczajet staryh srjednih slovov ot zzenskih slovov
-    /// tipa `epidemja`, `armja`. Potomu kazzdoje iz tjeh slovov slidujet svojemu
-    /// okonczaniju po §3.2: `vrjemja`, `imja`, `simja`, `znamja`, `pljemja`,
-    /// `Ditja` konczajut sja na `-ja` i sklonjajut sja kak pravilnoje mjagkoje
+    /// tipa `epidemja`, `armja`. Potomu kazzdoje iz tjeh slovov sljedujet svojemu
+    /// okonczaniju po §3.2: `vrjemja`, `imja`, `sjemja`, `znamja`, `pljemja`,
+    /// `Djetja` konczajut sja na `-ja` i sklonjajut sja kak pravilnoje mjagkoje
     /// pjervoje sklonjenije (`vrjemjy`, `vrjemji`, `vrjemjej`; `imjy`, `imji`,
     /// `imjej`), `matj'` i `doczj'` kak trjetoje sklonjenije, a `putj` kak
     /// mjagkij muzzskoj rod vtorogo sklonjenijego.
@@ -313,7 +313,7 @@ impl Nominal {
             (1, Gender::Feminine, Declension::III, false, false)
         } else if lower.ends_with("ja") {
             // Regular soft declension I, including the old n-stem heteroclitics
-            // (`vrjemja`, `imja`, `simja`, `znamja`, `pljemja`, `Ditja`) leveled
+            // (`vrjemja`, `imja`, `sjemja`, `znamja`, `pljemja`, `Djetja`) leveled
             // by §3.9.
             (2, Gender::Feminine, Declension::I, true, false)
         } else if lower.ends_with('a') {
@@ -496,7 +496,7 @@ mod tests {
 
     #[test]
     fn leveled_n_stems_follow_soft_declension_i() {
-        for (lemma, stem) in [("vrjemja", "vrjem"), ("imja", "im"), ("Ditja", "dit")] {
+        for (lemma, stem) in [("vrjemja", "vrjem"), ("imja", "im"), ("Djetja", "djet")] {
             let n = read(lemma);
             assert_eq!(n.stem, stem);
             assert_eq!(n.gender, Gender::Feminine);

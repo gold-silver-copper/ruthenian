@@ -19,7 +19,7 @@ pub mod lexicon;
 pub mod meter;
 /// Poisk primjerov.
 pub mod optics;
-/// Czitaljnja cilyh tjekstov.
+/// Czitaljnja cjelyh tjekstov.
 pub mod reader;
 /// Soglasovanije i zapisj.
 pub mod realize;
@@ -84,7 +84,7 @@ mod feature {
             .iter()
             .copied()
             .find(|v| format!("{v:?}").eq_ignore_ascii_case(&s))
-            .ok_or_else(|| E::custom(format!("Njeizvistnyj priznak: {s}")))
+            .ok_or_else(|| E::custom(format!("Njeizvjestnyj priznak: {s}")))
     }
     /// Czitajet imja.
     pub fn deserialize<'de, T: Feature, D: Deserializer<'de>>(d: D) -> Result<T, D::Error> {

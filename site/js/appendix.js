@@ -163,7 +163,7 @@ async function renderBibleAppendix(container, ctx) {
 
     <h2 class="wiki-h2">${esc(t('appendix.bible.kwic_heading'))}</h2>
     <div class="form-row">
-      <input id="kwic-in" type="text" value="svit" aria-label="${esc(t('appendix.bible.kwic_aria'))}" />
+      <input id="kwic-in" type="text" value="svjet" aria-label="${esc(t('appendix.bible.kwic_aria'))}" />
       <button type="button" class="btn" id="kwic-go">${esc(t('appendix.bible.kwic_btn'))}</button>
     </div>
     <div id="kwic-out"></div>

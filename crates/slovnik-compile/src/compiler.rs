@@ -21,7 +21,7 @@ use crate::model::{
 };
 use crate::ortho::{
     apply_section_2_1_citation_form, cognate_aligned_fallback, consonants, lemma_ortho,
-    long_adjective_citation, normalize_lookup_key, same_consonants, sanitize_to_ruthenian_ascii,
+    long_adjective_citation, normalize_lookup_key, restore_velar_infinitive, same_consonants, sanitize_to_ruthenian_ascii,
     slavic_ortho_to_ruthenian,
 };
 use crate::paradigm::{extract_wiktionary_noun_pcfp, generate_entry_forms};
@@ -68,6 +68,8 @@ pub struct CompiledLexicon {
 struct PendingLayer5 {
     lang: String,
     raw_word: String,
+    /// The word's own Ruthenian spelling.
+    ortho: String,
     pos: String,
     senses: Vec<CompiledSense>,
     raw_sense_count: usize,
@@ -581,6 +583,7 @@ fn upsert_entry(
             pbs_etymon: None,
             derivation_steps: derivation_steps.clone(),
             attested_sources: BTreeMap::new(),
+            reflexes: BTreeMap::new(),
             tier: SourceTier::from_lang_code(lang),
             confidence,
             english_origin,
@@ -630,6 +633,7 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
         mut entries,
         descendant_index,
         psl_etymon_index,
+        velar_infinitives,
         mut known_roots,
         commuting_report,
         cognate_rows,
@@ -785,7 +789,8 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
                         k.clone()
                     }
                 } else {
-                    let trace = slovnik_phonology::derive_psl(norm);
+                    let restored = crate::layer1::restore_cited_velar(norm, &velar_infinitives);
+                    let trace = slovnik_phonology::derive_psl(restored.as_deref().unwrap_or(norm));
                     (
                         sanitize_to_ruthenian_ascii(&trace.output),
                         pos.clone(),
@@ -936,7 +941,14 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
             }
 
             // Step C2: Layer 2 Morphological Segmentation against known Layer 1 root inventory
-            let ortho_candidate = lemma_ortho(lang, &raw_word, &pos);
+            let mut ortho_candidate = lemma_ortho(lang, &raw_word, &pos);
+            if pos == "verb" {
+                ortho_candidate = restore_velar_infinitive(
+                    lang,
+                    &ortho_candidate,
+                    raw.forms.iter().map(|form| form.form.as_str()),
+                );
+            }
             if !ortho_candidate.contains(' ')
                 && ortho_candidate.len() >= 4
                 && let Some(seg) = segment_slavic_word(&ortho_candidate, &known_roots)
@@ -997,6 +1009,7 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
             pending_layer5.push(PendingLayer5 {
                 lang: lang.to_owned(),
                 raw_word,
+                ortho: ortho_candidate,
                 pos,
                 senses,
                 raw_sense_count: sense_count,
@@ -1281,7 +1294,13 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
     for (idx, item) in pending_layer5.into_iter().enumerate() {
         let aligned_map = pending_cognates.remove(&idx).unwrap_or_default();
         let (qru_w, was_aligned, steps) =
-            cognate_aligned_fallback(&item.lang, &item.pos, &item.raw_word, &aligned_map);
+            cognate_aligned_fallback(
+                &item.lang,
+                &item.pos,
+                &item.raw_word,
+                item.ortho,
+                &aligned_map,
+            );
         let (layer, conf) = if was_aligned {
             (Layer::Layer5FallbackAligned, Confidence::CognateAligned)
         } else {

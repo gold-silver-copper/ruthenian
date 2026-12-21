@@ -10,9 +10,9 @@
 //!
 //! * digrafy `szcz sz cz zz ja je ju` sja czitajut zzadno, najdlinnjejszij
 //!   pjervym;
-//! * `'` jest tvjerdyj znak pjerjed `j` i `i`, a v drugih mistah czistyj
+//! * `'` jest tvjerdyj znak pjerjed `j` i `i`, a v drugih mjestah czistyj
 //!   razdjelitjelj: «sljedujuszczij znak naczinajet novuju bukvu»;
-//! * odino `j` jest `ь` za soglasnym i `й` v drugih mistah; `e` za szipjaszczim
+//! * odino `j` jest `ь` za soglasnym i `й` v drugih mjestah; `e` za szipjaszczim
 //!   soglasnym jest `е`, a nje `э`.
 
 use crate::alphabet::{
@@ -35,7 +35,7 @@ pub enum Grapheme {
     /// Czistyj razdjelitjelj: on govorit «sljedujuszczij znak naczinajet novuju
     /// bukvu» i niczego nje dobavljajet v kirilliczeskij vyhod.
     Separator,
-    /// Cifry, znaki prjepinanija, probily — prohodjat bjez izmjenjenijego.
+    /// Cifry, znaki prjepinanija, probjely — prohodjat bjez izmjenjenijego.
     Neutral(char),
 }
 
@@ -56,7 +56,7 @@ fn starts_with_fold(hay: &str, needle: &str) -> bool {
 /// Nahodit bukvu, rusinskoje napisanije kotoroj jest odin znak `c`.
 ///
 /// Mjagkij znak jest iskljuczen: i `ь`, i `й` sja piszetje `j`, i vybor mjezzdu
-/// jima dilajet [`tokenize`] po prjedyduszczej bukvi, a nje ta tablica.
+/// jima djelajet [`tokenize`] po prjedyduszczej bukvi, a nje ta tablica.
 fn single(c: char) -> Option<&'static Letter> {
     let lc = c.to_ascii_lowercase();
     crate::alphabet::LETTERS
@@ -67,7 +67,7 @@ fn single(c: char) -> Option<&'static Letter> {
 /// Czitajet rusinskuju stroku v jedinicy [`Grapheme`].
 ///
 /// `before` jest klass bukvy pjerjed toj strokoj. On jest vazzen, jako odino
-/// `j` jest `ь` za soglasnym i `й` v drugih mistah. Kto czitajet ciluju stroku,
+/// `j` jest `ь` za soglasnym i `й` v drugih mjestah. Kto czitajet cjeluju stroku,
 /// pjerjedavajet `None`; pisatjelj pjerjedavajet nastojaszczij kontjekst, kogda
 /// on provjerjajet okno iz dvoma bukvama.
 ///
@@ -77,13 +77,13 @@ fn single(c: char) -> Option<&'static Letter> {
 /// 2. `e` za `ж ш ч щ` jest `е`, a nje `э` — alfavit zapreszczajet `э` za
 ///    szipjaszczim soglasnym, potomu to cztjenije jest toczno (§2.2);
 /// 3. `'` jest tvjerdyj znak toczno tam, kdje russkoje pisjmo stavit jego, —
-///    pjerjed jotirovanym glasnym (`j…`) ili `и` (`i`), — a v drugih mistah
+///    pjerjed jotirovanym glasnym (`j…`) ili `и` (`i`), — a v drugih mjestah
 ///    czistyj razdjelitjelj (§2.1). Razdjelitjelj nikogda nje jest *nudzzn*
 ///    pjerjed `j` ili `i`, jako ni odin digraf nje sodjerzzajet ni odinogo iz
 ///    jima nje v naczali; potomu dva cztjeniji nikogda nje sovpadajetje;
 /// 4. digraf iz [`DIGRAPHS`], najdlinnjejszij pjervym, bjez razliczijego
 ///    rjegistrogo;
-/// 5. odino `j`: `ь` za soglasnym, `й` v drugih mistah. Alfavit glasit, czto
+/// 5. odino `j`: `ь` za soglasnym, `й` v drugih mjestah. Alfavit glasit, czto
 ///    `ь` stojajet toljko za soglasnym, a `й` nikogda, potomu klass
 ///    prjedyduszczej bukvy rjeszajet to;
 /// 6. odina bukva iz tablicy;
@@ -217,7 +217,7 @@ pub fn tokenize(s: &str, before: Option<Class>) -> Vec<Grapheme> {
     out
 }
 
-/// Jesli na misti `i` stojajet znak udarjenijego, pjerjehodit czerjez jego i
+/// Jesli na mjesti `i` stojajet znak udarjenijego, pjerjehodit czerjez jego i
 /// vozvraszczajet `true`. Udarjenije prinadljezzajet bukvi pjerjed jim.
 fn eat_stress(s: &str, i: &mut usize) -> bool {
     if s[*i..].starts_with(STRESS) {

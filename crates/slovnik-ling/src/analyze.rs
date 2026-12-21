@@ -1,19 +1,19 @@
 //! Morfologiczeskij razbor: obratnaja funkcija jadrogo `ruthenian_core`. Modulj
-//! strojit paradigmy probnyh osnovov i sobirajet iz jim zaminy okonczanijev.
+//! strojit paradigmy probnyh osnovov i sobirajet iz jim zamjeny okonczanijev.
 //! Obratnaja funkcija jest naroczno njeodnoznaczna: toljko prjamaja funkcija
-//! mogit rjeszitj, kakaja zamina djejstvujet na dannom szvi.
+//! mogit rjeszitj, kakaja zamjena djejstvujet na dannom szvi.
 //!
 //! # Sostav
 //!
 //! - Razbor formy: [`analyze_form`] i [`MorphAnalysis`].
 //! - Zakrytyje klassy (§9.1, §9.3, §9.4): `CLOSED`.
-//! - Pravila zaminy okonczanijev: `RULES`.
+//! - Pravila zamjeny okonczanijev: `RULES`.
 //!
 //! # Jeszcze nje v kodi
 //!
 //! - **Narjeczija (§9.1).** Narjeczije sja strojit ot kratkoj formy
 //!   prilagatjeljnogo na `-o`, ili na `-je` po mjagkoj osnovi: `dobro` (`well`),
-//!   `iskrjennje` (`sincerely`). Sravnitjeljnaja stjepjenj slidujet
+//!   `iskrjennje` (`sincerely`). Sravnitjeljnaja stjepjenj sljedujet
 //!   prilagatjeljnomu: `dobrjejje`. Kod sjego pravilogo nje imit; on hranit
 //!   toljko zakrytyj spisok narjeczijev.
 use ruthenian_core::*;
@@ -33,7 +33,7 @@ pub enum Pos {
     Adjective,
     /// Glagol, takzze priczastije i djejepriczastije.
     Verb,
-    /// Mistoimjenije.
+    /// Mjestoimjenije.
     Pronoun,
     /// Czislitjeljnoje.
     Numeral,
@@ -51,16 +51,17 @@ pub enum Pos {
 
 /// Glagoly pjervogo klassa na soglasnyj, kotoryh citatnuju formu njeljzja
 /// vosstanovitj iz liczna okonczanija, i kotoryje `ruthenian_core` nje hranit v
-/// tablici skrytyh osnovov: `idti` (`id-`), `njesti` (`njes-`), `vjezti` (`vjez-`) i pristavocznyj
-/// `pomoczj` (`pomog-`).
-const CONSONANT_VERBS: &[&str] = &["idti", "njesti", "vjezti", "pomoczj"];
+/// tablici skrytyh osnovov: `idti` (`id-`), `njesti` (`njes-`), `vjezti` (`vjez-`).
+/// Zadnjejazycznyje glagoly (`mogti`, `pjekti`, `tjekti`, `bjerjegti`) hranjat
+/// soglasnyj v infinitivi i razbirajut sja obszczimi pravilami bjez spiska.
+const CONSONANT_VERBS: &[&str] = &["idti", "njesti", "vjezti"];
 
 /// Zamknutyj spisok glagolov, kotoryh formy analizator iszczet po tablici:
-/// glagoly so skrytoj osnovoj iz dvizzka (`hidden_stem_verbs`: `zzitj`, `jisti`,
-/// `vjesti`, `moczj`…) i `CONSONANT_VERBS`. Analizator hranit toljko citatnyje
+/// glagoly so skrytoj osnovoj iz dvizzka (`hidden_stem_verbs`: `zzitj`, `jesti`,
+/// `vjesti`…) i `CONSONANT_VERBS`. Analizator hranit toljko citatnyje
 /// formy; kazzduju formu strojit dvizzok (§7.3), potomu v `l`-priczastiji `l`
 /// sja sohranjajet po kazzdom soglasnom (`mogl`, `njesl`, `pjekl`), kromje `d` i
-/// `t` (`vjel`).
+/// `t` (`vjel`, `jel`).
 fn hidden_verbs() -> impl Iterator<Item = &'static str> {
     ruthenian_core::verb::hidden_stem_verbs()
         .into_iter()
@@ -98,7 +99,7 @@ fn feature<S: Serializer, T: std::fmt::Debug>(v: &Option<T>, s: S) -> Result<S::
 
 /// Odin razbor formy: ljeksjema i jeje jaczejka v paradigmi.
 ///
-/// Citatnaja forma prilagatjeljnogo jest osnova. Licznoje mistoimjenije imit
+/// Citatnaja forma prilagatjeljnogo jest osnova. Licznoje mjestoimjenije imit
 /// citatnuju formu v imjenitjeljnom padjezzi svojego czislogo. Koliczestvjennoje
 /// czislitjeljnoje imit citatnuju formu v imjenitjeljnom padjezzi muzzskogo
 /// rodogo.
@@ -116,10 +117,10 @@ pub struct MorphAnalysis {
     /// - glagol: `present`, `irregular_present`, `imperative`, `copula`, `future`,
     ///   `infinitive`, `l_participle`, `present_active`, `past_active`,
     ///   `present_passive`, `past_passive`, `present_gerund`, `past_gerund`;
-    /// - mistoimjenije: `personal`, `clitic`, `reflexive`, `clitic_reflexive`,
+    /// - mjestoimjenije: `personal`, `clitic`, `reflexive`, `clitic_reflexive`,
     ///   `who`, `what`, `relative`, `that`, `this`, `pronominal`;
     /// - czislitjeljnoje: `cardinal`, `ordinal`;
-    /// - njeizminjajemoje slovo: `invariant`.
+    /// - njeizmjenjajemoje slovo: `invariant`.
     pub form: String,
     /// Padjezz, jesli forma jego imit.
     #[serde(serialize_with = "feature")]
@@ -154,7 +155,7 @@ impl MorphAnalysis {
             value: None,
         }
     }
-    /// Strojit formu snova iz razbora prjamoj funkcijej jadrogo; kod nje virit
+    /// Strojit formu snova iz razbora prjamoj funkcijej jadrogo; kod nje vjerit
     /// sohranjenoj stroci. Vozvraszczajet `None`, jesli razbor nje imit nudzznogo
     /// priznakogo ili jadro nje dajet czitajemoj formy.
     ///
@@ -162,7 +163,7 @@ impl MorphAnalysis {
     ///
     /// - `irregular_present` strojit dvizzok dlja glagolov iz `hidden_verbs`
     ///   (vsje djevjatj jaczejkov pjervogo sprjazzenijego) i czitajet `IRREGULAR`;
-    /// - mistoimjennyje osnovy `drug`, `tak`, `vsjak` sohranjajut `y` po
+    /// - mjestoimjennyje osnovy `drug`, `tak`, `vsjak` sohranjajut `y` po
     ///   zadnjenjebnom soglasnom v citatnoj formi: `drugyj`;
     /// - stjepjeni sravnjenijego i priczastija snaczala dajut osnovu
     ///   (`derivation`), potom polnoje okonczanije, jesli razbor imit padjezz.
@@ -244,19 +245,19 @@ impl MorphAnalysis {
 }
 
 /// Kazzdaja jaczejka paradigmy dlja citatnoj formy i czasti rjeczi, jeszcze
-/// bjez provirki.
+/// bjez provjerki.
 ///
 /// - Suszczestvitjeljnoje: osmj padjezzov i tri czisla. Rod kod czitajet s
 ///   konjeca citatnoj formy (§3.2): `j'` ili `a` dajet zzenskij rod, `o` ili
 ///   `je` srjednij, ostaljnoje muzzskoj. Vjelikaja pjervaja bukva znaczit
 ///   oduszevljennostj (§2.1).
 /// - Prilagatjeljnoje: polnaja i kratkaja forma i dvje stjepjeni sravnjenijego.
-/// - Mistoimjenije: `tot` imit formu `that`, `sjej` formu `this`. Osnovy
+/// - Mjestoimjenije: `tot` imit formu `that`, `sjej` formu `this`. Osnovy
 ///   `moj`, `tvoj`, `svoj`, `nasz`, `vasz`, `czij`, `niczij`, `kotor`, `jak`,
 ///   `nijak`, `njejak` imjat polnoje i kratkoje sklonjenije prilagatjeljnogo
 ///   (§5.3, §5.5–§5.6). Osnovy `tak`, `drug`, `kazzd`, `vsjak` imjat
-///   mistoimjennoje i polnoje sklonjenije. Ostaljnyje imjat toljko
-///   mistoimjennoje.
+///   mjestoimjennoje i polnoje sklonjenije. Ostaljnyje imjat toljko
+///   mjestoimjennoje.
 /// - Glagol: infinitiv, czetyrje priczastija, dva djejepriczastiji,
 ///   `l`-priczastije po rodu i czislu, nastojaszczeje vrjemja i povjelitjeljnoje
 ///   naklonjenije po licu i czislu. `bytj` takzze imit svjazku i buduszczeje
@@ -395,24 +396,24 @@ fn numerals(value: u64) -> Vec<MorphAnalysis> {
     out
 }
 
-/// Slovarj ot okonczanija ili ciloj formy k jeje razboram.
+/// Slovarj ot okonczanija ili cjeloj formy k jeje razboram.
 type Index = BTreeMap<String, Vec<MorphAnalysis>>;
-/// Zakrytyje klassy (§9 i mistoimjenija §5): kazzdaja forma s gotovym razborom.
+/// Zakrytyje klassy (§9 i mjestoimjenija §5): kazzdaja forma s gotovym razborom.
 /// Tablica hranit toljko formu, juzze prjamaja funkcija dajet snova.
 ///
-/// # Mistoimjenija i czislitjeljnyje
+/// # Mjestoimjenija i czislitjeljnyje
 ///
 /// Vozvratnoje `sjebja` i jego klitika; `kto` i `czto` s pristavkami `ni-` i
-/// `nje-`; otnositjeljnoje `izze`; licznyje mistoimjenija i jih klitiki;
-/// mistoimjennyje osnovy `tot`, `sjej`, `t`, `sj`, `moj`, `tvoj`, `svoj`,
+/// `nje-`; otnositjeljnoje `izze`; licznyje mjestoimjenija i jih klitiki;
+/// mjestoimjennyje osnovy `tot`, `sjej`, `t`, `sj`, `moj`, `tvoj`, `svoj`,
 /// `nasz`, `vasz`, `kotor`, `vesj`, `vjesj`, `vsj`, `jak`, `tak`, `sam`, `in`,
 /// `drug`, `odin`, `kazzd`, `nijak`, `njejak`, `wsjak`, `vsjak`, `czij`,
-/// `niczij`; njeizminjajemyje `dvoje`, `naju`, `vaju`. Czislitjeljnyje: `0`–`19`,
+/// `niczij`; njeizmjenjajemyje `dvoje`, `naju`, `vaju`. Czislitjeljnyje: `0`–`19`,
 /// djesjatki, sotnjy i szestj stupjenjev tysjaczi.
 ///
 /// # Narjeczija (§9.1)
 ///
-/// Mistnyje i vrjemjennyje narjeczija razliczajut misto i cilj, jako
+/// Mjestnyje i vrjemjennyje narjeczija razliczajut mjesto i cjelj, jako
 /// starocjerkovnoslavjanskij jazyk: `tu` (`here`) protiv `sjemo` (`to here`),
 /// `tam` / `tamo`. Kod hranit spisok `tu`, `tam`, `zdjesj`, `sjemo`, `tamo`,
 /// `dobro`, `jak`, `nijak`, `njejak`.
@@ -560,11 +561,11 @@ static CLOSED: LazyLock<Index> = LazyLock::new(|| {
 // Each core rewrite inspects the end of the stem only. Probe every
 // participating letter/digraph plus an unaffected seam (empty tail).
 // An extra vowelless probe captures the monosyllabic verb branch.
-/// Pravila zaminy okonczanijev i dlina najdlinnjejszogo okonczanijego.
+/// Pravila zamjeny okonczanijev i dlina najdlinnjejszogo okonczanijego.
 ///
-/// Kazzdaja zamina jadrogo smotrit toljko na konjec osnovy. Potomu kod strojit
+/// Kazzdaja zamjena jadrogo smotrit toljko na konjec osnovy. Potomu kod strojit
 /// paradigmy probnyh osnovov: odina osnova dlja kazzdoj bukvy ili digrafogo,
-/// izze uczastvujet v zamini, i odina osnova s szvom bjez izminjenijego (pustyj
+/// izze uczastvujet v zamjeni, i odina osnova s szvom bjez izmjenjenijego (pustyj
 /// hvost). Jeszcze odina probnaja osnova bjez glasnogo nahodit sluczaj
 /// odnoslozznyh glagolov (§7.3).
 ///
@@ -581,7 +582,7 @@ static CLOSED: LazyLock<Index> = LazyLock::new(|| {
 ///   `s`, `z`, `h`, `cz`, `zz`, `sz`. Hvosty glagolov: `tj`, `atj`, `atj'`,
 ///   `ovatj`, `nutj`, `itj`, `jetj`.
 ///
-/// Prjevoshodnaja stjepjenj tirjajet `naj-` pjerjed sravnjenijem s golovoj.
+/// Prjevoshodnaja stjepjenj tjerjajet `naj-` pjerjed sravnjenijem s golovoj.
 static RULES: LazyLock<(Index, usize)> = LazyLock::new(|| {
     let mut rules = Index::new();
     let mut probe = |head: &str, tail: &str, pos, animate| {
@@ -648,7 +649,7 @@ static RULES: LazyLock<(Index, usize)> = LazyLock::new(|| {
 ///
 /// Takoje czislitjeljnoje piszet cifry po osnovaniju 1000 i javnyje nazvanija
 /// stupjenjev v ubyvajuszczom porjadoci (§6.3). Kod snaczala vosstanavlivajet
-/// znaczenije; potom [`analyze_form`] provirjajet kazzduju jaczejku
+/// znaczenije; potom [`analyze_form`] provjerjajet kazzduju jaczejku
 /// soglasovanijego.
 fn compound_values(surface: &str) -> BTreeSet<u64> {
     let mut vals = BTreeSet::from([(0u64, 0u64)]);
@@ -694,7 +695,7 @@ fn compound_values(surface: &str) -> BTreeSet<u64> {
 
 /// Pjerjebirajet kazzdoje okonczanije slovogo `s`, izze jest v `RULES`, i
 /// vyzyvajet `visit` s ostatkom slovogo i razborom. Slovo s `naj-` kod probujet
-/// dva raza: cilikom i bjez `naj-`. Vtoryj putj podhodit toljko dlja
+/// dva raza: cjelikom i bjez `naj-`. Vtoryj putj podhodit toljko dlja
 /// prjevoshodnoj stjepjeni.
 fn matches_rules(s: &str, mut visit: impl FnMut(&str, &MorphAnalysis)) {
     for (base, superlative) in
@@ -718,9 +719,9 @@ fn matches_rules(s: &str, mut visit: impl FnMut(&str, &MorphAnalysis)) {
 /// prjevraszczajet snova v tu zze formu.
 ///
 /// 1. Kod pjerjevodit formu v malyje bukvy. Stroka s inymi znakami, kromje
-///    `a`–`z`, `'`, `-` i probilogo, dajet pustyj spisok.
+///    `a`–`z`, `'`, `-` i probjelogo, dajet pustyj spisok.
 /// 2. Kod iskajet formu v `CLOSED`.
-/// 3. Forma s probilom jest sostavnoje czislitjeljnoje (granica jest 27
+/// 3. Forma s probjelom jest sostavnoje czislitjeljnoje (granica jest 27
 ///    slovov): `compound_values`.
 /// 4. Inako kod dobavljajet prjedlog iz `governed_cases`, a potom kazzdoje
 ///    pravilo iz `RULES`. On otbrasyvajet razbor muzzskogo
@@ -731,8 +732,8 @@ fn matches_rules(s: &str, mut visit: impl FnMut(&str, &MorphAnalysis)) {
 ///    bytj stjepjenj sravnjenijego ili priczastije. Dva szva sja razbirajetje
 ///    njezavisimo.
 /// 6. Ostajet toljko razbor, jegozze [`MorphAnalysis::inflect`] prjevraszczajet
-///    v tu zze formu. Tak prjamaja funkcija provirjajet oba szva i kazzduju
-///    zaminu pod suffiksom.
+///    v tu zze formu. Tak prjamaja funkcija provjerjajet oba szva i kazzduju
+///    zamjenu pod suffiksom.
 /// 7. Porjadok: snaczala ljeksjemy iz `known_lemmas`, potom citatnyje formy
 ///    bjez znakogo `'` i bjez vjelikoj bukvy, potom ostaljnyje.
 pub fn analyze_form(
@@ -968,16 +969,25 @@ mod tests {
             ("njesu", "njesti", Person::First, Number::Singular),
             ("vjedu", "vjesti", Person::First, Number::Singular),
             ("vjezu", "vjezti", Person::First, Number::Singular),
-            ("mogu", "moczj", Person::First, Number::Singular),
-            ("mozzet", "moczj", Person::Third, Number::Singular),
-            ("pjeczet", "pjeczj", Person::Third, Number::Singular),
         ] {
             let a = require(word, lemma, Pos::Verb, "irregular_present");
             assert_eq!((a.person, a.number), (Some(person), Some(number)));
         }
+        // Velar -kti/-gti verbs are now recovered by the general regular probe table!
+        for (word, lemma, person, number) in [
+            ("mogu", "mogti", Person::First, Number::Singular),
+            ("mozzet", "mogti", Person::Third, Number::Singular),
+            ("pomogut", "pomogti", Person::Third, Number::Plural),
+            ("pjeczet", "pjekti", Person::Third, Number::Singular),
+            ("bjerjezzet", "bjerjegti", Person::Third, Number::Singular),
+        ] {
+            let a = require(word, lemma, Pos::Verb, "present");
+            assert_eq!((a.person, a.number), (Some(person), Some(number)));
+        }
         require("hotisz", "hotjetj", Pos::Verb, "present");
         for inf in [
-            "idti", "jisti", "njesti", "vjesti", "vjezti", "moczj", "pomoczj", "pjeczj", "tjeczj",
+            "idti", "jesti", "njesti", "vjesti", "vjezti", "mogti", "pomogti", "pjekti", "tjekti",
+            "bjerjegti",
         ] {
             require(inf, inf, Pos::Verb, "infinitive");
         }
@@ -986,18 +996,19 @@ mod tests {
                 .iter()
                 .any(|a| a.lemma == "njesti")
         );
-        // "Go" and "eat" no longer share a form.
-        assert!(!analyze_form("idu", None).iter().any(|a| a.lemma == "jisti"));
-        assert!(!analyze_form("jidu", None).iter().any(|a| a.lemma == "idti"));
-        require("jidu", "jisti", Pos::Verb, "irregular_present");
+        // "Go" and "eat" remain distinct in every cell.
+        assert!(!analyze_form("idu", None).iter().any(|a| a.lemma == "jesti"));
+        assert!(!analyze_form("jedu", None).iter().any(|a| a.lemma == "idti"));
+        require("jedu", "jesti", Pos::Verb, "irregular_present");
         for (word, lemma) in [
-            ("mogl", "moczj"),
-            ("pomogl", "pomoczj"),
+            ("mogl", "mogti"),
+            ("pomogl", "pomogti"),
             ("njesl", "njesti"),
-            ("pjekl", "pjeczj"),
+            ("pjekl", "pjekti"),
             ("vjel", "vjesti"),
             ("vjezl", "vjezti"),
-            ("tjekl", "tjeczj"),
+            ("tjekl", "tjekti"),
+            ("bjerjegl", "bjerjegti"),
         ] {
             let a = require(word, lemma, Pos::Verb, "l_participle");
             assert_eq!(

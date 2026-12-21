@@ -62,7 +62,7 @@ fn law_noun_paradigm_round_trip() {
 /// through `analyze_form` in long, short, comparative, and superlative forms.
 #[test]
 fn law_adjective_paradigm_round_trip() {
-    let stems = ["dobr", "nov", "sinj", "vjelik", "suh", "horosz", "svjizz"];
+    let stems = ["dobr", "nov", "sinj", "vjelik", "suh", "horosz", "svjezz"];
     let mut failures = Vec::new();
 
     for &stem in &stems {
@@ -147,14 +147,15 @@ fn law_verb_paradigm_round_trip() {
     let regular_verbs = [
         "czitatj",  // class 1 (-atj)
         "njesti",   // consonant stem (-ti)
-        "moczj",    // velar stem (-czj)
+        "mogti",    // velar stem (-gti)
+        "pjekti",   // velar stem (-kti)
         "risovatj", // class 2 (-ovatj)
         "dvinutj",  // class 3 (-nutj)
         "govoritj", // class 4 (-itj)
         "vidjetj",  // class 5 (-jetj)
         "pisatj'",  // class 6 marked (-atj')
         "idti",     // irregular
-        "jisti",    // irregular
+        "jesti",    // irregular
         "hotjetj",  // irregular
     ];
 

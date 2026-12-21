@@ -255,7 +255,7 @@ impl Agreement {
             Det::ReflexivePossessive => r::reflexive_possessive(c, n, g, a),
         }
     }
-    /// Sklonjajet mistoimjenije.
+    /// Sklonjajet mjestoimjenije.
     fn pron(self, k: PronKind, c: Case) -> String {
         let Self { n, g, a, .. } = self;
         match k {
@@ -307,7 +307,7 @@ impl RealizedToken {
         self.number = Some(f.n);
         self
     }
-    /// Otmiczajet klitiku.
+    /// Otmjeczajet klitiku.
     fn clitic(mut self) -> Self {
         self.is_clitic = true;
         self
@@ -781,7 +781,7 @@ impl<R> Render<'_, R> {
 /// Soglasovannyje czasti do vybora porjadka.
 #[derive(Default)]
 pub(crate) struct Plan {
-    /// Naczaljnyje slova (podczinitjeljnyj sojuz ili otnositjeljnoje mistoimjenije).
+    /// Naczaljnyje slova (podczinitjeljnyj sojuz ili otnositjeljnoje mjestoimjenije).
     lead: Vec<Emitted>,
     /// Podljezzaszczeje.
     subject: Vec<Emitted>,
@@ -797,11 +797,11 @@ pub(crate) struct Plan {
     subordinate: Vec<RealizedText>,
 }
 impl Plan {
-    /// Sklonjajet slova odin raz dlja vsih porjadkov.
+    /// Sklonjajet slova odin raz dlja vsjeh porjadkov.
     pub(crate) fn new<L, R: ResolveLexeme<L>>(c: &Clause<L>, lex: &R, cfg: &RealizeConfig) -> Self {
         Self::build(c, lex, cfg, None, vec![])
     }
-    /// Sklonjajet slova s vozmozznoj zaminoj podljezzaszczego i naczaljnyh slovov.
+    /// Sklonjajet slova s vozmozznoj zamjenoj podljezzaszczego i naczaljnyh slovov.
     fn build<L, R: ResolveLexeme<L>>(
         c: &Clause<L>,
         lex: &R,
@@ -897,7 +897,7 @@ impl Plan {
         }
         plan
     }
-    /// Sobirajet slova s klitikami na vtorom misti.
+    /// Sobirajet slova s klitikami na vtorom mjesti.
     fn realize_emitted(&self, order: &[Slot]) -> Vec<Emitted> {
         let mut tokens = self.lead.clone();
         for slot in order {

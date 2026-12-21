@@ -184,7 +184,7 @@ pub fn failure_category_to_ruthenian(cat: &str) -> String {
         "palatalization" => "Palatalizacija".to_owned(),
         "analogy_or_leveling" => "Morfologiczeskaja analogija".to_owned(),
         "morphological_suffix" => "Suffiksaljnoje raszhozzdjenije".to_owned(),
-        "vowel_shift" => "Izminjenije glasnogo".to_owned(),
+        "vowel_shift" => "Izmjenjenije glasnogo".to_owned(),
         "orthographic_variant" => "Orfograficzeskij variant".to_owned(),
         "other" => "Inoje raszhozzdjenije".to_owned(),
         _ => sanitize_ruthenian_ascii(cat),
@@ -306,7 +306,7 @@ pub fn translate_cell_name(cell: &str) -> String {
                 "abl" => "Otl".to_owned(),
                 "dat" => "Dat".to_owned(),
                 "ins" => "Tv".to_owned(),
-                "loc" | "prep" => "Mist".to_owned(),
+                "loc" | "prep" => "Mjest".to_owned(),
                 "sg" | "singular" => "Jed".to_owned(),
                 "du" | "dual" => "Dv".to_owned(),
                 "pl" | "plural" => "Mn".to_owned(),
@@ -543,6 +543,9 @@ pub struct SiteProvenanceOut {
     pub derivation_steps: Vec<String>,
     /// Attested source lemmas per language code.
     pub source_counts: BTreeMap<String, usize>,
+    /// Attested reflexes of the etymon per language code, in their own spelling.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub reflexes: BTreeMap<String, String>,
     pub tier: usize,
     pub confidence: usize,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -576,6 +579,7 @@ pub fn site_provenance(prov: &Provenance, en_lex: &EnQruLexicon) -> SiteProvenan
             .iter()
             .map(|(lang, words)| (lang.clone(), words.len()))
             .collect(),
+        reflexes: prov.reflexes.clone(),
         tier: tier_index(prov.tier),
         confidence: confidence_index(prov.confidence),
         doublet_of: pure.doublet_of,
@@ -823,6 +827,10 @@ pub fn audit_pure_ruthenian_json_value(
         }
         serde_json::Value::Object(map) => {
             for (k, v) in map {
+                // Sister-language forms are quoted in their own spelling.
+                if k == "reflexes" {
+                    continue;
+                }
                 audit_pure_ruthenian_json_value(v, &format!("{path}.{k}"), violations);
             }
         }

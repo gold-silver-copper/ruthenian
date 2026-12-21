@@ -60,12 +60,18 @@ fn section_2_6_sound_correspondences_all_spec_examples() {
         ("*edinъ", "odin"),
         ("*elenь", "oljenj"),
         ("*eleňь", "oljenj"),
-        ("*lěsъ", "lis"),
-        ("*domě", "domi"),
+        ("*lěsъ", "ljes"),
+        ("*světъ", "svjet"),
+        ("*věra", "vjera"),
+        ("*rěka", "rjeka"),
+        ("*sněgъ", "snjeg"),
+        ("*květъ", "cvjet"),
         ("*dervo", "djerjevo"),
         ("*vermę", "vjerjemja"),
-        ("*chlěbъ", "hlib"),
-        ("*xlěbъ", "hlib"),
+        ("*chlěbъ", "hljeb"),
+        ("*xlěbъ", "hljeb"),
+        ("*pekti", "pjekti"),
+        ("*mogti", "mogti"),
     ];
 
     for (proto, expected) in cases {
@@ -84,11 +90,13 @@ fn section_2_6_sound_correspondences_all_spec_examples() {
         assert_eq!(derive_psl(proto), trace);
     }
 
-    // Mechanical derivation without override obeys yat *ě -> i consistently
-    let mech = derive_psl_mechanical("*světja");
-    assert_eq!(mech.output, "svitcza");
+    // `*světja` derives `svjetcza` purely mechanically (zero override needed under *ě -> je)
+    let mech = derive_psl("*světja");
+    assert_eq!(mech.output, "svjetcza");
+    assert!(mech.override_reason.is_none());
     assert!(mech.has_yat);
     assert_eq!(mech.russian_yat_form, "svjetcza");
+    assert_eq!(mech.ukrainian_yat_form, "svitcza");
 }
 
 #[test]
@@ -98,7 +106,7 @@ fn psl_havlik_liquids_clusters_and_infinitives() {
     assert_eq!(derive_psl("*dьnь").output, "djenj");
     assert_eq!(derive_psl("*otьcь").output, "otjec");
     assert_eq!(derive_psl("*šьvьcь").output, "szvjec");
-    assert_eq!(derive_psl("*pěsъkъ").output, "pisok");
+    assert_eq!(derive_psl("*pěsъkъ").output, "pjesok");
     assert_eq!(derive_psl("*kъňiga").output, "kniga");
 
     // Syllabic / tautosyllabic liquids (`це` is `cje` in Ruthenian orthography)
@@ -112,7 +120,7 @@ fn psl_havlik_liquids_clusters_and_infinitives() {
     assert_eq!(derive_psl("*žьltъ").output, "zzelt");
     assert_eq!(derive_psl("*dъťi").output, "doczj");
     assert_eq!(derive_psl("*jьgo").output, "igo");
-    assert_eq!(derive_psl("*obъjězdъ").output, "ob'jizd");
+    assert_eq!(derive_psl("*obъjězdъ").output, "ob'jezd");
     assert_eq!(derive_psl("*polьdza").output, "poljza");
     assert_eq!(derive_psl("*orǫžьje").output, "oruzzjje");
     assert_eq!(derive_psl("*pľьvati").output, "pljevatj");
@@ -120,20 +128,21 @@ fn psl_havlik_liquids_clusters_and_infinitives() {
     assert_eq!(derive_psl("*mǫžь").output, "muzzj");
 
     // Second palatalization across v & dz -> z
-    assert_eq!(derive_psl("*květъ").output, "cvit");
-    assert_eq!(derive_psl("*gvězda").output, "zvizda");
-    assert_eq!(derive_psl("*pěnędzь").output, "pinjazj");
+    assert_eq!(derive_psl("*květъ").output, "cvjet");
+    assert_eq!(derive_psl("*gvězda").output, "zvjezda");
+    assert_eq!(derive_psl("*pěnędzь").output, "pjenjazj");
 
-    // Infinitives: vowel-stem -ti -> -tj, -sti stays -sti, velar -ťi -> -czj
+    // Infinitives: vowel-stem -ti -> -tj; consonant-stem -sti/-kti/-gti stay -ti (§7.3)
     assert_eq!(derive_psl("*dati").output, "datj");
     assert_eq!(derive_psl("*piti").output, "pitj");
     assert_eq!(derive_psl("*byti").output, "bytj");
     assert_eq!(derive_psl("*bьrati").output, "bratj");
     assert_eq!(derive_psl("*ľubiti").output, "ljubitj");
     assert_eq!(derive_psl("*nesti").output, "njesti");
-    assert_eq!(derive_psl("*moťi").output, "moczj");
-    assert_eq!(derive_psl("*berťi").output, "bjerjeczj");
-    assert_eq!(derive_psl("*telkti").output, "toloczj");
+    assert_eq!(derive_psl("*pekti").output, "pjekti");
+    assert_eq!(derive_psl("*mogti").output, "mogti");
+    assert_eq!(derive_psl("*bergti").output, "bjerjegti");
+    assert_eq!(derive_psl("*telkti").output, "tolokti");
 }
 
 #[test]
@@ -163,7 +172,7 @@ fn section_2_6a_ocs_learned_doublets() {
     }
 
     // Ineligible words must not trigger false doublets
-    for ineligible in ["dom", "ruka", "okno", "lis", "mylo"] {
+    for ineligible in ["dom", "ruka", "okno", "ljes", "mylo"] {
         assert!(
             !is_eligible_for_ocs_doublet(ineligible),
             "{ineligible} should not be eligible for OCS doublet"
@@ -174,9 +183,19 @@ fn section_2_6a_ocs_learned_doublets() {
 #[test]
 fn commuting_square_projections_work_for_ru_uk_pl() {
     let les = derive_psl("*lěsъ");
-    assert_eq!(les.output, "lis");
+    assert_eq!(les.output, "ljes");
     assert_eq!(project_trace_to_russian(&les), "лес");
     assert_eq!(project_trace_to_ukrainian(&les, false), "ліс");
+
+    let volk = derive_psl("*vьlkъ");
+    assert_eq!(volk.output, "volk");
+    assert_eq!(project_trace_to_russian(&volk), "волк");
+    assert_eq!(project_trace_to_ukrainian(&volk, false), "вовк");
+
+    let pekti = derive_psl("*pekti");
+    assert_eq!(pekti.output, "pjekti");
+    assert_eq!(project_trace_to_russian(&pekti), "печь");
+    assert_eq!(project_trace_to_ukrainian(&pekti, true), "пекти");
 
     let svet = derive_psl("*světja");
     assert_eq!(project_to_russian(&svet.output), "свеча");
@@ -313,9 +332,9 @@ fn section_12_3_loans_latin_greek_sanskrit_modern() {
         assert!(is_valid_ruthenian_ascii(&res.ruthenian));
     }
 
-    // Sanskrit (§12.3)
+    // Sanskrit (§12.3: short -a and long -ā both stay -a -> decl. I)
     let skt_cases = [
-        ("dharma", "dharm", LoanGender::Masculine, LoanDeclension::II),
+        ("dharma", "darma", LoanGender::Feminine, LoanDeclension::I),
         (
             "karman",
             "karman",
@@ -337,8 +356,9 @@ fn section_12_3_loans_latin_greek_sanskrit_modern() {
         ("phalam", "palo", LoanGender::Neuter, LoanDeclension::II),
         ("vidyā", "vidja", LoanGender::Feminine, LoanDeclension::I),
     ];
-    for (lemma, _hint, gender, decl) in skt_cases {
+    for (lemma, expected, gender, decl) in skt_cases {
         let res = adapt_sanskrit(lemma, "noun");
+        assert_eq!(res.ruthenian, expected, "adapt_sanskrit({lemma})");
         assert_eq!(
             res.gender,
             Some(gender),
@@ -353,7 +373,8 @@ fn section_12_3_loans_latin_greek_sanskrit_modern() {
         );
         assert!(is_valid_ruthenian_ascii(&res.ruthenian));
     }
-    assert_eq!(adapt_sanskrit("yoga", "noun").ruthenian, "jog");
+    assert_eq!(adapt_sanskrit("yoga", "noun").ruthenian, "joga");
+    assert_eq!(adapt_sanskrit("dharma", "noun").ruthenian, "darma");
     assert_eq!(adapt_sanskrit("mahātva", "noun").ruthenian, "mahastvo");
     assert_eq!(adapt_sanskrit("śūnyatā", "noun").ruthenian, "szunjostj'");
     assert_eq!(adapt_sanskrit("vidyā", "noun").ruthenian, "vidja");
@@ -588,12 +609,12 @@ fn playground_runs_custom_rules_and_enforces_dos_bounds() {
 fn law_1_nfd_nfc_equivalence_for_psl_and_loans() {
     // Proto-Slavic NFD inputs must match their NFC counterparts identically.
     let psl_nfd_nfc = [
-        ("le\u{030c}sъ", "lěsъ", "lis"),
+        ("le\u{030c}sъ", "lěsъ", "ljes"),
         ("pe\u{0328}tь", "pętь", "pjatj"),
         ("ro\u{0328}ka", "rǫka", "ruka"),
         ("med\u{030c}a", "meďa", "mjedzza"),
         ("*ro\u{0328}\u{0304}ka", "*rǭka", "ruka"),
-        ("*le\u{030c}\u{0300}sъ", "*lě̀sъ", "lis"),
+        ("*le\u{030c}\u{0300}sъ", "*lě̀sъ", "ljes"),
         ("*vьs\u{0301}ь", "*vьśь", "vjesj"),
     ];
     for (nfd, nfc, expected) in psl_nfd_nfc {
@@ -660,7 +681,7 @@ fn law_2_word_final_soft_sign_preserved_after_hushing_consonants() {
         ("*moťь", "moczj", "мочь"),
         ("*vъšь", "voszj", "вошь"),
         ("*rъžь", "rozzj", "рожь"),
-        ("*rěčь", "riczj", "речь"),
+        ("*rěčь", "rjeczj", "речь"),
     ];
     for (proto, expected_qru, expected_ru) in cases {
         let trace = derive_psl(proto);
@@ -729,7 +750,7 @@ fn law_3_belarusian_short_u_round_trips_in_all_positions() {
 }
 
 #[test]
-fn law_4_class_5_verb_infinitive_eti_gives_jetj_while_root_yat_stays_i() {
+fn law_4_class_5_verb_infinitive_eti_and_root_yat_uniformly_give_je() {
     let vid = derive_psl("*viděti");
     assert_eq!(vid.output, "vidjetj");
     assert_eq!(project_trace_to_russian(&vid), "видеть");
@@ -740,13 +761,14 @@ fn law_4_class_5_verb_infinitive_eti_gives_jetj_while_root_yat_stays_i() {
     assert_eq!(project_trace_to_russian(&let_v), "лететь");
     assert_eq!(project_trace_to_ukrainian(&let_v, true), "летіти");
 
-    // Root yat `*ě` stays `i` while thematic `-ěti` becomes `-jetj` (§7.3).
+    // Both root yat `*ě` and thematic `-ěti` give `je` uniformly (Option A, §2.6).
     let sed = derive_psl("*sěděti");
-    assert_eq!(sed.output, "sidjetj");
+    assert_eq!(sed.output, "sjedjetj");
     assert!(sed.has_yat);
+    assert_eq!(project_trace_to_ukrainian(&sed, true), "сідіти");
 
     let bel = derive_psl("*bělěti");
-    assert_eq!(bel.output, "biljetj");
+    assert_eq!(bel.output, "bjeljetj");
     assert_eq!(project_trace_to_russian(&bel), "белеть");
     assert_eq!(project_trace_to_ukrainian(&bel, true), "біліти");
 
@@ -755,10 +777,9 @@ fn law_4_class_5_verb_infinitive_eti_gives_jetj_while_root_yat_stays_i() {
     assert_eq!(project_trace_to_russian(&gre), "греть");
     assert_eq!(project_trace_to_ukrainian(&gre, true), "гріти");
 
-    // Non-infinitive yat continues to give `i`, and hushing + `-ěti` still backs to `-atj`.
-    assert_eq!(derive_psl("*lěsъ").output, "lis");
-    assert_eq!(derive_psl("*xlěbъ").output, "hlib");
-    assert_eq!(derive_psl("*domě").output, "domi");
+    // Lexical yat gives `je`, and hushing + `-ěti` still backs to `-atj`.
+    assert_eq!(derive_psl("*lěsъ").output, "ljes");
+    assert_eq!(derive_psl("*xlěbъ").output, "hljeb");
     assert_eq!(derive_psl("*slyšěti").output, "slyszatj");
     assert_eq!(derive_psl("*ležěti").output, "ljezzatj");
 }
@@ -968,10 +989,10 @@ fn all_four_loan_adapters_emit_self_describing_citation_forms() {
         ),
         // Sanskrit
         (
-            adapt_sanskrit("deva", "noun anim"),
-            "Dev",
+            adapt_sanskrit("deva", "noun masc"),
+            "Deva'",
             LoanGender::Masculine,
-            LoanDeclension::II,
+            LoanDeclension::I,
         ),
         (
             adapt_sanskrit("rājā", "noun masc"),
@@ -1341,7 +1362,7 @@ fn law_10_east_slavic_exhaustive_singles_and_pairs_round_trip() {
 fn law_11_ocs_doublet_idempotence_and_orthography() {
     let words = [
         "golova", "gorod", "moloko", "bjerjeg", "djerjevo", "svjetcza", "mjedzza", "odin",
-        "oljenj", "dom", "kniga", "voda", "polje", "ruka", "noczj", "lis", "svit", "vorota",
+        "oljenj", "dom", "kniga", "voda", "polje", "ruka", "noczj", "ljes", "svjet", "vorota",
         "zoloto", "poroh",
     ];
     for w in words {

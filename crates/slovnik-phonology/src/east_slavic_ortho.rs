@@ -219,8 +219,8 @@ fn starts_with_ascii_fold(hay: &str, needle: &str) -> bool {
     true
 }
 
-/// Dobavljajet rusinskuju zapisj bukvy v nuzznom registri: strocznymi bukvami; cilikom
-/// zaglavnymi bukvami, jesli ciloje slovo jest zaglavnoje; inaczeje toljko s pjervoj zaglavnoj
+/// Dobavljajet rusinskuju zapisj bukvy v nuzznom registri: strocznymi bukvami; cjelikom
+/// zaglavnymi bukvami, jesli cjeloje slovo jest zaglavnoje; inaczeje toljko s pjervoj zaglavnoj
 /// bukvoj (`Щ` → `Szcz`).
 fn push_cased(lat: &str, upper: bool, all_upper: bool, out: &mut String) {
     if !upper {
@@ -493,7 +493,7 @@ impl Codec {
 ///
 /// Kazzdyj vid apostrofogo sja stanovit `'`. Znaki, kotoryje nje jesut ukrainskije bukvy, prohodjat
 /// bjez izmjenjenijego. Slovo, v kotorom kazzdaja bukva jest zaglavnaja i bukvov jest hotja by
-/// dvje, ostavajet zaglavnoje cilikom.
+/// dvje, ostavajet zaglavnoje cjelikom.
 pub fn uk_to_ruthenian(uk: &str) -> String {
     UK_CODEC.encode(uk)
 }

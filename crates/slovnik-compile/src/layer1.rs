@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 use slovnik_phonology::{
     derive_psl, generate_ocs_doublet, is_valid_ruthenian_ascii, levenshtein_chars,
     normalize_cyrillic_for_compare, normalize_psl, project_to_polish_approx, project_to_russian,
-    project_trace_to_russian, project_trace_to_ukrainian,
+    project_trace_to_russian, project_trace_to_ukrainian, ruthenian_to_be,
 };
 
 use crate::CompileError;
@@ -131,6 +131,8 @@ pub struct Layer1Output {
     pub commuting_report: CommutingSquareReport,
     /// Multi-language Slavic cognate rows for dialectometry.
     pub cognate_rows: Vec<CognateRow>,
+    /// `*-ťi` infinitives to their etymological `*-kti`/`*-gti` (see `velar_infinitive`).
+    pub velar_infinitives: BTreeMap<String, String>,
     /// Rod i oduszevljennostj po etimonu.
     pub grammatical_hints: BTreeMap<EntryKey, GrammaticalHints>,
 }
@@ -165,6 +167,110 @@ fn collect_descendants_recursive(
         // Always descend past parent nodes even when `node.word` is Some!
         collect_descendants_recursive(&node.descendants, is_ocs, langs_present, words_by_lang);
     }
+}
+
+/// Sister languages shown beside an entry, in display order.
+const REFLEX_LANGS: [&str; 7] = ["zle-ort", "orv", "ru", "uk", "be", "pl", "cu"];
+
+/// The etymological velar infinitive of a page that cites the fused `*-ťi`.
+///
+/// Wiktionary writes `*peťi` and `*moťi` for `*pek-ti` and `*mog-ti`; the
+/// l-participle on the same page (`*peklъ`, `*moglъ`) still shows the stem
+/// consonant that the Ruthenian infinitive keeps (§7.3: `pjekti`, `mogti`).
+fn velar_infinitive(raw: &RawEntry, psl_norm: &str) -> Option<String> {
+    let stem = psl_norm.strip_suffix("ťi")?;
+    let velar = raw
+        .forms
+        .iter()
+        .filter(|form| form.tags.iter().any(|t| t == "l-participle"))
+        .find_map(|form| {
+            normalize_psl(&form.form)
+                .strip_suffix("lъ")?
+                .chars()
+                .last()
+                .filter(|c| matches!(c, 'k' | 'g'))
+        })?;
+    Some(format!("{stem}{velar}ti"))
+}
+
+/// The same restoration for a prefixed verb cited without a page of its own:
+/// `*zapeťi` follows `*peťi`, by the longest known base.
+pub fn restore_cited_velar(psl_norm: &str, known: &BTreeMap<String, String>) -> Option<String> {
+    psl_norm.char_indices().find_map(|(at, _)| {
+        let base = known.get(&psl_norm[at..])?;
+        Some(format!("{}{base}", &psl_norm[..at]))
+    })
+}
+
+/// The attested reflex of one etymon in every sister language.
+///
+/// A page lists derivatives and Church Slavonic loans beside the direct
+/// descendant (`*drugъ` lists Russian `другой` before `друг`). `projections`
+/// holds the form the sound laws predict: the first listed word within one edit
+/// of the closest one is the direct reflex. The page's order decides inside
+/// that margin, because a prediction may favour a rare variant (Polish `les`
+/// over `las`). Without a projection the first inherited word is taken.
+fn attested_reflexes(
+    nodes: &[RawDescendant],
+    projections: &BTreeMap<&str, String>,
+) -> BTreeMap<String, String> {
+    fn collect<'a>(
+        nodes: &'a [RawDescendant],
+        in_ocs_branch: bool,
+        out: &mut BTreeMap<&'a str, Vec<(bool, String)>>,
+    ) {
+        for node in nodes {
+            let borrowed = in_ocs_branch
+                || node.raw_tags.iter().chain(&node.tags).any(|t| {
+                    let t = t.to_ascii_lowercase();
+                    t.contains("church slavonic") || t.contains("borrowed")
+                });
+            if let Some(word) = &node.word {
+                // Stress marks are dictionary notation, not spelling.
+                let word: String = word
+                    .trim()
+                    .chars()
+                    .filter(|c| !matches!(c, '\u{0300}' | '\u{0301}'))
+                    .collect();
+                let glagolitic = word.chars().any(|c| ('\u{2C00}'..='\u{2C5F}').contains(&c));
+                let pre_reform =
+                    matches!(node.lang_code.as_str(), "ru" | "uk" | "be") && word.ends_with('ъ');
+                if !word.is_empty()
+                    && !word.starts_with(['*', '-'])
+                    && !glagolitic
+                    && !pre_reform
+                {
+                    out.entry(node.lang_code.as_str())
+                        .or_default()
+                        .push((borrowed, word));
+                }
+            }
+            let ocs = borrowed || node.lang_code == "cu";
+            collect(&node.descendants, ocs, out);
+        }
+    }
+    let mut words = BTreeMap::new();
+    collect(nodes, false, &mut words);
+    REFLEX_LANGS
+        .iter()
+        .filter_map(|&lang| {
+            let words = words.get(lang)?;
+            let inherited = words.iter().any(|(borrowed, _)| !borrowed);
+            let ranked: Vec<(usize, &String)> = words
+                .iter()
+                .filter(|(borrowed, _)| !(inherited && *borrowed))
+                .map(|(_, word)| {
+                    let distance = projections.get(lang).map_or(0, |predicted| {
+                        levenshtein_chars(predicted, &normalize_cyrillic_for_compare(word))
+                    });
+                    (distance, word)
+                })
+                .collect();
+            let closest = ranked.iter().map(|(distance, _)| *distance).min()?;
+            let (_, word) = ranked.iter().find(|(distance, _)| *distance <= closest + 1)?;
+            Some((lang.to_owned(), (*word).clone()))
+        })
+        .collect()
 }
 
 fn russian_candidates(proto_word: &str, base_ru: &str, pos: &str) -> Vec<String> {
@@ -430,7 +536,14 @@ pub fn run_layer1(
         let pos = canonical_pos(&raw.pos).to_owned();
         let is_verb = pos == "verb";
 
-        let trace = derive_psl(psl_raw);
+        let trace = match velar_infinitive(&raw, &psl_norm) {
+            Some(infinitive) => {
+                let trace = derive_psl(&infinitive);
+                out.velar_infinitives.insert(psl_norm.clone(), infinitive);
+                trace
+            }
+            None => derive_psl(psl_raw),
+        };
         let qru_raw = trace.output.trim();
         let qru = if qru_raw.chars().any(|c| c.is_ascii_alphabetic())
             && is_valid_ruthenian_ascii(qru_raw)
@@ -471,6 +584,15 @@ pub fn run_layer1(
         let ru_yat = project_trace_to_russian(&trace);
         let uk_yat = project_trace_to_ukrainian(&trace, is_verb);
         let pl_approx = project_to_polish_approx(&qru);
+        let reflexes = attested_reflexes(
+            &raw.descendants,
+            &BTreeMap::from([
+                ("ru", ru_yat.clone()),
+                ("uk", uk_yat.clone()),
+                ("be", ruthenian_to_be(&qru)),
+                ("pl", pl_approx.clone()),
+            ]),
+        );
 
         let (ru_dist, uk_dist, best_pred_ru, best_att_ru) = update_split_metrics(
             &mut out.commuting_report.all_entries,
@@ -704,6 +826,7 @@ pub fn run_layer1(
                 pbs_etymon: pbs_etymon.clone(),
                 derivation_steps: derivation_steps.clone(),
                 attested_sources: BTreeMap::new(),
+                reflexes: reflexes.clone(),
                 tier: best_tier,
                 confidence: Confidence::ExactSoundLaw,
                 english_origin: None,
@@ -722,6 +845,9 @@ pub fn run_layer1(
             for w in list {
                 entry.provenance.add_source(lang, w);
             }
+        }
+        for (lang, word) in reflexes {
+            entry.provenance.reflexes.entry(lang).or_insert(word);
         }
         if entry.provenance.ocs_doublet.is_none() {
             entry.provenance.ocs_doublet = ocs_doublet_word.clone();
@@ -765,6 +891,7 @@ pub fn run_layer1(
                         pbs_etymon: pbs_etymon.clone(),
                         derivation_steps: d_steps,
                         attested_sources: BTreeMap::new(),
+                        reflexes: BTreeMap::new(),
                         tier: SourceTier::Secondary,
                         confidence: Confidence::DoubletRule,
                         english_origin: None,
@@ -841,6 +968,58 @@ pub fn merge_senses(target: &mut Vec<CompiledSense>, incoming: Vec<CompiledSense
             existing.tags.extend(inc.tags);
         } else {
             target.push(inc);
+        }
+    }
+}
+
+#[cfg(test)]
+mod reflex_tests {
+    use super::*;
+
+    fn raw(json: &str) -> RawEntry {
+        serde_json::from_str(json).unwrap()
+    }
+
+    #[test]
+    fn velar_infinitives_recover_the_stem_consonant() {
+        let page = |word: &str, participle: &str| {
+            raw(&format!(
+                r#"{{"word":"{word}","pos":"verb","forms":[{{"form":"{participle}","tags":["l-participle"]}}]}}"#
+            ))
+        };
+        for (word, participle, expected) in [
+            ("peťi", "peklъ", "pjekti"),
+            ("moťi", "moglъ", "mogti"),
+            ("berťi", "berglъ", "bjerjegti"),
+        ] {
+            let restored = velar_infinitive(&page(word, participle), word).unwrap();
+            assert_eq!(derive_psl(&restored).output, expected);
+        }
+        let known = BTreeMap::from([("peťi".to_owned(), "pekti".to_owned())]);
+        let cited = restore_cited_velar("zapeťi", &known).unwrap();
+        assert_eq!(derive_psl(&cited).output, "zapjekti");
+        assert_eq!(restore_cited_velar("dъťi", &known), None);
+        assert_eq!(velar_infinitive(&page("vьrťi", "vьrxlъ"), "vьrťi"), None);
+        assert_eq!(velar_infinitive(&page("pasti", "paslъ"), "pasti"), None);
+    }
+
+    #[test]
+    fn attested_reflexes_skip_derivatives_loans_and_old_spellings() {
+        let page = raw(
+            r#"{"word":"*drugъ","pos":"noun","descendants":[
+            {"lang_code":"ru","word":"друго́й"},{"lang_code":"ru","word":"другъ"},{"lang_code":"ru","word":"друг"},
+            {"lang_code":"pl","word":"las"},{"lang_code":"pl","word":"les"},
+            {"lang_code":"cu","word":"ⰴⱃⱆⰳⱏ"},{"lang_code":"cu","word":"дроугъ"},
+            {"lang_code":"uk","word":"град","tags":["borrowed"]},{"lang_code":"uk","word":"го́род"}]}"#,
+        );
+        let projections = BTreeMap::from([
+            ("ru", "друг".to_owned()),
+            ("pl", "les".to_owned()),
+            ("uk", "град".to_owned()),
+        ]);
+        let found = attested_reflexes(&page.descendants, &projections);
+        for (lang, form) in [("ru", "друг"), ("pl", "las"), ("cu", "дроугъ"), ("uk", "город")] {
+            assert_eq!(found[lang], form, "{lang}");
         }
     }
 }
