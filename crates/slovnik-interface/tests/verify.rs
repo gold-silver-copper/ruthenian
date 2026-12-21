@@ -623,9 +623,6 @@ fn site_files_contain_no_unconverted_interface_literals() {
         "aside",
         "inspection",
         // DOM / CSS / JS / Web API tokens
-        "div",
-        "seam",
-        "aria-hidden",
         ":focus-within",
         "--keyboard",
         "--available",

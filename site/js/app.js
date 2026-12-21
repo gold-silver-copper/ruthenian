@@ -22,8 +22,9 @@ const data = createDataClient('./data');
 // Use the very same stitch planner, palette and WebGL/Canvas fallback as Grift.
 // Load independently: even an offline dictionary must not wait for embroidery.
 async function initCloth() {
-  const { startCloth } = await import(new URL('https://grift.rs/cloth.js').href);
-  startCloth(null);
+  const { startCloth } = await import(new URL('https://grift.rs/cloth.js?v=38c91bb2').href);
+  const setPart = startCloth(null);
+  setPart(2); // Grift reserves part 2 for Slovnik; the renderer applies the visit seed.
   const canvas = document.getElementById('fx');
   if (canvas.hidden) return;
   const toggle = document.getElementById('cloth-toggle');
@@ -200,7 +201,6 @@ async function renderCurrentRoute() {
   if (title && (route.kind === 'slovo' || route.kind === 'glavnaja')) {
     const word = title.firstChild?.textContent || '';
     if (word.length > 10) title.style.setProperty('--word-size', `${180 / word.length}vw`);
-    if (paper.querySelector(':scope > section[data-word]')) title.after(stitch(word));
   }
   document.getElementById('wiki-content').replaceWith(paper);
   paper.addEventListener('click', (event) => inspectClick(event, ctx));
@@ -211,30 +211,6 @@ async function renderCurrentRoute() {
   const target = paper.querySelector('[data-target]') || (route.h && document.getElementById(`sec-pos-${route.h}`));
   if (target) target.scrollIntoView();
   else window.scrollTo(0, 0);
-}
-
-// Reflect a quarter pattern across both axes. The spelling picks the
-// stitches between the diamond outline and its small satellite motifs.
-function stitch(word) {
-  let seed = 1;
-  for (const letter of word) seed = Math.imul(seed, 31) + letter.codePointAt(0);
-  seed = Math.imul(seed ^ (seed >>> 16), 0x45d9f3b);
-  let thread = '';
-  for (let x = -15; x <= 15; x++) {
-    for (let y = -4; y <= 4; y++) {
-      const i = Math.abs(x), j = Math.abs(y);
-      const radius = Math.abs(i - (i <= 5 ? 0 : i <= 11 ? 8 : 14)) + j;
-      const edge = i <= 5 ? 4 : i <= 11 ? 2 : 1;
-      if (radius === edge || (radius < edge && (seed >>> (i * 2 + j) & 1))) {
-        thread += `M${4*x-1.5} ${4*y-1.5}l3 3m0 -3l-3 3`;
-      }
-    }
-  }
-  const seam = document.createElement('div');
-  seam.className = 'seam';
-  seam.setAttribute('aria-hidden', 'true');
-  seam.innerHTML = `<svg viewBox="-64 -18 128 36" width="128" height="36"><path stroke="currentColor" stroke-width="1.4" d="${thread}"/></svg>`;
-  return seam;
 }
 
 function initSearchBox() {
