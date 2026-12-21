@@ -15,8 +15,9 @@
 
 use crate::Pos;
 use ruthenian_core::{
-    Animacy, Case, Gender, Number, Person, adjective, bytj, comparative, fallback::is_unreadable,
-    l_participle, noun, numeral, ordinal, pronoun, short_adjective, superlative, that, this, verb,
+    Animacy, Case, Gender, Noun, Number, Person, adjective, bytj, comparative,
+    fallback::is_unreadable, l_participle, noun, numeral, ordinal, pronoun, short_adjective,
+    superlative, that, this, verb,
 };
 use ruthenian_orthography::to_latin_mixed;
 use serde::{Deserialize, Serialize};
@@ -1066,63 +1067,74 @@ pub fn strip_citation_marks(word: &str) -> String {
 fn normalize_extended_cyrillic(raw: &str) -> String {
     let mut out = String::with_capacity(raw.len() + 8);
     for ch in raw.chars() {
-        match ch {
-            // Strip combining stress/accent marks
-            '\u{0300}'..='\u{036F}' => {}
-            'і' => out.push('и'),
-            'І' => out.push('И'),
-            'ї' => out.push_str("йи"),
-            'Ї' => out.push_str("Йи"),
-            'є' => out.push('е'),
-            'Є' => out.push('Е'),
-            'ґ' => out.push('г'),
-            'Ґ' => out.push('Г'),
-            'ў' => out.push('в'),
-            'Ў' => out.push('В'),
-            'ѣ' => out.push('и'),
-            'Ѣ' => out.push('И'),
-            'ѫ' => out.push('у'),
-            'Ѫ' => out.push('У'),
-            'ѧ' => out.push('я'),
-            'Ѧ' => out.push('Я'),
-            'ё' => out.push('е'),
-            'Ё' => out.push('Е'),
-            'ѵ' => out.push('и'),
-            'Ѵ' => out.push('И'),
-            'ѳ' => out.push('ф'),
-            'Ѳ' => out.push('Ф'),
-            'ѕ' => out.push('з'),
-            'Ѕ' => out.push('З'),
-            'ћ' => out.push('ч'),
-            'Ћ' => out.push('Ч'),
-            'ђ' => out.push_str("дж"),
-            'Ђ' => out.push_str("Дж"),
-            'љ' => out.push_str("ль"),
-            'Љ' => out.push_str("Ль"),
-            'њ' => out.push_str("нь"),
-            'Њ' => out.push_str("Нь"),
-            'џ' => out.push_str("дж"),
-            'Џ' => out.push_str("Дж"),
-            'ј' => out.push('й'),
-            'Ј' => out.push('Й'),
-            _ => out.push(ch),
+        if ('\u{0300}'..='\u{036F}').contains(&ch) {
+            continue;
+        }
+        let lower = ch.to_lowercase().next().unwrap_or(ch);
+        let mapped = match lower {
+            'і' | 'ѣ' | 'ѵ' => Some("и"),
+            'ї' => Some("йи"),
+            'є' | 'ё' => Some("е"),
+            'ґ' => Some("г"),
+            'ў' => Some("в"),
+            'ѫ' => Some("у"),
+            'ѧ' => Some("я"),
+            'ѳ' => Some("ф"),
+            'ѕ' => Some("з"),
+            'ћ' => Some("ч"),
+            'ђ' | 'џ' => Some("дж"),
+            'љ' => Some("ль"),
+            'њ' => Some("нь"),
+            'ј' => Some("й"),
+            _ => None,
+        };
+        if let Some(rep) = mapped {
+            if ch.is_uppercase() {
+                let mut chars = rep.chars();
+                if let Some(first) = chars.next() {
+                    for u in first.to_uppercase() {
+                        out.push(u);
+                    }
+                    out.push_str(chars.as_str());
+                }
+            } else {
+                out.push_str(rep);
+            }
+        } else {
+            out.push(ch);
         }
     }
     out
 }
 
-/// Prjevraszczajet ljubuju stroku `Unicode` (kirillicu, poljskije, czeszskije i
-/// latinskije nadstrocznyje znaki, praslavjanskije znaki ili njeizvjestnyje
-/// anglijskije slova) v czistyje normativnyje rusinskije bukvy `ASCII` po §2
-/// (`a`–`z`, `'`): bjez `q/w/x`, bjez kirillicy, bjez nadstrocznyh znakov.
+/// Skladyvajet nadstrocznuju ili slavjanskuju latinskuju bukvu (v malom rjegistri) v `ASCII`.
+fn fold_diacritic(lower: char) -> Option<&'static str> {
+    Some(match lower {
+        'á' | 'à' | 'â' | 'ä' | 'ã' | 'å' | 'ā' | 'ă' | 'ą' => "a",
+        'é' | 'è' | 'ê' | 'ë' | 'ē' | 'ĕ' | 'ė' | 'ę' => "e",
+        'ě' => "je",
+        'í' | 'ì' | 'î' | 'ï' | 'ĩ' | 'ī' | 'ĭ' | 'į' => "i",
+        'ó' | 'ò' | 'ô' | 'ö' | 'õ' | 'ø' | 'ō' | 'ŏ' | 'ő' => "o",
+        'ú' | 'ù' | 'û' | 'ü' | 'ũ' | 'ū' | 'ŭ' | 'ů' | 'ű' | 'ų' => "u",
+        'ý' | 'ÿ' => "y",
+        'ć' | 'č' | 'ç' => "cz",
+        'š' | 'ś' | 'ş' => "sz",
+        'ž' | 'ź' | 'ż' => "zz",
+        'ł' | 'ĺ' | 'ľ' => "l",
+        'ń' | 'ň' | 'ñ' => "nj",
+        'ř' | 'ŕ' => "r",
+        'ť' | 'ţ' => "tj",
+        'ď' | 'đ' => "dj",
+        _ => return None,
+    })
+}
+
+/// Prisposobljajet czuzzeje slovo k normativnym rusinskim bukvam `ASCII` po §2.
 pub fn adapt_word_to_ruthenian(raw: &str) -> String {
     if raw.is_empty() {
         return String::new();
     }
-    // 1. If it contains Cyrillic, transliterate directly with ruthenian-orthography
-    //    and skip English digraph rules (so `othod` never becomes `otod`).
-    let has_cyr = raw.chars().any(|c| ('\u{0400}'..='\u{052F}').contains(&c));
-    if has_cyr {
+    if raw.chars().any(|c| ('\u{0400}'..='\u{052F}').contains(&c)) {
         let norm = normalize_extended_cyrillic(raw);
         let lat = to_latin_mixed(&norm).0;
         let clean = sanitize_ruthenian_ascii(&lat).to_ascii_lowercase();
@@ -1132,138 +1144,68 @@ pub fn adapt_word_to_ruthenian(raw: &str) -> String {
             .collect();
         return enforce_ruthenian_ortho(&filtered);
     }
-    let ascii_seed = raw.to_owned();
 
-    // 2. Fold any remaining Latin/Slavic diacritics into pure ASCII digraphs.
-    let mut folded = String::with_capacity(ascii_seed.len() + 4);
-    for ch in ascii_seed.chars() {
+    let mut folded = String::with_capacity(raw.len() + 4);
+    for ch in raw.chars() {
         let lower = ch.to_lowercase().next().unwrap_or(ch);
-        match lower {
-            'a'..='z' => folded.push(lower),
-            '0'..='9' | '-' => folded.push(lower),
-            '\'' | '’' | 'ʼ' => folded.push('\''),
-            'á' | 'à' | 'â' | 'ä' | 'ã' | 'å' | 'ā' | 'ă' | 'ą' => folded.push('a'),
-            'é' | 'è' | 'ê' | 'ë' | 'ē' | 'ĕ' | 'ė' | 'ę' => folded.push('e'),
-            'ě' => folded.push_str("je"),
-            'í' | 'ì' | 'î' | 'ï' | 'ĩ' | 'ī' | 'ĭ' | 'į' => folded.push('i'),
-            'ó' | 'ò' | 'ô' | 'ö' | 'õ' | 'ø' | 'ō' | 'ŏ' | 'ő' => folded.push('o'),
-            'ú' | 'ù' | 'û' | 'ü' | 'ũ' | 'ū' | 'ŭ' | 'ů' | 'ű' | 'ų' => folded.push('u'),
-            'ý' | 'ÿ' => folded.push('y'),
-            'ć' | 'č' | 'ç' => folded.push_str("cz"),
-            'š' | 'ś' | 'ş' => folded.push_str("sz"),
-            'ž' | 'ź' | 'ż' => folded.push_str("zz"),
-            'ł' | 'ĺ' | 'ľ' => folded.push('l'),
-            'ń' | 'ň' | 'ñ' => folded.push_str("nj"),
-            'ř' | 'ŕ' => folded.push('r'),
-            'ť' | 'ţ' => folded.push_str("tj"),
-            'ď' | 'đ' => folded.push_str("dj"),
-            'ß' => folded.push_str("ss"),
-            'æ' => folded.push_str("je"),
-            'œ' => folded.push('e'),
-            'θ' | 'þ' => folded.push('t'),
-            'ð' => folded.push('d'),
-            'ə' | 'ɐ' => folded.push('a'),
-            'ɔ' => folded.push('o'),
-            'ɛ' => folded.push('e'),
-            'ɪ' => folded.push('i'),
-            'ʊ' => folded.push('u'),
-            'ŋ' => folded.push_str("ng"),
-            'ʃ' => folded.push_str("sz"),
-            'ʒ' => folded.push_str("zz"),
-            _ => {}
-        }
-    }
-
-    // 3. Apply English/Latin -> Ruthenian orthographic spelling adaptation
-    //    (eliminating q, w, x and English digraphs ch/sh/ph/th/ck/oo/ee).
-    let bytes = folded.as_bytes();
-    let mut out = String::with_capacity(folded.len() + 4);
-    let mut i = 0;
-    while i < bytes.len() {
-        let cur = bytes.get(i).copied().unwrap_or(b' ');
-        let next = bytes.get(i + 1).copied();
-        let next2 = bytes.get(i + 2).copied();
-        let next3 = bytes.get(i + 3).copied();
-
-        if cur == b't' && next == Some(b'i') && next2 == Some(b'o') && next3 == Some(b'n') {
-            out.push_str("cija");
-            i += 4;
-            continue;
-        }
-        if cur == b's' && next == Some(b'i') && next2 == Some(b'o') && next3 == Some(b'n') {
-            out.push_str("sija");
-            i += 4;
-            continue;
-        }
-        if cur == b'c' && next == Some(b'h') {
-            out.push_str("cz");
-            i += 2;
-            continue;
-        }
-        if cur == b's' && next == Some(b'h') {
-            out.push_str("sz");
-            i += 2;
-            continue;
-        }
-        if cur == b'z' && next == Some(b'h') {
-            out.push_str("zz");
-            i += 2;
-            continue;
-        }
-        if cur == b'p' && next == Some(b'h') {
-            out.push('f');
-            i += 2;
-            continue;
-        }
-        if cur == b't' && next == Some(b'h') {
-            out.push('t');
-            i += 2;
-            continue;
-        }
-        if cur == b'c' && next == Some(b'k') {
-            out.push('k');
-            i += 2;
-            continue;
-        }
-        if cur == b'q' && next == Some(b'u') {
-            out.push_str("kv");
-            i += 2;
-            continue;
-        }
-        if cur == b'w' && next == Some(b'h') {
-            out.push('v');
-            i += 2;
-            continue;
-        }
-        if cur == b'e' && next == Some(b'e') {
-            out.push('i');
-            i += 2;
-            continue;
-        }
-        if cur == b'o' && next == Some(b'o') {
-            out.push('u');
-            i += 2;
-            continue;
-        }
-        match cur {
-            b'q' => out.push('k'),
-            b'w' => out.push('v'),
-            b'x' => out.push_str("ks"),
-            b'c' => {
-                // Keep normative Ruthenian digraph `cz` (and `szcz`) or `c` before e/i/y
-                if matches!(next, Some(b'z' | b'e' | b'i' | b'y')) {
-                    out.push('c');
-                } else {
-                    out.push('k');
-                }
+        if let Some(rep) = fold_diacritic(lower) {
+            folded.push_str(rep);
+        } else {
+            match lower {
+                'a'..='z' | '0'..='9' | '-' => folded.push(lower),
+                '\'' | '’' | 'ʼ' => folded.push('\''),
+                'ß' => folded.push_str("ss"),
+                'æ' => folded.push_str("je"),
+                'œ' | 'ɛ' => folded.push('e'),
+                'θ' | 'þ' => folded.push('t'),
+                'ð' => folded.push('d'),
+                'ə' | 'ɐ' => folded.push('a'),
+                'ɔ' => folded.push('o'),
+                'ɪ' => folded.push('i'),
+                'ʊ' => folded.push('u'),
+                'ŋ' => folded.push_str("ng"),
+                'ʃ' => folded.push_str("sz"),
+                'ʒ' => folded.push_str("zz"),
+                _ => {}
             }
-            _ => out.push(cur as char),
         }
-        i += 1;
     }
 
-    // 4. Enforce §2.2 Rule 2a (never `j` after `cz`/`szcz`/`sz`/`zz`/`j` before a vowel)
-    //    and strip trailing citation apostrophes in running prose.
+    const DIGRAPHS: &[(&str, &str)] = &[
+        ("tion", "cija"),
+        ("sion", "sija"),
+        ("ch", "cz"),
+        ("sh", "sz"),
+        ("zh", "zz"),
+        ("ph", "f"),
+        ("th", "t"),
+        ("ck", "k"),
+        ("qu", "kv"),
+        ("wh", "v"),
+        ("ee", "i"),
+        ("oo", "u"),
+    ];
+    let mut out = String::with_capacity(folded.len() + 4);
+    let mut rest = folded.as_str();
+    while !rest.is_empty() {
+        if let Some(&(pat, rep)) = DIGRAPHS.iter().find(|&&(p, _)| rest.starts_with(p)) {
+            out.push_str(rep);
+            rest = rest.get(pat.len()..).unwrap_or("");
+            continue;
+        }
+        let mut chars = rest.chars();
+        let cur = chars.next().unwrap_or(' ');
+        let next = chars.clone().next();
+        match cur {
+            'q' => out.push('k'),
+            'w' => out.push('v'),
+            'x' => out.push_str("ks"),
+            'c' if !matches!(next, Some('z' | 'e' | 'i' | 'y')) => out.push('k'),
+            _ => out.push(cur),
+        }
+        rest = chars.as_str();
+    }
+
     enforce_ruthenian_ortho(&out)
 }
 
@@ -1272,32 +1214,23 @@ pub fn adapt_word_to_ruthenian(raw: &str) -> String {
 /// anglijskih digrafov (sohranjajet `cz`, `sz`, `zz`, `szcz`, `ja`, `je`, `jo`,
 /// `ju`, `'`).
 pub fn sanitize_ruthenian_ascii(raw: &str) -> String {
-    let has_cyr = raw.chars().any(|c| ('\u{0400}'..='\u{052F}').contains(&c));
-    let seed = if has_cyr {
-        let norm = normalize_extended_cyrillic(raw);
-        to_latin_mixed(&norm).0
+    let seed = if raw.chars().any(|c| ('\u{0400}'..='\u{052F}').contains(&c)) {
+        to_latin_mixed(&normalize_extended_cyrillic(raw)).0
     } else {
         raw.to_owned()
     };
     let mut out = String::with_capacity(seed.len() + 4);
     for ch in seed.chars() {
         match ch {
-            'A'..='Z' => {
-                let l = ch.to_ascii_lowercase();
-                match l {
-                    'q' => out.push('K'),
-                    'w' => out.push('V'),
-                    'x' => out.push_str("Ks"),
-                    _ => out.push(ch),
-                }
-            }
-            'a'..='z' => match ch {
-                'q' => out.push('k'),
-                'w' => out.push('v'),
-                'x' => out.push_str("ks"),
-                _ => out.push(ch),
-            },
-            '0'..='9'
+            'Q' => out.push('K'),
+            'W' => out.push('V'),
+            'X' => out.push_str("Ks"),
+            'q' => out.push('k'),
+            'w' => out.push('v'),
+            'x' => out.push_str("ks"),
+            'A'..='Z'
+            | 'a'..='z'
+            | '0'..='9'
             | ' '
             | '.'
             | ','
@@ -1330,39 +1263,20 @@ pub fn sanitize_ruthenian_ascii(raw: &str) -> String {
             | '≠'
             | '✓'
             | '\n' => out.push(ch),
-            'á' | 'à' | 'â' | 'ä' | 'ã' | 'å' | 'ā' | 'ă' | 'ą' => out.push('a'),
-            'Á' | 'À' | 'Â' | 'Ä' | 'Ã' | 'Å' | 'Ā' | 'Ă' | 'Ą' => out.push('A'),
-            'é' | 'è' | 'ê' | 'ë' | 'ē' | 'ĕ' | 'ė' | 'ę' => out.push('e'),
-            'É' | 'È' | 'Ê' | 'Ë' | 'Ē' | 'Ĕ' | 'Ė' | 'Ę' => out.push('E'),
-            'ě' => out.push_str("je"),
-            'Ě' => out.push_str("Je"),
-            'í' | 'ì' | 'î' | 'ï' | 'ĩ' | 'ī' | 'ĭ' | 'į' => out.push('i'),
-            'Í' | 'Ì' | 'Î' | 'Ï' | 'Ĩ' | 'Ī' | 'Ĭ' | 'Į' => out.push('I'),
-            'ó' | 'ò' | 'ô' | 'ö' | 'õ' | 'ø' | 'ō' | 'ŏ' | 'ő' => out.push('o'),
-            'Ó' | 'Ò' | 'Ô' | 'Ö' | 'Õ' | 'Ø' | 'Ō' | 'Ŏ' | 'Ő' => out.push('O'),
-            'ú' | 'ù' | 'û' | 'ü' | 'ũ' | 'ū' | 'ŭ' | 'ů' | 'ű' | 'ų' => out.push('u'),
-            'Ú' | 'Ù' | 'Û' | 'Ü' | 'Ũ' | 'Ū' | 'Ŭ' | 'Ů' | 'Ű' | 'Ų' => out.push('U'),
-            'ý' | 'ÿ' => out.push('y'),
-            'Ý' => out.push('Y'),
-            'ć' | 'č' | 'ç' => out.push_str("cz"),
-            'Ć' | 'Č' | 'Ç' => out.push_str("Cz"),
-            'š' | 'ś' | 'ş' => out.push_str("sz"),
-            'Š' | 'Ś' | 'Ş' => out.push_str("Sz"),
-            'ž' | 'ź' | 'ż' => out.push_str("zz"),
-            'Ž' | 'Ź' | 'Ż' => out.push_str("Zz"),
-            'ł' | 'ĺ' | 'ľ' => out.push('l'),
-            'Ł' | 'Ĺ' | 'Ľ' => out.push('L'),
-            'ń' | 'ň' | 'ñ' => out.push_str("nj"),
-            'Ń' | 'Ň' | 'Ñ' => out.push_str("Nj"),
-            'ř' | 'ŕ' => out.push('r'),
-            'Ř' | 'Ŕ' => out.push('R'),
-            'ť' | 'ţ' => out.push_str("tj"),
-            'ď' | 'đ' => out.push_str("dj"),
             'ь' | 'ъ' | '’' | 'ʼ' => out.push('\''),
             'α' => out.push('a'),
             'β' => out.push('b'),
             '²' => out.push_str("^2"),
-            _ => {}
+            _ => {
+                let lower = ch.to_lowercase().next().unwrap_or(ch);
+                if let Some(rep) = fold_diacritic(lower) {
+                    if ch.is_uppercase() {
+                        out.push_str(&capitalize_first(rep));
+                    } else {
+                        out.push_str(rep);
+                    }
+                }
+            }
         }
     }
     out
@@ -1414,37 +1328,10 @@ fn inflect_noun_safe(citation: &str, case: Case, number: Number) -> String {
     strip_citation_marks(citation)
 }
 
-/// Czitajet rod i oduszevljennostj s citatnoj formy (§2.1, §3.2). Vjelikaja
-/// pjervaja bukva znaczit oduszevljennoje slovo. Okonczanije `-a` jest zzenskij
-/// rod, a s znakom `'` muzzskoj; `-o` i `-e` jest srjednij rod; `-j` s znakom
-/// `'` jest zzenskij rod; vsje ostaljnoje jest muzzskoj rod.
+/// Czitajet rod i oduszevljennostj s citatnoj formy czerjez `ruthenian_core::Noun` (§2.1, §3.2).
 fn noun_gender_and_animacy(citation: &str) -> (Gender, Animacy) {
-    let animacy = if citation
-        .chars()
-        .next()
-        .is_some_and(|c| c.is_ascii_uppercase())
-    {
-        Animacy::Animate
-    } else {
-        Animacy::Inanimate
-    };
-    let lc = citation.to_ascii_lowercase();
-    let marked = lc.ends_with('\'');
-    let base = lc.trim_end_matches('\'');
-    let gender = if base.ends_with('a') {
-        if marked {
-            Gender::Masculine
-        } else {
-            Gender::Feminine
-        }
-    } else if base.ends_with('o') || base.ends_with('e') {
-        Gender::Neuter
-    } else if base.ends_with('j') && marked {
-        Gender::Feminine
-    } else {
-        Gender::Masculine
-    };
-    (gender, animacy)
+    let r = Noun::new(citation).reading();
+    (r.gender, r.animacy)
 }
 
 /// Osnova prilagatjeljnogo dlja jadrogo: citatnaja forma bjez `-yj`, `-ij` ili
@@ -2477,69 +2364,6 @@ pub fn gloss_alternatives(gloss: &str) -> Vec<String> {
     out
 }
 
-/// Pjerjevodit odinu kanoniczeskuju mjetku czasti rjeczi v normativnoje
-/// rusinskoje slovo.
-pub fn pos_to_ruthenian(pos: &str) -> &'static str {
-    match pos {
-        "noun" => "suszczestvitjeljnoje",
-        "verb" => "glagol",
-        "adj" | "adjective" => "prilagatjeljnoje",
-        "adv" | "adverb" => "narjeczije",
-        "pron" | "pronoun" => "mistoimjenije",
-        "prep" | "preposition" => "prjedlog",
-        "conj" | "conjunction" => "sojuz",
-        "num" | "numeral" => "czislitjeljnoje",
-        "particle" => "czastica",
-        "intj" | "interjection" => "mjezzdomjetije",
-        "det" | "determiner" => "oprjedjelitjelj",
-        "name" | "proper" => "imja sobstvjennoje",
-        "affix" | "prefix" | "suffix" => "affiks",
-        "phrase" => "vyrazzenije",
-        _ => "slovo",
-    }
-}
-
-/// Pjerjevodit kod ili nazvanije slojego v normativnoje rusinskoje nazvanije.
-pub fn layer_to_ruthenian(layer: &str) -> &'static str {
-    match layer {
-        "Layer1ProtoSlavic" | "L1" => "Sloj 1 · Praslavjanskij zakon",
-        "Layer1OcsDoublet" | "OCS" => "Sloj 1a · Knizznyj dubljet",
-        "Layer2DerivationReplay" | "L2d" => "Sloj 2 · Slovoobrazovanije",
-        "Layer2MorphSegmentation" | "L2s" => "Sloj 2 · Morfjemnyj razbor",
-        "Layer3LearnedLoan" | "L3" => "Sloj 3 · Knizznoje zaimstvovanije",
-        "Layer4ModernIpaLoan" | "L4i" => "Sloj 4 · Fonjeticzeskoje zaimstvovanije",
-        "Layer4ModernSpellingLoan" | "L4s" => "Sloj 4 · Orfograficzeskoje zaimstvovanije",
-        "Layer5FallbackAligned" | "L5a" => "Sloj 5 · Zapasnoje vyravnivanije",
-        "Layer5FallbackOrtho" | "L5o" => "Sloj 5 · Zapasnaja orfografija",
-        _ => "Sloj",
-    }
-}
-
-/// Pjerjevodit kod jazykogo ili jego anglijskoje nazvanije v rusinskoje
-/// nazvanije.
-pub fn lang_name_to_ruthenian(lang: &str) -> &'static str {
-    match lang.to_ascii_lowercase().as_str() {
-        "qru" | "ruthenian" => "Rusinskij",
-        "ru" | "russian" => "Russkij",
-        "uk" | "ukrainian" => "Ukrainskij",
-        "be" | "belarusian" => "Bjelorusskij",
-        "pl" | "polish" => "Poljskij",
-        "en" | "english" => "Anglijskij",
-        "cu" | "ocs" | "old church slavonic" => "Starocjerkovnoslavjanskij",
-        "orv" | "old east slavic" => "Drjevnjerusskij",
-        "cs" | "czech" => "Czeszkij",
-        "sh" | "serbo-croatian" => "Sjerbohorvatskij",
-        "bg" | "bulgarian" => "Bolgarskij",
-        "la" | "latin" => "Latinskij",
-        "grc" | "ancient greek" => "Drjevnjegrjeczeskij",
-        "sa" | "sanskrit" => "Sanskrit",
-        "sla-pro" | "proto-slavic" => "Praslavjanskij",
-        "ine-bsl-pro" | "proto-balto-slavic" => "Prabaltoslavjanskij",
-        "ine-pro" | "proto-indo-european" => "Praindojevropjejskij",
-        _ => "Inoj jazyk",
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2547,10 +2371,7 @@ mod tests {
     #[test]
     fn every_kernel_entry_is_orthographic_before_sanitization() {
         let lex = EnQruLexicon::new();
-        assert_eq!(
-            lang_name_to_ruthenian("cs").to_ascii_lowercase(),
-            translate_en_to_qru("czech", &lex)
-        );
+        assert_eq!("czeszkij", translate_en_to_qru("czech", &lex));
         for &key in KERNEL_KEYS {
             if let Some(ClosedKind::Prep(prep, case)) = lookup_closed(key)
                 && !prep.is_empty()
