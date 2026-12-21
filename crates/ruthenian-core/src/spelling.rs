@@ -115,15 +115,14 @@ crate::dsl::letters! {
     /// vyzyvajet toljko dlja klassov, kotoryje czeredujut.
     ///
     /// `ov` → `u` jest obrazovanije osnovy klassogo 2, a nje jotacija (§7.3), i
-    /// ono zaminjajet. Ono stojit pjervym, potomu czto `njegodov` sja konczajet na
-    /// `v` i inacze by prinjalo pravilo gubnyh i dalo `njegodovlj`.
+    /// poetomu jego tu nje jest. V `lovitj` soglasnyj `v` poluczajet obszczeje
+    /// pravilo gubnyh: `lov` → `lovlj`, a nje `lu`.
     ///
     /// Pravilo `st` → `szcz` i pravilo `sk` → `szcz` iz §7.11 jestje
     /// **ustranjeni**: obszczeje pravilo sja primjenjajet k poslidnomu soglasnomu
     /// gruppy, a oba jestje smycznaja, potomu `krjest` → `krjestcz` i `isk` →
     /// `iskcz` nje trjebujetje svojih pravilov.
     pub const MUTATIONS = [
-        ov => u,
         // stops — additive
         t => tcz, d => dzz, k => kcz, g => gzz,
         p => plj, b => blj, v => vlj, m => mlj,
@@ -237,8 +236,8 @@ pub fn palatalize(stem: &str, which: Palatal) -> String {
 /// assert_ne!(mutate_present_stem("vod"), mutate_present_stem("voz"));
 /// assert_eq!(mutate_present_stem("lecz"), "lecz");   // leczitj -> leczu
 ///
-/// // Class 2's stem formation replaces rather than adds.
-/// assert_eq!(mutate_present_stem("njegodov"), "njegodu");
+/// // Only class 2 contracts -ova. A root in -ov still ends in a labial.
+/// assert_eq!(mutate_present_stem("lov"), "lovlj");
 ///
 /// // An already-mutated stem is not mutated twice.
 /// assert_eq!(mutate_present_stem("vidzz"), "vidzz");
