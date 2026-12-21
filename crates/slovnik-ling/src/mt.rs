@@ -115,9 +115,11 @@ enum Government {
     /// Otnoszenije ili otricanije: `без`, `у`, `для`, `нет` → roditjeljnyj
     /// padjezz (§9.5).
     Relation,
-    /// Cilj: `к` → datjeljnyj padjezz.
+    /// Napravljenije: `через`, `про`, `сквозь` → vinitjeljnyj padjezz.
+    Direction,
+    /// Cilj: `к`, `по`, `благодаря` → datjeljnyj padjezz.
     Goal,
-    /// Soprovozzdjenije: `с` → tvoritjeljnyj padjezz.
+    /// Soprovozzdjenije ili misto: `с`, `между`, `перед`, `над`, `под`, `за` → tvoritjeljnyj padjezz.
     Companion,
     /// Misto: `в`, `на`, `о`, `при` → mistnyj padjezz s `-i` iz jatja i s vtoroj
     /// palatalizacijej (§3.1).
@@ -144,6 +146,7 @@ impl Government {
                 Number::Singular,
                 "relation or negation → genitive",
             ),
+            Self::Direction => (Case::Accusative, Number::Singular, "direction → accusative"),
             Self::Goal => (Case::Dative, Number::Singular, "goal → dative"),
             Self::Companion => (
                 Case::Instrumental,
@@ -167,20 +170,28 @@ impl Government {
 }
 
 /// Pohozze li slovo na formu tvoritjeljnogo padjezzogo: sudit po okonczaniju i
-/// po spisoku mistoimjenijev.
+/// po spisoku mistoimjenijev. Osnova dolzzna imjetj glasnyj: `дом` nje jest
+/// tvoritjeljnyj padjezz na `-ом`.
 fn instrumental(lang: EastSlavicLang, word: &str) -> bool {
     matches!(word, "ним" | "нею" | "ними" | "мною" | "тобою")
         || (lang == EastSlavicLang::Ru && matches!(word, "мной" | "тобой" | "ней"))
         || ["ом", "ем", "им", "ою", "ею", "ами", "ями"]
             .iter()
-            .any(|suffix| word.ends_with(suffix))
+            .any(|suffix| {
+                word.strip_suffix(suffix).is_some_and(|stem| {
+                    stem.contains([
+                        'а', 'е', 'ё', 'и', 'і', 'ї', 'є', 'о', 'у', 'ы', 'э', 'ю', 'я',
+                    ])
+                })
+            })
 }
 
-/// Znaczenije ishodnogo czislitjeljnogo ot `3` do `100`; `None` dlja drugih
+/// Znaczenije ishodnogo czislitjeljnogo ot `2` do `100`; `None` dlja drugih
 /// slovov.
 fn count(lang: EastSlavicLang, word: &str) -> Option<u64> {
     use EastSlavicLang::{Ru, Uk};
     Some(match (lang, word) {
+        (_, "два") | (Ru, "две") | (Uk, "дві") => 2,
         (_, "три") => 3,
         (Ru, "четыре") | (Uk, "чотири") => 4,
         (Ru, "пять") | (Uk, "п'ять" | "п’ять" | "пʼять") => 5,
@@ -211,13 +222,27 @@ fn count(lang: EastSlavicLang, word: &str) -> Option<u64> {
 ///
 /// Russkij prjedlog `с` i ukrainskij `з` znaczat soprovozzdjenije, toljko jesli
 /// sljedujuszczeje slovo pohozze na tvoritjeljnyj padjezz; inacze znaczat
-/// istocznik. Tri i czetyrje dajut `Few`, czisla ot pjati dajut `Many`.
+/// istocznik. Pri `za` i `pod` tvoritjeljnyj padjezz znaczit misto, a
+/// vinitjeljnyj napravljenije. Dva dajet `Pair`, tri i czetyrje dajut `Few`,
+/// czisla ot pjati dajut `Many`.
 fn governor(lang: EastSlavicLang, word: &str, next: &str) -> Option<(String, Government)> {
     use EastSlavicLang::{Ru, Uk};
     use Government::*;
     if let Some(n) = count(lang, word) {
-        let target = numeral(n, Case::Nominative, Gender::Masculine, Animacy::Inanimate);
-        return Some((target, if n <= 4 { Few } else { Many }));
+        let gender = if matches!(word, "две" | "дві") {
+            Gender::Feminine
+        } else {
+            Gender::Masculine
+        };
+        let target = numeral(n, Case::Nominative, gender, Animacy::Inanimate);
+        return Some((
+            target,
+            match n {
+                2 => Pair,
+                3 | 4 => Few,
+                _ => Many,
+            },
+        ));
     }
     let (target, gov) = match (lang, word) {
         (Ru, "с") | (Uk, "з" | "із") if instrumental(lang, next) => ("s", Companion),
@@ -229,20 +254,33 @@ fn governor(lang: EastSlavicLang, word: &str, next: &str) -> Option<(String, Gov
         (Uk, "у") if matches!(next, "нього" | "неї" | "них") => ("u", Relation),
         (Ru, "у") => ("u", Relation),
         (_, "для") => ("dlja", Relation),
-        (Ru, "около") => ("okolo", Relation),
-        (Ru, "против") => ("protiv", Relation),
-        (Ru, "вместо") => ("vmjesto", Relation),
-        (Ru, "кроме") => ("kromje", Relation),
-        (Ru, "ради") => ("radi", Relation),
-        (Ru, "нет") => ("njet", Relation),
-        (Uk, "немає") => ("nje jest", Relation),
+        (Ru, "около") | (Uk, "біля" | "навколо") => ("okolo", Relation),
+        (Ru, "против") | (Uk, "проти") => ("protiv", Relation),
+        (Ru, "вместо") | (Uk, "замість") => ("vmjesto", Relation),
+        (Ru, "кроме") | (Uk, "крім") => ("kromje", Relation),
+        (Ru, "ради") | (Uk, "заради") => ("radi", Relation),
+        (Ru, "нет") | (Uk, "немає" | "нема") => ("nje jest", Relation),
+        (Ru, "по") if next.ends_with('е') => ("po", Place),
+        (Uk, "по") if next.ends_with('і') => ("po", Place),
+        (_, "по") => ("po", Goal),
+        (Ru, "благодаря") | (Uk, "завдяки") => ("blagodarja", Goal),
+        (_, "через") => ("czerjez", Direction),
+        (_, "про") => ("pro", Direction),
+        (Ru, "сквозь") | (Uk, "крізь") => ("skvozj", Direction),
+        (_, "за") if instrumental(lang, next) => ("za", Companion),
+        (_, "за") => ("za", Direction),
+        (Ru, "под") | (Uk, "під") if instrumental(lang, next) => ("pod", Companion),
+        (Ru, "под") | (Uk, "під") => ("pod", Direction),
+        (_, "над") => ("nad", Companion),
+        (_, "перед") => ("pjerjed", Companion),
+        (Ru, "между") | (Uk, "між" | "поміж") => ("mjezzdu", Companion),
         (Ru, "к") => ("k", Goal),
+        (_, "в") | (Uk, "у") if next.ends_with(['у', 'ю']) => ("v", Direction),
+        (_, "на") if next.ends_with(['у', 'ю']) => ("na", Direction),
         (_, "в") | (Uk, "у") => ("v", Place),
         (_, "на") => ("na", Place),
         (_, "о") => ("o", Place),
         (_, "при") => ("pri", Place),
-        (_, "два") => ("dva", Pair),
-        (Ru, "две") | (Uk, "дві") => ("dvje", Pair),
         (Ru, "оба") | (Uk, "обидва") => ("oba", Pair),
         (Ru, "обе") | (Uk, "обидві") => ("obje", Pair),
         _ => return None,
@@ -297,6 +335,15 @@ fn latin(lang: EastSlavicLang, source: &str) -> String {
 fn candidates(lang: EastSlavicLang, word: &str, gov: Government) -> Vec<String> {
     use EastSlavicLang::{Ru, Uk};
     use Government::*;
+    if matches!(gov, Direction) {
+        if let Some(stem) = word.strip_suffix('у') {
+            return vec![format!("{stem}а")];
+        }
+        if let Some(stem) = word.strip_suffix('ю') {
+            return vec![format!("{stem}я")];
+        }
+        return vec![word.into()];
+    }
     if matches!(gov, Companion) {
         return word
             .strip_suffix("ом")
@@ -325,9 +372,9 @@ fn candidates(lang: EastSlavicLang, word: &str, gov: Government) -> Vec<String> 
     };
     let mut forms = Vec::new();
     let endings: &[&str] = match (gov, lang, last) {
-        (Goal, Ru, 'е') => &["а", "я"],
-        (Goal, Ru, 'у') => &[""],
-        (Goal, Ru, 'ю') => &["ь", "й"],
+        (Goal, Ru, 'е') | (Goal, Uk, 'і') => &["а", "я"],
+        (Goal, _, 'у') => &[""],
+        (Goal, _, 'ю') => &["ь", "й"],
         (Place, Ru, 'е') | (Place, Uk, 'і') => &["", "а", "о", "ь", "я", "е"],
         (Place, Ru, 'и') => &["ь", "я"],
         (Source | Pair, _, 'а') => &["", "о"],
@@ -445,6 +492,9 @@ fn predicate(lang: EastSlavicLang, word: &str, prev: &str) -> Option<(String, &'
         ));
     }
     if let Some((person, number, _)) = subject(lang, prev) {
+        if matches!((lang, word), (Ru, "есть") | (Uk, "є")) {
+            return Some((bytj(person, number), "copula agreement"));
+        }
         let past = if lang == Uk && word.ends_with('в') {
             word.strip_suffix('в')
                 .filter(|s| s.ends_with(['а', 'я', 'и', 'і']))
@@ -518,8 +568,9 @@ fn analyze(
     let lookup = |s: &str| lex.lemmas.get(&lang)?.get(s);
     if let Some((lemma, pos)) = lookup(word) {
         let surface = if matches!(pos, Pos::Noun) {
-            if let Some(Government::Relation) = previous {
-                noun(lemma, Case::Genitive, Number::Singular)
+            if let Some(gov) = previous {
+                let (case, number, _) = gov.features();
+                noun(lemma, case, number)
             } else {
                 noun(lemma, Case::Nominative, Number::Singular)
             }
@@ -530,6 +581,38 @@ fn analyze(
     }
     if let Some(target) = marker {
         return Some((target.into(), MorphRule, vec!["government marker".into()]));
+    }
+    let closed = match (lang, word) {
+        (_, "не") => Some("nje".into()),
+        (Ru, "ни") | (Uk, "ні") => Some("ni".into()),
+        (Ru, "их") | (Uk, "їх") => Some(pronoun(
+            Person::Third,
+            Number::Plural,
+            Gender::Masculine,
+            Case::Genitive,
+        )),
+        (Ru, "её" | "ее") | (Uk, "її") => Some(pronoun(
+            Person::Third,
+            Number::Singular,
+            Gender::Feminine,
+            Case::Genitive,
+        )),
+        (_, "один") => Some(numeral(
+            1,
+            Case::Nominative,
+            Gender::Masculine,
+            Animacy::Inanimate,
+        )),
+        (Ru, "миллион") | (Uk, "мільйон") => Some(numeral(
+            1_000_000,
+            Case::Nominative,
+            Gender::Masculine,
+            Animacy::Inanimate,
+        )),
+        _ => None,
+    };
+    if let Some(form) = closed {
+        return Some((form, MorphRule, vec!["closed class".into()]));
     }
     if let Some((person, number, gender)) = subject(lang, word) {
         return Some((
@@ -754,13 +837,37 @@ mod tests {
             (Ru, "из дома, из леса, от бога", "iz doma, iz lisa, ot boga"),
             (Ru, "в доме, в руке, о друге", "v domi, v ruci, o druzi"),
             (Ru, "два дома, две книги", "dva doma, dvje knizi"),
+            (
+                Ru,
+                "между домом, перед домом",
+                "mjezzdu domom, pjerjed domom",
+            ),
+            (Ru, "через книгу, про книгу", "czerjez knigu, pro knigu"),
+            (Ru, "по дому, благодаря другу", "po domu, blagodarja drugu"),
+            (Uk, "між домом, про книгу", "mjezzdu domom, pro knigu"),
+            (
+                Ru,
+                "за дом, за домом, под домом",
+                "za dom, za domom, pod domom",
+            ),
+            (Ru, "сквозь книгу, над домом", "skvozj knigu, nad domom"),
+            (
+                Uk,
+                "крізь книгу, завдяки другу",
+                "skvozj knigu, blagodarja drugu",
+            ),
             (Ru, "сна, отца", "sona, otjeca"),
             (Uk, "з лісу, від бога", "iz lisa, ot boga"),
             (Uk, "в руці, дві книги", "v ruci, dvje knizi"),
         ] {
             let result = transduce_east_slavic(text, lang, &lex);
             assert_eq!(result.output, expected);
-            assert_eq!(result.stats.morph_rule, result.tokens.len());
+            assert_eq!(
+                result.stats.morph_rule,
+                result.tokens.len(),
+                "{text}: {:?}",
+                result.tokens
+            );
         }
     }
 
@@ -776,7 +883,7 @@ mod tests {
             ("вместо", "vmjesto"),
             ("кроме", "kromje"),
             ("ради", "radi"),
-            ("нет", "njet"),
+            ("нет", "nje jest"),
             ("не вижу", "nje vidzzu"),
         ] {
             for (form, lemma) in [
@@ -818,6 +925,18 @@ mod tests {
                 "у него, с ним, к ней, о них, в нём",
                 "u jego, s jim, k jej, o jih, v jem",
             ),
+            (
+                Ru,
+                "не ни, её их, один миллион",
+                "nje ni, jeje jih, odin miljon",
+            ),
+            (
+                Uk,
+                "не ні, її їх, один мільйон",
+                "nje ni, jeje jih, odin miljon",
+            ),
+            (Ru, "я есть, они есть", "ja jesm, oni jesut"),
+            (Uk, "ми є", "my jesmy"),
             (Ru, "вижу вожу лечу", "vidzzu vodzzu letczu"),
             (
                 Ru,
@@ -884,6 +1003,7 @@ mod tests {
             ("не вижу дом", "nje vidzzu gradogo"),
             ("не, вижу дом", "nje, vidzzu grad"),
             ("из дома", "iz grada"),
+            ("за дом, за домом", "za grad, za gradom"),
             ("старше дома", "starsze grada"),
             ("старше отца", "starsze otjeca"),
             ("дом друга", "grad drugogo"),
