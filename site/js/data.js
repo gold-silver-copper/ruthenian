@@ -198,13 +198,22 @@ export function createDataClient(baseUrl = './data') {
 
     const normQuery = normalizeLookupKey(trimmed);
     const shardKeys = resolveShardKeys(langManifest, normQuery, 8);
-    if (shardKeys.length === 0) return [];
+    const revManifest = manifestAll?.languages?.rev;
+    const revNorm = trimmed.replace(/\u0301/g, '').toLowerCase();
+    const revFold = Array.from(revNorm, (c) => String.fromCharCode(97 + (c.codePointAt(0) % 26))).join('');
+    const revKey = revManifest && revNorm.length >= 2 ? shardPrefix(revFold, 2) : null;
+    const hasRev = Boolean(revKey && revManifest?.shards?.[revKey]);
+    if (shardKeys.length === 0 && !hasRev) return [];
 
-    const chunks = await Promise.all(
-      shardKeys.map((sk) =>
-        fetchJson(`search/qru/${encodeURIComponent(sk)}.json`).catch(() => [])
-      )
-    );
+    const [chunks, revRows, legend] = await Promise.all([
+      Promise.all(
+        shardKeys.map((sk) =>
+          fetchJson(`search/qru/${encodeURIComponent(sk)}.json`).catch(() => [])
+        )
+      ),
+      hasRev ? fetchJson(`search/rev/${encodeURIComponent(revKey)}.json`).catch(() => []) : [],
+      hasRev ? loadLegend().catch(() => null) : null,
+    ]);
 
     const matches = [];
     for (const rows of chunks) {
@@ -222,6 +231,27 @@ export function createDataClient(baseUrl = './data') {
           continue;
         }
         matches.push({ row, score, rqLen: rq.length });
+      }
+    }
+
+    if (Array.isArray(revRows) && revRows.length) {
+      const ui = legend?.ui;
+      for (const row of revRows) {
+        const rq = String(row.q || '');
+        let score = 99;
+        if (rq === revNorm) {
+          score = 0;
+        } else if (revNorm.length >= 3 && rq.startsWith(revNorm)) {
+          score = 1;
+        } else {
+          continue;
+        }
+        const srcLang = ui ? langName(ui, row.s) : row.s;
+        matches.push({
+          row: { w: row.w, h: row.h, p: '', l: row.l, g: `${row.q} (${srcLang})` },
+          score,
+          rqLen: rq.length,
+        });
       }
     }
 
@@ -246,7 +276,16 @@ export function createDataClient(baseUrl = './data') {
       return (a.row.w || '').localeCompare(b.row.w || '');
     });
 
-    return matches.slice(0, limit).map((m) => m.row);
+    const out = [];
+    const seen = new Set();
+    for (const m of matches) {
+      const key = `${m.row.w}\0${m.row.h || 0}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(m.row);
+      if (out.length >= limit) break;
+    }
+    return out;
   }
 
   async function loadEntry(lemma) {

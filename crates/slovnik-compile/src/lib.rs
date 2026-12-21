@@ -1037,6 +1037,41 @@ mod tests {
             }
             let val: serde_json::Value =
                 serde_json::from_slice(bytes).unwrap_or_else(|e| panic!("bad json {rel}: {e}"));
+            if rel.starts_with("search/rev/") {
+                // Reverse search keys `q` are foreign source queries; audit Ruthenian targets only.
+                if let Some(arr) = val.as_array() {
+                    for item in arr {
+                        if let Some(w) = item.get("w") {
+                            crate::qru_site::audit_pure_ruthenian_json_value(w, rel, &mut violations);
+                        }
+                        if let Some(l) = item.get("l") {
+                            crate::qru_site::audit_pure_ruthenian_json_value(l, rel, &mut violations);
+                        }
+                    }
+                }
+                continue;
+            }
+            if rel == "stations/mt_lexicon.json" {
+                // Transducer lexicon keys are Cyrillic ru/uk inputs; audit Ruthenian target values only.
+                for section in ["forms", "lemmas"] {
+                    if let Some(langs) = val.get(section).and_then(|v| v.as_object()) {
+                        for entries in langs.values().filter_map(|v| v.as_object()) {
+                            for target in entries.values() {
+                                let qru_val = target
+                                    .as_array()
+                                    .and_then(|a| a.first())
+                                    .unwrap_or(target);
+                                crate::qru_site::audit_pure_ruthenian_json_value(
+                                    qru_val,
+                                    rel,
+                                    &mut violations,
+                                );
+                            }
+                        }
+                    }
+                }
+                continue;
+            }
             crate::qru_site::audit_pure_ruthenian_json_value(&val, rel, &mut violations);
         }
         assert!(

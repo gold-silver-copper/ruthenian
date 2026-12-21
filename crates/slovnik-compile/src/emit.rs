@@ -1,7 +1,7 @@
 //! Deterministic output emitters:
 //! - Standard Wiktextract JSONL dump (`slovnik-qru.jsonl`)
 //! - Pure-Ruthenian `site-data/colophon.json`
-//! - Pure-Ruthenian sharded search index (`site-data/search/qru/<prefix>.json`)
+//! - Headword and reverse search indexes (`site-data/search/{qru,rev}/<prefix>.json`)
 //! - Pure-Ruthenian sharded entry detail pages (`site-data/entries/<prefix>.json`)
 //!
 //! Uses automatic 3-char prefix sub-sharding whenever any 2-char bucket exceeds
@@ -14,13 +14,13 @@ use std::io::{BufWriter, Write};
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
-use slovnik_ling::{lang_name_to_ruthenian, layer_to_ruthenian, pos_to_ruthenian};
 
 use crate::CompileError;
 use crate::compiler::CompiledLexicon;
 use crate::model::{CompiledEntry, Layer, Provenance, WiktextractForm};
 use crate::qru_site::{
-    SiteProvenanceOut, SiteSenseOut, failure_category_to_ruthenian, sanitize_etymon_ascii,
+    SiteProvenanceOut, SiteSenseOut, catalog, failure_category_to_ruthenian,
+    lang_name_to_ruthenian, layer_to_ruthenian, pos_to_ruthenian, sanitize_etymon_ascii,
     short_layer_qru, site_provenance, site_senses, source_file_to_ruthenian,
 };
 
@@ -269,7 +269,7 @@ fn write_json_pretty<T: Serialize>(path: &Path, value: &T) -> Result<(), Compile
     Ok(())
 }
 
-fn write_json_compact<T: Serialize>(path: &Path, value: &T) -> Result<(), CompileError> {
+pub(crate) fn write_json_compact<T: Serialize>(path: &Path, value: &T) -> Result<(), CompileError> {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).map_err(|e| CompileError::Io {
             path: parent.display().to_string(),
@@ -354,8 +354,8 @@ pub fn emit_jsonl(out_dir: &Path, lexicon: &CompiledLexicon) -> Result<(), Compi
             h: entry.h,
             word: &entry.word,
             pos: &entry.pos,
-            lang: "Rusinskij",
-            lang_code: "qru",
+            lang: &catalog().lang,
+            lang_code: catalog().lang_code,
             syllables: &entry.syllables,
             etymology_text: etym_text,
             hidden_stem: entry.hidden_stem,
@@ -515,9 +515,9 @@ pub fn emit_colophon(site_data_dir: &Path, lexicon: &CompiledLexicon) -> Result<
     for (k, &v) in &lexicon.audit.english_origin_counts {
         let label = match k.as_str() {
             "SlavicTranslationJoined" => "Sojedinjeno so slavjanskim korjenjem",
-            "Layer3LearnedLoan" => "Sloj 3 · Knizznoje zaimstvovanije",
-            "Layer4IpaLoan" => "Sloj 4 · Fonjeticzeskoje zaimstvovanije",
-            "Layer4SpellingLoan" => "Sloj 4 · Orfograficzeskoje zaimstvovanije",
+            "Layer3LearnedLoan" => layer_to_ruthenian(Layer::Layer3LearnedLoan.as_str()),
+            "Layer4IpaLoan" => layer_to_ruthenian(Layer::Layer4ModernIpaLoan.as_str()),
+            "Layer4SpellingLoan" => layer_to_ruthenian(Layer::Layer4ModernSpellingLoan.as_str()),
             _ => "Inoje",
         };
         *english_origin_counts.entry(label.to_owned()).or_default() += v;
@@ -543,8 +543,8 @@ pub fn emit_colophon(site_data_dir: &Path, lexicon: &CompiledLexicon) -> Result<
     let colophon = ColophonOut {
         compiler: "slovnik-kompiljator/0.1.0",
         schema_version: "2.0",
-        lang: "Rusinskij",
-        lang_code: "qru",
+        lang: &catalog().lang,
+        lang_code: catalog().lang_code,
         deterministic_tie_break: "(rang_sloja, rang_urovnja, obratno(czislo_svidjetjeljstv), slovo_askii, czastj_rjeczi)",
         manifest,
         layer0_loaded,
@@ -577,13 +577,12 @@ pub fn emit_colophon(site_data_dir: &Path, lexicon: &CompiledLexicon) -> Result<
 fn write_sharded_bucket<T, FKey, FVal>(
     dir: &Path,
     items: Vec<T>,
-    ascii_only: bool,
     max_depth: usize,
     key_fn: FKey,
     val_fn: FVal,
 ) -> Result<ShardManifest, CompileError>
 where
-    FKey: Fn(&T) -> &str,
+    FKey: Fn(&T, usize) -> String,
     FVal: Fn(&T) -> serde_json::Value,
 {
     fs::create_dir_all(dir).map_err(|e| CompileError::Io {
@@ -596,7 +595,7 @@ where
     while let Some((depth, group)) = pending.pop() {
         let mut buckets: BTreeMap<String, Vec<T>> = BTreeMap::new();
         for item in group {
-            let prefix = shard_prefix(key_fn(&item), depth, ascii_only);
+            let prefix = key_fn(&item, depth);
             buckets.entry(prefix).or_default().push(item);
         }
         for (prefix, bucket) in buckets {
@@ -619,14 +618,93 @@ where
     })
 }
 
-/// Emit pure-Ruthenian (`qru`-only) sharded search index AND pure-Ruthenian entry detail shards.
+#[derive(Serialize)]
+struct ReverseRow<'a> {
+    q: String,
+    s: &'static str,
+    w: &'a str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    h: Option<usize>,
+    l: &'static str,
+}
+
+pub(crate) fn normalize_source(raw: &str) -> String {
+    raw.trim().replace('\u{0301}', "").to_lowercase()
+}
+
+// Mirror site/js/data.js: every Unicode scalar of the normalized query counts,
+// even punctuation. Collisions share a shard; prefix matching uses the real q.
+fn rev_shard_key(query: &str) -> String {
+    let folded: String = query
+        .chars()
+        .take(2)
+        .map(|c| char::from(b'a' + (u32::from(c) % 26) as u8))
+        .collect();
+    shard_prefix(&folded, 2, true)
+}
+
+fn reverse_rows(lexicon: &CompiledLexicon) -> Vec<ReverseRow<'_>> {
+    let mut rows = Vec::new();
+    for ((english, pos), word) in &lexicon.english_headwords {
+        if let Some(entry) = lexicon.first(word, pos) {
+            rows.push(ReverseRow {
+                q: normalize_source(english),
+                s: "en",
+                w: &entry.word,
+                h: entry.h,
+                l: short_layer_qru(entry.provenance.layer),
+            });
+        }
+    }
+
+    let mut ranked: Vec<_> = lexicon
+        .entries
+        .values()
+        .filter(|e| e.provenance.layer <= Layer::Layer3LearnedLoan && !e.word.contains(' '))
+        .collect();
+    ranked.sort_by_cached_key(|e| e.rank_key());
+    let mut counts = BTreeMap::new();
+    for entry in ranked {
+        for s in ["ru", "uk", "be", "pl"] {
+            let Some(sources) = entry.provenance.attested_sources.get(s) else {
+                continue;
+            };
+            for source in sources {
+                let q = normalize_source(source);
+                if q.chars().nth(1).is_none() || q.contains(char::is_whitespace) {
+                    continue;
+                }
+                let targets: &mut Vec<_> = counts.entry((q.clone(), s)).or_default();
+                let target = (entry.word.as_str(), entry.h);
+                if targets.len() == 2 || targets.contains(&target) {
+                    continue;
+                }
+                targets.push(target);
+                rows.push(ReverseRow {
+                    q,
+                    s,
+                    w: &entry.word,
+                    h: entry.h,
+                    l: short_layer_qru(entry.provenance.layer),
+                });
+            }
+        }
+    }
+    // Stable: preserve rank order within a source word and language.
+    rows.sort_by(|a, b| (&a.q, a.s).cmp(&(&b.q, b.s)));
+    rows
+}
+
+/// Emit headword and reverse search indexes and Ruthenian entry detail shards.
 pub fn emit_search_and_entry_shards(
     site_data_dir: &Path,
     lexicon: &CompiledLexicon,
 ) -> Result<(), CompileError> {
     let mut qru_rows: Vec<SearchIndexRow> = Vec::with_capacity(lexicon.entries.len());
 
-    for entry in lexicon.entries.values() {
+    let mut entries: Vec<_> = lexicon.entries.values().collect();
+    entries.sort_by_key(|e| (&e.word, e.provenance.layer, &e.pos));
+    for entry in entries {
         let gloss = truncate_chars(&entry.first_gloss(), 96);
         let ltag = short_layer_qru(entry.provenance.layer).to_owned();
         qru_rows.push(SearchIndexRow {
@@ -638,21 +716,25 @@ pub fn emit_search_and_entry_shards(
         });
     }
 
-    // Sort deterministically before sharding
-    qru_rows.sort_by(|a, b| (&a.w, &a.p).cmp(&(&b.w, &b.p)));
-
     let search_dir = site_data_dir.join("search");
     let mut lang_manifests: BTreeMap<String, ShardManifest> = BTreeMap::new();
 
     let qru_manifest = write_sharded_bucket(
         &search_dir.join("qru"),
         qru_rows,
-        true,
         SEARCH_SHARD_DEPTH,
-        |r| r.w.as_str(),
+        |r, depth| shard_prefix(&r.w, depth, true),
         |r| serde_json::to_value(r).unwrap_or(serde_json::Value::Null),
     )?;
     lang_manifests.insert("qru".to_owned(), qru_manifest);
+    let rev_manifest = write_sharded_bucket(
+        &search_dir.join("rev"),
+        reverse_rows(lexicon),
+        2,
+        |row, _| rev_shard_key(&row.q),
+        |row| serde_json::to_value(row).unwrap_or(serde_json::Value::Null),
+    )?;
+    lang_manifests.insert("rev".to_owned(), rev_manifest);
 
     write_json_pretty(
         &search_dir.join("manifest.json"),
@@ -668,9 +750,8 @@ pub fn emit_search_and_entry_shards(
     let entries_manifest = write_sharded_bucket(
         &entries_dir,
         all_entries,
-        true,
         ENTRY_SHARD_DEPTH,
-        |e| e.word.as_str(),
+        |e, depth| shard_prefix(&e.word, depth, true),
         |e| {
             let detail = EntryDetailOut {
                 h: e.h,
@@ -691,4 +772,21 @@ pub fn emit_search_and_entry_shards(
     write_json_pretty(&entries_dir.join("manifest.json"), &entries_manifest)?;
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reverse_buckets_preserve_unicode_prefixes_and_are_ascii_safe() {
+        for word in ["Се́рдце", "Місто", "Głowa", "head", "Я"] {
+            let q = normalize_source(word);
+            let key = rev_shard_key(&q);
+            assert_eq!(key.len(), 2);
+            assert!(key.chars().all(|c| c.is_ascii_lowercase() || c == '_'));
+            assert_eq!(key, rev_shard_key(&q.chars().take(2).collect::<String>()));
+        }
+        assert_eq!(normalize_source(" Се́рдце "), normalize_source("сердце"));
+    }
 }

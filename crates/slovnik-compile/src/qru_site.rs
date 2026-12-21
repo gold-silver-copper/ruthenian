@@ -1,6 +1,6 @@
 //! Pure-Ruthenian (`qru`) procedural site projection & UI catalog emitter.
 //!
-//! Ensures every string emitted into `site-data/` — all ~1.77M definitions,
+//! Ensures every display string emitted into `site-data/` — all ~1.77M definitions,
 //! grammatical tags, derivation proofs, station datasets, colophon metadata,
 //! and the entire website UI catalog (`site-data/ui_qru.json`) — is
 //! procedurally generated in normative pure-ASCII §2 Ruthenian with zero
@@ -10,11 +10,11 @@ use std::collections::BTreeMap;
 use std::fs::{self, File};
 use std::io::{BufWriter, Write};
 use std::path::Path;
+use std::sync::OnceLock;
 
 use serde::Serialize;
 use slovnik_ling::{
-    EnQruLexicon, gloss_alternatives, lang_name_to_ruthenian, layer_to_ruthenian, pos_to_ruthenian,
-    sanitize_ruthenian_ascii, translate_en_to_qru,
+    EnQruLexicon, gloss_alternatives, sanitize_ruthenian_ascii, translate_en_to_qru,
 };
 
 use crate::CompileError;
@@ -126,41 +126,56 @@ fn usage_tag_to_ruthenian(tag: &str) -> Option<&'static str> {
     })
 }
 
-/// Short normative Ruthenian layer badge code (pure ASCII, no English `L`/`OCS`).
-pub const fn short_layer_qru(layer: Layer) -> &'static str {
-    match layer {
-        Layer::Layer1ProtoSlavic => "S1",
-        Layer::Layer1OcsDoublet => "S1a",
-        Layer::Layer2DerivationReplay => "S2",
-        Layer::Layer2MorphSegmentation => "S2m",
-        Layer::Layer3LearnedLoan => "S3",
-        Layer::Layer4ModernIpaLoan => "S4f",
-        Layer::Layer4ModernSpellingLoan => "S4o",
-        Layer::Layer5FallbackAligned => "S5v",
-        Layer::Layer5FallbackOrtho => "S5o",
-    }
+pub(crate) fn catalog() -> &'static UiQruCatalog {
+    static UI: OnceLock<UiQruCatalog> = OnceLock::new();
+    UI.get_or_init(slovnik_interface::build_ui_qru_catalog)
 }
 
-pub const fn tier_to_ruthenian(tier: SourceTier) -> &'static str {
-    match tier {
-        SourceTier::Primary => "Pjervisznyj",
-        SourceTier::Secondary => "Vtoricznyj",
-        SourceTier::Classical => "Klassiczeskij",
-        SourceTier::Modern => "Sovrjemjennyj",
-    }
+pub(crate) fn pos_to_ruthenian(pos: &str) -> &'static str {
+    let labels = &catalog().pos;
+    labels
+        .get(pos)
+        .or_else(|| labels.get("other"))
+        .map_or("", String::as_str)
 }
 
-pub const fn confidence_to_ruthenian(conf: Confidence) -> &'static str {
-    match conf {
-        Confidence::ExactSoundLaw => "Tocznyj zvukovyj zakon",
-        Confidence::DoubletRule => "Pravilo knizznogo dubljeta",
-        Confidence::DerivationRule => "Pravilo slovoobrazovanija",
-        Confidence::EtymonLoan => "Zaimstvovanije ot etimona",
-        Confidence::IpaLoan => "Fonjeticzeskaja adaptacija",
-        Confidence::SpellingLoan => "Orfograficzeskaja adaptacija",
-        Confidence::CognateAligned => "Vyravnivanije po rodstvjennym slovam",
-        Confidence::UnreconstructedFallback => "Zapasnaja orfografija",
-    }
+pub(crate) fn layer_to_ruthenian(layer: &str) -> &'static str {
+    catalog().layers.get(layer).map_or("", String::as_str)
+}
+
+pub fn short_layer_qru(layer: Layer) -> &'static str {
+    catalog()
+        .layer_short
+        .get(layer.as_str())
+        .map_or("", String::as_str)
+}
+
+fn tier_index(tier: SourceTier) -> usize {
+    SITE_TIERS
+        .iter()
+        .position(|t| *t == tier)
+        .unwrap_or_default()
+}
+
+fn confidence_index(conf: Confidence) -> usize {
+    SITE_CONFIDENCES
+        .iter()
+        .position(|c| *c == conf)
+        .unwrap_or_default()
+}
+
+pub fn tier_to_ruthenian(tier: SourceTier) -> &'static str {
+    catalog()
+        .tiers
+        .get(tier_index(tier))
+        .map_or("", String::as_str)
+}
+
+pub fn confidence_to_ruthenian(conf: Confidence) -> &'static str {
+    catalog()
+        .confidence
+        .get(confidence_index(conf))
+        .map_or("", String::as_str)
 }
 
 pub fn failure_category_to_ruthenian(cat: &str) -> String {
@@ -181,21 +196,25 @@ pub fn failure_category_to_ruthenian(cat: &str) -> String {
 /// Procedurally translate a Wiktionary grammatical tag into pure Ruthenian.
 pub fn translate_tag(tag: &str, en_lex: &EnQruLexicon) -> String {
     let lower = tag.trim().to_ascii_lowercase();
+    let ui = catalog();
+    let key = if lower == "prepositional" {
+        "locative"
+    } else {
+        &lower
+    };
+    if let Some((_, label)) = ui
+        .cases
+        .iter()
+        .chain(&ui.numbers)
+        .chain(&ui.genders)
+        .find(|(name, _)| name.eq_ignore_ascii_case(key))
+    {
+        return label.clone();
+    }
+    if let Some(label) = usage_tag_to_ruthenian(&lower) {
+        return label.to_owned();
+    }
     let mapped = match lower.as_str() {
-        "nominative" => Some("imjenitjeljnyj"),
-        "vocative" => Some("zvatjeljnyj"),
-        "accusative" => Some("vinitjeljnyj"),
-        "genitive" => Some("roditjeljnyj"),
-        "ablative" => Some("otlozznyj"),
-        "dative" => Some("datjeljnyj"),
-        "instrumental" => Some("tvoritjeljnyj"),
-        "locative" | "prepositional" => Some("mistnyj"),
-        "singular" => Some("jedinstvjennoje"),
-        "dual" => Some("dvojstvjennoje"),
-        "plural" => Some("mnozzestvjennoje"),
-        "masculine" => Some("muzzskoj"),
-        "feminine" => Some("zzjenskij"),
-        "neuter" => Some("srjednij"),
         "animate" => Some("oduszjevljjennyj"),
         "inanimate" => Some("njeoduszjevljjennyj"),
         "perfective" => Some("sovjerszjennyj"),
@@ -213,21 +232,6 @@ pub fn translate_tag(tag: &str, en_lex: &EnQruLexicon) -> String {
         "imperative" => Some("povjelitjeljnoje"),
         "infinitive" => Some("njeoprjedjeljennaja forma"),
         "participle" => Some("priczastije"),
-        "archaic" => Some("ustarjevszjeje"),
-        "obsolete" => Some("vysszjeje iz upotrjebljenija"),
-        "dated" => Some("ustarjeloje"),
-        "colloquial" => Some("razgovornoje"),
-        "informal" => Some("njeformaljnoje"),
-        "formal" => Some("knizznoje"),
-        "literary" => Some("litjeraturnoje"),
-        "poetic" => Some("poeticzeskoje"),
-        "figurative" => Some("pjerjenosnoje"),
-        "historical" => Some("istoriczeskoje"),
-        "dialectal" | "regional" => Some("dialjektnoje"),
-        "rare" => Some("rjedkoje"),
-        "slang" => Some("zzargonnoje"),
-        "vulgar" => Some("gruboje"),
-        "pejorative" => Some("prjezrjennnoje"),
         "diminutive" => Some("umjenjszitjeljnoje"),
         "augmentative" => Some("uvjeliczitjeljnoje"),
         "countable" => Some("isczisljajemyj"),
@@ -361,28 +365,7 @@ pub fn sanitize_etymon_ascii(etymon: &str) -> String {
     }
     if let Some((prefix, rest)) = trimmed.split_once(':') {
         let p_low = prefix.trim().to_ascii_lowercase();
-        let is_code = matches!(
-            p_low.as_str(),
-            "qru"
-                | "ru"
-                | "uk"
-                | "be"
-                | "pl"
-                | "en"
-                | "cu"
-                | "orv"
-                | "cs"
-                | "sh"
-                | "bg"
-                | "la"
-                | "grc"
-                | "sa"
-                | "sla-pro"
-                | "ine-bsl-pro"
-                | "ine-pro"
-        );
-        if is_code {
-            let lang_qru = lang_name_to_ruthenian(&p_low);
+        if let Some(lang_qru) = catalog().languages.get(&p_low) {
             let form_qru = sanitize_ruthenian_ascii(rest.trim());
             // A Greek or Devanagari etymon leaves nothing in ASCII: name the language alone.
             if form_qru.trim().is_empty() {
@@ -398,6 +381,10 @@ pub fn sanitize_etymon_ascii(etymon: &str) -> String {
 /// law and the forms before and after it. A step that changes nothing that can
 /// be shown, and prose that is not a pair of forms, yield nothing.
 pub fn translate_derivation_step(step: &str, _en_lex: &EnQruLexicon) -> String {
+    derivation_step(step, None)
+}
+
+fn derivation_step(step: &str, layer: Option<Layer>) -> String {
     let Some((head, tail)) = step.trim().split_once(':') else {
         return String::new();
     };
@@ -411,30 +398,54 @@ pub fn translate_derivation_step(step: &str, _en_lex: &EnQruLexicon) -> String {
     {
         return String::new();
     }
-    let label = match rule {
+    let title = |layer: Layer| {
+        let label = layer_to_ruthenian(layer.as_str());
+        label
+            .split_once('·')
+            .map_or(label, |(_, title)| title.trim())
+    };
+    let loan = |code: &str| {
+        format!(
+            "{} ({}, §12.3)",
+            title(Layer::Layer3LearnedLoan),
+            lang_name_to_ruthenian(code)
+        )
+    };
+    let formatted;
+    let label: &str = match rule {
         "s_voicing_zdorov" => "Ozvonczenije *s pjerjed zvonkim",
-        "psl_direct" => "Praslavjanskaja forma",
-        "upward_psl" => "Praslavjanskij korjenj slova",
-        "ocs_doublet" => "Knizznyj dubljet (§2.6a)",
+        "psl_direct" | "upward_psl" => title(Layer::Layer1ProtoSlavic),
+        "ocs_doublet" => {
+            formatted = format!("{} (§2.6a)", title(Layer::Layer1OcsDoublet));
+            &formatted
+        }
         "citation_norm" => "Citatnaja norma (§2.1)",
         "compound" => "Slozzjenije (§8.6)",
         "suffix" => "Suffiks (§8)",
         "prefix" => "Pristavka (§8.5)",
         "etym_template" => "Slovoobrazovatjeljnyj szablon",
-        "morph_seg" | "morph_segment" | "morph_segmentation" => "Morfjemnyj razbor (§8)",
-        "cognate_align" | "cognate_aligned" => "Vyravnivanije rodstvjennyh slov",
-        "ortho" | "ortho_fallback" => "Orfograficzeskij pjerjevod",
+        "morph_seg" | "morph_segment" | "morph_segmentation" => {
+            formatted = format!("{} (§8)", title(Layer::Layer2MorphSegmentation));
+            &formatted
+        }
+        "cognate_align" | "cognate_aligned" => title(Layer::Layer5FallbackAligned),
+        "ortho" | "ortho_fallback" => title(Layer::Layer5FallbackOrtho),
+        r if r.starts_with("adapt_modern") || r.starts_with("en_") => match layer {
+            Some(Layer::Layer4ModernIpaLoan) => title(Layer::Layer4ModernIpaLoan),
+            Some(Layer::Layer4ModernSpellingLoan) => title(Layer::Layer4ModernSpellingLoan),
+            _ => tier_to_ruthenian(SourceTier::Modern),
+        },
         r if r.starts_with("adapt_latin") || r.starts_with("lat") => {
-            "Latinskoje zaimstvovanije (§12.3)"
+            formatted = loan("la");
+            &formatted
         }
         r if r.starts_with("adapt_greek") || r.starts_with("gk") || r.starts_with("greek") => {
-            "Grjeczeskoje zaimstvovanije (§12.3)"
+            formatted = loan("grc");
+            &formatted
         }
         r if r.starts_with("adapt_sanskrit") || r.starts_with("sa_") || r.starts_with("skt") => {
-            "Sanskritskoje zaimstvovanije (§12.3)"
-        }
-        r if r.starts_with("adapt_modern") || r.starts_with("ipa_") || r.starts_with("en_") => {
-            "Sovrjemjennaja adaptacija"
+            formatted = loan("sa");
+            &formatted
         }
         r => slovnik_phonology::sound_law_label(r),
     };
@@ -583,14 +594,8 @@ pub fn site_provenance(prov: &Provenance, en_lex: &EnQruLexicon) -> SiteProvenan
             .iter()
             .map(|(lang, words)| (lang.clone(), words.len()))
             .collect(),
-        tier: SITE_TIERS
-            .iter()
-            .position(|t| *t == prov.tier)
-            .unwrap_or_default(),
-        confidence: SITE_CONFIDENCES
-            .iter()
-            .position(|c| *c == prov.confidence)
-            .unwrap_or_default(),
+        tier: tier_index(prov.tier),
+        confidence: confidence_index(prov.confidence),
         doublet_of: pure.doublet_of,
         ocs_doublet: pure.ocs_doublet,
     }
@@ -609,7 +614,7 @@ pub fn site_senses(senses: &[CompiledSense], en_lex: &EnQruLexicon) -> Vec<SiteS
         .collect()
 }
 
-pub fn pure_provenance(prov: &Provenance, en_lex: &EnQruLexicon) -> PureProvenanceOut {
+pub fn pure_provenance(prov: &Provenance, _en_lex: &EnQruLexicon) -> PureProvenanceOut {
     let mut source_counts: BTreeMap<String, usize> = BTreeMap::new();
     for (lang, words) in &prov.attested_sources {
         let lang_qru = lang_name_to_ruthenian(lang).to_owned();
@@ -637,7 +642,7 @@ pub fn pure_provenance(prov: &Provenance, en_lex: &EnQruLexicon) -> PureProvenan
         derivation_steps: prov
             .derivation_steps
             .iter()
-            .map(|s| translate_derivation_step(s, en_lex))
+            .map(|s| derivation_step(s, Some(prov.layer)))
             .filter(|s| !s.is_empty())
             .collect(),
         source_counts,
@@ -696,26 +701,42 @@ pub fn translate_concept_key(concept: &str, en_lex: &EnQruLexicon) -> String {
     translate_en_to_qru(trimmed, en_lex)
 }
 
-/// Procedurally translate a Wiktionary source filename (e.g. `Russian.jsonl`) into Ruthenian.
+// The typology table uses English names, the dumps use their compact stems.
+fn language_code(name: &str) -> Option<&'static str> {
+    Some(match name {
+        "Ruthenian" => "qru",
+        "Russian" => "ru",
+        "Ukrainian" => "uk",
+        "Belarusian" => "be",
+        "Polish" => "pl",
+        "English" => "en",
+        "OldChurchSlavonic" | "Old Church Slavonic" => "cu",
+        "OldEastSlavic" => "orv",
+        "Czech" => "cs",
+        "SerboCroatian" => "sh",
+        "Bulgarian" => "bg",
+        "ProtoSlavic" => "sla-pro",
+        "ProtoBaltoSlavic" => "ine-bsl-pro",
+        "ProtoIndoEuropean" => "ine-pro",
+        "Latin" => "la",
+        "AncientGreek" => "grc",
+        "Sanskrit" => "sa",
+        _ => return None,
+    })
+}
+
+pub(crate) fn lang_name_to_ruthenian(lang: &str) -> &'static str {
+    let code = language_code(lang).unwrap_or(lang);
+    catalog()
+        .languages
+        .get(code)
+        .map_or("Inoj jazyk", String::as_str)
+}
+
 pub fn source_file_to_ruthenian(filename: &str) -> String {
-    match filename {
-        "Russian.jsonl" => "Russkij slovarj (dzjsonl)".to_owned(),
-        "Ukrainian.jsonl" => "Ukrainskij slovarj (dzjsonl)".to_owned(),
-        "Belarusian.jsonl" => "Bjelorusskij slovarj (dzjsonl)".to_owned(),
-        "Polish.jsonl" => "Poljskij slovarj (dzjsonl)".to_owned(),
-        "English.jsonl" => "Anglijskij slovarj (dzjsonl)".to_owned(),
-        "OldChurchSlavonic.jsonl" => "Starocjerkovnoslavjanskij slovarj (dzjsonl)".to_owned(),
-        "OldEastSlavic.jsonl" => "Drjevnjerusskij slovarj (dzjsonl)".to_owned(),
-        "Czech.jsonl" => "Czjeszkij slovarj (dzjsonl)".to_owned(),
-        "SerboCroatian.jsonl" => "Sjerbohorvatskij slovarj (dzjsonl)".to_owned(),
-        "Bulgarian.jsonl" => "Bolgarskij slovarj (dzjsonl)".to_owned(),
-        "ProtoSlavic.jsonl" => "Praslavjanskij slovarj (dzjsonl)".to_owned(),
-        "ProtoBaltoSlavic.jsonl" => "Prabaltoslavjanskij slovarj (dzjsonl)".to_owned(),
-        "ProtoIndoEuropean.jsonl" => "Praindojevropjejskij slovarj (dzjsonl)".to_owned(),
-        "Latin.jsonl" => "Latinskij slovarj (dzjsonl)".to_owned(),
-        "AncientGreek.jsonl" => "Drjevnjegrjeczeskij slovarj (dzjsonl)".to_owned(),
-        "Sanskrit.jsonl" => "Sanskritskij slovarj (dzjsonl)".to_owned(),
-        other => sanitize_ruthenian_ascii(other),
+    match filename.strip_suffix(".jsonl").and_then(language_code) {
+        Some(code) => format!("{} slovarj (dzjsonl)", lang_name_to_ruthenian(code)),
+        None => sanitize_ruthenian_ascii(filename),
     }
 }
 
@@ -725,8 +746,6 @@ pub use slovnik_interface::UiQruCatalog;
 /// Emit `site-data/ui_qru.json`: the labels the pages look up by code, built
 /// by rule in `slovnik-interface`.
 pub fn emit_ui_qru_catalog(site_data_dir: &Path) -> Result<(), CompileError> {
-    let catalog = slovnik_interface::build_ui_qru_catalog();
-
     fs::create_dir_all(site_data_dir).map_err(|e| CompileError::Io {
         path: site_data_dir.display().to_string(),
         source: e,
@@ -737,7 +756,7 @@ pub fn emit_ui_qru_catalog(site_data_dir: &Path) -> Result<(), CompileError> {
         source: e,
     })?;
     let mut writer = BufWriter::with_capacity(64 * 1024, file);
-    serde_json::to_writer_pretty(&mut writer, &catalog).map_err(|e| CompileError::Serialize {
+    serde_json::to_writer_pretty(&mut writer, catalog()).map_err(|e| CompileError::Serialize {
         path: path.display().to_string(),
         source: e,
     })?;
@@ -848,5 +867,36 @@ pub fn audit_pure_ruthenian_json_value(
             }
         }
         _ => {}
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn emitted_labels_share_catalog_keys_and_indices() {
+        let ui = catalog();
+        for (name, label) in &ui.layers {
+            assert_eq!(layer_to_ruthenian(name), label);
+            assert_eq!(&ui.layer_short[&ui.layer_short[name]], label);
+        }
+        assert_eq!(ui.tiers.len(), SITE_TIERS.len());
+        assert_eq!(ui.confidence.len(), SITE_CONFIDENCES.len());
+        for tier in SITE_TIERS {
+            assert!(!tier_to_ruthenian(tier).is_empty());
+        }
+        for conf in SITE_CONFIDENCES {
+            assert!(!confidence_to_ruthenian(conf).is_empty());
+        }
+        for (stem, code) in [
+            ("Belarusian", "be"),
+            ("Czech", "cs"),
+            ("ProtoSlavic", "sla-pro"),
+        ] {
+            assert!(
+                source_file_to_ruthenian(&format!("{stem}.jsonl")).starts_with(&ui.languages[code])
+            );
+        }
     }
 }

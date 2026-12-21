@@ -696,14 +696,69 @@ pub fn lemma_ortho(lang: &str, word: &str, pos: &str) -> String {
             return form;
         }
     }
-    let form = slavic_ortho_to_ruthenian(lang, word);
-    if lang == "sh"
-        && pos == "verb"
-        && let Some(prefix) = form.strip_suffix("jti")
-    {
-        return format!("{prefix}idti");
+    if pos != "verb" || !matches!(lang, "be" | "pl" | "cs" | "sh" | "cu") {
+        return slavic_ortho_to_ruthenian(lang, word);
     }
-    form
+    let form = slavic_ortho_to_ruthenian(lang, word);
+    if form.contains(' ') {
+        return form;
+    }
+    // The sanitizer trims a word-final apostrophe, so recover short s' from the source.
+    let base = form
+        .strip_suffix("sja")
+        .or_else(|| form.strip_suffix("sj"))
+        .or_else(|| {
+            if word.trim_end().ends_with("s'") {
+                form.strip_suffix('s')
+            } else {
+                None
+            }
+        });
+    let mut infinitive = slavic_infinitive(lang, base.unwrap_or(&form));
+    if base.is_some() {
+        infinitive.push_str("sja");
+    }
+    infinitive
+}
+
+fn slavic_infinitive(lang: &str, form: &str) -> String {
+    // More specific endings precede the shared vowel + infinitive marker rule.
+    // Polish ść/źć transliterate as sjtj/zjtj; Belarusian чы as czy.
+    let endings: &[(&str, &str)] = match lang {
+        "be" => &[("cj", "tj"), ("czy", "czj"), ("cz", "czj")],
+        "pl" => &[
+            ("sjtj", "sti"),
+            ("zjtj", "sti"),
+            ("szc", "sti"),
+            ("sc", "sti"),
+            ("zc", "sti"),
+        ],
+        "cs" => &[("nout", "nutj"), ("ci", "czj"), ("ct", "czj")],
+        "sh" => &[
+            ("jti", "idti"),
+            ("irati", "irovatj"),
+            ("cji", "czj"),
+            ("czi", "czj"),
+        ],
+        _ => &[],
+    };
+    for &(source, target) in endings {
+        if let Some(stem) = form.strip_suffix(source) {
+            return format!("{stem}{target}");
+        }
+    }
+    let marker = match lang {
+        "pl" => "cz",
+        "cs" => "t",
+        "sh" | "cu" => "ti",
+        _ => return form.to_owned(),
+    };
+    if let Some(stem) = form.strip_suffix(marker)
+        && stem.ends_with(['a', 'e', 'i', 'o', 'u', 'y'])
+    {
+        return format!("{stem}tj");
+    }
+    form.to_owned()
 }
 
 /// Consonant skeleton of a Ruthenian ASCII word, one symbol per consonant
@@ -874,6 +929,33 @@ mod tests {
         for word in ["бити", "пити", "лити", "сидіти"] {
             assert!(!super::lemma_ortho("uk", word, "verb").ends_with("idti"));
         }
+    }
+
+    #[test]
+    fn fallback_verbs_normalize_infinitives_before_reflexives() {
+        for (lang, word, expected) in [
+            ("be", "adzvinjecj", "adzvinjetj"),
+            ("be", "apanouvacjsja", "apanouvatjsja"),
+            ("be", "печы", "pjeczj"),
+            ("pl", "aksamicicz", "aksamicitj"),
+            ("pl", "pracowacz", "pracovatj"),
+            ("pl", "nieść", "njesti"),
+            ("cs", "aksiomatizovat", "aksiomatizovatj"),
+            ("cs", "minouts'", "minutjsja"),
+            ("cs", "péct", "peczj"),
+            ("sh", "alternirati", "alternirovatj"),
+            ("sh", "učitisj", "uczitjsja"),
+            ("sh", "najtisja", "naidtisja"),
+            ("sh", "idti", "idti"),
+            ("cu", "ѿпасти", "otpasti"),
+            ("cu", "писати", "pisatj"),
+            ("cu", "darovati", "darovatj"),
+            ("cu", "pisatj", "pisatj"),
+            ("cs", "dva slovat", "dva slovat"),
+        ] {
+            assert_eq!(super::lemma_ortho(lang, word, "verb"), expected, "{word}");
+        }
+        assert_eq!(super::lemma_ortho("cs", "automat", "noun"), "automat");
     }
 
     #[test]
