@@ -247,6 +247,37 @@ pub(crate) fn levelled_infinitive<'a>(
         .then(|| format!("{onset}i{coda}ati"))
 }
 
+/// The nominative of an n-stem or a v-stem takes the stem of its accusative, as
+/// in every living language: `*kory`, `*korenь` is `корень`, `*kry`, `*krъvь` is
+/// `кровь`. Where most of them moved the v-stem to `-a` it is `*-ъva`: `буква`.
+fn levelled_nominative(
+    psl_norm: &str,
+    forms: &[RawForm],
+    reflexes: &BTreeMap<String, Vec<(String, bool)>>,
+) -> Option<String> {
+    let has = |form: &RawForm, tag: &str| form.tags.iter().any(|t| t == tag);
+    let stem_class = |f: &RawForm| has(f, "class") && matches!(&*f.form, "n-stem" | "v-stem");
+    psl_norm.strip_suffix('y')?;
+    forms.iter().find(|f| stem_class(f))?;
+    let accusative = forms
+        .iter()
+        .find(|f| has(f, "accusative") && has(f, "singular"))?;
+    let accusative = normalize_psl(accusative.form.split([' ', ',']).next()?);
+    let Some(stem) = accusative.strip_suffix("ъvь") else {
+        return Some(accusative);
+    };
+    let living = ["ru", "uk", "be", "pl", "cs", "sh", "bg"];
+    let direct = living.iter().filter_map(|l| reflexes.get(*l)?.first());
+    let (in_a, all) = direct.fold((0, 0), |(a, n), (word, _)| {
+        (a + usize::from(word.ends_with(['a', 'а'])), n + 1)
+    });
+    Some(if in_a * 2 > all {
+        format!("{stem}ъva")
+    } else {
+        accusative
+    })
+}
+
 /// Whether a living reflex has the ending of a full adjective.
 fn adjectival_reflex(lang: &str, word: &str) -> bool {
     match lang {
@@ -635,14 +666,26 @@ pub fn run_layer1(
         let pos = canonical_pos(&raw.pos).to_owned();
         let is_verb = pos == "verb";
 
+        // Collect all Slavic descendants recursively
+        let mut langs_present = BTreeSet::new();
+        let mut words_by_lang: BTreeMap<String, Vec<(String, bool)>> = BTreeMap::new();
+        collect_descendants_recursive(
+            &raw.descendants,
+            false,
+            &mut langs_present,
+            &mut words_by_lang,
+        );
+
         let trace = match velar_infinitive(&raw, &psl_norm) {
             Some(infinitive) => {
                 let trace = derive_psl(&infinitive);
                 out.velar_infinitives.insert(psl_norm.clone(), infinitive);
                 trace
             }
-            None => match levelled_infinitive(&psl_norm, &raw.forms) {
-                Some(infinitive) => derive_psl(&infinitive),
+            None => match levelled_infinitive(&psl_norm, &raw.forms)
+                .or_else(|| levelled_nominative(&psl_norm, &raw.forms, &words_by_lang))
+            {
+                Some(form) => derive_psl(&form),
                 None => derive_free_word(psl_raw, &pos),
             },
         };
@@ -657,16 +700,6 @@ pub fn run_layer1(
         };
         out.commuting_report.total_entries += 1;
         let psl_hints = extract_grammatical_hints(&raw, 1);
-
-        // Collect all Slavic descendants recursively
-        let mut langs_present = BTreeSet::new();
-        let mut words_by_lang: BTreeMap<String, Vec<(String, bool)>> = BTreeMap::new();
-        collect_descendants_recursive(
-            &raw.descendants,
-            false,
-            &mut langs_present,
-            &mut words_by_lang,
-        );
 
         let ru_words: Vec<String> = words_by_lang
             .get("ru")
@@ -1132,6 +1165,46 @@ mod reflex_tests {
         assert_eq!(adjectival_pronoun("kažьde", "pron", &one), None);
         let what = reflexes(&[("ru", "что"), ("pl", "co"), ("cs", "co")]);
         assert_eq!(adjectival_pronoun("čьto", "pron", &what), None);
+    }
+
+    #[test]
+    fn a_nominative_in_y_takes_the_stem_of_the_accusative() {
+        let form = |form: &str, tags: &[&str]| RawForm {
+            form: form.to_owned(),
+            tags: tags.iter().map(|t| (*t).to_owned()).collect(),
+            ..RawForm::default()
+        };
+        let page = |class: &str, accusative: &str| {
+            [
+                form(class, &["class"]),
+                form(accusative, &["accusative", "singular"]),
+            ]
+        };
+        let living = |words: &[(&str, &str)]| {
+            words
+                .iter()
+                .map(|(l, w)| ((*l).to_owned(), vec![((*w).to_owned(), false)]))
+                .collect::<BTreeMap<_, _>>()
+        };
+        let level = |nominative: &str, class: &str, accusative: &str, words: &[(&str, &str)]| {
+            levelled_nominative(nominative, &page(class, accusative), &living(words))
+        };
+        assert_eq!(
+            level("kory", "n-stem", "kȍrenь", &[]).as_deref(),
+            Some("korenь")
+        );
+        let blood = [("ru", "кровь"), ("pl", "krew"), ("uk", "кров")];
+        assert_eq!(
+            level("kry", "v-stem", "krъ̏vь", &blood).as_deref(),
+            Some("krъvь")
+        );
+        let letter = [("ru", "буква"), ("uk", "буква"), ("pl", "bukiew")];
+        assert_eq!(
+            level("buky", "v-stem", "bùkъvь", &letter).as_deref(),
+            Some("bukъva")
+        );
+        // A plural in `-y` is no such stem.
+        assert_eq!(level("nъťьvy", "a-stem", "", &[]), None);
     }
 
     #[test]
