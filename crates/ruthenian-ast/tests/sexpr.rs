@@ -91,6 +91,14 @@ fn a_tree_becomes_a_sentence() {
             "(jest zakon (bazis (kogo @Furje)))",
             "Zakon jest bazis Furjego.",
         ),
+        (
+            "(! (nje (hranitj (slovo (izze (nje (byl (provjeritj (zz _ty) izze))))))))",
+            "Nje hrani slovogo, jegozze nje jesi provjerila.",
+        ),
+        (
+            "(! (iskatj' (zakon odin) (v (drjevo odin))))",
+            "Iskczi odin zakon v odinom drjevi.",
+        ),
         // Tjema i fokus.
         (
             "(! (izvljekatj (mn pravilo) (^ (iz (mn slovo)))))",
