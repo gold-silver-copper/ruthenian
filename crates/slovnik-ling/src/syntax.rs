@@ -358,6 +358,9 @@ impl<'a> Word<'a> {
         let known = forms.iter().any(real);
         if forms.iter().any(service) {
             forms.retain(service);
+        } else if forms.iter().any(|m| m.form == "personal") {
+            // `ona` jest licznoje mjestoimjenije, a nje kratkoje prilagatjeljnoje ot `on`.
+            forms.retain(|m| m.pos == Pos::Pronoun);
         } else if known {
             forms.retain(real);
         }
@@ -736,7 +739,14 @@ fn check_predicate(
     fix: Option<&mut FixPass<'_>>,
 ) {
     let i = copula + 1;
-    let Some(w) = words.get(i).filter(|w| w.known && !w.noun()) else {
+    // Suszczestvitjeljnoje v skazujemom stojit v imjenitjeljnom ili tvoritjeljnom padjezzi:
+    // roditjeljnyj `surov` ot `sur` nje jest prjepjatstvije dlja prilagatjeljnogo `surov`.
+    let nominal =
+        |m: &MorphAnalysis| m.pos == Pos::Noun && matches!(m.case, Some(Nominative | Instrumental));
+    let Some(w) = words
+        .get(i)
+        .filter(|w| w.known && !w.forms.iter().any(nominal))
+    else {
         return;
     };
     let participle = |m: &&MorphAnalysis| m.form == "l_participle";
@@ -820,6 +830,7 @@ fn check_clause(
     let mut gendered: Vec<(r::Number, Option<Gender>)> = Vec::new();
     // Czi pjervoje suszczestvitjeljnoje mogit bytj takzze vinitjeljnyj padjezz.
     let mut object = false;
+    let mut subject_seen = false;
     let mut coord_count = 0usize;
     let mut coord_all_sg = true;
     let mut expect_conj = false;
@@ -832,6 +843,7 @@ fn check_clause(
     let mut mods = vec![];
     for (i, w) in words.iter().enumerate() {
         let index = base + i;
+        subject_seen |= !subjects.is_empty();
         let prep = governed_cases(w.text);
         if !prep.is_empty() {
             cases = prep;
@@ -852,10 +864,11 @@ fn check_clause(
             start = i + 1;
             continue;
         }
-        // Cifry i pritjazzatjeljnyje `jego`, `jej`, `jih` stojajut v gruppi, no sja nje soglasujut.
+        // Cifry i pritjazzatjeljnyje `jego`, `jeje`, `jeju`, `jih` stojajut v gruppi, no sja nje soglasujut.
         let owned = |n: &Word<'_>| n.noun() || n.modifies(words.get(i + 2));
         if w.text.bytes().all(|b| b.is_ascii_digit())
-            || (matches!(w.text, "jego" | "jej" | "jih") && words.get(i + 1).is_some_and(owned))
+            || (matches!(w.text, "jego" | "jeje" | "jeju" | "jih")
+                && words.get(i + 1).is_some_and(owned))
         {
             continue;
         }
@@ -1041,7 +1054,11 @@ fn check_clause(
                 gendered = w
                     .forms
                     .iter()
-                    .filter(|m| m.case == Some(Nominative) && compatible(m))
+                    .filter(|m| {
+                        m.case == Some(Nominative)
+                            && matches!(m.pos, Pos::Noun | Pos::Pronoun)
+                            && compatible(m)
+                    })
                     .filter_map(|m| {
                         // `ja`, `ty` i jih mnozzestvjennoje czislo nje pokazyvajut rodogo.
                         let gender = m.gender.filter(|_| m.person.is_none_or(|p| p == Third));
@@ -1102,7 +1119,34 @@ fn check_clause(
                 };
                 issues.push(issue(index, code,"Agree in gender, number, case and definiteness; demonstratives require long adjectives"));
                 if let Some(pass) = fix.as_deref_mut() {
-                    pass.adjectives(&mods, &heads, definite, code);
+                    // `Ona czitajet nov kniga`: podljezzaszczeje uzze jest, potomu gruppa prjamo po
+                    // glagoli jest dopolnjenije.
+                    let verb = mods
+                        .first()
+                        .and_then(|(m, _)| m.checked_sub(1))
+                        .and_then(|v| words.get(v))
+                        .filter(|v| {
+                            v.finite().next().is_some()
+                                && !v.forms.iter().any(|m| m.lemma == "bytj")
+                        });
+                    let direct = |h: &&MorphAnalysis| matches!(h.case, Some(Nominative | Vocative));
+                    if subject_seen && verb.is_some() && heads.iter().all(direct) {
+                        let negated = words.iter().any(|w| w.text == "nje");
+                        let case = if negated { Genitive } else { Accusative };
+                        pass.nominal(i, w, case, None, code);
+                        let mut objects: Vec<_> = heads
+                            .iter()
+                            .map(|h| MorphAnalysis {
+                                case: Some(case),
+                                ..(*h).clone()
+                            })
+                            .collect();
+                        objects.sort_by_key(|m| m.number == Some(Dual));
+                        let objects: Vec<_> = objects.iter().collect();
+                        pass.adjectives(&mods, &objects, definite, code);
+                    } else {
+                        pass.adjectives(&mods, &heads, definite, code);
+                    }
                 }
             }
         }
@@ -1357,12 +1401,12 @@ mod tests {
 
     /// Slova, kotoryje testy znajut iz slovarjego.
     fn words() -> Lexicon {
-        let nouns = "dom Drug kniga gorod Brat Czelovjek Ivan sad ljes voda";
+        let nouns = "dom sur Drug kniga gorod Brat Czelovjek Ivan sad ljes voda";
         let mut out: Lexicon = nouns
             .split(' ')
             .map(|w| (w.into(), vec![Pos::Noun]))
             .collect();
-        out.extend(["dobryj", "nov"].map(|w| (w.into(), vec![Pos::Adjective])));
+        out.extend(["dobryj", "nov", "surov", "on"].map(|w| (w.into(), vec![Pos::Adjective])));
         out.insert("czitatj".into(), vec![Pos::Verb]);
         out
     }
@@ -1388,7 +1432,21 @@ mod tests {
             ("ona czitaju knigu", "ona czitajet knigu", 1, "verb"),
             ("on jest dobraja", "on jest dobryj", 2, "agreement"),
             ("ona jest czital", "ona jest czitala", 2, "agreement"),
+            ("ona jest surov", "ona jest surova", 2, "agreement"),
+            (
+                "ona czitajet nov kniga",
+                "ona czitajet novu knigu",
+                3,
+                "agreement",
+            ),
+            (
+                "ona jest nova i czitajet dobryj kniga",
+                "ona jest nova i czitajet dobruju knigu",
+                6,
+                "agreement",
+            ),
             ("kniga jest nov", "kniga jest nova", 2, "agreement"),
+            ("kniga jest surov", "kniga jest surova", 2, "agreement"),
             ("pjatj domy", "pjatj domov", 1, "numeral"),
             ("ja czitajet", "ja czitaju", 1, "verb"),
             ("Ivan ju mi dal", "Ivan mi ju dal", 1, "order"),
@@ -1521,6 +1579,7 @@ mod tests {
             "ja jesm czitala",
             "Ivan czitajet dobro knigu",
             "nje jest dom",
+            "dom i jeje kniga",
         ] {
             let issues = check_sentence(good).issues;
             assert!(issues.is_empty(), "{good}: {issues:?}");

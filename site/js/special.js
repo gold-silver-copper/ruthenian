@@ -466,12 +466,16 @@ async function renderPhonologySpecial(container, ctx, param) {
 const LEXICON_POS = { noun: 'noun', name: 'noun', adj: 'adjective', verb: 'verb', adv: 'adverb' };
 
 // The checker proposes every lemma a form could have; the dictionary keeps the real ones.
+// Of homographs only the best attested layer counts: `gotov` is an adjective, not the derived noun.
 export async function syntax(ctx, op, sentence) {
   const wanted = Object.keys(await ctx.wasm.call('syntax_lemmas', { sentence }));
   const lexicon = {};
   await Promise.all(wanted.map(async (word) => {
     const entries = await ctx.data.loadEntry(word).catch(() => []);
-    const pos = entries.map((e) => LEXICON_POS[e.pos]).filter(Boolean);
+    const rank = (e) => LAYER_RANK[e.provenance?.layer_short] ?? 50;
+    const open = entries.filter((e) => LEXICON_POS[e.pos]);
+    const best = Math.min(...open.map(rank));
+    const pos = open.filter((e) => e.pos === 'adv' || rank(e) === best).map((e) => LEXICON_POS[e.pos]);
     if (pos.length) lexicon[word] = pos;
   }));
   return ctx.wasm.call(op, { sentence, lexicon });
