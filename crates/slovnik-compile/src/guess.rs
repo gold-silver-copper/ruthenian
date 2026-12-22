@@ -328,7 +328,7 @@ impl<'g> Guesser<'g> {
                 let plain = !p.form
                     && !p.word.contains([' ', '-'])
                     && p.pos != "affix"
-                    && !initials(&p.word);
+                    && (lang == "en" || !initials(&p.word));
                 if !plain {
                     return None;
                 }
