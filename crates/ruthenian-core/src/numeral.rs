@@ -71,7 +71,7 @@
 //! **Upravljenije obycznym suszczestvitjeljnym (§6.1).** Tablica upravljenijego
 //! jest pri `governs`. V sjem modulji ona sluzzit toljko slovam szkaly.
 //! Soglasovanije obycznogo suszczestvitjeljnogo s czislitjeljnym v kosvjennyh
-//! padjezzah (`s dvoma domoma`, `s pjatjju domami`) v sjem modulji nje jest.
+//! padjezzah (`s dvoma domoma`, `s pjatiju domami`) v sjem modulji nje jest.
 //!
 //! **Sobiratjeljnyje czislitjeljnyje i drobi (§6.6).** Sobiratjeljnyje
 //! czislitjeljnyje szczitajut gruppy i mnozzestva smjeszannogo rodogo. Oni
@@ -187,7 +187,7 @@ fn under_thousand(n: u64, form: Form) -> Vec<String> {
 /// (roditjeljnyj padjezz mnozzestvjennogo czislogo).
 ///
 /// V kosvjennyh padjezzah czislitjeljnoje i suszczestvitjeljnoje sja prosto
-/// soglasujetje: `s dvoma domoma` (`with two houses`), `s pjatjju domami`
+/// soglasujetje: `s dvoma domoma` (`with two houses`), `s pjatiju domami`
 /// (`with five houses`).
 fn governs(count: u64) -> (Case, Number) {
     match (count % 100, count % 10) {
@@ -211,7 +211,7 @@ fn governs(count: u64) -> (Case, Number) {
 /// a koliczestvo, ravnoje odinomu, sja nje piszet, kak pri `sto` i `tysjacza`.
 /// Toljko posljednoje slovo szkaly v konjeci czislitjeljnogo prinimajet
 /// kosvjennyj padjezz, hranja czislo, kotoroje jest dalo koliczestvo:
-/// `dvje tysjaczama`, no `dvje tysjaczi pjatjju`.
+/// `dvje tysjaczama`, no `dvje tysjaczi pjatiju`.
 ///
 /// Nolj jest slovo, a nje otsutstvije slovov: `nolj`. Ono sja sklonjajet kak
 /// mjagkoje slovo muzzskogo rodogo.
@@ -431,7 +431,7 @@ fn plural_numeral(nom: &str, stem: &str, case: Case, animacy: Animacy) -> String
 /// Sklonjenije III na sobstvjennoj osnovi czislitjeljnogo (§6.4, §3.6).
 ///
 /// `pjatj` i boljsze sja sklonjajut kak suszczestvitjeljnyje **sklonjenijego III**
-/// (`notczj`): `pjatj`, `pjati`, `pjati`, `pjatj`, `pjatjju`, `pjati`. Sje jest
+/// (`notczj`): `pjatj`, `pjati`, `pjati`, `pjatj`, `pjatiju`, `pjati`. Sje jest
 /// unasljedovano: boljszije czislitjeljnyje jesut byli suszczestvitjeljnyje
 /// zzenskogo rodogo s osnovoj na `i` v starocjerkovnoslavjanskom jazyci, i oni
 /// sja jeszcze tak sklonjajut.
@@ -440,7 +440,7 @@ fn third_declension(nom: &str, case: Case) -> String {
     let stem = nom.strip_suffix('j').unwrap_or(nom);
     match case {
         Nominative | Accusative => nom.to_string(),
-        Instrumental => format!("{stem}jju"),
+        Instrumental => format!("{stem}iju"),
         _ => format!("{stem}i"),
     }
 }

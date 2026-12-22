@@ -11,7 +11,7 @@ assert_eq!(noun("dom", Case::Nominative, Number::Dual),   "doma");   // two hous
 
 // Everything a shape cannot predict is in the lemma itself:
 assert_eq!(noun("Drug", Case::Locative, Number::Singular), "druzi");  // capital = animate
-assert_eq!(noun("noczj'", Case::Genitive, Number::Singular), "noczi"); // ' = not the
+assert_eq!(noun("notczj'", Case::Genitive, Number::Singular), "notczi"); // ' = not the
                                                                        // predicted gender
 ```
 

@@ -591,6 +591,17 @@ fn east_slavic_laws(lang: &str, latin: &str) -> String {
 fn single_consonants(word: &str) -> String {
     let mut out = String::with_capacity(word.len());
     for c in word.chars() {
+        // `ь` pjerjed `j` jest `i`, kak v nasljedovanyh slovah: `судья` → `sudija`.
+        if c == 'j'
+            && out.ends_with('j')
+            && !out
+                .trim_end_matches('j')
+                .ends_with(|p: char| "aeiouy'".contains(p.to_ascii_lowercase()))
+            && out.len() > 1
+        {
+            out.pop();
+            out.push('i');
+        }
         let same = |p: char| p.eq_ignore_ascii_case(&c);
         if !("cfghklmpr".contains(c) && out.ends_with(same)) {
             out.push(c);

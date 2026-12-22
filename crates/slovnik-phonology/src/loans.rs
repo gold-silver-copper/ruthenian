@@ -388,30 +388,7 @@ fn parse_pos_hints(pos: &str) -> PosHints {
     }
 }
 
-/// Stavit na prisposobljenoje zaimstvovanije polnuju citatnuju formu po §2.1, §3.2 i §3.7.
-/// Sje pravilo jest odino dlja vsjeh czetyrjeh prisposobitjeljev: `adapt_latin`, `adapt_greek`,
-/// `adapt_sanskrit` i `adapt_modern_ipa`.
-///
-/// Kazzdoje prisposoblenoje suszczestvitjeljnoje vyhodit v takoj citatnoj formi, po kotoroj
-/// `ruthenian-core` czitajet jego rod, sklonjenije i oduszevljennostj bjez dopolnitjeljnyh
-/// poljev:
-/// - **Znak citaty `'` (§3.2)**:
-///   - muzzskoje slovo s polom (`masc`) na `-a`/`-ja` poluczajet `'` (`Sjenjeka'`, `Nauta'`,
-///     `Radzza'`, `Pasza'` — muzzskoj, sklonjenije I);
-///   - zzenskoje slovo na soglasnyj (`fem`, a takzze sanskritskij suffiks `-tā` → `-ostj'`)
-///     poluczajet `-j'` (jesli uzze konczajet sja na `j`, dobavljajet sja `'`; inaczeje `j'`:
-///     `szunjostj'`, `Artjemisj'`, `Madamj'` — zzenskij, sklonjenije III);
-/// - **Zaglavnaja pjervaja bukva oduszevljennosti (§2.1, §3.7)**:
-///   - jesli `pos` nazyvajet `anim` ili pol (`masc`/`fem`) bjez `inan`, pjervaja bukva sja
-///     stanovit zaglavnoj (`Doktor`, `Pojet`, `Dev`, `Hakjer`, `Sjenjeka'`, `Madamj'`).
-///   - bjez mjetki v `pos` oduszevljennostj sja nje ugadyvajet iz okonczanija (`doktor` i `motor`
-///     imitje odinakovoje okonczanije `-or`), potomu suszczestvitjeljnoje bjez mjetki jest
-///     njeoduszevljennoje.
-/// - **`-ia` → `-ija`**, iz kazzdogo istocznikogo: latinskoje `historia` → `historija`,
-///   anglijskoje `utopia` → `utopija`. Tak vsje slova na `-ija` imjut odin zapis i odno
-///   sklonjenije so slovami na `-cija` i `-sija`.
-/// - Dlja njekotoryh czastjev rjeczi (nje suszczestvitjeljnyh) znaki suszczestvitjeljnogo sja nje
-///   stavjat.
+/// Obszczij konjec vsjeh zajmanijev: rusinskije bukvy, mjagkoje `je` i znaky citatnoj formy.
 fn finish(stem: &str, pos: &str, steps: &mut Vec<DerivationStep>) -> String {
     let hard = sanitize_ruthenian_ascii(stem);
     let soft = soft_e(&hard);
@@ -454,6 +431,30 @@ fn case_stem(form: &str, endings: &[&str]) -> Option<String> {
     }
 }
 
+/// Stavit na prisposobljenoje zaimstvovanije polnuju citatnuju formu po §2.1, §3.2 i §3.7.
+/// Sje pravilo jest odino dlja vsjeh czetyrjeh prisposobitjeljev: `adapt_latin`, `adapt_greek`,
+/// `adapt_sanskrit` i `adapt_modern_ipa`.
+///
+/// Kazzdoje prisposoblenoje suszczestvitjeljnoje vyhodit v takoj citatnoj formi, po kotoroj
+/// `ruthenian-core` czitajet jego rod, sklonjenije i oduszevljennostj bjez dopolnitjeljnyh
+/// poljev:
+/// - **Znak citaty `'` (§3.2)**:
+///   - muzzskoje slovo s polom (`masc`) na `-a`/`-ja` poluczajet `'` (`Sjenjeka'`, `Nauta'`,
+///     `Radzza'`, `Pasza'` — muzzskoj, sklonjenije I);
+///   - zzenskoje slovo na soglasnyj (`fem`, a takzze sanskritskij suffiks `-tā` → `-ostj'`)
+///     poluczajet `-j'` (jesli uzze konczajet sja na `j`, dobavljajet sja `'`; inaczeje `j'`:
+///     `szunjostj'`, `Artjemisj'`, `Madamj'` — zzenskij, sklonjenije III);
+/// - **Zaglavnaja pjervaja bukva oduszevljennosti (§2.1, §3.7)**:
+///   - jesli `pos` nazyvajet `anim` ili pol (`masc`/`fem`) bjez `inan`, pjervaja bukva sja
+///     stanovit zaglavnoj (`Doktor`, `Pojet`, `Dev`, `Hakjer`, `Sjenjeka'`, `Madamj'`).
+///   - bjez mjetki v `pos` oduszevljennostj sja nje ugadyvajet iz okonczanija (`doktor` i `motor`
+///     imitje odinakovoje okonczanije `-or`), potomu suszczestvitjeljnoje bjez mjetki jest
+///     njeoduszevljennoje.
+/// - **`-ia` → `-ija`**, iz kazzdogo istocznikogo: latinskoje `historia` → `historija`,
+///   anglijskoje `utopia` → `utopija`. Tak vsje slova na `-ija` imjut odin zapis i odno
+///   sklonjenije so slovami na `-cija` i `-sija`.
+/// - Dlja njekotoryh czastjev rjeczi (nje suszczestvitjeljnyh) znaki suszczestvitjeljnogo sja nje
+///   stavjat.
 fn apply_citation_marks(word: &str, pos: &str) -> String {
     let hints = parse_pos_hints(pos);
     let trimmed = word.trim();

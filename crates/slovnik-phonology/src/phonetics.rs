@@ -376,8 +376,8 @@ pub fn syllabify(qru: &str) -> Vec<String> {
 /// Provjerjajet rusinskoje slovo po pravilom pisjmogo i fonotaktiki §2.1–§2.5.
 ///
 /// 1. Toljko rusinskije bukvy `ASCII`: nje `q`, `w`, `x`.
-/// 2. `j` nje stoit mjezzdu szipjaszczim i glasnym (§2.2; §3.8, pravilo 2). `jjj` nje jest
-///    dopustimo; `jj` jest dopustimo kak mjagkij znak i glasnyj s `j` (`notczjju`, `bjeljje`).
+/// 2. `j` nje stoit mjezzdu szipjaszczim i glasnym (§2.2; §3.8, pravilo 2). `jj` nje jest
+///    dopustimo: `ь` pjerjed `j` jest `i` (`notcziju`, `kopije`).
 /// 3. Tri odinakovyje bukvy podrjad nje jesut dopustimy.
 /// 4. Kazzdyj slog stoit v prjedjelah `CCCVCC` (§2.5). Slovo imit glasnyj; iskljuczenije jesut
 ///    toljko prjedlogi `v`, `s`, `k`.
@@ -402,8 +402,7 @@ pub fn validate_phonotactics(qru: &str) -> PhonotacticReport {
 
     let lower = trimmed.trim_end_matches('\'').to_ascii_lowercase();
 
-    // 2. No `j` after hushing consonant before a vowel (§2.2, §3.8 rule 2) and no `jj`
-    //    except morphological soft-sign + iotated vowel (`notczjju`, `bjeljje`).
+    // 2. No `j` after hushing consonant before a vowel (§2.2, §3.8 rule 2) and no `jj`.
     for hush in ["szcz", "cz", "zz", "sz"] {
         for v in ['a', 'e', 'i', 'o', 'u', 'y'] {
             let illegal = format!("{hush}j{v}");
@@ -414,8 +413,8 @@ pub fn validate_phonotactics(qru: &str) -> PhonotacticReport {
             }
         }
     }
-    if lower.contains("jjj") {
-        issues.push("triple `j` sequence `jjj` is illegal".to_owned());
+    if lower.contains("jj") {
+        issues.push("`j` after `j` is illegal: `ь` before `j` is `i`".to_owned());
     }
 
     // 3. No triple identical letters (note `zz` is one phoneme `ж`, so `zzz` is illegal).

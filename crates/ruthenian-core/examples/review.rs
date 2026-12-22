@@ -98,7 +98,7 @@ fn nouns() {
         (
             "notczj'",
             "declension III. The instrumental keeps the soft sign and takes the ending; the plural drops the softness marker after cz",
-            &["notczjju", "notczev", "notczam"],
+            &["notcziju", "notczev", "notczam"],
         ),
         (
             "univjersitjet",

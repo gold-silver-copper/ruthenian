@@ -4,6 +4,30 @@
 
 ### Added
 
+- **One stem per word.** A noun is cited on the stem of its other cases:
+  `imjeno`, `vrjemjeno`, `pustynja`, `Matjerj'`. An ending that mispredicts the
+  gender takes `'` (`Batko'`).
+
+- **`*ь` before `j` is `i`** (`tense_jer_front`): `sudija'`, `kopije`, `pijan`,
+  like `zmija` and `znanije`. `jj` no longer exists; the instrumental of the
+  third declension is `notcziju`. It replaces `tense_jer_onset` and
+  `weak_soft_jer_before_j`.
+
+- **`*tj` is `tcz` at the end of a word too**: `notczj'` like `notczljeg`.
+
+- **A weak jer stays where an onset needs it** (`jer_*`): `bloha`, `sljeza`,
+  `sosud`, `pjepjerj`, `tjeszcza`. Initial obstruents agree in voice (`onset_*`):
+  `zdorov`, `gdje`, `pczela`. Known cost: `*šьvьcь` gives `Szevjec`.
+
+- **`*ě-` is `*ja-` when every East Slavic reflex has `я`**: `jasn`, but `jesti`.
+
+- **One law for loans.** `e` is `je` after a consonant (`univjersitjet`). A case
+  ending is no part of the stem, and a stem in `i` or `e` closes with `j`
+  (`cjentr`, `aluminij`, `muzjej`). Greek `-η` is `-a`. `cc ff gg hh kk ll mm pp
+  rr` are single (`programa`). A classical etymon must show every consonant of
+  its word, so `грамота` is no longer `gramma`. Entries of one donor word that
+  differ only in borrowers' spelling are one entry.
+
 - **Root pages by depth of time.** `Osobnoje:Korjenj` lists 921 Proto-Slavic
   roots, and each has a page. A root is the set of words the rules of one stage
   connect: Ruthenian, Proto-Slavic, Balto-Slavic or Indo-European. Each word
@@ -24,9 +48,6 @@
 - **A second `-ova-` is the imperfective `-yva-`.** Ukrainian `організовувати`
   gives `organizovyvatj`, where it gave `organizovovatj`. A stressed suffix is
   the first one: `головува́ти` stays `golovovatj`.
-
-- **A tense jer stays after an initial cluster** (`tense_jer_onset`):
-  `*smьjati` gives `smijatj`, `*zmьja` gives `zmija`, `*trьje` gives `trije`.
 
 - **`j` after a vowel belongs to the stem.** `jajovyj`, `koljejka`,
   `konstrukcijnyj`, `zmijka`, where the join used to lose it.

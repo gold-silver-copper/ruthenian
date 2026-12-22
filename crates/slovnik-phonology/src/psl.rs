@@ -412,10 +412,10 @@ pub fn normalize_psl(proto: &str) -> String {
 ///    szipjaszczom soglasnom, no nje po `j` (`*jěxati` hranit `jě-`).
 /// 10. **Naprjazzenyje jery** (`tense_jer_*`): pjerjed `j` + jer `ъ` → `y`,
 ///     `ь` → `i`. Sje jesut okonczanija polnoj formy prilagatjeljnogo `-ъjь`,
-///     `-ьjь` (`*dobrъjь` → `dobryj`). Po dvoh soglasnyh v naczali slovogo
-///     `ь` pjerjed `j` + glasnyj tozze dajet `i` (`tense_jer_onset`), bo bjez
-///     jego by stojali tri soglasnyje: `*smьjati` → `smijatj`, `*zmьja` →
-///     `zmija`. Po odinom soglasnom on padajet: `*pьjanъ` → `pjjan`.
+///     `-ьjь` (`*dobrъjь` → `dobryj`), i kazzdoje `ь` pjerjed `j` vnutri slovogo:
+///     `*sǫdьja` → `sudija`, `*kopьje` → `kopije`, `*zmьja` → `zmija`, `*pьjanъ` →
+///     `pijan`, kak `и` v starocjerkovnoslavjanskom `копиѥ`. Cjena: `*sěmьja` →
+///     `sjemija`, gdje russkij jazyk imjet `семья`.
 /// 11. **Zakon Gavlikogo** (`havlik`, `strong_*`, `weak_hard_*`). Pravilo prohodit
 ///     slovo sprava nalivo i povtorjajet sja. Jer pjerjed slabym jerom jest
 ///     siljn. Jer pjerjed polnym glasnym, pjerjed siljnym jerom ili v konjeci
@@ -447,8 +447,6 @@ pub fn normalize_psl(proto: &str) -> String {
 ///     `st` pjerjed `p`, `k` tjerjajet `t` (`*stъpica` → `spica`). Vnutri slovogo osnova
 ///     hranit svoj zvuk: `*otъborъ` → `otbor`.
 /// 15. **Slabyj mjagkij jer `ᵽ`** (`weak_soft_jer_*`):
-///     - pjerjed `j` + glasnyj mjagkostj sja hranit (`*orǫžьje` → `oruzzjje`,
-///       `*kopьje` → `kopjje`);
 ///     - po glasnom, po `c` i po `j` jer isczezajet i mjagkij znak nje
 ///       ostavljajet;
 ///     - v konjeci slovogo po soglasnom, kotoryj nosit mjagkij znak, on dajet `j`
@@ -471,7 +469,7 @@ pub fn normalize_psl(proto: &str) -> String {
 /// 18. **Orfograficzeskaja czistka** (`clean_*`), soglasno s pakjetom
 ///     `ruthenian-orthography`: `j` nje stojajet mjezzdu szipjaszczim soglasnym
 ///     i glasnym (§2.2, §3.8, pravilo 2); `j` nje stojajet po `c` v konjeci
-///     slovogo; sluczajnyje `jjj` i `jj` sja ukoraczivajut, no `jje`, `jja`, `jju` po
+///     slovogo; sluczajnoje `jj` sja ukoraczivajet
 ///     soglasnom jesut sohranjeny dlja `-ьje`.
 pub const PSL_LAWS: RuleSet<'static> = sound_laws! {
     classes {
@@ -659,11 +657,10 @@ pub const PSL_LAWS: RuleSet<'static> = sound_laws! {
         // Backing of *ě -> a after hushing consonants (NOT after j: *jěxati stays jě-)
         yat_after_hush: "ě" => "a" / "{HUSH}" _ "";
 
-        // 10. Tense jers before j + jer (long adjective endings -ъjь / -ьjь)
+        // 10. Tense jers: *ь before j is i everywhere (*sǫdьja -> sudija, *kopьje -> kopije,
+        // *zmьja -> zmija, *znanьje -> znanije), *ъ is y in the long adjective ending -ъjь
         tense_jer_back: "ъ" => "y" / "" _ "j{JER}";
-        tense_jer_front: "ь" => "i" / "" _ "j{JER}";
-        // After a word-initial cluster the jer cannot fall (*smьjati -> smijatj, *zmьja -> zmija)
-        tense_jer_onset: "ь" => "i" / "^{C_NO_J}{C_NO_J}" _ "j{V_FULL}";
+        tense_jer_front: "ь" => "i" / "" _ "j";
 
         // 11. Havlík's Law (right-to-left iterative strong/weak jer classification)
         havlik[rtl, iterative]: "{j:JER}" => "{j|HAVLIK[n]}" / "" _ "{gap:NON_V*}{n:NEXT_SYL?}";
@@ -692,8 +689,6 @@ pub const PSL_LAWS: RuleSet<'static> = sound_laws! {
         yat_to_je: "ě" => "e";
 
         // 15. Resolve weak soft jer ᵽ
-        // Keep softness before j + vowel first (*orǫžьje -> oruzzjje, *kopьje -> kopjje, *sъčęstьje -> szczęstjje)
-        weak_soft_jer_before_j: "ᵽ" => "j" / "{C_NO_J}" _ "j";
         // Drop after vowels, c, or j (never take final soft sign)
         weak_soft_jer_after_v: "ᵽ" => "" / "{V_PLAIN}" _ "";
         weak_soft_jer_after_c_j: "ᵽ" => "" / "{[c|j]}" _ "";
@@ -732,11 +727,7 @@ pub const PSL_LAWS: RuleSet<'static> = sound_laws! {
         clean_hush_jv: "j" => "" / "{[szcz|cz|sz|zz]}" _ "{[a|e|i|o|u|y]}";
         // No `j` after `c` before vowel or word-finally
         clean_c_j_final: "j" => "" / "c" _ "$";
-        // Collapse accidental triple/double j (preserve `jje`/`jja`/`jju` after consonant for `-ьje`)
-        clean_jjj: "jjj" => "jj";
-        clean_jj_end: "jj" => "j" / "" _ "$";
-        clean_jj_before_c: "jj" => "j" / "" _ "{[p|b|t|d|k|g|f|v|s|z|c|h|m|n|l|r]}";
-        clean_jj_after_v: "jj" => "j" / "{[a|e|i|o|u|y]}" _ "";
+        clean_jj: "jj" => "j";
     }
 };
 

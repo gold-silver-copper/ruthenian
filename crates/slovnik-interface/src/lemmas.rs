@@ -268,7 +268,7 @@ define_lemmas! {
     Golova: Noun = psl("*golva");
     Glava: Noun = ocs("*golva");
     Strana: Noun = ocs("*storna");
-    Statjja: Noun = psl("*statьja");
+    Statija: Noun = psl("*statьja");
     Zakon: Noun = psl("*zakonъ");
     Zvuk: Noun = psl("*zъvukъ");
     Pismo: Noun = psl("*pisьmo");
@@ -280,7 +280,7 @@ define_lemmas! {
     Vrjemja: Noun = ocs("*vermę");
     Misto: Noun = psl("*město");
     Imja: Noun = psl("*imę");
-    Imjenjje: Noun = psl("*jьmenьje");
+    Imjenije: Noun = psl("*jьmenьje");
     Glagol: Noun = ocs("*golgolъ");
     Prjedlog: Noun = ocs("*perdъlogъ");
     Juz: Noun = psl("*juzъ");
@@ -331,7 +331,7 @@ define_lemmas! {
     Suszczestvo: Noun = psl("*sǫščestvo");
     Jedinstvo: Noun = ocs("*jedinьstvo");
     Mnog: Noun = psl("*mъnogъ");
-    Orudjje: Noun = psl("*orǫdьje");
+    Orudije: Noun = psl("*orǫdьje");
     Polotno: Noun = psl("*poltьno");
     Spis: Noun = psl("*sъpisъ");
     Zapros: Noun = psl("*zaprosъ");
@@ -588,7 +588,7 @@ define_lemmas! {
     Vyrazzenije: Noun = aff(LemmaId::Vyrazitj, "-nije", Pos::Noun);
     Udarnyj: Adjective = aff(LemmaId::Udar, "-n-", Pos::Adjective);
     Zajmanije: Noun = aff(LemmaId::Zajmatj, "-nije", Pos::Noun);
-    Mistoimjenjje: Noun = cmp(LemmaId::Misto, LemmaId::Imjenjje);
+    Mistoimjenije: Noun = cmp(LemmaId::Misto, LemmaId::Imjenije);
     Mjezzdomjet: Noun = cmp(LemmaId::Mjezzda, LemmaId::Mjet);
     Czislitj: Verb = aff(LemmaId::Czislo, "-i-", Pos::Verb);
     Pjerjeczislitj: Verb = aff(LemmaId::Czislitj, "pjerje-", Pos::Verb);

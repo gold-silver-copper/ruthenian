@@ -106,8 +106,8 @@
 //! ## Dvojstvjennoje czislo
 //!
 //! Tri raznyje formy, nikogda nje boljsze. I v sanskriti, i v
-//! starocjerkovnoslavjanskom jazyci — v jazyci s osmjju padjezzami i v jazyci s
-//! sjedmjju — padjezzi dvojstvjennogo czislogo sovpadajut v tje zze tri gruppy
+//! starocjerkovnoslavjanskom jazyci — v jazyci s osmiju padjezzami i v jazyci s
+//! sjedmiju — padjezzi dvojstvjennogo czislogo sovpadajut v tje zze tri gruppy
 //! v 99–100 %:
 //!
 //! | Gruppa | Padjezzi | Rusinskoje okonczanije (tvjerdyj muzzskoj rod) |
@@ -178,7 +178,7 @@
 //! | starocjerkovnoslavjanskij | 66 % (`noga` → `nozě`) |
 //! | **russkij** | **0 %** (`sobaka` → `sobake`) |
 //!
-//! Russkij jazyk jest ustranil ju polnostjju. Rusinskij jazyk ju
+//! Russkij jazyk jest ustranil ju polnostiju. Rusinskij jazyk ju
 //! sohranjajet: ona jest nasljedovana, ona jest pravilna, i ona hranit rozliczije
 //! padjezzov, kotoroje by bjez jeje stojalo toljko na glasnom.
 //!
@@ -247,7 +247,7 @@ pub(crate) enum Set {
 /// assert_eq!(noun("Drug", Case::Locative, Number::Singular), "druzi");
 ///
 /// // §3.6, and the mark that makes it feminine rather than a soft masculine
-/// assert_eq!(noun("notczj'", Case::Instrumental, Number::Singular), "notczjju");
+/// assert_eq!(noun("notczj'", Case::Instrumental, Number::Singular), "notcziju");
 /// assert_eq!(noun("konj", Case::Instrumental, Number::Singular), "konjem");
 ///
 /// // The mark on a vowel says masculine: the noun declines as `dom`.
@@ -705,7 +705,7 @@ crate::dsl::paradigm! {
     /// | roditjeljnyj | `notczi` | `notczu` | `notczev` |
     /// | **otlozznyj** | `notczi` | `notczjma` | `notczam` |
     /// | datjeljnyj | `notczi` | `notczjma` | `notczam` |
-    /// | tvoritjeljnyj | `notczjju` | `notczjma` | `notczami` |
+    /// | tvoritjeljnyj | `notcziju` | `notczjma` | `notczami` |
     /// | mjestnyj | `notczi` | `notczu` | `notczah` |
     ///
     /// `¹` oduszevljennyje suszczestvitjeljnyje prinimajut tu formu v vinitjeljnom
@@ -718,7 +718,7 @@ crate::dsl::paradigm! {
     /// `ночам`, `ночами`, `ночах`, i ni odino iz tjem slovom nje imit `ь`. Tam,
     /// gdje `j` nje stojit pjerjed glasnym, ono jest **mjagkij znak** (pravilo 3
     /// iz §3.8) i sja ostavajet: imjenitjeljnyj padjezz jest `notczj`,
-    /// tvoritjeljnoje jedinstvjennogo czislogo jest `notczjju`, kosvjennaja forma
+    /// tvoritjeljnoje jedinstvjennogo czislogo jest `notcziju`, kosvjennaja forma
     /// dvojstvjennogo czislogo jest `notczjma`.
     ///
     /// Osnova, kotoraja nje jest sama palataljna, hranit vsje `j`: `kostj'`
@@ -728,8 +728,7 @@ crate::dsl::paradigm! {
     /// jedinstvjennom czisli mnogije jego formy sovpadajut (`-i` v roditjeljnom,
     /// otlozznom, datjeljnom i mjestnom padjezzi) — v rusinskom jazyci tak zze,
     /// kak v russkom, ukrainskom i starocjerkovnoslavjanskom. Tvoritjeljnoje
-    /// `-jju` hranit mjagkij znak *i* prinimajet okonczanije, kak russkoje
-    /// `ночью`.
+    /// `-iju` jest `*-ьjǫ`, kak starocjerkovnoslavjanskoje `ноштиѭ`.
     pub const III = [
         //   singular        dual           plural
         nom: "j",            (Second "i"),  "i";
@@ -738,7 +737,7 @@ crate::dsl::paradigm! {
         gen: "i",            "ju",          "jev";
         abl: "i",            -,             -;
         dat: (Second "i"),   "jma",         "jam";
-        ins: "jju",          "jma",         "jami";
+        ins: "iju",          "jma",         "jami";
         loc: (Second "i"),   "ju",          "jah";
     ];
 }

@@ -15,7 +15,7 @@
 //!   `e` za szipjaszczim soglasnym sja czitajet kak `е` (sm. [`is_hushing`]).
 //!
 //! Tri pravila jesut provjerjeny po 41 462 linijama russkoj prozy pjerjed tjem,
-//! kak oni jesut stali czastjju alfavitogo: 50 036 sluczajev `ь`, i ni pjerjed odinjem
+//! kak oni jesut stali czastiju alfavitogo: 50 036 sluczajev `ь`, i ni pjerjed odinjem
 //! iz jim nje jest glasnogo; 31 285 sluczajev `й`, i ni pjerjed odinjem iz jim
 //! nje jest soglasnogo; i za vsjakim `ъ` stojajet `я`, `е` ili `и`.
 //!
@@ -123,7 +123,7 @@
 //!
 //! ## §2.4 Tri palatalizacijy
 //!
-//! Unasljedovany, produktivny i polnostjju avtomaticzny:
+//! Unasljedovany, produktivny i polnostiju avtomaticzny:
 //!
 //! | | pjerjed | `k` | `g` | `h` | **`c`** | kdje djejstvujet |
 //! |---|---|---|---|---|---|---|
@@ -131,7 +131,7 @@
 //! | **vtoraja** | `-i` iz jatja | `c` | `z` | `s` | — | mjestnyj padjezz jedinstvjennogo czislogo, datjeljnyj padjezz jedinstvjennogo czislogo zzenskogo rodogo, dvojstvjennoje czislo |
 //! | **trjetja** | za `i`, `j`, `r` | `c` | `z` | `s` | — | njekotoryje slovoobrazovatjeljnyje suffiksy |
 //!
-//! Russkij jazyk jest polnostjju ustranil vtoruju (0 %); ukrainskij sohranjajet jeje
+//! Russkij jazyk jest polnostiju ustranil vtoruju (0 %); ukrainskij sohranjajet jeje
 //! v 99 %, a starocjerkovnoslavjanskij v 66 %. Rusinskij jazyk sohranjajet tri.
 //!
 //! **Pjervaja palatalizacija djejstvujet i na `c`.** `c` samo jest plod

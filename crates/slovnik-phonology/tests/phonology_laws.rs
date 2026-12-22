@@ -110,7 +110,7 @@ fn psl_havlik_liquids_clusters_and_infinitives() {
         ("*slьza", "sljeza"),
         ("*snъxa", "snoha"),
         ("*sъlnьce", "solncje"),
-        ("*bratrьja", "bratrjja"),
+        ("*bratrьja", "bratrija"),
         ("*sъsǫdъ", "sosud"),
         ("*dъťerь", "dotczerj"),
         ("*tьšča", "tjeszcza"),
@@ -140,7 +140,7 @@ fn psl_havlik_liquids_clusters_and_infinitives() {
     assert_eq!(derive_psl("*jьgo").output, "igo");
     assert_eq!(derive_psl("*obъjězdъ").output, "ob'jezd");
     assert_eq!(derive_psl("*polьdza").output, "poljza");
-    assert_eq!(derive_psl("*orǫžьje").output, "oruzzjje");
+    assert_eq!(derive_psl("*orǫžьje").output, "oruzzije");
     assert_eq!(derive_psl("*pľьvati").output, "pljevatj");
     // Word-final soft jer after hushing consonants preserves `-j` phonologically (§3.2/§3.6).
     assert_eq!(derive_psl("*mǫžь").output, "muzzj");
@@ -1330,20 +1330,22 @@ fn initial_a_takes_prothetic_j_except_the_conjunction() {
     }
 }
 
-/// A tense jer stays after a word-initial cluster and falls elsewhere.
+/// A soft jer before `j` is `i` everywhere, so no word has `jj`.
 #[test]
-fn tense_jer_after_an_initial_cluster_is_i() {
+fn a_soft_jer_before_j_is_i() {
     for (proto, word) in [
         ("*smьjati", "smijatj"),
         ("*zmьja", "zmija"),
         ("*trьje", "trije"),
-        ("*kopьje", "kopjje"),
-        ("*ostrьje", "ostrjje"),
+        ("*kopьje", "kopije"),
+        ("*ostrьje", "ostrije"),
+        ("*sǫdьja", "sudija"),
+        ("*znanьje", "znanije"),
+        ("*pьjanъ", "pijan"),
+        ("*obъjězdъ", "ob'jezd"),
     ] {
         assert_eq!(slovnik_phonology::derive_psl(proto).output, word, "{proto}");
     }
-    let one = slovnik_phonology::derive_psl("*pьjanъ").output;
-    assert!(!one.contains('i'), "{one}");
 }
 
 /// Glagol iz slovarjego, kotoryj piszet liczno vrjemja, a nje infinitiv, imit rusinskij infinitiv.

@@ -26,7 +26,7 @@
 //! raznom czisli padjezzov davajetje odni i tje zze tri gruppy. V
 //! mnozzestvjennom czisli zvatjeljnyj obyczno sovpadajet s imjenitjeljnym.
 //! To tendencijy, a nje tri zakona bjez iskljuczenijev. Rusinskij jazyk
-//! djelajet jih pravilami; otdjeljnyje okonczanija vsjudu byli by novostjju.
+//! djelajet jih pravilami; otdjeljnyje okonczanija vsjudu byli by novostiju.
 //!
 //! Slavjanskij roditjeljnyj `-a` osnov na `o` jest staryj otlozznyj
 //! `*-ōd`. Roditjeljnyj `*-osyo` zziv v `togo`, `dobrogo`. Vozvraszczajem
