@@ -41,6 +41,83 @@ fn a_tree_becomes_a_sentence() {
             "Ja jesm czitala slovi.",
         ),
         ("(? (davatj zakon forma))", "Zakon davajet formu?"),
+        // Okonczanije uzze pokazyvajet lico, i czasti djeljut odino podljezzaszczeje.
+        (
+            "(i (imjetj _ty (mn (mnjenije siljn))) (mjenjatj _ty oni))",
+            "Imisz siljna mnjenija i mjenjajesz jih.",
+        ),
+        (
+            "(no (kakov _ty (i hytr igriv)) (nje (vidjetj _ty zakon)))",
+            "Jesi hytr i igriv, no nje vidisz zakonogo.",
+        ),
+        (
+            "(kakov brat (bolje dobr sjestra))",
+            "Brat jest dobrjejszij sjestry.",
+        ),
+        (
+            "(i (! (hranitj (slovo (izze (znatj _ty izze))))) (! (kakov (zz _ty) igriv)))",
+            "Hrani slovo, jegozze znajesz, i budj igriva.",
+        ),
+        (
+            "(! (davatj (komu ja) (vyvod (izze (mogti/g _ja (inf (provjeritj izze)))))))",
+            "Davaj mi vyvod, jegozze mogu provjeritj.",
+        ),
+        (
+            "(zzitj smysl (v (a-nje drjevo spisok)))",
+            "Smysl zzivjet v drjevi, a nje v spisoci.",
+        ),
+        (
+            "(! (proidti (zz _ty) (kako sam) putj))",
+            "Proidi sama putj.",
+        ),
+        (
+            "(! (davatj (komu ja) prototip (^ (dlja (i zvuk obraz igra)))))",
+            "Dlja zvukogo, obrazogo i igry mi davaj prototip.",
+        ),
+        (
+            "(rjecz (! (otdjeljatj smysl (ot forma))) (! (_otdjeljatj mjehanizm (ot politika))))",
+            "Otdjeljaj smysl ot formy, mjehanizm ot politiki.",
+        ),
+        (
+            "(rjecz (! (kakov _ty igriv (^ (v slovo)))) (! (_kakov _ty strog (^ (v zakon)))))",
+            "V slovi budj igriv, v zakoni strog.",
+        ),
+        // Cjela gruppa jest ili polna, ili kratka.
+        (
+            "(hranitj _vje (i (zakon kazzd nuzzn) (forma nov grammaticzesk (djelan provjeritj))))",
+            "Hranivje kazzdyj nuzznyj zakon i novu grammaticzesku provjerjenu formu.",
+        ),
+        (
+            "(jest zakon (bazis (kogo @Furje)))",
+            "Zakon jest bazis Furjego.",
+        ),
+        // Tjema i fokus.
+        (
+            "(! (izvljekatj (mn pravilo) (^ (iz (mn slovo)))))",
+            "Iz slovom izvljekaj pravila.",
+        ),
+        ("(czitatj ($ Brat) (^ knjiga))", "Knjigu czitajet brat."),
+        (
+            "(! (davatj (komu ja) (vyvod toczn)))",
+            "Davaj mi toczn vyvod.",
+        ),
+        ("(! (nje (pouczatj ja)))", "Nje pouczaj mjenjego."),
+        (
+            "(! (iskatj' (zakon moj) (djelaja (czitatj (mn slovo)))))",
+            "Iskczi moj zakon, czitaja slova.",
+        ),
+        (
+            "(! (provjeritj (li (hranitj slovo smysl))))",
+            "Provjeri, hranit li slovo smysl.",
+        ),
+        (
+            "(jest zakon (a-nje pravilo spisok))",
+            "Zakon jest pravilo, a nje spisok.",
+        ),
+        (
+            "(! (vjesti (: (sczet (slovom 2)) (i znanije dolg))))",
+            "Vjedi dva sczeta: znanije i dolg.",
+        ),
     ] {
         assert_eq!(write(source).as_deref(), Ok(text), "{source}");
     }

@@ -435,13 +435,18 @@ impl<'a> Word<'a> {
 /// Mjesto po pjervoj udarnoj gruppi prjedlozzenijego; tam jest mjesto gruppy
 /// klitikov (§10.1a).
 ///
-/// Prjedlog ili `nje` v naczali nje jest obpora: kod jego propuskajet. Potom on
+/// Sojuz `i`, `a`, `no`, `ili`, prjedlog i `nje` v naczali nje imjat udarjenija: kod jih propuskajet. Potom on
 /// propuskajet kazzdyj oprjedjelitjelj pjerjed suszczestvitjeljnym. Tak obpora
 /// mogit imjetj ljubuju dlinu: `Ta moja dobraja kniga mi sja nravit`.
 fn host(words: &[Word<'_>]) -> usize {
     let mut i = usize::from(
         words
             .first()
+            .is_some_and(|w| matches!(w.text, "i" | "a" | "no" | "ili")),
+    );
+    i += usize::from(
+        words
+            .get(i)
             .is_some_and(|w| !governed_cases(w.text).is_empty() || w.text == "nje"),
     );
     while words.get(i).is_some_and(Word::modifier)
@@ -593,17 +598,19 @@ fn agrees(w: &Word<'_>, head: &MorphAnalysis, long: bool) -> bool {
         return true;
     }
     w.forms.iter().any(|m| {
-        m.case == Some(c)
-            && m.number == Some(n)
-            && m.gender == Some(g)
-            && m.animacy.is_none_or(|v| v == a)
-            && ((m.pos == Pos::Adjective
-                && if long {
-                    matches!(m.form.as_str(), "long" | "comparative" | "superlative")
-                } else {
-                    m.form == "short"
-                })
-                || (long && participle(m)))
+        // Golaja osnova priczastijego jest jego kratkaja forma i nje imit svojego padjezzogo.
+        (participle(m) && m.case.is_none() && !long)
+            || m.case == Some(c)
+                && m.number == Some(n)
+                && m.gender == Some(g)
+                && m.animacy.is_none_or(|v| v == a)
+                && ((m.pos == Pos::Adjective
+                    && if long {
+                        matches!(m.form.as_str(), "long" | "comparative" | "superlative")
+                    } else {
+                        m.form == "short"
+                    })
+                    || participle(m))
     })
 }
 

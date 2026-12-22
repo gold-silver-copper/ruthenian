@@ -114,6 +114,9 @@ pub struct Lexeme {
     /// Vid glagologo.
     #[serde(default)]
     pub aspect: Option<Aspect>,
+    /// Sobstvjenna imja sja piszet s vjelikoj bukvy vsjudu, nje toljko v naczali.
+    #[serde(default)]
+    pub name: bool,
 }
 impl Lexeme {
     /// Novaja slovarnaja statja.
@@ -125,6 +128,7 @@ impl Lexeme {
             ocs_doublet: None,
             valency: ValencyFrame::default(),
             aspect: None,
+            name: false,
         }
     }
     /// Suszczestvitjeljnoje.

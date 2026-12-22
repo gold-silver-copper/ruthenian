@@ -399,6 +399,7 @@ fn render_np(np: Np) -> Vec<String> {
             .map(|a| ruthenian_ast::AdjMod {
                 lemma: a.lemma,
                 style: ast_style(a.style),
+                than: None,
             })
             .collect(),
         participles: Vec::new(),

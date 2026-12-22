@@ -324,6 +324,7 @@ fn genesis_work(cfg: &RealizeConfig) -> ReaderWork {
         CopulaComp::Adj(AdjMod {
             lemma: adj("pust"),
             style: AdjStyle::Short,
+            than: None,
         }),
     );
     let mut b2_sub = copular(
@@ -345,6 +346,7 @@ fn genesis_work(cfg: &RealizeConfig) -> ReaderWork {
         CopulaComp::Adj(AdjMod {
             lemma: adj("dobr"),
             style: AdjStyle::Short,
+            than: None,
         }),
     );
     let mut b4 = verbal(Some(n("Bog")), Lexeme::verb("vidjetj"), TenseMood::Perfect);

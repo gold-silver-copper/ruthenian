@@ -311,6 +311,7 @@ fn law_complex_clause_features_closure() {
             CopulaComp::Adj(AdjMod {
                 lemma: Lexeme::adj("dobr"),
                 style: AdjStyle::Short,
+                than: None,
             }),
         ),
         (
@@ -486,6 +487,7 @@ fn law_prose_primitives_and_reader_closure() {
             complement: CopulaComp::Adj(AdjMod {
                 lemma: Lexeme::adj("dobr"),
                 style: AdjStyle::Short,
+                than: None,
             }),
         });
         c.subject = Some(Np::noun(Lexeme::noun("Drug")).with_relative(RelClause {
