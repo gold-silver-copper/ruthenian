@@ -555,7 +555,7 @@ pub fn keeps_uva(entry: &RawEntry) -> bool {
 pub fn contracts_to_uj(entry: &RawEntry) -> bool {
     let word = entry.word.trim_start_matches('*');
     let word = word.strip_suffix("ся").unwrap_or(word);
-    let Some(stem) = ["евать", "вати", "vati"]
+    let Some(stem) = ["евать", "вати", "vati", "аваць", "яваць"]
         .iter()
         .find_map(|end| word.strip_suffix(end))
     else {
@@ -575,8 +575,41 @@ pub fn contracts_to_uj(entry: &RawEntry) -> bool {
     })
 }
 
+/// A root with no vowel of its own (`брать`, `беру`; `wziąć`, `wezmę`; `začít`) loses the vowel
+/// before `-tj` whenever its present shows neither that vowel nor the `d` of `дать`, `дадут`;
+/// `знать`, `знают` keeps it.
+fn bare_root_drops_vowel(entry: &RawEntry) -> Option<bool> {
+    let spelled = crate::ortho::lemma_ortho(&entry.lang_code, &entry.word, "verb");
+    let spelled = spelled.strip_suffix("sja").unwrap_or(&spelled);
+    if !ruthenian_core::verb::has_bare_root(spelled) {
+        return None;
+    }
+    let present = entry.forms.iter().find(|f| {
+        let has = |tag: &str| f.tags.iter().any(|t| t == tag);
+        has("third-person")
+            && (has("present") || has("future"))
+            && !f.form.contains(' ')
+            && f.form.chars().count() > 2
+    })?;
+    // The two are compared as written: a prefix is spelled alike in both.
+    let plain = |word: &str| {
+        word.chars()
+            .filter(|c| !matches!(c, '\u{0300}'..='\u{036f}'))
+            .map(|c| match c {
+                'á' | 'à' | 'ā' | 'â' | 'ȃ' | 'ȁ' => 'a',
+                c => c,
+            })
+            .collect::<String>()
+    };
+    let infinitive = plain(&entry.word);
+    let kept = ["ться", "тися", "цца", "ть", "ти", "ць", "ć", "ti", "t"]
+        .iter()
+        .find_map(|end| infinitive.strip_suffix(end))?;
+    Some(!plain(&present.form).starts_with(kept))
+}
+
 /// Whether an East Slavic verb in `-ать` drops that vowel in the present and leaves a soft
-/// sound: `писать`, `пишут`; `слышать`, `слышат`; `стоять`, `стоят`; but `рвать`, `рвут`,
+/// sound: `писать`, `пишут`; `слышать`, `слышат`; `стоять`, `стоят`; but
 /// `читать`, `читают`. These verbs are cited with the mark (§7.3).
 fn drops_theme_vowel(entry: &RawEntry) -> Option<bool> {
     let plain = |word: &str| -> String {
@@ -591,6 +624,9 @@ fn drops_theme_vowel(entry: &RawEntry) -> Option<bool> {
     };
     if entry.lang_code == "sla-pro" {
         return drops_inherited_vowel(entry);
+    }
+    if let Some(dropped) = bare_root_drops_vowel(entry) {
+        return Some(dropped);
     }
     if entry.word.is_ascii()
         || entry
@@ -643,8 +679,13 @@ fn drops_theme_vowel(entry: &RawEntry) -> Option<bool> {
         .iter()
         .find_map(|end| present.strip_suffix(end))
     else {
-        return Some(false);
+        // `гнать`, `гонят`: the present has another root vowel and says nothing.
+        return None;
     };
+    // `стонать`, `стонут`: a sonorant has no other soft form.
+    if own == stem && stem.ends_with(['н', 'р']) {
+        return Some(true);
+    }
     let softened = [
         ("ск", "щ"),
         ("ст", "щ"),
@@ -668,7 +709,12 @@ fn drops_theme_vowel(entry: &RawEntry) -> Option<bool> {
         stem.strip_suffix(hard)
             .is_some_and(|rest| own == format!("{rest}{soft}"))
     });
-    Some(softened)
+    let keeps = present.starts_with(infinitive.trim_end_matches(['ь', 'т', 'и', 'ц']));
+    match softened {
+        true => Some(true),
+        // `розігнати`, `розженуть` shows neither: it follows its base.
+        false => keeps.then_some(false),
+    }
 }
 
 /// The same question to Polish, Czech and Serbo-Croatian Latin, only after a soft sound: Czech
@@ -1002,8 +1048,9 @@ mod theme_vowel_tests {
             ("ru", "се́ять", "се́ют", Some(true)),
             ("ru", "слу́шать", "слу́шают", Some(false)),
             ("ru", "влия́ть", "влия́ют", Some(false)),
-            ("ru", "рвать", "рвут", Some(false)),
-            ("ru", "жать", "жмут", None),
+            ("ru", "рвать", "рвут", Some(true)),
+            ("ru", "жать", "жмут", Some(true)),
+            ("ru", "знать", "зна́ют", Some(false)),
             ("sh", "причати", "причају", Some(false)),
             ("sh", "држати", "држе", Some(true)),
             ("sh", "стојати", "стоје", Some(true)),

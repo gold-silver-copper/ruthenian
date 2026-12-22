@@ -628,6 +628,17 @@ static RULES: LazyLock<(Index, usize)> = LazyLock::new(|| {
             }
         }
     }
+    // A root without its own vowel shows it in the present: `bratj'`, `bjeru`.
+    let hard = [
+        "b", "p", "d", "t", "k", "g", "h", "s", "z", "sz", "zz", "cz", "st",
+    ];
+    let rising = hard
+        .iter()
+        .flat_map(|first| ["r", "l", "n", "v"].map(|last| format!("{first}{last}")));
+    let nasal = ["j", "nj", "mj", "pj", "klj", "cz", "zz"].map(str::to_owned);
+    for root in rising.chain(nasal) {
+        probe("na", &format!("{root}atj'"), Pos::Verb, false);
+    }
     for (form, sti) in [("present_sti_d", Sti::D), ("present_sti_t", Sti::T)] {
         for n in Number::ALL {
             for p in Person::ALL {

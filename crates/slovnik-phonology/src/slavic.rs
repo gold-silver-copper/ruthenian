@@ -318,6 +318,9 @@ const POLISH_LAWS: RuleSet<'static> = sound_laws! {
         pl_loan_ija_in_phrase: "ia" => "Ija" / "{[d|t|r|l|f|ch]}" _ " ";
         pl_loan_i: "i" => "I" / "{[d|t|r|l|ch]}" _ "{[a|o|u]}";
         pl_prze: "prze" => "pierie" / "^" _ "";
+        // `*gvě`, `*kvě` kept their velar in the west only: `gwiazda`, `kwiat`.
+        pl_zv: "gwi" => "zwi" / "" _ "{[a|e]}";
+        pl_cv: "kwi" => "cwi" / "" _ "{[a|e]}";
         pl_rzy: "rzy" => "ri";
         pl_rz_nasal: "rz{[ą|ę]}" => "ria";
         pl_rz_vowel: "rz" => "ri" / "" _ "{V}";
@@ -373,6 +376,8 @@ const CZECH_LAWS: RuleSet<'static> = sound_laws! {
     rules {
         cs_x: "ch" => "x";
         cs_g: "h" => "g";
+        cs_zv: "gvě" => "zvě";
+        cs_cv: "kvě" => "cvě";
         cs_pre: "pře" => "pere" / "^" _ "";
         cs_ice: "ice" => "ica" / "" _ "$";
         cs_hush_e: "e" => "a" / "{[č|š|ž]}" _ "$";
@@ -458,6 +463,9 @@ const UKRAINIAN_LAWS: RuleSet<'static> = sound_laws! {
         CONS = ["b", "p", "v", "f", "m", "t", "d", "s", "z", "n", "r", "l", "c"];
     }
     rules {
+        // A prefix before `-nja-` took a `j` from `йму`: `прийняти`, `відійняти`.
+        uk_njati: "{[yj|ij]}nja" => "ynja" / "r" _ "tj";
+        uk_njati_linked: "{[y|i]}jnja" => "nja" / "{CONS}" _ "tj";
         uk_adjective: "yj" => "Yj";
         uk_imperfective: "yva" => "Yva" / "" _ "tj";
         uk_prefix_vy: "vy" => "vY" / "^" _ "";
@@ -790,6 +798,14 @@ fn slavic_infinitive(lang: &str, form: &str) -> String {
         }
         if let Some(stem) = form.strip_suffix("uvaty") {
             return format!("{}ovatj", international_verb_stem(stem));
+        }
+        // `-іти` is `*-ěti` and `-ити` is `*-iti`: `чорніти` is `czernjetj`, `чорнити` `czernitj`.
+        if let Some(stem) = form
+            .strip_suffix("ity")
+            .filter(|stem| after_consonant(stem))
+        {
+            let hush = ["cz", "sz", "zz"].iter().any(|h| stem.ends_with(h));
+            return format!("{stem}{}", if hush { "etj" } else { "jetj" });
         }
         if let Some(stem) = form.strip_suffix("yty")
             && ["cz", "sz", "zz"].iter().any(|h| stem.ends_with(h))

@@ -656,7 +656,13 @@ pub fn with_ok(word: String) -> String {
 /// A verb with a present in `-uj-` is cited with `-ova-`, which shows it, after a soft sound too:
 /// `vojovatj`, `vojujet`; `noczovatj`, `pljovatj`. After `c` stands no `j`: `tancovatj`.
 pub fn verbal_ova(word: &str) -> String {
-    for (end, own) in [("evatj", "ovatj"), ("evatjsja", "ovatjsja")] {
+    // Belarusian writes the unstressed `-ова-` as `-ава-`: `шанаваць`, `шануе`.
+    for (end, own) in [
+        ("evatj", "ovatj"),
+        ("evatjsja", "ovatjsja"),
+        ("avatj", "ovatj"),
+        ("avatjsja", "ovatjsja"),
+    ] {
         if let Some(stem) = word.strip_suffix(end) {
             let stem = match stem.strip_suffix('j') {
                 Some(hard) if hard.ends_with('c') => hard,

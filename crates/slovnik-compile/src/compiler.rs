@@ -107,6 +107,7 @@ const VERB_PREFIX_SPELLINGS: &[(&str, &str, &str)] = &[
     ("cs", "pře", "pjerje"),
     ("sh bg", "pre пре", "pjerje"),
     ("ru cu", "пре прѣ", "prje"),
+    ("ru cu", "превоз превос", "prjevoz"),
     ("ru uk be bg cu sh", "пред предо перед перад", "pjerjed"),
     ("pl cs sh", "przed przede před pred", "pjerjed"),
     ("ru uk bg cu sh orv", "при", "pri"),
@@ -932,12 +933,27 @@ fn without_akanje(raw: &str, pos: &str, word: String) -> String {
     }
 }
 
-/// `*-ьje` is `-ije` in every word: Russian `предплечье`, `безлюдье`, Belarusian `жыццё`.
-fn with_ije(lang: &str, raw: &str, pos: &str, word: String) -> String {
+/// An adjective keeps the stem of its noun: Russian `революционный` is made from `rjevoljucija`, so
+/// it is `rjevoljucijnyj`. The nouns of `milionnyj` and `fjermionnyj` end in `-on`.
+fn with_ija_stem(word: String) -> String {
+    ["c", "s", "z"].iter().fold(word, |word, last| {
+        word.replace(&format!("{last}ionn"), &format!("{last}ijn"))
+    })
+}
+
+/// `*-ьje` is `-ije` in every word: Russian `предплечье`, `безлюдье`, Belarusian `жыццё`, and a
+/// Polish neuter: `podgórze`, `wyparcie`, `pogranicze`. Only `pole` and `morze` have another `-e`.
+fn with_ije(lang: &str, raw: &str, pos: &str, is_neuter: bool, word: String) -> String {
     let ends = |ends: &[&str]| ends.iter().any(|end| raw.ends_with(end));
     let shown = match lang {
         "ru" => ends(&["ье", "ьё"]),
         "be" => ends(&["цце", "ццё", "лле", "ллё", "ддзе", "ддзё", "ссе", "ззе"]),
+        "pl" => {
+            is_neuter
+                && ends(&["ie", "rze", "że", "cze", "sze", "le"])
+                // An adjective: `Litewskie`.
+                && !ends(&["szcze", "pole", "Pole", "morze", "kie", "gie"])
+        }
         _ => false,
     };
     if !shown || pos != "noun" || word.ends_with("ije") {
@@ -1216,7 +1232,9 @@ fn try_replay_derivation(
             _ => None,
         };
         let whole = source
-            .is_some_and(|(base, suffix)| keeps_infinitive_stem(lang, attested, base, suffix));
+            .is_some_and(|(base, suffix)| keeps_infinitive_stem(lang, attested, base, suffix))
+            // Polish `przejęcie`: `-cie` is the participle in `-t-` and `*-ьje`.
+            || first_suffix == Some("-cie");
         let verb_stem = if first_stem_is_verb == Some(true) {
             let infinitive = formed.trim_end_matches('\'');
             infinitive
@@ -1959,7 +1977,9 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
             if lang == "be" {
                 ortho_candidate = without_akanje(&raw_word, &pos, ortho_candidate);
             }
-            ortho_candidate = with_ije(lang, &raw_word, &pos, ortho_candidate);
+            let is_neuter = entry_hints.is_neuter() && loan_source(&raw).is_none();
+            ortho_candidate = with_ije(lang, &raw_word, &pos, is_neuter, ortho_candidate);
+            ortho_candidate = with_ija_stem(ortho_candidate);
             if crate::raw::has_vowel_before_a(&raw)
                 && let Some(stem) = ortho_candidate.strip_suffix("ja")
                 && !stem.ends_with(['a', 'e', 'i', 'o', 'u', 'y'])
@@ -2193,6 +2213,7 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
                         &known_roots,
                     )?;
                     let word = if fleeting { long_stem(word) } else { word };
+                    let word = with_ija_stem(with_ije(lang, &raw_word, &pos, is_neuter, word));
                     let etymon = format!("{lang}:{raw_word} ({})", affix.parts.join("+"));
                     Some((word, root, steps, etymon))
                 })
