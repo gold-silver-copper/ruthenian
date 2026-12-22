@@ -53,6 +53,49 @@ struct Tally {
     tried: u32,
 }
 
+/// Prodolzzajet put do korjenjego `next`. Jesli `next` prohodit czerez poslednij
+/// szag, dalje idet jego put. Inacze pomagajet rodstvennoje slovo, no toljko
+/// starszimi szagami: iz prajazyka put nje idet v mladszij jazyk.
+fn prolong(origin: &mut Origin, next: &Origin) -> bool {
+    let same = |a: &PathStep, b: &PathStep| {
+        a.lang == b.lang
+            && crate::origin::title_key(&a.lang, &a.form)
+                == crate::origin::title_key(&b.lang, &b.form)
+    };
+    let Some(last) = origin.path.last().cloned() else {
+        return false;
+    };
+    let joint = next.path.iter().rposition(|s| same(s, &last));
+    let age = crate::origin::age(&last.lang);
+    let mut added: Vec<PathStep> = match joint {
+        Some(at) => next.path.iter().skip(at + 1).cloned().collect(),
+        None => next
+            .path
+            .iter()
+            .skip(1)
+            .skip_while(|s| crate::origin::age(&s.lang) > age)
+            .cloned()
+            .collect(),
+    };
+    if joint.is_none()
+        && let Some(first) = added.first_mut()
+    {
+        first.rel = Rel::Cognate;
+    }
+    added.retain(|s| !origin.path.iter().any(|o| same(o, s)));
+    let rooted =
+        origin.path.iter().chain(&added).any(|s| {
+            next.root == format!("{}:{}", s.lang, crate::origin::title_key(&s.lang, &s.form))
+        });
+    if !rooted {
+        return false;
+    }
+    origin.path.extend(added);
+    origin.root.clone_from(&next.root);
+    origin.deep.extend(next.deep.iter().cloned());
+    true
+}
+
 /// Put, ktoryj uzze doszjol do praindoeuropskogo, dalje nje idet.
 fn whole(origin: &Origin) -> bool {
     origin.path.iter().any(|s| s.lang == PIE)
@@ -503,34 +546,8 @@ impl<'g> Guesser<'g> {
                 if old(&next.root) > old(&origin.root) {
                     continue;
                 }
-                origin.root.clone_from(&next.root);
-                origin.deep.extend(next.deep.iter().cloned());
-                // Istocznik koncza sja zdjes: dalje vjedet rodnoje slovo. Mladszije
-                // slova na puti k njemu nje jesut prjedki.
-                let last = origin
-                    .path
-                    .last()
-                    .map_or(0, |s| crate::origin::age(&s.lang));
-                let mut first = true;
-                for step in next
-                    .path
-                    .iter()
-                    .skip(1)
-                    .skip_while(|s| crate::origin::age(&s.lang) > last)
-                {
-                    let mut step = step.clone();
-                    if first {
-                        step.rel = Rel::Cognate;
-                        first = false;
-                    }
-                    let step = &step;
-                    if !origin
-                        .path
-                        .iter()
-                        .any(|s| s.lang == step.lang && s.form == step.form)
-                    {
-                        origin.path.push(step.clone());
-                    }
+                if !prolong(origin, next) {
+                    continue;
                 }
                 if next.root.starts_with(PSL) {
                     origin.kind = Kind::Inherited;
@@ -1146,6 +1163,41 @@ mod tests {
         assert_eq!(distance("abc", "abc"), 0);
         assert_eq!(distance("", "abc"), 3);
         assert!(distance(&bones("voda"), &bones("water")) > 1);
+    }
+
+    #[test]
+    fn a_younger_root_needs_a_path_through_the_last_step() {
+        let origin = |root: &str, steps: &[(&str, &str)]| Origin {
+            kind: Kind::Borrowed,
+            root: root.to_owned(),
+            path: steps
+                .iter()
+                .map(|(lang, form)| PathStep {
+                    rel: Rel::Derived,
+                    lang: (*lang).to_owned(),
+                    form: (*form).to_owned(),
+                    affixes: Vec::new(),
+                })
+                .collect(),
+            deep: BTreeSet::new(),
+            ambiguous: false,
+        };
+        let hero = origin("grc:ἥρως", &[("en", "hero"), ("grc", "ἥρως")]);
+        let mut bohater = origin(
+            "orv:богатырь",
+            &[("orv", "богатырь"), ("trk-pro", "*bagatur")],
+        );
+        assert!(!prolong(&mut bohater, &hero));
+        assert_eq!(bohater.root, "orv:богатырь");
+
+        let altar = origin(
+            "la:altare",
+            &[("de", "Altar"), ("gmw-pro", "*altārī"), ("la", "altāre")],
+        );
+        let mut oltar = origin("goh:altari", &[("goh", "altāri"), ("gmw-pro", "*altārī")]);
+        assert!(prolong(&mut oltar, &altar));
+        assert_eq!(oltar.root, "la:altare");
+        assert_eq!(oltar.path.last().unwrap().lang, "la");
     }
 
     #[test]
