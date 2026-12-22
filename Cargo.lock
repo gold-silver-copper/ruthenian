@@ -269,6 +269,7 @@ dependencies = [
  "slovnik-interface",
  "slovnik-ling",
  "slovnik-phonology",
+ "unicode-normalization",
 ]
 
 [[package]]

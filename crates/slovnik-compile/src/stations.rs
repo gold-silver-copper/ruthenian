@@ -591,7 +591,7 @@ fn emit_corpus_index(
     write_station_json(&corpus_dir, "manifest.json", &manifest)
 }
 
-fn transduce_ru_sentence(ru: &str, mt_lex: &TransducerLexicon) -> String {
+pub(crate) fn transduce_ru_sentence(ru: &str, mt_lex: &TransducerLexicon) -> String {
     let out = transduce_east_slavic(ru, EastSlavicLang::Ru, mt_lex).output;
     sanitize_ruthenian_ascii(&out)
 }
@@ -640,6 +640,32 @@ fn build_passage(
         reference: reference.to_owned(),
         verses,
     }
+}
+
+/// Stihi russkoj Bibliji: glava, nomjer i tjekst.
+pub(crate) fn bible_verses(text: &str) -> Vec<(String, usize, String)> {
+    let mut out = Vec::new();
+    let mut book = String::new();
+    let mut chapter = String::new();
+    for line in text.lines() {
+        let trimmed = line.trim();
+        if let Some(ch) = trimmed
+            .strip_prefix("=== ")
+            .and_then(|r| r.strip_suffix(" ==="))
+        {
+            chapter = format_bible_chapter(ch);
+        } else if let Some(name) = trimmed
+            .strip_prefix("== ")
+            .and_then(|r| r.strip_suffix(" =="))
+        {
+            book = format_bible_book_abbrev(name);
+            chapter.clear();
+        } else if let Some((n, body)) = parse_leading_verse_num(line) {
+            let place = format!("{book} {chapter}").trim().to_owned();
+            out.push((place, n, strip_footnotes_and_stress(body)));
+        }
+    }
+    out
 }
 
 fn emit_bible_and_corpus_stations(
@@ -1596,7 +1622,7 @@ const FEATURED_HEADWORDS: &[&str] = &[
     "otjec",
     "nacija",
     "universitet",
-    "museum",
+    "muzeum",
     "filosofija",
     "demokratija",
     "doktor",
@@ -1742,7 +1768,7 @@ fn mt_source(raw: &str, lang: EastSlavicLang, pos: Pos) -> Option<String> {
 
 /// A source has exactly one winner across both lookup tables. In particular a
 /// lower-ranked exact form must not shadow a higher-ranked inflectable lemma.
-fn build_mt_lexicon(lexicon: &CompiledLexicon) -> TransducerLexicon {
+pub(crate) fn build_mt_lexicon(lexicon: &CompiledLexicon) -> TransducerLexicon {
     let mut ranked: Vec<_> = lexicon
         .entries
         .values()

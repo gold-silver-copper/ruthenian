@@ -750,7 +750,9 @@ pub fn audit_pure_ruthenian_json_value(
                 || path.ends_with(".layer")
                 || path.ends_with(".pos")
                 || path.ends_with(".id")
-                || path.ends_with(".compiler");
+                || path.ends_with(".compiler")
+                // A path to a root cites every source in its own spelling.
+                || path.contains(".origin.");
             if is_hash_or_id {
                 return;
             }

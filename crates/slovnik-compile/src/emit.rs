@@ -105,6 +105,11 @@ struct EntryDetailOut<'a> {
     senses: Vec<SiteSenseOut>,
     #[serde(skip_serializing_if = "Option::is_none")]
     word_family_root: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    origin: Option<crate::families::SiteOrigin>,
+    /// Ponjatija jadra, v ktoryh stoit slovo: jih nomjera v `core.json`.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    core: Vec<usize>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     derived_words: Vec<&'a str>,
 }
@@ -724,6 +729,15 @@ pub fn emit_search_and_entry_shards(
     let entries_dir = site_data_dir.join("entries");
     let all_entries: Vec<&CompiledEntry> = lexicon.entries.values().collect();
     let en_lex = &lexicon.en_qru_lexicon;
+    let families = crate::families::Families::new(&all_entries);
+    let mut core_of: BTreeMap<(&str, Option<usize>, &str), Vec<usize>> = BTreeMap::new();
+    for (i, concept) in lexicon.core.concepts.iter().enumerate() {
+        for (key, _) in &concept.words {
+            if let Some(e) = lexicon.entries.get(key) {
+                core_of.entry((&e.word, e.h, &e.pos)).or_default().push(i);
+            }
+        }
+    }
     let entries_manifest = write_sharded_bucket(
         &entries_dir,
         all_entries,
@@ -741,6 +755,11 @@ pub fn emit_search_and_entry_shards(
                     .filter(|s| s.glosses.iter().any(|g| !g.is_empty()))
                     .collect(),
                 word_family_root: e.word_family_root.as_deref(),
+                origin: e.origin.as_ref().map(|o| families.site_origin(o)),
+                core: core_of
+                    .get(&(e.word.as_str(), e.h, e.pos.as_str()))
+                    .cloned()
+                    .unwrap_or_default(),
                 derived_words: e.derived_words.iter().map(String::as_str).collect(),
             };
             serde_json::to_value(detail).unwrap_or(serde_json::Value::Null)

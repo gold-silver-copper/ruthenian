@@ -1,6 +1,7 @@
 // A continuous article, with one section per dictionary identity.
 import { renderEtymTreeSvg, sisterForms } from './atlas.js';
 import { articleHash, articleLabel } from './data.js';
+import { coreMark, loadLangNames, originHtml } from './etymon.js';
 import { ROUTES, specialHash, t } from './strings.js';
 
 const CASES = ['Nominative', 'Vocative', 'Accusative', 'Genitive', 'Ablative', 'Dative', 'Instrumental', 'Locative'];
@@ -185,6 +186,7 @@ export async function renderArticle(container, ctx, rawWord, subTab = ROUTES.sub
   const [entries, alternate] = await Promise.all([
     ctx.data.loadEntry(word),
     other !== word ? ctx.data.loadEntry(other) : [],
+    loadLangNames(ctx),
   ]);
   const seeAlso = alternate.length ? `<p>${esc(t('article.see_also'))} <a class="wikilink" href="${articleHash(other)}">${esc(other)}</a>.</p>` : '';
   // Keep compiler section numbers stable even when a low-evidence loan
@@ -274,7 +276,7 @@ export async function renderArticle(container, ctx, rawWord, subTab = ROUTES.sub
 
     return `
       <section ${ctx.nested ? '' : `id="sec-pos-${n}"`} data-pos="${esc(entry.pos)}" data-word="${esc(word)}">
-        <h2 class="wiki-h2">${entries.length > 1 ? `${n}. ` : ''}${esc(posQ)} <span class="layer-tag ${layerBadgeClass(p.layer)}">${esc(layerShort)}</span></h2>
+        <h2 class="wiki-h2">${entries.length > 1 ? `${n}. ` : ''}${esc(posQ)} <span class="layer-tag ${layerBadgeClass(p.layer)}">${esc(layerShort)}</span>${coreMark(entry, esc)}</h2>
 
         <div class="meta-strip">
           <span><b>${esc(entry.word)}</b></span>
@@ -299,6 +301,7 @@ export async function renderArticle(container, ctx, rawWord, subTab = ROUTES.sub
 
         ${showZakon ? `
           <h3 class="wiki-h3">${esc(t('article.etym_heading'))}</h3>
+          ${originHtml(entry, esc, fmtNum)}
           <p>
             <span class="gold">${esc(layerFull)}</span>
             ${p.tier_qru ? ` · <span class="dim">${esc(p.tier_qru)}</span>` : ''}

@@ -16,7 +16,7 @@
 //! - Additivnyje refljeksy `*tj`/`*dj` → knizznyje vostocznoslavjanskije
 //!   cjerkovnoslavjanskije `szcz`/`zzd` (sootvjetstvujuszczije juzzno-slavjanskim
 //!   `szt`/`zzd` v tablicy §2.6: `svjetcza` → `svjeszcza`, `mjedzza` → `mjezzda`;
-//!   `svjetcza` jest ustanovlenaja forma iz [`crate::psl::psl_overrides`]).
+//!   `svjetcza` jest forma po zakonam [`crate::psl`]).
 //! - Naczaljnoje vostocznoslavjanskoje `o-` (iz `*je-`) →
 //!   starocjerkovnoslavjanskoje `je-` (`odin` → `jedinyj`, `oljenj` → `jeljenj`,
 //!   `ozjero` → `jezjero`, `osjenj` → `jesjenj`).

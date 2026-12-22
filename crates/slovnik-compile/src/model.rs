@@ -256,6 +256,9 @@ pub struct CompiledEntry {
     pub syllables: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub forms: Vec<WiktextractForm>,
+    /// Korjenj i put; jih najdet `families`, kogda vsje statji uzze jesut.
+    #[serde(skip)]
+    pub origin: Option<crate::families::WordOrigin>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub word_family_root: Option<String>,
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
@@ -334,6 +337,9 @@ pub struct SupersetAudit {
     pub layer_counts: BTreeMap<String, usize>,
     pub source_by_layer: BTreeMap<String, BTreeMap<String, usize>>,
     pub english_origin_counts: BTreeMap<String, usize>,
+    /// Slova, zapisanyje za korjenjem bjez svojej statji.
+    #[serde(default)]
+    pub withheld: BTreeMap<String, usize>,
     pub total_qru_entries: usize,
     pub total_qru_unique_headwords: usize,
     pub totality_verified: bool,
@@ -374,6 +380,19 @@ impl SupersetAudit {
                 .english_origin_counts
                 .entry(label.to_owned())
                 .or_default() += 1;
+        }
+    }
+
+    /// Slovo zaczteno za svojim korjenjem i nje imjet svojej statji.
+    pub fn record_withheld(&mut self, lang: &str, sense_count: usize) {
+        for (map, n) in [
+            (&mut self.source_lemmas_total, 1),
+            (&mut self.source_lemmas_mapped, 1),
+            (&mut self.source_senses_total, sense_count),
+            (&mut self.source_senses_mapped, sense_count),
+            (&mut self.withheld, 1),
+        ] {
+            *map.entry(lang.to_owned()).or_default() += n;
         }
     }
 

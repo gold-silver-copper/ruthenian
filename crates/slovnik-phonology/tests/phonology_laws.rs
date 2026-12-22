@@ -7,14 +7,14 @@
 
 use slovnik_phonology::{
     LoanDeclension, LoanGender, adapt_greek, adapt_latin, adapt_modern_ipa, adapt_sanskrit,
-    be_to_ruthenian, derive_psl, derive_psl_ablate, derive_psl_mechanical, generate_nonce_words,
+    be_to_ruthenian, derive_psl, derive_psl_ablate, generate_nonce_words,
     generate_ocs_doublet, is_eligible_for_ocs_doublet, is_valid_ruthenian_ascii, levenshtein_chars,
     normalize_psl,
     ocs_doublet::{OCS_DOUBLET_LAWS, ocs_doublet_program},
     phoneme_stats, project_to_polish_approx, project_to_russian, project_to_ukrainian,
     project_trace_to_russian, project_trace_to_ukrainian,
     psl::PSL_LAWS,
-    psl_overrides, psl_program, run_custom_rules, ruthenian_to_be, ruthenian_to_uk,
+    psl_program, run_custom_rules, ruthenian_to_be, ruthenian_to_uk,
     sound_law_label, syllabify, uk_to_ruthenian, validate_phonotactics, verify_be_round_trip,
     verify_uk_round_trip,
 };
@@ -93,7 +93,6 @@ fn section_2_6_sound_correspondences_all_spec_examples() {
     // `*světja` derives `svjetcza` purely mechanically (zero override needed under *ě -> je)
     let mech = derive_psl("*světja");
     assert_eq!(mech.output, "svjetcza");
-    assert!(mech.override_reason.is_none());
     assert!(mech.has_yat);
     assert_eq!(mech.russian_yat_form, "svjetcza");
     assert_eq!(mech.ukrainian_yat_form, "svitcza");
@@ -260,7 +259,7 @@ fn section_12_3_loans_latin_greek_sanskrit_modern() {
         (
             "museum",
             None,
-            "museum",
+            "muzeum",
             LoanGender::Masculine,
             LoanDeclension::II,
         ),
@@ -1127,50 +1126,6 @@ fn every_psl_and_ocs_rule_gets_a_specific_sound_law_label_and_dead_arms_are_gone
 }
 
 #[test]
-fn psl_override_reasons_are_ruthenian_and_cite_sections() {
-    let english = [
-        "the",
-        "and",
-        "with",
-        "prescribe",
-        "keeping",
-        "rather",
-        "class",
-        "mechanical",
-    ];
-    for ov in psl_overrides() {
-        assert!(!ov.reason.is_empty());
-        assert!(
-            ov.reason.contains('§'),
-            "override {} reason must cite a section: {:?}",
-            ov.normalized_proto,
-            ov.reason
-        );
-        for word in ov
-            .reason
-            .split(|c: char| !(c.is_alphabetic() || c == '\''))
-            .filter(|w| !w.is_empty())
-        {
-            let lower = word.to_ascii_lowercase();
-            assert!(
-                !english.contains(&lower.as_str()),
-                "override {} reason contains English word `{word}`: {:?}",
-                ov.normalized_proto,
-                ov.reason
-            );
-            assert!(
-                word.chars().all(|c| c == '\''
-                    || (c.is_ascii_alphabetic()
-                        && !matches!(c.to_ascii_lowercase(), 'q' | 'w' | 'x'))),
-                "override {} reason contains non-Ruthenian word `{word}`: {:?}",
-                ov.normalized_proto,
-                ov.reason
-            );
-        }
-    }
-}
-
-#[test]
 fn law_9_ablation_idempotence_and_subset_invariants() {
     let protos = [
         "*golvà", "*gordъ", "*lěsъ", "*rǫka", "*pętь", "*světъ", "*svěťa", "*medja", "*noťь",
@@ -1187,8 +1142,8 @@ fn law_9_ablation_idempotence_and_subset_invariants() {
         let noop = derive_psl_ablate(proto, &["nonexistent_rule".into(), "bogus_law".into()]);
         assert_eq!(
             noop,
-            derive_psl_mechanical(proto),
-            "non-firing skip must equal derive_psl_mechanical for {proto}"
+            derive_psl(proto),
+            "non-firing skip must equal derive_psl for {proto}"
         );
 
         // Duplicate and reversed skip lists produce identical traces.

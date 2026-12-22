@@ -377,7 +377,7 @@ define_lemmas! {
     Mjet: Noun = psl("*metъ");
     Bytj: Verb = psl("*byti");
     Czitatj: Verb = psl("*čitati");
-    Pisatj: Verb = psl("*pьsati");
+    Pisatj: Verb = psl("*pisati") => Marked;
     Znatj: Verb = psl("*znati");
     Vidjetj: Verb = psl("*viděti");
     Svidjetj: Verb = psl("*svěděti");
@@ -444,6 +444,9 @@ define_lemmas! {
     Jasnitj: Verb = psl("*jasniti");
     Pridskazatj: Verb = psl("*prědsъkazati") => Marked;
     Zajmatj: Verb = psl("*zajьmati");
+    Nasljedovatj: Verb = psl("*naslědovati");
+    Nasljedovanyj: Adjective = part(LemmaId::Nasljedovatj, ParticipleKind::PastPassive);
+    Zajmanyj: Adjective = part(LemmaId::Zajmatj, ParticipleKind::PastPassive);
     Dobr: Adjective = psl("*dobrъ");
     Nov: Adjective = psl("*novъ");
     Star: Adjective = psl("*starъ");

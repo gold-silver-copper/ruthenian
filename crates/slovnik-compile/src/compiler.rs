@@ -62,6 +62,12 @@ pub struct CompiledLexicon {
     /// `(English word, part of speech)` to the headword of its leading sense,
     /// from the translation evidence (see `equivalents`).
     pub english_headwords: BTreeMap<(String, String), String>,
+    /// Czuzzije slova, ktoryje ustupili mjesto svojemu korjenju.
+    pub withheld: Vec<crate::families::WithheldWord>,
+    /// Ponjatija jadra so slovami.
+    pub core: crate::core::Core,
+    /// Istoczniki etimologijev, iz ktoryh vzjaty korni.
+    pub graph: std::sync::Arc<crate::origin::Graph>,
 }
 
 /// Deferred Slavic entry awaiting English translation alignment before Layer 5 fallback.
@@ -441,6 +447,11 @@ fn map_slavic_suffix_to_qru(lang: &str, raw: &str) -> String {
         "ывать" | "ивать" => "yvatj".to_owned(),
         _ => slavic_ortho_to_ruthenian(lang, trimmed),
     }
+}
+
+/// The class a bare spelling points to: only a verb ends in an infinitive.
+fn cited_as(word: &str) -> &'static str {
+    if is_infinitive(word) { "verb" } else { "noun" }
 }
 
 /// The stem of a noun in `-ija` as `suffix` meets it. An international suffix
@@ -987,6 +998,7 @@ fn upsert_entry(
         syllables: Vec::new(),
         forms: Vec::new(),
         word_family_root: word_family_root.clone(),
+        origin: None,
         derived_words: BTreeSet::new(),
     });
 
@@ -1016,6 +1028,11 @@ fn upsert_entry(
 pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, CompileError> {
     // 0. Manifest verification
     let manifest = verify_manifest(&config.dumps_dir, config.verify_manifest)?;
+
+    // 0b. Etimologijny graf: korjenj i put kazzdogo slovogo (`origin`, `guess`).
+    let graph = std::sync::Arc::new(crate::origin::Graph::load(&config.dumps_dir)?);
+    let etymology = crate::families::Etymology::new(&graph);
+    let mut withheld: Vec<crate::families::WithheldWord> = Vec::new();
 
     // 1. Layer 0: PIE, PBS, Latin, Ancient Greek, Sanskrit ancestor indexes
     let mut layer0 = load_layer0(&config.dumps_dir, config.max_entries_per_lang)?;
@@ -1766,6 +1783,10 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
                     best_layer,
                     Some(EnglishOrigin::SlavicTranslationJoined),
                 );
+            } else if let Some(word) = etymology.withheld(&raw_word, &pos, raw.etymology_number) {
+                // Zaimstvujet sja korjenj, a nje postrojeno czuzzoje slovo.
+                audit.record_withheld("en", sense_count);
+                withheld.push(word);
             } else if let Some(cl_etym) = extract_classical_etymon(&raw) {
                 // English entry with no Slavic translation, but Latin/Greek/Sanskrit etymon -> Layer 3!
                 let (qru_w, etym_tag, steps) =
@@ -1978,7 +1999,7 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
         let kept: BTreeMap<String, Layer> = {
             let mut kept = BTreeMap::new();
             for ((word, pos, _), entry) in &entries {
-                if pos == "noun" {
+                if pos == cited_as(word) {
                     let best = kept.entry(word.clone()).or_insert(entry.provenance.layer);
                     *best = (*best).min(entry.provenance.layer);
                 }
@@ -1994,8 +2015,8 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
             .collect();
         let map_noun_name = |w: &str| -> String {
             let mut matches = rename_map
-                .range((w.to_owned(), "noun".to_owned(), String::new())..)
-                .take_while(|((word, pos, _), _)| word == w && pos == "noun");
+                .range((w.to_owned(), cited_as(w).to_owned(), String::new())..)
+                .take_while(|((word, pos, _), _)| word == w && pos == cited_as(w));
             match (matches.next(), matches.next()) {
                 (Some((old, name)), None)
                     if kept.get(w).is_none_or(|layer| {
@@ -2149,8 +2170,17 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
             entry.syllables = syllabify(&entry.word);
             entry.forms = generate_entry_forms(entry);
             entry.senses = senses;
+            entry.origin = Some(etymology.of(entry));
         });
     let entries: BTreeMap<EntryKey, CompiledEntry> = enriched_vec.into_iter().collect();
+
+    let core = crate::core::build(
+        &config.dumps_dir,
+        &config.bibles_dir,
+        &translation_evidence,
+        &entries,
+        &etymology,
+    )?;
 
     Ok(CompiledLexicon {
         manifest,
@@ -2164,6 +2194,9 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
         word_families,
         en_qru_lexicon,
         english_headwords: definitions.english,
+        withheld,
+        core,
+        graph,
     })
 }
 

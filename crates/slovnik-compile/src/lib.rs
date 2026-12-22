@@ -22,13 +22,17 @@
 )]
 
 pub mod compiler;
+pub mod core;
 pub mod emit;
 pub mod equivalents;
 pub mod etym;
+pub mod families;
+pub mod guess;
 pub mod layer0;
 pub mod layer1;
 pub mod manifest;
 pub mod model;
+pub mod origin;
 pub mod ortho;
 pub mod paradigm;
 pub mod qru_site;
@@ -86,6 +90,20 @@ pub fn run_full_build(config: &CompileConfig) -> Result<CompiledLexicon, Compile
     emit_search_and_entry_shards(&site_data_dir, &lexicon)?;
     emit_all_stations(&site_data_dir, &config.bibles_dir, &lexicon)?;
     emit_roots(&config.dumps_dir, &site_data_dir)?;
+    let entries: Vec<&model::CompiledEntry> = lexicon.entries.values().collect();
+    let families = families::Families::new(&entries);
+    let summary = families::emit_families(
+        &site_data_dir,
+        &config.out_dir,
+        &entries,
+        &families,
+        &lexicon,
+    )?;
+    println!("roots and paths: {summary}");
+    let mt = stations::build_mt_lexicon(&lexicon);
+    core::emit_core(&site_data_dir, &lexicon.core, &lexicon.entries, |line| {
+        stations::transduce_ru_sentence(line, &mt)
+    })?;
     Ok(lexicon)
 }
 
@@ -327,13 +345,13 @@ mod tests {
 {"word":"pasti","pos":"verb","etymology_number":"1","forms":[{"form":"paslъ","tags":["l-participle"]}],"senses":[{"glosses":["to pasture"]}],"descendants":[{"lang_code":"uk","word":"пасти"}]}
 {"word":"pàsti","pos":"verb","etymology_number":2,"forms":[{"form":"padlъ","tags":["l-participle"]}],"senses":[{"glosses":["to fall"]}],"descendants":[{"lang_code":"uk","word":"пасти"}]}
 {"word":"*padati","pos":"verb","senses":[{"glosses":["to fall"]}],"descendants":[{"lang_code":"ru","word":"падать"}]}
-{"word":"pьsati","pos":"verb","senses":[{"glosses":["to write"]}],"descendants":[{"lang_code":"ru","word":"писать"}]}
+{"word":"pьsati","pos":"verb","forms":[{"form":"pišǫ","tags":["first-person","present","singular"]}],"senses":[{"glosses":["to write"]}],"descendants":[{"lang_code":"ru","word":"писать"}]}
 "#).unwrap();
         fs::write(work.join("Polish.jsonl"),r#"{"word":"lis","pos":"noun","senses":[{"glosses":["abbreviation of listopad"],"tags":["abbreviation","alt-of"],"alt_of":[{"word":"listopad"}]}]}
 "#).unwrap();
         fs::write(work.join("Russian.jsonl"),r#"{"word":"лис","pos":"noun","senses":[{"glosses":["fox"],"tags":["animate"]}]}
 {"word":"лес","pos":"noun","senses":[{"glosses":["forest, woods"],"tags":["inanimate"]}]}
-{"word":"писать","pos":"verb","etymology_number":"1","senses":[{"glosses":["to write"]}]}
+{"word":"писать","pos":"verb","etymology_number":"1","forms":[{"form":"пи́шут","tags":["third-person","plural","present"]}],"senses":[{"glosses":["to write"]}]}
 {"word":"писать","pos":"verb","etymology_number":"2","senses":[{"glosses":["to urinate, to pee, to piss"]}],"etymology_templates":[{"name":"bor+","args":{"2":"de","3":"pissen"}},{"name":"der","args":{"2":"la-vul","3":"*pissiāre"}}]}
 "#).unwrap();
         fs::write(work.join("English.jsonl"),r#"{"word":"know","pos":"verb","senses":[{"glosses":["know"]}],"translations":[{"code":"ru","word":"знать"},{"code":"ru","word":"ведать"}]}
@@ -522,8 +540,8 @@ mod tests {
         assert_eq!(univ.provenance.layer, Layer::Layer3LearnedLoan);
 
         let museum = lex
-            .first("museum", "noun")
-            .expect("Latin museum -> museum must exist");
+            .first("muzeum", "noun")
+            .expect("Latin museum -> muzeum must exist");
         assert_eq!(museum.provenance.layer, Layer::Layer3LearnedLoan);
 
         let philo = lex
@@ -697,6 +715,7 @@ mod tests {
                 syllables: Vec::new(),
                 forms: Vec::new(),
                 word_family_root: None,
+                origin: None,
                 derived_words: BTreeSet::new(),
             }
         };
@@ -1058,6 +1077,13 @@ mod tests {
                         }
                     }
                 }
+                continue;
+            }
+            // Root pages cite roots, kin and senses in their own languages.
+            if ["stations/etymons", "stations/doubts", "stations/core", "stations/langs"]
+                .iter()
+                .any(|station| rel.starts_with(station))
+            {
                 continue;
             }
             if rel == "stations/mt_lexicon.json" {

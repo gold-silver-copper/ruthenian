@@ -9,7 +9,7 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 use slovnik_phonology::{
-    derive_psl, generate_ocs_doublet, is_valid_ruthenian_ascii, levenshtein_chars,
+    DerivationTrace, derive_psl, generate_ocs_doublet, is_valid_ruthenian_ascii, levenshtein_chars,
     normalize_cyrillic_for_compare, normalize_psl, project_to_polish_approx, project_to_russian,
     project_trace_to_russian, project_trace_to_ukrainian, ruthenian_to_be,
 };
@@ -21,7 +21,7 @@ use crate::model::{
 };
 use crate::ortho::{normalize_lookup_key, sanitize_to_ruthenian_ascii};
 use crate::raw::{
-    GrammaticalHints, RawDescendant, RawEntry, canonical_pos, extract_grammatical_hints,
+    GrammaticalHints, RawDescendant, RawEntry, RawForm, canonical_pos, extract_grammatical_hints,
     extract_sense_glosses,
 };
 
@@ -223,6 +223,43 @@ fn ukrainian_velar(nodes: &[RawDescendant]) -> Option<char> {
         })
         .or_else(|| ukrainian_velar(&node.descendants))
     })
+}
+
+/// The infinitive of a class 6 verb takes the full vowel of its present:
+/// `*pьsati`, `*pišǫ` is read as `*pisati`; `*zьdati`, `*ziďǫ` as `*zidati`.
+/// Only a present on a softened root does this: `*žьdati`, `*židǫ` keeps its jer.
+pub(crate) fn levelled_infinitive<'a>(
+    psl_norm: &str,
+    forms: impl IntoIterator<Item = &'a RawForm>,
+) -> Option<String> {
+    const SOFT: [char; 9] = ['š', 'ž', 'č', 'ť', 'ď', 'ľ', 'ň', 'ř', 'ś'];
+    let (onset, coda) = psl_norm.strip_suffix("ati")?.split_once('ь')?;
+    let present = forms.into_iter().find(|f| {
+        let has = |tag: &str| f.tags.iter().any(|t| t == tag);
+        has("first-person") && has("singular") && has("present")
+    })?;
+    let present = normalize_psl(present.form.split([' ', ',']).next()?);
+    let soft = present.strip_suffix('ǫ')?.strip_prefix(onset)?.strip_prefix('i')?;
+    (soft.ends_with(SOFT) && !coda.contains(|c| "aeiouyěęǫъь".contains(c)))
+        .then(|| format!("{onset}i{coda}ati"))
+}
+
+/// Derive a word that stands alone. When every vowel of it is a jer the last one
+/// cannot fall, or nothing could be pronounced: `*nъ` gives `no`. A preposition
+/// or an affix leans on its neighbour and loses the jer (`*vъ` gives `v`).
+fn derive_free_word(proto: &str, pos: &str) -> DerivationTrace {
+    let trace = derive_psl(proto);
+    let voiced = |w: &str| w.contains(['a', 'e', 'i', 'o', 'u', 'y']);
+    if voiced(&trace.output) || matches!(pos, "prep" | "other") || proto.contains('-') {
+        return trace;
+    }
+    let bare = proto.trim_end();
+    let full = match (bare.strip_suffix('ъ'), bare.strip_suffix('ь')) {
+        (Some(stem), _) => format!("{stem}o"),
+        (_, Some(stem)) => format!("{stem}e"),
+        _ => return trace,
+    };
+    derive_psl(&full)
 }
 
 /// The same restoration for a prefixed verb cited without a page of its own:
@@ -572,7 +609,10 @@ pub fn run_layer1(
                 out.velar_infinitives.insert(psl_norm.clone(), infinitive);
                 trace
             }
-            None => derive_psl(psl_raw),
+            None => match levelled_infinitive(&psl_norm, &raw.forms) {
+                Some(infinitive) => derive_psl(&infinitive),
+                None => derive_free_word(psl_raw, &pos),
+            },
         };
         let qru_raw = trace.output.trim();
         let qru = if qru_raw.chars().any(|c| c.is_ascii_alphabetic())
@@ -751,9 +791,6 @@ pub fn run_layer1(
             .iter()
             .map(|s| format!("{}: {} -> {}", s.rule, s.before, s.after))
             .collect();
-        if let Some(ref reason) = trace.override_reason {
-            derivation_steps.push(format!("override: {reason}"));
-        }
         if derivation_steps.is_empty() {
             derivation_steps.push(format!("psl_direct: {psl_display} -> {qru}"));
         }
@@ -868,6 +905,7 @@ pub fn run_layer1(
             syllables: Vec::new(),
             forms: Vec::new(),
             word_family_root: Some(qru.clone()),
+            origin: None,
             derived_words: BTreeSet::new(),
         });
 
@@ -933,6 +971,7 @@ pub fn run_layer1(
                     syllables: Vec::new(),
                     forms: Vec::new(),
                     word_family_root: Some(qru.clone()),
+            origin: None,
                     derived_words: BTreeSet::new(),
                 });
             if d_entry.provenance.doublet_of.is_none()
@@ -1008,6 +1047,14 @@ mod reflex_tests {
 
     fn raw(json: &str) -> RawEntry {
         serde_json::from_str(json).unwrap()
+    }
+
+    #[test]
+    fn a_word_that_stands_alone_keeps_its_last_jer() {
+        assert_eq!(super::derive_free_word("*nъ", "conj").output, "no");
+        assert_eq!(super::derive_free_word("*tъ", "pron").output, "to");
+        assert_eq!(super::derive_free_word("*vъ", "prep").output, "v");
+        assert_eq!(super::derive_free_word("*domъ", "noun").output, "dom");
     }
 
     #[test]

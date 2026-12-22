@@ -105,7 +105,7 @@ fn nouns() {
             "a Latin loan: masculine II by its ending, whatever universitas was",
             &[],
         ),
-        ("museum", "a Latin loan keeping its -um", &[]),
+        ("muzeum", "a Latin loan keeping its -um", &[]),
     ];
     for (lemma, note, diag) in sample {
         table("§3 Nouns", lemma, note);

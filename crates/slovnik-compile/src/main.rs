@@ -19,12 +19,12 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use slovnik_compile::{
-    CompileConfig, CompileError, emit_kornjeslov_basis_from_site_data, emit_roots, run_full_build,
+    CompileConfig, CompileError, emit_kornjeslov_basis_from_site_data, emit_roots, guess, origin, run_full_build,
 };
 
 fn print_usage() {
     eprintln!(
-        "Usage: slovnik-compile --dumps-dir <dir> --bibles-dir <dir> --out-dir <dir> [--verify-manifest] [--max-entries-per-lang N]\n       slovnik-compile --emit-kornjeslov-basis <site-data-dir>\n       slovnik-compile --dumps-dir <dir> --emit-roots <site-data-dir>"
+        "Usage: slovnik-compile --dumps-dir <dir> --bibles-dir <dir> --out-dir <dir> [--verify-manifest] [--max-entries-per-lang N]\n       slovnik-compile --emit-kornjeslov-basis <site-data-dir>\n       slovnik-compile --dumps-dir <dir> --emit-roots <site-data-dir>\n       slovnik-compile --dumps-dir <dir> --emit-origins <file.jsonl>"
     );
 }
 
@@ -32,6 +32,8 @@ enum CliAction {
     Full(CompileConfig),
     BasisOnly(PathBuf),
     RootsOnly { dumps: PathBuf, site_data: PathBuf },
+    Origins { dumps: PathBuf, out: PathBuf },
+    Answers { dumps: PathBuf, out: PathBuf },
 }
 
 fn parse_args() -> Result<CliAction, CompileError> {
@@ -40,6 +42,8 @@ fn parse_args() -> Result<CliAction, CompileError> {
     let mut out_dir: Option<PathBuf> = None;
     let mut basis_dir: Option<PathBuf> = None;
     let mut roots_dir: Option<PathBuf> = None;
+    let mut origins_out: Option<PathBuf> = None;
+    let mut answers_out: Option<PathBuf> = None;
     let mut verify_manifest = false;
     let mut max_entries_per_lang: Option<usize> = None;
 
@@ -59,6 +63,18 @@ fn parse_args() -> Result<CliAction, CompileError> {
                     CompileError::CliUsage("--emit-roots requires a path argument".to_owned())
                 })?;
                 roots_dir = Some(PathBuf::from(val));
+            }
+            "--emit-answers" => {
+                let val = args.next().ok_or_else(|| {
+                    CompileError::CliUsage("--emit-answers requires a path argument".to_owned())
+                })?;
+                answers_out = Some(PathBuf::from(val));
+            }
+            "--emit-origins" => {
+                let val = args.next().ok_or_else(|| {
+                    CompileError::CliUsage("--emit-origins requires a path argument".to_owned())
+                })?;
+                origins_out = Some(PathBuf::from(val));
             }
             "--dumps-dir" => {
                 let val = args.next().ok_or_else(|| {
@@ -114,6 +130,18 @@ fn parse_args() -> Result<CliAction, CompileError> {
             site_data,
         });
     }
+    if let Some(out) = answers_out {
+        return Ok(CliAction::Answers {
+            dumps: dumps_dir,
+            out,
+        });
+    }
+    if let Some(out) = origins_out {
+        return Ok(CliAction::Origins {
+            dumps: dumps_dir,
+            out,
+        });
+    }
     let bibles_dir = bibles_dir
         .ok_or_else(|| CompileError::CliUsage("missing required --bibles-dir".to_owned()))?;
     let out_dir =
@@ -139,6 +167,34 @@ fn main() -> ExitCode {
     };
 
     match action {
+        CliAction::Answers { dumps, out } => {
+            match origin::Graph::load(&dumps)
+                .and_then(|graph| guess::emit_answers(&graph, &out, 0.0))
+            {
+                Ok(summary) => {
+                    println!("slovnik-compile answers complete: {summary}");
+                    ExitCode::SUCCESS
+                }
+                Err(e) => {
+                    eprintln!("error: {e}");
+                    ExitCode::FAILURE
+                }
+            }
+        }
+        CliAction::Origins { dumps, out } => {
+            match origin::Graph::load(&dumps)
+                .and_then(|graph| origin::emit_origins(&graph, &out))
+            {
+                Ok(summary) => {
+                    println!("slovnik-compile origins complete: {summary}");
+                    ExitCode::SUCCESS
+                }
+                Err(e) => {
+                    eprintln!("error: {e}");
+                    ExitCode::FAILURE
+                }
+            }
+        }
         CliAction::RootsOnly { dumps, site_data } => match emit_roots(&dumps, &site_data) {
             Ok(summary) => {
                 println!("slovnik-compile roots complete: {summary}");

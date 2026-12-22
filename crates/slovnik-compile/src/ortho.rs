@@ -220,6 +220,14 @@ pub fn sanitize_to_ruthenian_ascii(raw: &str) -> String {
 ///    (`noczj` → `noczj'`, `myszj` → `myszj'`, `kostj` → `kostj'`).
 /// 3. Animate nouns: capitalize the first ASCII letter (`drug` → `Drug`, `muzz` → `Muzz`).
 pub fn apply_section_2_1_citation_form(word: &str, pos: &str, hints: &GrammaticalHints) -> String {
+    // Class 6 is cited with the mark (§2.1, §7.3): `pisatj'`, `pisz-`.
+    if pos == "verb"
+        && word.ends_with("atj")
+        && !word.contains(' ')
+        && hints.softened > hints.unsoftened
+    {
+        return format!("{word}'");
+    }
     if pos != "noun"
         || word.is_empty()
         || word.contains(' ')

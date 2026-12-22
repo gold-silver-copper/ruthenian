@@ -471,7 +471,11 @@ fn strip_latin_diacritics(s: &str) -> String {
 ///
 /// `ae`, `oe` → `e`; `qu` → `kv`; `ph` → `f`; `th` → `t`; `ch` → `h`; `rh` → `r`; `x` → `ks`;
 /// `w` → `v`; `y` → `i`; `ti` pjerjed `a`, `o`, `u` → `ci`; `c` pjerjed `e`, `i`, `y` ostavajet
-/// `c`, inaczeje `k`; udvojenyj soglasnyj sja piszet odin raz.
+/// `c`, inaczeje `k`; odinokoje `s` mjezzdu glasnymi → `z` (`visio` → `vizija`, `rosa` → `roza`);
+/// udvojenyj soglasnyj sja piszet odin raz.
+///
+/// Zvonkoje `z` jest zakon, a nje obyczaj odinogo jazyka: iz slavjanskih slov, ktoryje istocznik
+/// vjedet ot latinskogo `s` mjezzdu glasnymi, `z` imjet 491, a `s` toljko 111.
 ///
 /// **Knizznyj sloj stoit blizko k istoczniku.** Forma istocznikogo sja hranit vjezdje, gdje jeje
 /// mozzno zapisatj rusinskimi bukvami. `e` istocznikogo sja zaimstvujet kak `e`, a nje kak `je`:
@@ -489,6 +493,7 @@ fn strip_latin_diacritics(s: &str) -> String {
 const LATIN_PHONO_LAWS: RuleSet<'static> = sound_laws! {
     classes {
         V_FRONT = ["e", "i", "y"];
+        V = ["a", "e", "i", "o", "u"];
         C_DBL = ["b", "d", "f", "g", "k", "l", "m", "n", "p", "r", "s", "t"];
     }
     rules {
@@ -504,6 +509,7 @@ const LATIN_PHONO_LAWS: RuleSet<'static> = sound_laws! {
         lat_ti_v: "ti" => "ci" / "" _ "{[a|o|u]}";
         lat_c_front: "c" => "c" / "" _ "{V_FRONT}";
         lat_c_hard: "c" => "k" unless "" _ "{V_FRONT}";
+        lat_s_voiced: "s" => "z" / "{V}" _ "{V}";
         lat_double: "{c:C_DBL}{=c}" => "{c}";
     }
 };
@@ -528,7 +534,7 @@ fn latin_program() -> &'static Program<'static> {
 /// | `-tās, -tātem` | `-tet` | muzzskoj, II | `universitas` → `universitet` |
 /// | `-or, -ōrem` | `-or` | muzzskoj, II | `doctor` → `doktor` |
 /// | `-us` (vtoroje sklonjenije) | `-∅` | muzzskoj, II | `circus` → `cirk` |
-/// | `-um` (vtoroje sklonjenije) | `-um`, bjez izmjenjenijego | muzzskoj, II | `museum` → `museum` |
+/// | `-um` (vtoroje sklonjenije) | `-um`, bjez izmjenjenijego | muzzskoj, II | `museum` → `muzeum` |
 /// | `-a` (pjervoje sklonjenije) | `-a` | zzenskij, I | `forma` → `forma` |
 ///
 /// Kod znajet jeszcze tri sluczaja: `-sio`, `-xio` → `-sija`, `-ksija` (zzenskij, I); drugoje
@@ -543,7 +549,7 @@ fn latin_program() -> &'static Program<'static> {
 /// svoje slovo svojego klassogo, i strogo ([`LoanDeclension`]).
 ///
 /// Latinskoje okonczanije, kotoroje mozzno zapisatj rusinskimi bukvami, prosto ostavajet.
-/// `museum` jest `museum`, a nje `muzeo`: `-um` mozzno zapisatj i mozzno uznatj (russkij jazyk
+/// `museum` jest `muzeum`, a nje `muzeo`: `-um` mozzno zapisatj i mozzno uznatj (russkij jazyk
 /// jest imjel `музеум` prjezzdje, czem `музей`), i pjerjedjelka v `-o` nje dajet niczego, czego
 /// sklonjenije uzze nje dajet. Zaimstvovanije sja stanovit svoje slovo czerjez **sklonjenije**
 /// (§3.9), a nje czerjez novoje djeljenije na czasti.
@@ -870,10 +876,12 @@ fn normalize_sanskrit_iast(s: &str) -> String {
         match c {
             // Preserve long ā as `Ā` so `-ā` (fem) and `-tā` stay distinct from `-a` (masc).
             'ā' | 'Ā' => out.push('Ā'),
-            'ī' | 'Ī' => out.push('i'),
-            'ū' | 'Ū' => out.push('u'),
-            'ē' | 'Ē' => out.push('e'),
-            'ō' | 'Ō' => out.push('o'),
+            'í' | 'ì' | 'Í' | 'ī' | 'Ī' => out.push('i'),
+            'ú' | 'ù' | 'Ú' | 'ū' | 'Ū' => out.push('u'),
+            'é' | 'è' | 'É' | 'ē' | 'Ē' => out.push('e'),
+            'ó' | 'ò' | 'Ó' | 'ō' | 'Ō' => out.push('o'),
+            // Udarjenije vedijskogo slovogo nje mjenjajet zvuka.
+            'á' | 'à' | 'Á' => out.push('a'),
             'ṛ' | 'ṝ' | 'Ṛ' | 'Ṝ' => out.push_str("ri"),
             'ḷ' | 'ḹ' | 'Ḷ' | 'Ḹ' => out.push_str("li"),
             'ṃ' | 'ṁ' | 'Ṃ' | 'Ṁ' => out.push('m'),

@@ -328,6 +328,9 @@ pub struct GrammaticalHints {
     pub neuter: u32,
     pub animate: u32,
     pub inanimate: u32,
+    /// The present softens the root (`писать`, `пишут`), or it does not.
+    pub softened: u32,
+    pub unsoftened: u32,
 }
 
 impl GrammaticalHints {
@@ -337,6 +340,8 @@ impl GrammaticalHints {
         self.neuter = self.neuter.saturating_add(other.neuter);
         self.animate = self.animate.saturating_add(other.animate);
         self.inanimate = self.inanimate.saturating_add(other.inanimate);
+        self.softened = self.softened.saturating_add(other.softened);
+        self.unsoftened = self.unsoftened.saturating_add(other.unsoftened);
     }
 
     pub fn is_masculine(&self) -> bool {
@@ -352,9 +357,57 @@ impl GrammaticalHints {
     }
 }
 
+/// Whether an East Slavic verb in `-ать` builds its present on a softened root:
+/// `писать`, `пишут`, but `рвать`, `рвут`, `слышать`, `слышат`, `читать`,
+/// `читают`. Class 6 (§7.3) is exactly the first kind.
+fn softens_in_present(entry: &RawEntry) -> Option<bool> {
+    let plain = |word: &str| -> String {
+        word.chars()
+            .filter(|c| !matches!(c, '\u{0300}' | '\u{0301}'))
+            .collect()
+    };
+    let infinitive = plain(&entry.word);
+    let stem = ["ать", "ати", "аць"]
+        .iter()
+        .find_map(|end| infinitive.strip_suffix(end))?;
+    let present = entry.forms.iter().find(|f| {
+        let has = |tag: &str| f.tags.iter().any(|t| t == tag);
+        has("third-person")
+            && has("plural")
+            && (has("present") || has("future"))
+            && !f.form.contains(' ')
+            && f.form.chars().count() > 2
+    })?;
+    let present = plain(&present.form);
+    let Some(own) = ["ут", "ют", "уть", "ють", "уць", "юць"]
+        .iter()
+        .find_map(|end| present.strip_suffix(end))
+    else {
+        return Some(false);
+    };
+    let softened = [
+        ("ск", "щ"), ("ст", "щ"), ("с", "ш"), ("х", "ш"), ("з", "ж"), ("г", "ж"), ("д", "ж"),
+        ("д", "дж"), ("к", "ч"), ("т", "ч"), ("т", "щ"), ("ц", "ч"), ("б", "бл"), ("п", "пл"),
+        ("в", "вл"), ("м", "мл"),
+    ]
+    .iter()
+    .any(|(hard, soft)| {
+        stem.strip_suffix(hard)
+            .is_some_and(|rest| own == format!("{rest}{soft}"))
+    });
+    Some(softened)
+}
+
 /// Extract gender and animacy votes from a Wiktextract entry, weighted by source tier.
 pub fn extract_grammatical_hints(entry: &RawEntry, weight: u32) -> GrammaticalHints {
     let mut hints = GrammaticalHints::default();
+    if canonical_pos(&entry.pos) == "verb" {
+        match softens_in_present(entry) {
+            Some(true) => hints.softened = weight,
+            Some(false) => hints.unsoftened = weight,
+            None => {}
+        }
+    }
     if canonical_pos(&entry.pos) != "noun" {
         return hints;
     }
