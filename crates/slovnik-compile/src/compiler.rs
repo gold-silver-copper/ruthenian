@@ -305,11 +305,13 @@ fn lawful_prefix(
         let shown = if near.is_empty() {
             // `кринка` is a word by chance: `искра` speaks for `искринка`.
             let far = relatives(lang, source, length + 1, built, |_| true);
-            (far.is_empty() || has(&far))
-                && split.is_some_and(|(found, _)| found == spelling)
-                && source
-                    .strip_prefix(spelling)
-                    .is_some_and(|tail| built.contains_key(&key(tail)))
+            let tail = source.strip_prefix(spelling).unwrap_or("");
+            let word_after =
+                split.is_some_and(|(found, _)| found == spelling) && built.contains_key(&key(tail));
+            // A prefix of four letters shows itself: `предварительный`. A loan has a vowel of its
+            // own after the same letters: `предикат`, `предатор`.
+            let itself = length >= 4 && tail.chars().count() >= 4 && !rest.starts_with(['a', 'i']);
+            (far.is_empty() || has(&far)) && (word_after || itself)
         } else {
             has(&near)
         };
@@ -317,6 +319,53 @@ fn lawful_prefix(
             return None;
         }
         Some(format!("{qru}{rest}"))
+    })
+}
+
+/// `*orT-`, `*olT-` at the start of a root: the law gives `ro`, `lo`, and Russian, Belarusian and
+/// South Slavic often write `ra`, `la`. The nearest inherited relative decides: `работа` is
+/// `robota`, so `обработка` is `obrobotka`.
+fn lawful_orz_root(
+    lang: &str,
+    source: &str,
+    spelled: &str,
+    built: &BTreeMap<(String, String), Vec<EntryKey>>,
+) -> Option<String> {
+    let mut prefixes = verb_prefixes(lang);
+    prefixes.push(("", ""));
+    let low = spelled.to_lowercase();
+    let own = |word: &str| slavic_ortho_to_ruthenian(lang, word).to_lowercase();
+    prefixes.iter().find_map(|(spelling, qru)| {
+        let root = source.strip_prefix(spelling)?;
+        let tail = own(root);
+        let head = tail.get(..2).filter(|head| matches!(*head, "ra" | "la"))?;
+        let at = low.find(tail.get(..5)?)?;
+        // The prefix itself is spelled lawfully: Belarusian `а-` in `арабскі` is none.
+        if !low.get(..at)?.is_empty() && low.get(..at)? != *qru {
+            return None;
+        }
+        let begins = |words: &[&str], start: &str| {
+            words
+                .iter()
+                .any(|word| word.to_lowercase().starts_with(start))
+        };
+        let inherited = |(_, _, etymon): &EntryKey| etymon.starts_with('*');
+        let near = relatives(lang, root, 4, built, inherited);
+        // Five letters in common: `работ-`, `разум`; `рамо` says nothing about `рамочка`.
+        let long: Vec<&str> = near
+            .into_iter()
+            .filter(|word| {
+                let pairs = word.to_lowercase();
+                let same = pairs.chars().zip(tail.chars()).skip(2);
+                same.take_while(|(a, b)| a == b).count() >= 3
+            })
+            .collect();
+        let lawful = head.replace('a', "o");
+        if !begins(&long, &lawful) {
+            return None;
+        }
+        let (before, tail) = (spelled.get(..at)?, spelled.get(at..)?);
+        Some(format!("{before}{}o{}", tail.get(..1)?, tail.get(2..)?))
     })
 }
 
@@ -2322,6 +2371,10 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
                 lawful_prefix(&item.lang, &source, &qru_w, &slavic_to_qru, &pending_lookup)
                     .or_else(|| own_prefix(spelling, &qru_w))
             })
+            .flatten()
+            .unwrap_or(qru_w);
+        let qru_w = native
+            .then(|| lawful_orz_root(&item.lang, &source, &qru_w, &slavic_to_qru))
             .flatten()
             .unwrap_or(qru_w);
         let qru_w = lawful_h(&item.lang, &source, &qru_w, &slavic_to_qru).unwrap_or(qru_w);
