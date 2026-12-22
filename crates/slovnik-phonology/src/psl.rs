@@ -454,7 +454,10 @@ pub fn normalize_psl(proto: &str) -> String {
 ///    szipjaszczom soglasnom, no nje po `j` (`*jěxati` hranit `jě-`).
 /// 10. **Naprjazzenyje jery** (`tense_jer_*`): pjerjed `j` + jer `ъ` → `y`,
 ///     `ь` → `i`. Sje jesut okonczanija polnoj formy prilagatjeljnogo `-ъjь`,
-///     `-ьjь` (`*dobrъjь` → `dobryj`).
+///     `-ьjь` (`*dobrъjь` → `dobryj`). Po dvoh soglasnyh v naczali slovogo
+///     `ь` pjerjed `j` + glasnyj tozze dajet `i` (`tense_jer_onset`), bo bjez
+///     jego by stojali tri soglasnyje: `*smьjati` → `smijatj`, `*zmьja` →
+///     `zmija`. Po odinom soglasnom on padajet: `*pьjanъ` → `pjjan`.
 /// 11. **Zakon Gavlikogo** (`havlik`, `strong_*`, `weak_hard_*`). Pravilo prohodit
 ///     slovo sprava nalivo i povtorjajet sja. Jer pjerjed slabym jerom jest
 ///     siljn. Jer pjerjed polnym glasnym, pjerjed siljnym jerom ili v konjeci
@@ -683,6 +686,8 @@ pub const PSL_LAWS: RuleSet<'static> = sound_laws! {
         // 10. Tense jers before j + jer (long adjective endings -ъjь / -ьjь)
         tense_jer_back: "ъ" => "y" / "" _ "j{JER}";
         tense_jer_front: "ь" => "i" / "" _ "j{JER}";
+        // After a word-initial cluster the jer cannot fall (*smьjati -> smijatj, *zmьja -> zmija)
+        tense_jer_onset: "ь" => "i" / "^{C_NO_J}{C_NO_J}" _ "j{V_FULL}";
 
         // 11. Havlík's Law (right-to-left iterative strong/weak jer classification)
         havlik[rtl, iterative]: "{j:JER}" => "{j|HAVLIK[n]}" / "" _ "{gap:NON_V*}{n:NEXT_SYL?}";

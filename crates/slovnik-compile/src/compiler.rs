@@ -443,6 +443,26 @@ fn map_slavic_suffix_to_qru(lang: &str, raw: &str) -> String {
     }
 }
 
+/// The stem of a noun in `-ija` as `suffix` meets it. An international suffix
+/// in `i-` replaces the whole ending (`filosof-icznyj`, `avtonom-izm`), and
+/// `-on-`, `-log-`, `-metr` keep only its vowel (`informaci-onnyj`). A root that
+/// has no other vowel keeps everything: `zmij-inyj`.
+fn before_suffix<'a>(stem: &'a str, suffix: &str) -> &'a str {
+    let Some(short) = stem
+        .strip_suffix("ij")
+        .filter(|short| short.contains(['a', 'e', 'i', 'o', 'u', 'y']))
+    else {
+        return stem;
+    };
+    if suffix.starts_with('i') {
+        short
+    } else if ["on", "log", "metr"].iter().any(|s| suffix.starts_with(s)) {
+        stem.strip_suffix('j').unwrap_or(stem)
+    } else {
+        stem
+    }
+}
+
 /// Attempt deterministic Layer 2 derivation replay from a source `af`/`prefix`/`suffix`/`compound`
 /// template when at least one base component resolves to a known Ruthenian root!
 fn try_replay_derivation(
@@ -458,6 +478,7 @@ fn try_replay_derivation(
     let mut suffixes = Vec::new();
     let mut stems: Vec<(String, String)> = Vec::new(); // (qru_root, raw_part)
     let mut first_stem_is_verb: Option<bool> = None;
+    let mut numeral_base: Option<String> = None;
 
     for part in &affix.parts {
         // `-о-`, `-е-`: the linking vowel of a compound, which `compound` supplies itself.
@@ -482,6 +503,17 @@ fn try_replay_derivation(
                 && let Some((qru_root, root_pos, _)) = targets.first()
             {
                 first_stem_is_verb.get_or_insert(root_pos == "verb");
+                // A numeral joins without its plural ending: `trije`, `trinadcatj`.
+                // A verb needs another vowel grade: `troitj` is not from `tri`.
+                if stems.is_empty() && root_pos == "num" {
+                    numeral_base = qru_root
+                        .strip_suffix("je")
+                        .filter(|base| base.ends_with('i'))
+                        .map(str::to_owned);
+                    if pos == "verb" && numeral_base.is_some() {
+                        return None;
+                    }
+                }
                 stems.push((qru_root.clone(), part.clone()));
                 continue;
             }
@@ -506,14 +538,18 @@ fn try_replay_derivation(
     )];
 
     let mut formed = if stems.len() >= 2 && matches!(affix.kind, "compound" | "af" | "ety_af") {
-        let mut acc = stems.first()?.0.clone();
-        for (rhs, _) in stems.iter().skip(1) {
-            acc = compound(&acc, rhs);
+        let mut acc = primary_root.clone();
+        for (idx, (rhs, _)) in stems.iter().enumerate().skip(1) {
+            acc = match &numeral_base {
+                // `trizub`: no linking vowel after `tri`.
+                Some(base) if idx == 1 => format!("{base}{}", rhs.to_lowercase()),
+                _ => compound(&acc, rhs),
+            };
         }
         steps.push(format!("compound(§8.6): -> {acc}"));
         acc
     } else {
-        primary_root.clone()
+        numeral_base.unwrap_or_else(|| primary_root.clone())
     };
 
     // Strip inflectional ending from base before attaching a suffix
@@ -531,6 +567,15 @@ fn try_replay_derivation(
         let base_stem = verb_stem
             .or_else(|| formed.strip_suffix("yj"))
             .or_else(|| formed.strip_suffix("ij"))
+            // After a vowel `j` is a consonant of the stem (`zmija`, `zmij-ka`);
+            // after a consonant it only marks softness.
+            .or_else(|| {
+                formed.strip_suffix(['a', 'e']).filter(|stem| {
+                    ["aj", "ej", "ij", "oj", "uj", "yj"]
+                        .iter()
+                        .any(|v| stem.ends_with(v))
+                })
+            })
             .or_else(|| formed.strip_suffix("ja"))
             .or_else(|| formed.strip_suffix("je"))
             .or_else(|| formed.strip_suffix('a'))
@@ -541,7 +586,7 @@ fn try_replay_derivation(
         let mut s = base_stem;
         for suf in &suffixes {
             // The spelling laws hold at this seam too: `stoj` + `janije` is `stojanije`.
-            s = join(&s, suf);
+            s = join(before_suffix(&s, suf), suf);
         }
         steps.push(format!("suffix(§8): +{} -> {s}", suffixes.join("+")));
         formed = s;
@@ -2189,6 +2234,20 @@ mod tests {
         }
         assert!(is_infinitive("pjekti") && is_infinitive("uczitjsja"));
         assert!(!is_infinitive("dopeczj") && !is_infinitive("dom"));
+    }
+
+    #[test]
+    fn a_stem_in_ij_meets_its_suffix() {
+        for (stem, suffix, expected) in [
+            ("zmij", "inyj", "zmij"),
+            ("zmij", "ka", "zmij"),
+            ("filosofij", "icznyj", "filosof"),
+            ("informacij", "onnyj", "informaci"),
+            ("konstrukcij", "nyj", "konstrukcij"),
+            ("jaj", "ovyj", "jaj"),
+        ] {
+            assert_eq!(super::before_suffix(stem, suffix), expected, "{suffix}");
+        }
     }
 
     #[test]
