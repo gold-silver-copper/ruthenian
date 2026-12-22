@@ -15,7 +15,7 @@
 //!
 //! Niczto tu nje czitajet i nje stavit udarjenijego. §2.1 djelajet udarjenije
 //! nastojaszczim, slovarnym i **njepisanym**, potomu ni odnomu pravilu nje
-//! jest pozvoljeno ot jego zavisjetj' — smotri pri [`spell_ending`], poczemu
+//! jest pozvoljeno ot jega zavisjetj' — smotri pri [`spell_ending`], poczemu
 //! pravilo 2 jest utratilo uslovije udarjenijego.
 //!
 //! # Pravila (§3.8)
@@ -66,7 +66,7 @@
 //! soglasnyje — `otjecze`, `druzze`, `piszesz`.
 //!
 //! Iz togo jesut vyszli tri sljedstvija, i kazzdoje sja jest priblizilo *k*
-//! russkomu jazyku, a nje otdalilo ot jego:
+//! russkomu jazyku, a nje otdalilo ot jega:
 //!
 //! | | bylo | jest | russkij |
 //! |---|---|---|---|
@@ -86,7 +86,7 @@ crate::dsl::letters! {
     /// | szczeljevyje `s z h` | zamjena — `pisz`, `vozz`, `masz` |
     ///
     /// Rozdjel jest fonjeticzeskij, a nje proizvoljnyj. Smycznyj soglasnyj jest
-    /// slyszim pjerjed svojim refleksom, potomu pisatj jego niczego nje stojit i
+    /// slyszim pjerjed svojim refleksom, potomu pisatj jega niczego nje stojit i
     /// hranit korjenj czitajemym: `vidzz` `[vidʒ]` pokazyvajet `vid-`, a russkoje
     /// `вижу` nje pokazyvajet. Dva szczeljevaja soglasnaja podrjad sja nje
     /// hranitje: `s` + `sz` by bylo `[sʃ]`; to nje jest slavjanskij zvuk, i ono
@@ -104,7 +104,7 @@ crate::dsl::letters! {
     ///
     /// Ni odin vyvod nje trjebujet rozdjelitjeljego `'`: `tcz`, `dzz`, `kcz` i
     /// `gzz` jesut odnoznaczny pri zzadnom cztjeniji, i jedinstvjennaja forma,
-    /// kotoraja jego jest trjebovala — pribavljenije `z` → `z'zz` — nje jest
+    /// kotoraja jega jest trjebovala — pribavljenije `z` → `z'zz` — nje jest
     /// prinjata.
     ///
     /// Czeredovanije sja primjenjajet **po klasu**, nikogda po vidu osnovy: glagol
@@ -168,7 +168,7 @@ crate::dsl::letters! {
     /// §2.4 — **vtoraja** palatalizacija, pjerjed `-i` iz jatja. Pravilo 5 iz
     /// §3.8.
     ///
-    /// `dz` nje suszczestvujet: starocjerkovnoslavjanskij jazyk jego jest imjel
+    /// `dz` nje suszczestvujet: starocjerkovnoslavjanskij jazyk jega jest imjel
     /// kak vyvod iz `g`, a rusinskij davajet `z`, po vostocznoslavjanskomu
     /// obrazcu.
     pub const SECOND_PALATALIZATION = [ k => c, g => z, h => s ];

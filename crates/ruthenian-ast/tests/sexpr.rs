@@ -56,11 +56,11 @@ fn a_tree_becomes_a_sentence() {
         ),
         (
             "(i (! (hranitj (slovo (izze (znatj _ty izze))))) (! (kakov (zz _ty) igriv)))",
-            "Hrani slovo, jegozze znajesz, i budj igriva.",
+            "Hrani slovo, jegazze znajesz, i budj igriva.",
         ),
         (
             "(! (davatj (komu ja) (vyvod (izze (mogti/g _ja (inf (provjeritj izze)))))))",
-            "Davaj mi vyvod, jegozze mogu provjeritj.",
+            "Davaj mi vyvod, jegazze mogu provjeritj.",
         ),
         (
             "(zzitj smysl (v (a-nje drjevo spisok)))",

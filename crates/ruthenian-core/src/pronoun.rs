@@ -7,7 +7,7 @@
 //! mjestoimjenije imjejet formy dvojstvjennogo czislogo.
 //!
 //! **Mjestoimjenije nje imjejet nazvanijego.** Priznaki, po kotorym ono sja soglasujet,
-//! opisyvajut jego cjelikom. Potomu pjerjeczisljenijego `Pronoun` v kodi nje jest;
+//! opisyvajut jega cjelikom. Potomu pjerjeczisljenijego `Pronoun` v kodi nje jest;
 //! smotri `DIRECTION.md`, `A pronoun has no name`. Sootvjetstvije jest tocznoje:
 //! kazzdoje mjestoimjenije §5.1 jest odina jaczejka tablicy lico × czislo × rod, i
 //! kazzdaja jaczejka jest mjestoimjenije.
@@ -112,9 +112,9 @@ use crate::grammar::{Animacy, Case, Gender, Number, Person};
 /// | | muzz. jed. | srjedn. jed. | zzen. jed. | dvojstvjennoje | mnozzestvjennoje |
 /// |---|---|---|---|---|---|
 /// | imjenitjeljnyj | `on` | `ono` | `ona` | `ona` | `oni` |
-/// | vinitjeljnyj | `jego` | `jego` | `ju` | `ja` | `jih` |
+/// | vinitjeljnyj | `jega` | `jega` | `ju` | `ja` | `jih` |
 /// | roditjeljnyj | `jego` | `jego` | `jeje` | `jeju` | `jih` |
-/// | **otlozznyj** | `jego` | `jego` | `jeje` | = dat. | = dat. |
+/// | **otlozznyj** | `jega` | `jega` | `jeje` | = dat. | = dat. |
 /// | datjeljnyj | `jemu` | `jemu` | `jej` | `jima` | `jim` |
 /// | tvoritjeljnyj | `jim` | `jim` | `jeju` | `jima` | `jimi` |
 /// | mjestnyj | `jem` | `jem` | `jej` | `jeju` | `jih` |
@@ -224,7 +224,9 @@ pub fn pronoun(person: Person, number: Number, gender: Gender, case: Case) -> St
                         "on"
                     }
                 }
-                Accusative | Genitive | Ablative => "jego",
+                // Kak `mjenja` i `mjenjego`, `koga` i `kogo`.
+                Accusative | Ablative => "jega",
+                Genitive => "jego",
                 Dative => "jemu",
                 Instrumental => "jim",
                 _ => "jem",
@@ -251,14 +253,14 @@ pub fn pronoun(person: Person, number: Number, gender: Gender, case: Case) -> St
 /// Kazzdoje licznoje mjestoimjenije imjejet kratkuju bjezudarnuju formu rjadom s
 /// polnoj, kak v starocjerkovnoslavjanskom jazyci i v sanskriti. Russkij jazyk
 /// jest utratil sje protivopostavljenije cjelikom; starocjerkovnoslavjanskij,
-/// czeszskij, poljskij i mjezzduslavjanskij jazyki jesut jego sohranili.
+/// czeszskij, poljskij i mjezzduslavjanskij jazyki jesut jega sohranili.
 ///
 /// | | polnyj vin. | **klitika vin.** | polnyj dat. | **klitika dat.** |
 /// |---|---|---|---|---|
 /// | 1 jed. | `mjenja` | `mja` | `mnje` | `mi` |
 /// | 2 jed. | `tjebja` | `tja` | `tjebje` | `ti` |
 /// | vozvratnoje | `sjebja` | **`sja`** | `sjebje` | `si` |
-/// | 3 jed. muzz./srjedn. | `jego` | `go` | `jemu` | `mu` |
+/// | 3 jed. muzz./srjedn. | `jega` | `go` | `jemu` | `mu` |
 /// | 3 jed. zzen. | `ju` | `ju` | `jej` | `ji` |
 /// | 1 mn. | `nas` | `ny` | `nam` | `ni` |
 /// | 2 mn. | `vas` | `vy` | `vam` | `vi` |
@@ -446,7 +448,7 @@ pub fn pronoun_paradigm(person: Person, number: Number, gender: Gender) -> Vec<(
         .collect()
 }
 
-/// Samo **mjestoimjennoje sklonjenije** (§5.4), dlja kazzdoj osnovy, kotoraja jego
+/// Samo **mjestoimjennoje sklonjenije** (§5.4), dlja kazzdoj osnovy, kotoraja jega
 /// prinimajet.
 ///
 /// `toj` (`that`, daljnoje ukazanije) jest `pronominal("t", ..)`, i `sjej`
@@ -495,7 +497,7 @@ pub fn pronoun_paradigm(person: Person, number: Number, gender: Gender) -> Vec<(
 /// ostaljnoje mnozzestvjennoje czislo jest postrojeno na `tje-` (`tjeh`, `tjem`,
 /// `tjemi`), i imjenitjeljnyj padjezz jest byl jedinstvjennaja jaczejka, kotoraja
 /// jest byla inaja. Starocjerkovnoslavjanskij jazyk jest imjel tam `ти`, i russkij
-/// jazyk jest vyrovnjal jego v `те` po toj samoj priczini.
+/// jazyk jest vyrovnjal jega v `те` po toj samoj priczini.
 ///
 /// Sje **nje** jest tablica polnogo prilagatjeljnogo. §4.2 govorit, czto jego
 /// okonczanija jesut okonczanija mjestoimjenijego `toj`, no sje nazyvajet tip
@@ -797,11 +799,11 @@ const RELATIVE_BASES: [[&str; Gender::ALL.len()]; Number::ALL.len()] =
 /// njeograniczitjeljnyh.
 ///
 /// Sje jest mjestoimjenije trjetjego licogo i njeizmjennoje `-zze`: `izze`,
-/// `jegozze`, `jemuzze`. Ono sja soglasujet v rodi i v czisli s slovom, k
+/// `jegazze`, `jemuzze`. Ono sja soglasujet v rodi i v czisli s slovom, k
 /// kotoromu sja otnosit, a padjezz jemu dajet jego sobstvjennoje prjedlozzenije:
 ///
 /// ```text
-/// czelovjek, jegozze vizzu…        the man whom I see…      (acc in its clause)
+/// czelovjek, jegazze vizzu…        the man whom I see…      (acc in its clause)
 /// czelovjek, izze czitajet…        the man who reads…       (nom in its clause)
 /// ```
 ///
@@ -824,7 +826,7 @@ const RELATIVE_BASES: [[&str; Gender::ALL.len()]; Number::ALL.len()] =
 /// use Gender::Masculine as M;
 ///
 /// assert_eq!(relative(Case::Nominative, Number::Singular, M), "izze");
-/// assert_eq!(relative(Case::Accusative, Number::Singular, M), "jegozze");
+/// assert_eq!(relative(Case::Accusative, Number::Singular, M), "jegazze");
 /// assert_eq!(relative(Case::Genitive, Number::Singular, M), "jegozze");
 /// assert_eq!(relative(Case::Dative, Number::Singular, M), "jemuzze");
 /// ```

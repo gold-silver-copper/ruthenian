@@ -205,6 +205,25 @@ fn every_fallback_exercised() {
 //    Witness: give paradigm() its own ending table instead of calling form().
 // --------------------------------------------------------------------------
 /// `paradigm()` and `form()` are one generation path (law 2).
+/// Witness: give the third person `jego` in the ablative.
+#[test]
+fn a_person_has_one_accusative_and_ablative_apart_from_the_genitive() {
+    let him = |person, case| pronoun(person, Number::Singular, Gender::Masculine, case);
+    let rows = Person::ALL.map(|person| {
+        [Case::Accusative, Case::Ablative, Case::Genitive].map(|case| him(person, case))
+    });
+    let others =
+        [who, reflexive].map(|word| [Case::Accusative, Case::Ablative, Case::Genitive].map(word));
+    for [accusative, ablative, genitive] in rows.into_iter().chain(others) {
+        assert_eq!(accusative, ablative);
+        assert_ne!(ablative, genitive);
+        assert!(
+            ablative.ends_with('a') && genitive.ends_with("go"),
+            "{genitive}"
+        );
+    }
+}
+
 #[test]
 fn paradigm_is_form() {
     for lemma in [

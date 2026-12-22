@@ -104,7 +104,7 @@ impl From<RealizedToken> for Emitted {
 fn is_consonant_byte(b: u8) -> bool {
     b.is_ascii_alphabetic() && !matches!(b, b'a' | b'e' | b'i' | b'o' | b'u' | b'y')
 }
-/// Blagozvucznaja forma prjedlogogo pjerjed sljedujuszczim slovom (`vo`, `so`, `ko`, `izo`, `oto`, `podo`, `nado`)
+/// Blagozvucznaja forma prjedlogogo pjerjed sljedujuszczim slovom (`ob`, `vo`, `so`, `ko`, `izo`, `oto`, `podo`, `nado`)
 /// i knizznyje formy `czrjez`, `prjed`.
 pub fn euphonic_preposition(
     prep: &'static str,
@@ -133,6 +133,8 @@ pub fn euphonic_preposition(
         {
             "so"
         }
+        // Praslavjanskoje `*ob` jest sohranilo svoj soglasnyj pjerjed glasnym.
+        "o" if c0.is_some_and(|b| b.is_ascii_alphabetic() && !is_consonant_byte(b)) => "ob",
         "k" if starts_cluster(b'k', b'g') || heavy_prefix(&["mn", "vs", "sn", "dn", "zl"]) => "ko",
         "iz" if heavy_prefix(&["vs", "mn", "sn", "dn", "zl", "ld", "rt"]) => "izo",
         "ot" if heavy_prefix(&["vs", "mn", "sn", "dn", "zl"]) => "oto",

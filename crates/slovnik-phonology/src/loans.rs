@@ -136,7 +136,7 @@
 //!   slavjanskij sloj (`Layer1ProtoSlavic`, `Layer2*`) stoit vyszeje sloja `Layer3LearnedLoan` i
 //!   hranit svoj etimon i svoje svjedjetjeljstvo.
 //! - **Udarjenije v zaimstvovanijah (§12.3, jeszcze nje v kodi).** Zaimstvovanije imjejet postojannoje
-//!   udarjenije na tom slozi, kotoryj jest udarjen v istocznici, i hranit jego v kazzdoj jaczejci
+//!   udarjenije na tom slozi, kotoryj jest udarjen v istocznici, i hranit jega v kazzdoj jaczejci
 //!   paradigmy. Podvizznyh shemov nje jest nikogda. Sjej modulj udarjenijego nje czitajet i nje
 //!   hranit.
 

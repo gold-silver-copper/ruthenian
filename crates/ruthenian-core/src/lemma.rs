@@ -36,7 +36,7 @@
 //!
 //! To jest odno djejstvije dlja kazzdoj jaczejki kazzdogo sklonjenijego,
 //! kotoroje imjejet mjagkij variant. Zvatjeljnyj padjezz jedinstvjennogo czislogo
-//! jest jedinstvjennoje iskljuczenije, i §3.1 jego nazyvajet: `konju` i
+//! jest jedinstvjennoje iskljuczenije, i §3.1 jega nazyvajet: `konju` i
 //! `zjemljo`; pravilo jih nje davajet.
 //!
 //! Czastj pro `o` i `e` nje jest novoje pravilo, a pravilo §2.2: `jo` sja
