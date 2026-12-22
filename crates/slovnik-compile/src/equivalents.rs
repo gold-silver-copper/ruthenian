@@ -64,6 +64,9 @@ pub struct TranslationEvidence {
     rows: Vec<(u32, u16, String)>,
 }
 
+/// `(English word, part of speech, sense)` and its `(language, word)` pairs.
+pub type ConceptRows<'a> = ((&'a str, &'a str, &'a str), Vec<(&'static str, &'a str)>);
+
 /// What the translation evidence says once every headword is known.
 #[derive(Debug, Default)]
 pub struct Definitions {
@@ -114,6 +117,22 @@ impl TranslationEvidence {
             next
         });
         self.rows.push((id, bit, norm));
+    }
+
+    /// Every labelled sense with the Slavic words that render it.
+    pub fn by_concept(&self) -> Vec<ConceptRows<'_>> {
+        let mut rows: Vec<Vec<(&'static str, &str)>> = vec![Vec::new(); self.concepts.len()];
+        for (id, bit, word) in &self.rows {
+            let lang = LANGS.get(bit.trailing_zeros() as usize);
+            if let (Some(slot), Some(lang)) = (rows.get_mut(*id as usize), lang) {
+                slot.push((lang, word));
+            }
+        }
+        self.concepts
+            .iter()
+            .zip(rows)
+            .map(|(c, rows)| ((c.english.as_str(), c.pos.as_str(), c.label.as_str()), rows))
+            .collect()
     }
 
     /// The senses of every entry (one per concept, its gloss the comma-separated
@@ -805,6 +824,7 @@ mod tests {
             syllables: Vec::new(),
             forms: Vec::new(),
             word_family_root: root.map(str::to_owned),
+            origin: None,
             derived_words: BTreeSet::new(),
         }
     }

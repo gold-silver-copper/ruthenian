@@ -31,7 +31,7 @@ const DEFAULT: &[(&str, &str)] = &[
     ("Sluga'", "masc in -a, animate"),
     ("noczj'", "III feminine"),
     ("universitet", "a Latin loan, masc II by its ending"),
-    ("museum", "a Latin loan keeping its -um"),
+    ("muzeum", "a Latin loan keeping its -um"),
     ("nozz", "a hushing stem: rule 1 gives the plural nozzi"),
 ];
 

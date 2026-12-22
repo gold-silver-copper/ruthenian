@@ -510,6 +510,7 @@ ol.def-list li {
   background: var(--soot);
   vertical-align: middle;
 }
+.layer-tag.l-core { color: var(--gold); border-color: var(--gold); text-decoration: none; }
 .layer-tag.l-ocs { color: var(--copper); border-color: var(--copper); }
 .layer-tag.l-l2, .layer-tag.l-l3 { color: var(--silver); }
 .layer-tag.l-l4, .layer-tag.l-l5 { color: var(--dust); }

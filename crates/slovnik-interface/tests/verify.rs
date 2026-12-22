@@ -947,6 +947,8 @@ fn site_files_contain_no_unconverted_interface_literals() {
         "grade",
         "inflect_noun",
         "korjenj",
+        "jadro",
+        "sla-pro:",
         "hit",
         "other_root",
         "unsourced",

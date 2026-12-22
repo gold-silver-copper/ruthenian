@@ -1,6 +1,6 @@
 //! Vyvod rusinskoj formy iz praslavjanskoj (§2.6): istoriczeskije zvukovyje
-//! zakony na jazyci pakjetogo `sound-law`, poszagovyj sljed vyvodogo i malyj
-//! spisok obosnovanyh iskljuczenijev.
+//! zakony na jazyci pakjetogo `sound-law` i poszagovyj sljed vyvodogo.
+//! Spisokogo iskljuczenijev njet.
 //!
 //! # Zvukovyje sootvjetstvija (§2.6)
 //!
@@ -84,8 +84,7 @@ use sound_law::{Program, RuleSet, sound_laws};
 /// Odin szag v poszagovom sljedi vyvodogo: odino srabotavszeje pravilo.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DerivationStep {
-    /// Nazvanije pravilogo v nabori pravilov; `override` znaczit iskljuczenije
-    /// iz tablicy [`psl_overrides`].
+    /// Nazvanije pravilogo v nabori pravilov.
     pub rule: String,
     /// Forma pjerjed pravilom.
     pub before: String,
@@ -189,8 +188,6 @@ pub fn sound_law_label(rule: &str) -> &'static str {
         "Odino s vmjesto ss"
     } else if rule == "spelling" {
         "Pravilo pisjmogo (§3.8)"
-    } else if rule == "override" {
-        "Normativnoje pravilo (§2.6)"
     } else {
         "Zvukovoj zakon"
     }
@@ -207,9 +204,6 @@ pub struct DerivationTrace {
     pub output: String,
     /// Srabotavszije pravila po porjadoku.
     pub steps: Vec<DerivationStep>,
-    /// Priczina iskljuczenijego. Ona jest toljko togda, kogda jest primjenjeno
-    /// opisanoje etimologiczeskoje iskljuczenije.
-    pub override_reason: Option<String>,
     /// Promjezzutocznaja forma s vostocznoslavjanskim refljeksom jatjego
     /// (`*ě → je/e`); sovpadajet s [`Self::output`].
     pub russian_yat_form: String,
@@ -219,43 +213,6 @@ pub struct DerivationTrace {
     pub ukrainian_yat_form: String,
     /// Istina, jesli v etimoni jest hotja by odin jatj (`*ě`).
     pub has_yat: bool,
-}
-
-/// Opisanoje i etimologiczeski obosnovanoje iskljuczenije: ishod, kotoryj
-/// jest istino njepraviljn ili prjamo prjedpisan normoj i potomu nje sljedujet
-/// mjehaniczeski iz zakonom §2.6.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub struct PslOverride {
-    /// Normalizovanyj praslavjanskij etimon; po jemu funkcija [`derive_psl`]
-    /// nahodit iskljuczenije.
-    pub normalized_proto: &'static str,
-    /// Rusinskaja forma, kotoruju dajet iskljuczenije.
-    pub ruthenian: &'static str,
-    /// Ta zze forma s russkim refljeksom jatjego, dlja projekcijy v russkij
-    /// jazyk.
-    pub russian_yat_form: &'static str,
-    /// Priczina iskljuczenijego; ona popadajet v sljed vyvodogo.
-    pub reason: &'static str,
-}
-
-/// Tablica iskljuczenijev. Ona jest mala naroczno: kazzdaja zapisj nosit svoju
-/// priczinu.
-///
-/// - `*pьsati` → `pisatj'`. Sjej glagol prinadlezzit szestomu klassu (`pisz-`,
-///   §7.3, znak citaty `'` po §2.1) i nosit vostocznoslavjanskij glasnyj
-///   korjenjego `i` iz osnovy nastojaszczogo vrjemjy. Mjehaniczeskij vyvod dal
-///   by `psatj`.
-const PSL_OVERRIDES: &[PslOverride] = &[PslOverride {
-    normalized_proto: "pьsati",
-    ruthenian: "pisatj'",
-    russian_yat_form: "pisatj",
-    reason: "Glagol szestogo klassogo (§7.3, osnova pisz-, znak citaty ' po §2.1) s vostocznoslavjanskim glasnym korjenjego i vmjesto mjehaniczeskogo psatj.",
-}];
-
-/// Vozvraszczajet tablicu obosnovanyh praslavjanskih iskljuczenijev, kotoraja
-/// jest zapisana v kodi.
-pub fn psl_overrides() -> &'static [PslOverride] {
-    PSL_OVERRIDES
 }
 
 /// Normalizujet praslavjanskoje zaglavnoje slovo (iz fajla `ProtoSlavic.jsonl`
@@ -904,23 +861,16 @@ fn step_program_with_yat_fork(
         normalized,
         output,
         steps,
-        override_reason: None,
         russian_yat_form,
         ukrainian_yat_form,
         has_yat,
     }
 }
 
-/// Mjehaniczeski vyvodit rusinskuju formu iz praslavjanskoj, bjez
-/// iskljuczenijev.
-pub fn derive_psl_mechanical(proto: &str) -> DerivationTrace {
-    step_program_with_yat_fork(psl_program(), proto, &[])
-}
-
 /// Vyvodit formu iz praslavjanska etimona bjez vybranyh zvukovyh zakonov.
 /// `skip_laws` dajet nazvanija pravilov ili grupp po [`sound_law_label`].
-/// Pustoj spisok dajet [`derive_psl`] so vsjemi iskljuczenijami; inacze
-/// ostaljnyje pravila rabotajut po porjadoku bjez iskljuczenijev.
+/// Pustoj spisok dajet [`derive_psl`] so vsjemi zakonami; inacze
+/// ostaljnyje pravila rabotajut po porjadoku.
 pub fn derive_psl_ablate(proto: &str, skip_laws: &[String]) -> DerivationTrace {
     if skip_laws.is_empty() {
         return derive_psl(proto);
@@ -930,28 +880,9 @@ pub fn derive_psl_ablate(proto: &str, skip_laws: &[String]) -> DerivationTrace {
 
 /// Vyvodit rusinskuju formu iz praslavjanska etimona po zakonom §2.6. Funkcija
 /// prohodit pravila `Program::rules()` po odinomu i tak dajet polnyj sljed.
-/// Opisanoje iskljuczenije ona primjenjajet toljko togda, kogda etimon prjamo
-/// stojajet v tablici [`psl_overrides`]; togda sljed poluczajet jeszcze odin szag
-/// s nazvanijem `override`.
+/// Iskljuczenijev njet.
 pub fn derive_psl(proto: &str) -> DerivationTrace {
-    let mut trace = derive_psl_mechanical(proto);
-    if let Some(ov) = PSL_OVERRIDES
-        .iter()
-        .find(|o| o.normalized_proto == trace.normalized)
-    {
-        let before = trace.output.clone();
-        if before != ov.ruthenian {
-            trace.steps.push(DerivationStep {
-                rule: "override".to_owned(),
-                before,
-                after: ov.ruthenian.to_owned(),
-            });
-        }
-        trace.output = ov.ruthenian.to_owned();
-        trace.russian_yat_form = ov.russian_yat_form.to_owned();
-        trace.override_reason = Some(ov.reason.to_owned());
-    }
-    trace
+    step_program_with_yat_fork(psl_program(), proto, &[])
 }
 
 #[cfg(test)]
@@ -971,7 +902,6 @@ mod tests {
         ] {
             let trace = derive_psl_ablate(proto, &[skip.into()]);
             assert_eq!(trace.output, expected, "{proto}");
-            assert!(trace.override_reason.is_none());
             assert_eq!(derive_psl_ablate(proto, &[]), derive_psl(proto));
         }
         let trace = derive_psl_ablate(
@@ -1006,7 +936,6 @@ mod tests {
             let trace = derive_psl(proto);
             assert_eq!(trace.output, expected, "{proto}");
             assert_eq!(trace.russian_yat_form, expected, "{proto}");
-            assert!(trace.override_reason.is_none());
             assert!(trace.steps.iter().any(|step| step.rule == "go_stem_id"));
         }
         for proto in [

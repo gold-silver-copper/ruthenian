@@ -6,6 +6,7 @@
 // tree shows one step and derives the next only when a word is opened.
 
 import { articleHash } from './data.js';
+import { etymonHtml, isEtymonId, loadEtymon, loadLangNames, renderEtymonList, renderEtymonPage } from './etymon.js';
 import { specialHash, t } from './strings.js';
 
 // From the present down. Choosing a stage also shows everything above it.
@@ -23,48 +24,31 @@ const outcomeLists = (esc, fmtNum, grades) => ['hit', 'other_root', 'unsourced',
     <ul class="box-body root-relatives">${list.map((g) => `<li><span class="mono">${esc(g.verb)} → <b>${esc(g.word)}</b></span> <span lang="en">${esc(g.gloss || '')}</span></li>`).join('')}</ul></details>` : '';
 }).join('');
 
-// Every root, filtered by its old form, its meaning or any word of its family.
-// The exact word comes first; a root found only through its family names the word.
-function renderRootList(container, { esc, fmtNum }, file, query = '') {
+// What the Proto-Slavic grammar predicts and what a person must decide.
+function renderSlavicReport(container, { esc, fmtNum }, file) {
   container.innerHTML = `
-    <h1 class="article-title"><span>${esc(t('route.special.korjenj'))}</span></h1>
-    <div class="form-row"><input id="root-filter" type="text" style="flex:1;min-width:200px" value="${esc(query)}" placeholder="${esc(t('search.placeholder'))}" aria-label="${esc(t('search.placeholder'))}"></div>
-    <p class="dim" id="root-found" aria-live="polite"></p>
-    <ul class="root-relatives" id="root-list"></ul>
     <h2 class="wiki-h2">${esc(t('root.review'))} (${fmtNum(file.review.length)})</h2>
     <details class="wiki-box"><summary>${esc(t('root.rivals'))}</summary>
       <ul class="box-body root-relatives">${file.review.map((d) => `<li><b class="mono">${esc(d.word)}</b> <a class="wikilink" href="${specialHash('korjenj', d.root)}">${esc(d.root)}</a> <span class="mono dim">/ ${esc(d.reason)}</span>${d.quote ? ` <q lang="en">${esc(d.quote)}</q>` : ''}</li>`).join('')}</ul></details>
     <h2 class="wiki-h2">${esc(t('root.predicted'))} (${fmtNum(file.grades.length)})</h2>
     ${outcomeLists(esc, fmtNum, file.grades)}`;
-  const input = container.querySelector('#root-filter');
-  const plain = (text) => text.normalize('NFD').replace(/[\u0300-\u036f*]/g, '').toLowerCase();
-  const rows = file.roots.map((r) => ({ r, text: plain([r.id, r.citation, r.word, r.gloss].join(' ')), family: r.family.map(plain) }));
-  const draw = () => {
-    const wanted = plain(input.value.trim());
-    const matches = rows.map((row) => {
-      const named = row.text.includes(wanted);
-      const words = row.r.family.filter((_, i) => row.family[i].includes(wanted));
-      const exact = plain(row.r.word) === wanted || row.family.includes(wanted);
-      return { r: row.r, words: named ? [] : words, rank: exact ? 0 : named ? 1 : words.length ? 2 : 3 };
-    });
-    const found = matches.filter((m) => m.rank < 3).sort((a, b) => a.rank - b.rank);
-    container.querySelector('#root-found').textContent = `${fmtNum(found.length)} / ${fmtNum(rows.length)}`;
-    container.querySelector('#root-list').innerHTML = found.map(({ r, words }) => `<li>
-      <a class="wikilink" href="${specialHash('korjenj', r.id)}">${esc(r.citation)}</a> <b>${esc(r.word)}</b>
-      <span lang="en">${esc(r.gloss)}</span> <span class="dim">(${fmtNum(r.words)})</span>${r.doubts ? ' <b class="gold">?</b>' : ''}${words.length ? ` <span class="mono">← ${esc(words.join(', '))}</span>` : ''}</li>`).join('');
-  };
-  input.oninput = draw;
-  draw();
 }
 
 export async function renderRootSpecial(container, ctx, param) {
+  await loadLangNames(ctx);
   const { esc, fmtNum } = ctx;
   const file = await ctx.data.loadStation('roots');
-  const line = file.roots.find((r) => r.id === param);
+  const plainId = (id) => `sla-pro:${id.replace(/^\*/, '').replace(/#\d+$/, '')}`;
+  const line = file.roots.find((r) => r.id === param || plainId(r.id) === param);
   if (!line) {
-    renderRootList(container, ctx, file, param);
+    if (isEtymonId(param)) {
+      await renderEtymonPage(container, ctx, param);
+      return;
+    }
+    renderSlavicReport(await renderEtymonList(container, ctx, param || ''), ctx, file);
     return;
   }
+  const etymon = await loadEtymon(ctx, plainId(line.id));
   if (!ctx.wasm) {
     container.innerHTML = `<div class="err-box">${esc(t('wasm.err_uninit'))}</div>`;
     return;
@@ -273,6 +257,8 @@ export async function renderRootSpecial(container, ctx, param) {
       <ul class="root-relatives">${review.map((d) => `<li><b class="mono">${esc(d.word)}</b> <span class="mono dim">${esc(d.reason)}</span>${d.quote ? ` <q lang="en">${esc(d.quote)}</q>` : ''}</li>`).join('')}</ul>` : ''}
     ${predicted.length ? `<h2 class="wiki-h2">${esc(t('root.predicted'))} (${fmtNum(predicted.length)})</h2>
       ${outcomeLists(esc, fmtNum, predicted)}` : ''}`;
+
+  if (etymon) container.insertAdjacentHTML('beforeend', etymonHtml(ctx, plainId(line.id), etymon));
 
   const tree = container.querySelector('#root-tree');
   const count = container.querySelector('#root-count');

@@ -171,8 +171,6 @@ pub struct KornjeslovEntry {
     pub ocs_doublet: Option<String>,
     /// Jest li dostupjen protivofakticzeskij opyt otkljuczenijego zakonov.
     pub ablatable: bool,
-    /// Prjeczina iskljuczenijego, jesli korjenj jest v tablici `psl_overrides`.
-    pub override_reason: Option<String>,
     /// Sootvjetstvija v drugih jazykah.
     pub sisters: Vec<SisterForm>,
     /// Poszagovyj sljed pravil.
@@ -1119,7 +1117,7 @@ fn psl_sisters(proto: &str) -> Vec<SisterForm> {
 
 /// Strojit odinu kartoczku korjenjego iz `RootSpec`.
 fn build_entry(spec: &RootSpec) -> KornjeslovEntry {
-    let (source_lang, source_etymon, ruthenian, ocs_doublet, ablatable, override_reason, sisters, steps, hidden) =
+    let (source_lang, source_etymon, ruthenian, ocs_doublet, ablatable, sisters, steps, hidden) =
         match spec.origin {
             RootOrigin::Psl {
                 proto,
@@ -1142,7 +1140,6 @@ fn build_entry(spec: &RootSpec) -> KornjeslovEntry {
                     word,
                     ocs,
                     true,
-                    trace.override_reason,
                     sisters,
                     steps,
                     hidden_stem,
@@ -1169,7 +1166,6 @@ fn build_entry(spec: &RootSpec) -> KornjeslovEntry {
                     a.ruthenian,
                     None,
                     false,
-                    None,
                     sisters,
                     steps,
                     None,
@@ -1188,7 +1184,6 @@ fn build_entry(spec: &RootSpec) -> KornjeslovEntry {
                     a.ruthenian,
                     None,
                     false,
-                    None,
                     sisters,
                     steps,
                     None,
@@ -1207,7 +1202,6 @@ fn build_entry(spec: &RootSpec) -> KornjeslovEntry {
                     a.ruthenian,
                     None,
                     false,
-                    None,
                     sisters,
                     steps,
                     None,
@@ -1236,7 +1230,6 @@ fn build_entry(spec: &RootSpec) -> KornjeslovEntry {
                     a.ruthenian,
                     None,
                     false,
-                    None,
                     sisters,
                     steps,
                     None,
@@ -1279,7 +1272,6 @@ fn build_entry(spec: &RootSpec) -> KornjeslovEntry {
         cyrillic,
         ocs_doublet,
         ablatable,
-        override_reason,
         sisters,
         steps,
         inflections,

@@ -22,7 +22,7 @@ use serde::{Deserialize, Serialize};
 use slovnik_phonology::{YatSource, grade_words, normalize_psl, yat_source};
 
 use crate::CompileError;
-use crate::layer1::{psl_identity, restore_cited_velar, velar_stem};
+use crate::layer1::{levelled_infinitive, psl_identity, restore_cited_velar, velar_stem};
 use crate::raw::{RawEtymTemplate, RawForm, RawSense, etymology_number};
 
 /// An affix counts as alive in Slavic when it built words there on this many
@@ -962,6 +962,7 @@ fn verb_stem(page: &Page) -> Option<String> {
     if let Some(stem) = velar_stem(&word, participles) {
         return Some(stem);
     }
+    let word = levelled_infinitive(&word, &page.forms).unwrap_or(word);
     let bare = word.strip_suffix("ti")?;
     let bare = ["a", "ě", "nǫ"]
         .iter()
@@ -1304,7 +1305,9 @@ fn build_root(head: usize, slavic: &Slavic, pie: &Pie, baltic: &[Page]) -> Optio
         word: format!("*{word}"),
         number: page.etymology_number,
         pos: page.pos.clone(),
-        citation: if word.ends_with("ťi") {
+        citation: if let Some(full) = levelled_infinitive(&word, &page.forms) {
+            format!("*{full}")
+        } else if word.ends_with("ťi") {
             format!("*{stem}ti")
         } else {
             format!("*{word}")
