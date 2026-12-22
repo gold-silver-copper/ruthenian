@@ -632,9 +632,13 @@ fn try_replay_derivation(
     // Strip inflectional ending from base before attaching a suffix
     if !suffixes.is_empty() {
         // Only a verb ends in an infinitive: `matj` + `-ka` is not `m` + `ka`.
-        let whole = stems.len() == 1
-            && first_suffix
-                .is_some_and(|suffix| keeps_infinitive_stem(lang, attested, &stems[0].1, suffix));
+        // The only base with the first suffix, as the source spells them.
+        let source = match stems.as_slice() {
+            [(_, base)] => first_suffix.map(|suffix| (base, suffix)),
+            _ => None,
+        };
+        let whole = source
+            .is_some_and(|(base, suffix)| keeps_infinitive_stem(lang, attested, base, suffix));
         let verb_stem = if first_stem_is_verb == Some(true) {
             let infinitive = formed.trim_end_matches('\'');
             infinitive
@@ -649,11 +653,9 @@ fn try_replay_derivation(
         };
         // `вне-шний`: a word that keeps its last vowel before the suffix has no ending.
         let uninflected = first_stem_is_verb == Some(false)
-            && stems.len() == 1
-            && first_suffix
-                .is_some_and(|suffix| keeps_final_vowel(lang, attested, &stems[0].1, suffix));
+            && source.is_some_and(|(base, suffix)| keeps_final_vowel(lang, attested, base, suffix));
         let base_stem = verb_stem
-            .or_else(|| Some(formed.as_str()).filter(|_| uninflected))
+            .or_else(|| uninflected.then_some(formed.as_str()))
             .or_else(|| formed.strip_suffix("yj"))
             .or_else(|| formed.strip_suffix("ij"))
             // After a vowel `j` is a consonant of the stem (`zmija`, `zmij-ka`);

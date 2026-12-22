@@ -447,9 +447,7 @@ fn apply_citation_marks(word: &str, pos: &str) -> String {
         } else {
             format!("{bare}j'")
         }
-    } else if lower.ends_with("ostj") {
-        format!("{bare}'")
-    } else if trimmed.ends_with("j'") || trimmed.ends_with("a'") {
+    } else if lower.ends_with("ostj") || trimmed.ends_with("j'") || trimmed.ends_with("a'") {
         format!("{bare}'")
     } else {
         bare.to_owned()
