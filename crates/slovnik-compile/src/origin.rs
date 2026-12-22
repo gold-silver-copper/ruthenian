@@ -347,6 +347,14 @@ fn formation(name: &str) -> bool {
     )
 }
 
+/// Czi szablon skladajet njeskoljko czastjej, a nje nazyvajet odin istocznik.
+fn joins(name: &str) -> bool {
+    matches!(
+        name,
+        "af" | "affix" | "univ" | "univerbation" | "blend" | "com" | "compound" | "com+"
+    )
+}
+
 /// Vozrast jazyka: prajazyk, pisjmjennaja starina, sjegodnja.
 pub fn age(lang: &str) -> u8 {
     const OLD: &[&str] = &[
@@ -374,6 +382,12 @@ pub fn is_affix(form: &str) -> bool {
     form.trim_start_matches('*').starts_with('-') || form.ends_with('-')
 }
 
+/// Praindoeuropskij korjenj piszet sja s czertoju na konci (`*weyd-`), no on
+/// jest osnova, a nje pristavka.
+fn is_bound(term: &Term) -> bool {
+    is_affix(&term.form) && (term.lang != PIE || term.form.trim_start_matches('*').starts_with('-'))
+}
+
 fn positional(t: &RawEtymTemplate) -> Vec<(usize, &str)> {
     let mut args: Vec<(usize, &str)> = t
         .args
@@ -396,6 +410,8 @@ struct Reading {
     ids: Vec<String>,
     /// Naczalo sja drugoje objasnjenije; put idet po pjervom.
     rival: bool,
+    /// Praindoeuropskije osnovy v rozborje mladszego slovogo.
+    far: Vec<Term>,
 }
 
 impl Reading {
@@ -406,7 +422,7 @@ impl Reading {
             .into_iter()
             .chain(arg.nested)
         {
-            if is_affix(&link.to.form) && (link.to.lang != PIE || link.to.form.starts_with("*-")) {
+            if is_bound(&link.to) {
                 continue;
             }
             let same = |l: &Link| {
@@ -438,7 +454,7 @@ impl Reading {
     }
 
     /// Pjervyj rozbor slovogo; pozdnjejszije jesut povtorjenija.
-    fn parts(&mut self, parts: Vec<Arg>) {
+    fn parts(&mut self, own: &str, parts: Vec<Arg>) {
         if !self.bases.is_empty() {
             return;
         }
@@ -448,8 +464,11 @@ impl Reading {
         for part in parts {
             let nested = part.nested;
             let Some(term) = part.term else { continue };
-            if is_affix(&term.form) {
+            if is_bound(&term) {
                 self.affixes.push(term.form);
+            } else if term.lang == PIE && own != PIE {
+                // Svoj rozbor stranicy jest blizzszij, czem praindoeuropskij.
+                self.far.push(term);
             } else {
                 self.bases.push(term);
                 if self.built_first && self.bases.len() == 1 {
@@ -507,7 +526,7 @@ fn read_templates(own: &str, templates: &[RawEtymTemplate]) -> Reading {
                     }
                 }
                 if !parts.is_empty() {
-                    out.parts(parts);
+                    out.parts(own, parts);
                 }
             }
             "root" | "PIE root" => {
@@ -549,6 +568,13 @@ fn read_templates(own: &str, templates: &[RawEtymTemplate]) -> Reading {
                     n if formation(n) => "af",
                     _ => continue,
                 };
+                // `{{deverbal|sla-pro|*zapadati||to decline}}` nazyvajet odno
+                // slovo; dalje stojat jego vid i toljkovanije.
+                let args = if formation(name) && !joins(name) {
+                    args.into_iter().filter(|(n, _)| *n < 4).take(1).collect()
+                } else {
+                    args
+                };
                 let parts: Vec<Arg> = args
                     .iter()
                     .map(|(n, value)| {
@@ -576,10 +602,21 @@ fn read_templates(own: &str, templates: &[RawEtymTemplate]) -> Reading {
                     })
                     .collect();
                 if !parts.is_empty() {
-                    out.parts(parts);
+                    out.parts(own, parts);
                 }
             }
         }
+    }
+    out.deep.extend(
+        out.far
+            .iter()
+            .map(|t| t.form.trim_start_matches('*').to_owned()),
+    );
+    if out.lineage.is_empty() && out.bases.is_empty() {
+        out.lineage.extend(out.far.first().map(|to| Link {
+            rel: Rel::Derived,
+            to: to.clone(),
+        }));
     }
     out
 }
@@ -1062,7 +1099,7 @@ impl Graph {
         } else if !page.bases.is_empty() {
             &[]
         } else {
-            own = if is_affix(&page.word) || page.lang == PIE {
+            own = if is_affix(&page.word) {
                 Vec::new()
             } else {
                 self.listed_links(&page.lang, &page.word, &path, &seen)
@@ -1100,6 +1137,8 @@ impl Graph {
         links
             .iter()
             .filter(|l| l.rel == Rel::Built || precedes(l, lang))
+            // Za praindoeuropskim slovom stoit toljko praindoeuropskoje.
+            .filter(|l| lang != PIE || l.to.lang == PIE)
             .filter(|l| {
                 self.resolve(&l.to, None)
                     .is_none_or(|(i, _)| !seen.contains(&i))
@@ -1488,6 +1527,64 @@ mod tests {
         let root = r#"{"word":"bogъ","pos":"noun","senses":[{"glosses":["x"]}],"descendants":[{"lang_code":"zlw-opl","word":"bóg"}]}"#;
         let graph = graph(&[("pl", &god), (PSL, root)]);
         assert_eq!(graph.origins(0)[0].root, "sla-pro:bogъ");
+    }
+
+    #[test]
+    fn an_indo_european_word_leads_to_the_root_it_is_built_from() {
+        let seen = page("visus", &template("inh", &["la", PIE, "*widtós"]));
+        let built = page("widtós", &template("af", &[PIE, "*weyd-", "*-tós"]));
+        let known = page("scio", &template("inh", &["la", PIE, "*wéydeti"]));
+        let bare = page("wéydeti", "");
+        let root = r#"{"word":"weyd-","pos":"root","senses":[{"glosses":["to see"]}],"descendants":[{"lang_code":"ine-pro","word":"*wéydeti"}]}"#;
+        let graph = graph(&[
+            ("la", &seen),
+            (PIE, &built),
+            ("la", &known),
+            (PIE, &bare),
+            (PIE, root),
+        ]);
+        for word in [0, 2] {
+            let [origin] = graph.origins(word).try_into().unwrap();
+            assert_eq!(origin.deep, BTreeSet::from(["weyd-".to_owned()]));
+        }
+    }
+
+    #[test]
+    fn the_own_analysis_of_a_page_comes_before_the_indo_european_one() {
+        let choke = page(
+            "dušiti",
+            &[
+                template("af", &[PSL, "ine-pro:*dʰwes-", "*-iti"]),
+                template("af", &[PSL, "*duxъ", "*-iti"]),
+            ]
+            .join(","),
+        );
+        let fame = page(
+            "slovǫta",
+            &template("af", &[PSL, "ine-pro:*ḱlewH-", "*-ǫta"]),
+        );
+        let graph = graph(&[
+            (PSL, &choke),
+            (PSL, &page("duxъ", "")),
+            (PSL, &fame),
+            (PIE, &page("ḱlewH-", "")),
+        ]);
+        assert_eq!(graph.origins(0)[0].root, "sla-pro:duxъ");
+        let fame = &graph.origins(2)[0];
+        assert_eq!(fame.root, "sla-pro:slovǫta");
+        assert_eq!(fame.deep, BTreeSet::from(["ḱlewH-".to_owned()]));
+    }
+
+    #[test]
+    fn a_gloss_is_no_part_of_a_word() {
+        let west = page(
+            "zapadъ",
+            &template("deverbal", &[PSL, "*zapadati", "", "to decline"]),
+        );
+        let both = page("otьnuďь", &template("univ", &[PSL, "*otъ", "*nuďa"]));
+        let graph = graph(&[(PSL, &west), (PSL, &both)]);
+        assert_eq!(graph.parts(0), ["*zapadati"]);
+        assert_eq!(graph.parts(1), ["*otъ", "*nuďa"]);
     }
 
     #[test]
