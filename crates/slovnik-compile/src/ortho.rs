@@ -420,6 +420,9 @@ pub fn restore_root_before_sti<'a>(
     let Some(root) = base.strip_suffix("sti") else {
         return infinitive.to_owned();
     };
+    if root.ends_with(['d', 't', 'b', 'p']) {
+        return infinitive.to_owned();
+    }
     let skeleton = consonant_skeleton(root);
     let last = presents.into_iter().find_map(|form| {
         let form = slavic_ortho_to_ruthenian(lang, form);

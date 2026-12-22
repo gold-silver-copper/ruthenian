@@ -505,6 +505,7 @@ pub fn run_layer1(
                     let noun = pos == "noun";
                     noun.then(|| crate::paradigm::rooted_noun(&raw, &psl_norm, &out.roots, &nouns))?
                 })
+                .or_else(|| crate::paradigm::rooted_derivative(&psl_norm, &out.roots, &nouns))
                 .or_else(|| {
                     let noun = pos == "noun";
                     noun.then(|| {

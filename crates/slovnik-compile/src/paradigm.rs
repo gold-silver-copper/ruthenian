@@ -192,6 +192,29 @@ pub fn rooted_noun(
     }
 }
 
+/// An inherited word made from such a noun keeps its root: `*čisliti` from `*čislo` is
+/// `czitslitj`. `*pastyřь` may be from `*pasti`, "graze", so the letters decide nothing there.
+pub fn rooted_derivative(
+    proto: &str,
+    roots: &Roots,
+    nouns: &BTreeMap<String, String>,
+) -> Option<String> {
+    let stem = |word: &str| word.trim_end_matches(['o', 'a', 'ь']).to_owned();
+    nouns.iter().find_map(|(noun, own)| {
+        let (plain, own) = (stem(noun), stem(own));
+        let own_s = roots
+            .get(&format!("{plain}i"))
+            .is_some_and(|last| last.contains_key("s"));
+        if own_s || plain.chars().count() < 4 {
+            return None;
+        }
+        std::iter::once(&"").chain(&PREFIXES).find_map(|prefix| {
+            let rest = proto.strip_prefix(prefix)?.strip_prefix(plain.as_str())?;
+            (!rest.is_empty() && rest != "i").then(|| format!("{prefix}{own}{rest}"))
+        })
+    })
+}
+
 pub fn generate_entry_forms(entry: &CompiledEntry) -> Vec<WiktextractForm> {
     forms(&entry.word, &entry.pos, entry.gets_full_paradigm())
 }
