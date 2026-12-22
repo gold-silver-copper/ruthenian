@@ -57,8 +57,8 @@ pub enum Pos {
 const CONSONANT_VERBS: &[&str] = &["idti", "njesti", "vjezti"];
 
 /// Zamknutyj spisok glagolov, kotoryh formy analizator iszczet po tablici:
-/// glagoly so skrytoj osnovoj iz dvizzka (`hidden_stem_verbs`: `zzitj`, `jesti`,
-/// `vjesti`…) i `CONSONANT_VERBS`. Analizator hranit toljko citatnyje
+/// glagoly so skrytoj osnovoj iz dvizzka (`hidden_stem_verbs`: `zzitj`, `jedsti`,
+/// `vjedsti`…) i `CONSONANT_VERBS`. Analizator hranit toljko citatnyje
 /// formy; kazzduju formu strojit dvizzok (§7.3), potomu v `l`-priczastiji `l`
 /// sja sohranjajet po kazzdom soglasnom (`mogl`, `njesl`, `pjekl`), kromje `d` i
 /// `t` (`vjel`, `jel`).
@@ -182,8 +182,6 @@ impl MorphAnalysis {
             "short" => short_adjective(w, c?, n?, g?, a?),
             "invariant" => w.clone(),
             "present" => verb(w, p?, n?),
-            "present_sti_d" => verb(VerbLemma::Sti(w, Sti::D), p?, n?),
-            "present_sti_t" => verb(VerbLemma::Sti(w, Sti::T), p?, n?),
             "irregular_present" => {
                 let (person, number) = (p?, n?);
                 if hidden_verbs().any(|v| v == w) {
@@ -621,7 +619,7 @@ static RULES: LazyLock<(Index, usize)> = LazyLock::new(|| {
         "", "j", "ov", "t", "d", "k", "g", "p", "b", "v", "m", "s", "z", "h", "cz", "zz", "sz",
     ] {
         for tail in [
-            "tj", "ti", "atj", "atj'", "ovatj", "nutj", "itj", "jetj", "jetj'",
+            "tj", "ti", "sti", "atj", "atj'", "ovatj", "nutj", "itj", "jetj", "jetj'",
         ] {
             for head in ["ra", "r"] {
                 probe(head, &format!("{seam}{tail}"), Pos::Verb, false);
@@ -638,20 +636,6 @@ static RULES: LazyLock<(Index, usize)> = LazyLock::new(|| {
     let nasal = ["j", "nj", "mj", "pj", "klj", "cz", "zz"].map(str::to_owned);
     for root in rising.chain(nasal) {
         probe("na", &format!("{root}atj'"), Pos::Verb, false);
-    }
-    for (form, sti) in [("present_sti_d", Sti::D), ("present_sti_t", Sti::T)] {
-        for n in Number::ALL {
-            for p in Person::ALL {
-                let surface = verb(VerbLemma::Sti("rasti", sti), p, n);
-                if let Some(ending) = surface.strip_prefix("ra") {
-                    rules.entry(ending.into()).or_default().push(MorphAnalysis {
-                        person: Some(p),
-                        number: Some(n),
-                        ..MorphAnalysis::new("sti", Pos::Verb, form)
-                    });
-                }
-            }
-        }
     }
     for v in rules.values_mut() {
         v.sort();
@@ -985,7 +969,6 @@ mod tests {
             ("hoczu", "hotjetj'", Person::First, Number::Singular),
             ("hoczesz", "hotjetj'", Person::Second, Number::Singular),
             ("njesu", "njesti", Person::First, Number::Singular),
-            ("vjedu", "vjesti", Person::First, Number::Singular),
             ("vjezu", "vjezti", Person::First, Number::Singular),
         ] {
             let a = require(word, lemma, Pos::Verb, "irregular_present");
@@ -994,6 +977,8 @@ mod tests {
         // Velar -kti/-gti verbs are now recovered by the general regular probe table!
         for (word, lemma, person, number) in [
             ("mogu", "mogti", Person::First, Number::Singular),
+            ("vjedu", "vjedsti", Person::First, Number::Singular),
+            ("jedu", "jedsti", Person::First, Number::Singular),
             ("mozzet", "mogti", Person::Third, Number::Singular),
             ("pomogut", "pomogti", Person::Third, Number::Plural),
             ("pjeczet", "pjekti", Person::Third, Number::Singular),
@@ -1005,9 +990,9 @@ mod tests {
         require("hotisz", "hotjetj'", Pos::Verb, "present");
         for inf in [
             "idti",
-            "jesti",
+            "jedsti",
             "njesti",
-            "vjesti",
+            "vjedsti",
             "vjezti",
             "mogti",
             "pomogti",
@@ -1023,15 +1008,19 @@ mod tests {
                 .any(|a| a.lemma == "njesti")
         );
         // "Go" and "eat" remain distinct in every cell.
-        assert!(!analyze_form("idu", None).iter().any(|a| a.lemma == "jesti"));
+        assert!(
+            !analyze_form("idu", None)
+                .iter()
+                .any(|a| a.lemma == "jedsti")
+        );
         assert!(!analyze_form("jedu", None).iter().any(|a| a.lemma == "idti"));
-        require("jedu", "jesti", Pos::Verb, "irregular_present");
+        require("jedu", "jedsti", Pos::Verb, "present");
         for (word, lemma) in [
             ("mogl", "mogti"),
             ("pomogl", "pomogti"),
             ("njesl", "njesti"),
             ("pjekl", "pjekti"),
-            ("vjel", "vjesti"),
+            ("vjel", "vjedsti"),
             ("vjezl", "vjezti"),
             ("tjekl", "tjekti"),
             ("bjerjegl", "bjerjegti"),

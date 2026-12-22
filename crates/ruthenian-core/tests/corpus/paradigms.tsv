@@ -665,8 +665,8 @@ verb	stojatj'	Third.Plural	stojat	7.3
 verb	sjejatj'	Third.Singular	sjejet	7.3
 verb	sjejatj'	Third.Plural	sjejut	7.3
 verb	sluszatj	Third.Singular	sluszajet	7.3
-verb	rosti	First.Singular	rostu	7.3
-verb	vyrosti	Third.Singular	vyrostjet	7.3
+verb	roststi	First.Singular	rostu	7.3
+verb	vyroststi	Third.Singular	vyrostjet	7.3
 future_auxiliary	-	First.Singular	budu	7.8
 future_auxiliary	-	Second.Singular	budjesz	7.8
 future_auxiliary	-	Third.Singular	budjet	7.8

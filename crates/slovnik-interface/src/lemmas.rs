@@ -360,8 +360,8 @@ define_lemmas! {
     Proidti: Verb = psl("*projьti");
     Otkrytj: Verb = psl("*otъkryti");
     Ostavitj: Verb = psl("*ostaviti");
-    Vjesti: Verb = psl("*vesti");
-    Vvjesti: Verb = psl("*vъvesti");
+    Vjesti: Verb = psl("*vedti");
+    Vvjesti: Verb = psl("*vъvedti");
     Viritj: Verb = psl("*věriti");
     Strojitj: Verb = psl("*strojiti");
     Bratj: Verb = psl("*bьrati");

@@ -59,7 +59,7 @@ fn a_tree_becomes_a_sentence() {
             "Hrani slovo, jezze znajesz, i budj igriva.",
         ),
         (
-            "(! (davatj (komu ja) (vyvod (izze (mogti/g _ja (inf (provjeritj izze)))))))",
+            "(! (davatj (komu ja) (vyvod (izze (mogti _ja (inf (provjeritj izze)))))))",
             "Davaj mi vyvod, izze mogu provjeritj.",
         ),
         (
@@ -111,7 +111,7 @@ fn a_tree_becomes_a_sentence() {
         ),
         ("(! (nje (pouczatj ja)))", "Nje pouczaj mjenjego."),
         (
-            "(nje (mogti/g _ja (inf (czitatj kniga))))",
+            "(nje (mogti _ja (inf (czitatj kniga))))",
             "Nje mogu czitatj knigi.",
         ),
         (
@@ -127,7 +127,7 @@ fn a_tree_becomes_a_sentence() {
             "Zakon jest pravilo, a nje spisok.",
         ),
         (
-            "(! (vjesti (: (sczet (slovom 2)) (i znanije dolg))))",
+            "(! (vjedsti (: (sczet (slovom 2)) (i znanije dolg))))",
             "Vjedi dva sczeta: znanije i dolg.",
         ),
     ] {

@@ -60,6 +60,8 @@ pub struct Layer1Output {
     pub known_roots: BTreeSet<String>,
     /// `*-ťi` infinitives to their etymological `*-kti`/`*-gti` (see `velar_infinitive`).
     pub velar_infinitives: BTreeMap<String, String>,
+    /// The root consonants the infinitives in `*-sti` show.
+    pub roots: crate::paradigm::Roots,
     /// Rod i oduszevljennostj po etimonu.
     pub grammatical_hints: BTreeMap<EntryKey, GrammaticalHints>,
 }
@@ -416,10 +418,25 @@ pub fn run_layer1(
         return Ok(out);
     }
 
-    let file = File::open(&path).map_err(|e| CompileError::Io {
-        path: path.display().to_string(),
-        source: e,
-    })?;
+    let open = || {
+        File::open(&path).map_err(|e| CompileError::Io {
+            path: path.display().to_string(),
+            source: e,
+        })
+    };
+    // A base may stand after its prefixed verb, so the roots are read first.
+    for line in BufReader::new(open()?).lines().map_while(Result::ok) {
+        let Ok(raw) = serde_json::from_str::<RawEntry>(&line) else {
+            continue;
+        };
+        if let Some(last) = crate::paradigm::root_consonant(&raw) {
+            let word = normalize_psl(&raw.word);
+            if word.ends_with("sti") {
+                out.roots.entry(word).or_default().insert(last);
+            }
+        }
+    }
+    let file = open()?;
     let reader = BufReader::with_capacity(128 * 1024, file);
 
     let mut processed = 0usize;
@@ -497,6 +514,16 @@ pub fn run_layer1(
             qru_raw.to_owned()
         } else {
             sanitize_to_ruthenian_ascii(qru_raw)
+        };
+        let qru = if is_verb {
+            crate::paradigm::rooted_infinitive(
+                &raw.word,
+                crate::paradigm::root_consonant(&raw),
+                qru,
+                &out.roots,
+            )
+        } else {
+            qru
         };
 
         // What each living language should show, to pick its direct reflex.
@@ -635,7 +662,6 @@ pub fn run_layer1(
             .merge(&psl_hints);
         let entry = out.entries.entry(key).or_insert_with(|| CompiledEntry {
             h: None,
-            hidden_stem: crate::paradigm::hidden_stem(&raw, &qru),
             word: qru.clone(),
             pos: pos.clone(),
             provenance: Provenance {
@@ -719,7 +745,6 @@ pub fn run_layer1(
                 .entry(doublet_key)
                 .or_insert_with(|| CompiledEntry {
                     h: None,
-                    hidden_stem: crate::paradigm::hidden_stem(&raw, &qru),
                     word: d.learned.clone(),
                     pos: pos.clone(),
                     provenance: Provenance {

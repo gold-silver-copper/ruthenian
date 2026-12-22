@@ -1,10 +1,10 @@
 use std::collections::BTreeMap;
 
 use ruthenian_core::{
-    Animacy, Case, Gender, Number, Person, Sti, VerbLemma, adjective, bytj, clitic_pronoun,
-    comparative, imperative, infinitive, l_participle, noun, past_active_participle,
-    past_passive_participle, possessive, present_active_participle, present_passive_participle,
-    pronoun, reflexive, short_adjective, superlative, that, this, verb,
+    Animacy, Case, Gender, Number, Person, adjective, bytj, clitic_pronoun, comparative,
+    imperative, infinitive, l_participle, noun, past_active_participle, past_passive_participle,
+    possessive, present_active_participle, present_passive_participle, pronoun, reflexive,
+    short_adjective, superlative, that, this, verb,
 };
 use slovnik_ling::{Pos, analyze_form};
 
@@ -155,7 +155,7 @@ fn law_verb_paradigm_round_trip() {
         "vidjetj'", // class 5 (-jetj)
         "pisatj'",  // class 6 marked (-atj')
         "idti",     // irregular
-        "jesti",    // irregular
+        "jedsti",   // irregular
         "hotjetj'", // irregular
     ];
 
@@ -258,8 +258,10 @@ fn law_verb_paradigm_round_trip() {
         }
     }
 
-    // Hidden-stem verbs (`zzitj`, `plytj`) and `-sti` hidden-consonant verbs (`pasti` D vs S, `vjesti` D)
-    for lemma in ["zzitj", "plytj"] {
+    // Hidden-stem verbs, and roots shown before `-sti`.
+    for lemma in [
+        "zzitj", "plytj", "djetj", "pasti", "padsti", "vjedsti", "mjetsti", "roststi", "grjebsti",
+    ] {
         let known = BTreeMap::from([(lemma.to_string(), vec![Pos::Verb])]);
         for &person in &Person::ALL {
             for &number in &Number::ALL {
@@ -273,25 +275,6 @@ fn law_verb_paradigm_round_trip() {
                 if !hit {
                     failures.push(format!(
                         "verb({lemma:?}, {person:?}, {number:?}) = {surface:?} not recovered"
-                    ));
-                }
-            }
-        }
-    }
-    for (lemma, sti) in [("pasti", Sti::D), ("pasti", Sti::S), ("vjesti", Sti::D)] {
-        let known = BTreeMap::from([(lemma.to_string(), vec![Pos::Verb])]);
-        for &person in &Person::ALL {
-            for &number in &Number::ALL {
-                let surface = verb(VerbLemma::Sti(lemma, sti), person, number);
-                let hit = analyze_form(&surface, Some(&known)).iter().any(|a| {
-                    a.pos == Pos::Verb
-                        && a.lemma == lemma
-                        && a.person == Some(person)
-                        && a.number == Some(number)
-                });
-                if !hit {
-                    failures.push(format!(
-                        "verb(Sti({lemma:?}, {sti:?}), {person:?}, {number:?}) = {surface:?} not recovered"
                     ));
                 }
             }

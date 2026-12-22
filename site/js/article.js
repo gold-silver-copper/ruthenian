@@ -130,7 +130,6 @@ export async function buildLiveParadigmHtml(ctx, pos, lemma, opts = {}) {
   if (!['noun', 'adj', 'verb', 'pronoun', 'numeral'].includes(p)) return '';
   try {
     const payload = p === 'pronoun' ? opts : p === 'numeral' ? { value: Number(lemma) } : { lemma };
-    if (p === 'verb' && opts.hidden_stem) payload.hidden_stem = opts.hidden_stem;
     const d = opts.table || await ctx.wasm.call(`inflect_${p}`, payload);
     const rule = d.declension === 'II' ? (d.gender === 'Neuter' ? 'II_NEUTER' : 'II_MASCULINE') : d.declension;
     ctx = { ...ctx, stem: d.stem, rule };
@@ -220,7 +219,7 @@ export async function renderArticle(container, ctx, rawWord, subTab = ROUTES.sub
   const prov = primary.provenance || {};
   const tables = await Promise.all(entries.map(async (e) => {
     if (!['noun', 'verb', 'adj'].includes(e.pos)) return null;
-    return ctx.wasm.call(`inflect_${e.pos}`, { lemma: word, hidden_stem: e.hidden_stem }).catch(() => null);
+    return ctx.wasm.call(`inflect_${e.pos}`, { lemma: word }).catch(() => null);
   }));
   const diagnostics = distinguishingForms(entries, tables);
   const hasDoublet = entries.some((e) => e.provenance?.ocs_doublet || e.provenance?.doublet_of);
@@ -271,7 +270,7 @@ export async function renderArticle(container, ctx, rawWord, subTab = ROUTES.sub
     const canInflect = ['noun', 'adj', 'adjective', 'verb'].includes(entry.pos);
     const openParadigm = subTab === ROUTES.sub.paradigma || (!ctx.nested && showAll && (n === (h || 1) || (idx === 0 && ctx.surface)));
     const paradigmHtml = (showPara && canInflect)
-      ? await buildLiveParadigmHtml(ctx, entry.pos, entry.word, { hidden_stem: entry.hidden_stem, table: tables[idx] })
+      ? await buildLiveParadigmHtml(ctx, entry.pos, entry.word, { table: tables[idx] })
       : '';
 
     return `

@@ -63,37 +63,61 @@ fn adj_stem(lemma: &str) -> &str {
         .unwrap_or(clean)
 }
 
-/// V infinitivi na -sti skrytyj soglasnyj vidjen v priczastiji na -l:
-/// *pasl i *padl dajut raznyje osnovy odnogo napisanija *pasti.
-pub fn hidden_stem(raw: &RawEntry, lemma: &str) -> Option<char> {
-    if raw.pos != "verb" || !lemma.ends_with("sti") {
-        return None;
-    }
+/// The consonant before `-ti` that an inherited infinitive in `*-sti` hides, read from its own
+/// l-participle: `*padlъ`, `*orstlъ`. `*paslъ` shows that it hides nothing.
+pub fn root_consonant(raw: &RawEntry) -> Option<&'static str> {
     raw.forms
         .iter()
         .filter(|form| form.tags.iter().any(|t| t == "l-participle"))
         .find_map(|form| {
-            // `*orstlъ`: a stem in `-st` hides nothing but what the grammar knows (`rosti`).
-            slovnik_phonology::normalize_psl(&form.form)
-                .strip_suffix("lъ")
-                .filter(|stem| !stem.ends_with("st"))?
-                .chars()
-                .last()
-                .filter(|c| matches!(c, 's' | 'd' | 't'))
+            let form = slovnik_phonology::normalize_psl(&form.form);
+            let stem = form.strip_suffix("lъ")?;
+            ["st", "d", "t", "b", "p", "s", "z"]
+                .into_iter()
+                .find(|last| stem.ends_with(last))
         })
 }
 
-/// Skrytyj soglasnyj iz priczastijego oprjedjeljajet vsju paradigmu.
-pub fn generate_entry_forms(entry: &CompiledEntry) -> Vec<WiktextractForm> {
-    forms(
-        &entry.word,
-        &entry.pos,
-        entry.gets_full_paradigm(),
-        entry.hidden_stem,
-    )
+/// The consonants the inherited infinitives in `*-sti` show, by infinitive: `*krasti` has `d`,
+/// `*pasti`, "graze" and "fall", has both `s` and `d`.
+pub type Roots = std::collections::BTreeMap<String, std::collections::BTreeSet<&'static str>>;
+
+/// An inherited infinitive with its root (§7.3): `*pasti` with `*padlъ` is `padsti`, with `*paslъ`
+/// it is `pasti`. A prefixed verb without a participle has the root of its base, if the base has
+/// one: `*ukrasti` is `ukradsti`.
+pub fn rooted_infinitive(
+    proto: &str,
+    own: Option<&'static str>,
+    infinitive: String,
+    roots: &Roots,
+) -> String {
+    const PREFIXES: [&str; 19] = [
+        "u", "na", "za", "po", "vy", "vъ", "sъ", "ob", "o", "otъ", "ot", "orz", "jьz", "per",
+        "pro", "pri", "do", "podъ", "vъz",
+    ];
+    let Some(base) = infinitive.strip_suffix("sti") else {
+        return infinitive;
+    };
+    let word = slovnik_phonology::normalize_psl(proto);
+    let inherited = || {
+        let shown = PREFIXES
+            .iter()
+            .find_map(|prefix| roots.get(word.strip_prefix(prefix)?))?;
+        shown.first().copied().filter(|_| shown.len() == 1)
+    };
+    match own.or_else(inherited) {
+        Some(last) if !matches!(last, "s" | "z") => {
+            ruthenian_core::verb::citation(&format!("{base}{last}"))
+        }
+        _ => infinitive,
+    }
 }
 
-fn forms(lemma: &str, pos: &str, full: bool, hidden: Option<char>) -> Vec<WiktextractForm> {
+pub fn generate_entry_forms(entry: &CompiledEntry) -> Vec<WiktextractForm> {
+    forms(&entry.word, &entry.pos, entry.gets_full_paradigm())
+}
+
+fn forms(lemma: &str, pos: &str, full: bool) -> Vec<WiktextractForm> {
     if lemma.is_empty() || lemma.contains(' ') || lemma.starts_with('-') || lemma.ends_with('-') {
         return Vec::new();
     }
@@ -132,12 +156,6 @@ fn forms(lemma: &str, pos: &str, full: bool, hidden: Option<char>) -> Vec<Wiktex
             }
         }
         "verb" => {
-            use ruthenian_core::{Sti, VerbLemma};
-            let lemma = match hidden.map(Sti::try_from) {
-                None => VerbLemma::Citation(lemma),
-                Some(Ok(c)) => VerbLemma::Sti(lemma, c),
-                Some(Err(_)) => return Vec::new(),
-            };
             push_if_valid(&mut out, infinitive(lemma), vec!["infinitive".to_owned()]);
             if full {
                 for n in Number::ALL {

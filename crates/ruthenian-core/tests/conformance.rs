@@ -6,11 +6,11 @@
 //! purpose, in the corpus and the engine together, or not at all.
 
 use ruthenian_core::{
-    Animacy, Case, Gender, Number, Person, Sti, VerbLemma, adjective, bytj, clitic_pronoun,
-    clitic_reflexive, conditional, future, future_auxiliary, imperative, infinitive, l_participle,
-    noun, numeral, ordinal, past_active_participle, past_gerund, past_passive_participle, perfect,
-    pluperfect, present_active_participle, present_gerund, present_passive_participle, pronominal,
-    pronoun, reflexive, relative, short_adjective, that, verb, what, who,
+    Animacy, Case, Gender, Number, Person, adjective, bytj, clitic_pronoun, clitic_reflexive,
+    conditional, future, future_auxiliary, imperative, infinitive, l_participle, noun, numeral,
+    ordinal, past_active_participle, past_gerund, past_passive_participle, perfect, pluperfect,
+    present_active_participle, present_gerund, present_passive_participle, pronominal, pronoun,
+    reflexive, relative, short_adjective, that, verb, what, who,
 };
 
 mod support;
@@ -256,16 +256,16 @@ fn consonant_infinitives() {
     use Person::*;
     for (lemma, stem) in [
         ("idti", "id"),
-        ("sjesti", "sjed"),
+        ("sjedsti", "sjed"),
         ("pasti", "pas"),
-        ("mjesti", "mjet"),
-        ("pljesti", "pljet"),
-        ("klasti", "klad"),
-        ("krasti", "krad"),
+        ("mjetsti", "mjet"),
+        ("pljetsti", "pljet"),
+        ("kladsti", "klad"),
+        ("kradsti", "krad"),
         ("njesti", "njes"),
-        ("vjesti", "vjed"),
+        ("vjedsti", "vjed"),
         ("vjezti", "vjez"),
-        ("privjesti", "privjed"),
+        ("privjedsti", "privjed"),
     ] {
         assert_eq!(infinitive(lemma), lemma);
         assert_eq!(verb(lemma, First, Singular), format!("{stem}u"));
@@ -280,13 +280,13 @@ fn consonant_infinitives() {
     assert_eq!(infinitive("mjetti"), ruthenian_core::fallback::UNREADABLE);
     assert_eq!(infinitive("vjedti"), ruthenian_core::fallback::UNREADABLE);
     assert_eq!(l_participle("idti", Gender::Masculine, Singular), "il");
-    assert_eq!(l_participle("mjesti", Gender::Masculine, Singular), "mjel");
-    assert_eq!(l_participle("vjesti", Gender::Feminine, Singular), "vjela");
+    assert_eq!(l_participle("mjetsti", Gender::Masculine, Singular), "mjel");
+    assert_eq!(l_participle("vjedsti", Gender::Feminine, Singular), "vjela");
     assert_eq!(l_participle("njesti", Gender::Feminine, Singular), "njesla");
     assert_eq!(present_active_participle("idti"), "iduszcz");
     assert_eq!(present_gerund("idti"), "idja");
     assert_eq!(present_passive_participle("njesti"), "njesjem");
-    assert_eq!(past_passive_participle("vjesti"), "vjedjen");
+    assert_eq!(past_passive_participle("vjedsti"), "vjedjen");
     assert_eq!(past_passive_participle("njesti"), "njesjen");
     assert_eq!(infinitive("njestj"), "njesti");
     assert_eq!(infinitive("byti"), ruthenian_core::fallback::UNREADABLE);
@@ -427,10 +427,10 @@ fn listed_consonants() {
         "bjerjegl"
     );
     // "Go" and "eat" are distinct in every cell.
-    assert_eq!(infinitive("jesti"), "jesti");
-    assert_eq!(verb("jesti", First, Singular), "jedu");
-    assert_eq!(verb("jesti", Third, Singular), "jedjet");
-    assert_eq!(l_participle("jesti", Gender::Masculine, Singular), "jel");
+    assert_eq!(infinitive("jedsti"), "jedsti");
+    assert_eq!(verb("jedsti", First, Singular), "jedu");
+    assert_eq!(verb("jedsti", Third, Singular), "jedjet");
+    assert_eq!(l_participle("jedsti", Gender::Masculine, Singular), "jel");
     assert_eq!(verb("idti", First, Singular), "idu");
     assert_eq!(verb("poidti", Third, Singular), "poidjet");
 }
@@ -465,45 +465,36 @@ fn j_is_not_a_consonant_stem_before_ti() {
     }
 }
 
-/// Skrytyj soglasnyj stojit v oboju osnovu; `d` i `t` otpadajut pjerjed `l`.
+/// Korjenj jest vidjen v infinitivi: `padsti` i `pasti` jesta dva glagola.
 #[test]
-fn hidden_dental_is_a_lexical_input() {
+fn the_root_shows_before_the_infinitive_ending() {
     use Gender::Masculine;
     use Number::Singular;
     use Person::{First, Second};
-    let fall = VerbLemma::Sti("pasti", Sti::D);
-    assert_eq!(infinitive(fall), "pasti");
+    let fall = "padsti";
+    assert_eq!(infinitive(fall), "padsti");
     assert_eq!(verb(fall, First, Singular), "padu");
     assert_eq!(imperative(fall, Second, Singular), "padi");
-    assert_eq!(l_participle(fall, Masculine, Singular), "pal");
-    assert_eq!(l_participle("pasti", Masculine, Singular), "pasl");
-    assert_eq!(perfect(fall, First, Singular, Masculine), "jesm pal");
-    assert_eq!(pluperfect(fall, First, Singular, Masculine), "jesm byl pal");
-    assert_eq!(future(fall, First, Singular), "budu pasti");
-    assert_eq!(conditional(fall, Masculine, Singular), "pal by");
+    assert_eq!(future(fall, First, Singular), "budu padsti");
     assert_eq!(present_active_participle(fall), "paduszcz");
     assert_eq!(present_passive_participle(fall), "padjem");
     assert_eq!(past_active_participle(fall), "padvsz");
     assert_eq!(past_passive_participle(fall), "padjen");
     assert_eq!(present_gerund(fall), "padja");
     assert_eq!(past_gerund(fall), "padv");
-    assert_eq!(
-        verb(VerbLemma::Sti("napasti", Sti::D), First, Singular),
-        "napadu"
-    );
-    assert_eq!(
-        verb(VerbLemma::Sti("vjesti", Sti::S), First, Singular),
-        "vjesu"
-    );
-    assert_eq!(
-        verb(VerbLemma::Sti("pasti", Sti::T), First, Singular),
-        "patu"
-    );
-    for (lemma, c) in [("pasti", Sti::S), ("privjesti", Sti::D), ("mjesti", Sti::T)] {
-        assert_eq!(
-            ruthenian_core::verb_paradigm(VerbLemma::Sti(lemma, c)),
-            ruthenian_core::verb_paradigm(lemma)
-        );
+    assert_eq!(verb("pasti", First, Singular), "pasu");
+    assert_eq!(l_participle("pasti", Masculine, Singular), "pasl");
+    for (lemma, present) in [
+        ("napadsti", "napadu"),
+        ("s'jedsti", "s'jedu"),
+        ("roststi", "rostu"),
+        ("grjebsti", "grjebu"),
+        ("brjedsti", "brjedu"),
+    ] {
+        assert_eq!(verb(lemma, First, Singular), present);
+    }
+    for unreadable in ["vjedti", "rostti", "grjebti"] {
+        assert_eq!(infinitive(unreadable), ruthenian_core::fallback::UNREADABLE);
     }
 }
 
@@ -512,7 +503,7 @@ fn hidden_dental_is_a_lexical_input() {
 fn unreadable_compounds() {
     use ruthenian_core::fallback::UNREADABLE;
     let (p, n, g) = (Person::First, Number::Singular, Gender::Masculine);
-    for invalid in [VerbLemma::Citation("najti"), VerbLemma::Sti("bytj", Sti::D)] {
+    for invalid in ["najti", "vjedti"] {
         assert_eq!(perfect(invalid, p, n, g), UNREADABLE);
         assert_eq!(pluperfect(invalid, p, n, g), UNREADABLE);
         assert_eq!(conditional(invalid, g, n), UNREADABLE);

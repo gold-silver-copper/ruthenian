@@ -400,12 +400,8 @@ mod tests {
             know.word
         );
         let graze = lookup("pasti", "verb", "*pasti#1");
-        let fall = lookup("pasti", "verb", "*pasti#2");
-        assert_ne!(graze.h, fall.h);
-        assert_eq!(
-            (graze.hidden_stem, fall.hidden_stem),
-            (Some('s'), Some('d'))
-        );
+        let fall = lookup("padsti", "verb", "*pasti#2");
+        assert_eq!((graze.h, fall.h), (None, None), "the root keeps them apart");
         for (entry, present, past) in [(graze, "pasu", "pasl"), (fall, "padu", "pal")] {
             let forms = crate::paradigm::generate_entry_forms(entry);
             assert!(forms.iter().any(|f| f.form == present));
@@ -684,7 +680,6 @@ mod tests {
             }
             CompiledEntry {
                 h: None,
-                hidden_stem: None,
                 word: word.to_owned(),
                 pos: "noun".to_owned(),
                 provenance: prov,

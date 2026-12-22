@@ -805,7 +805,6 @@ mod tests {
         }
         CompiledEntry {
             h: None,
-            hidden_stem: None,
             word: word.to_owned(),
             pos: "noun".to_owned(),
             provenance: Provenance {
