@@ -2,7 +2,6 @@
 //! - Proto-Indo-European (`ProtoIndoEuropean.jsonl`)
 //! - Proto-Balto-Slavic (`ProtoBaltoSlavic.jsonl`)
 //! - Latin (`Latin.jsonl`: oblique genitive singular stems for §12.3)
-//! - Ancient Greek (`AncientGreek.jsonl`: romanizations & genitive stems)
 //! - Sanskrit (`Sanskrit.jsonl`: romanized stems)
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -49,8 +48,6 @@ pub struct Layer0Index {
     pub pie_catalog: BTreeMap<String, PieRootRecord>,
     /// Normalized Latin lemma -> genitive singular form (e.g. `natio` -> `nationis`)
     pub latin_genitives: BTreeMap<String, String>,
-    /// Normalized Ancient Greek lemma (Greek script) -> romanization
-    pub greek_romanizations: BTreeMap<String, String>,
     /// Normalized Sanskrit lemma (Devanagari or romanized) -> romanized stem
     pub sanskrit_stems: BTreeMap<String, String>,
     /// Entry counts loaded per classical/proto dump
@@ -395,34 +392,7 @@ pub fn load_layer0(
         index.loaded_counts.insert("la".to_owned(), la_count);
     }
 
-    // 4. Ancient Greek romanizations
-    let grc_count = stream_jsonl(
-        &dumps_dir.join("AncientGreek.jsonl"),
-        max_entries_per_lang,
-        |entry| {
-            if entry.word.trim().is_empty() {
-                return;
-            }
-            let key = normalize_lookup_key("grc", &entry.word);
-            if key.is_empty() || index.greek_romanizations.contains_key(&key) {
-                return;
-            }
-            for f in &entry.forms {
-                if f.tags.iter().any(|t| t == "romanization") && !f.form.trim().is_empty() {
-                    let rom = strip_classical_macrons(&f.form);
-                    if !rom.is_empty() {
-                        index.greek_romanizations.insert(key, rom);
-                        break;
-                    }
-                }
-            }
-        },
-    )?;
-    if grc_count > 0 {
-        index.loaded_counts.insert("grc".to_owned(), grc_count);
-    }
-
-    // 5. Sanskrit romanized stems
+    // 4. Sanskrit romanized stems
     let sa_count = stream_jsonl(
         &dumps_dir.join("Sanskrit.jsonl"),
         max_entries_per_lang,
