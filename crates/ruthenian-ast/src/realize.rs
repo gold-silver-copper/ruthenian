@@ -1153,15 +1153,24 @@ impl Plan {
                     .position(|s| s.eq_ignore_ascii_case(&t.surface))
             });
             let mut pos = placement.position.min(tokens.len());
-            // Opora jest ljubaja dlinoju: soczinjena gruppa stoit cjela pjerjed klitikami.
+            // Opora jest cjela pjervaja czastj: klitika jeje nje dvojit. Jesli v jej jest pauza,
+            // klitika stoit pri glagoli: `Po pauzi, sboji ili zamjeni czitaj go`.
             let lead = self.lead.len();
-            let end = lead + order.first().map_or(0, |s| self.group(s).len());
-            let joined = |t: &Emitted| t.comma_before || t.token.pos == Pos::Conjunction;
-            if order.first() != Some(&Slot::Predicate)
-                && (lead + 1..end).contains(&pos)
-                && tokens.get(pos..end).is_some_and(|g| g.iter().any(joined))
-            {
+            let first = order.first().map_or(&[][..], |s| self.group(s));
+            let end = lead + first.len();
+            if order.first() != Some(&Slot::Predicate) && (lead + 1..=end).contains(&pos) {
                 pos = end;
+                let verb: usize = lead
+                    + order
+                        .iter()
+                        .take_while(|s| **s != Slot::Predicate)
+                        .map(|s| self.group(s).len())
+                        .sum::<usize>();
+                if first.iter().skip(1).any(|t| t.comma_before)
+                    && let Some(rest) = words.get(verb..).filter(|rest| !rest.is_empty())
+                {
+                    pos = verb + slovnik_ling::place_clitics(rest, &lexicon, &clitics).position;
+                }
             }
             tokens.splice(pos..pos, cluster.into_iter().map(Emitted::from));
         }
@@ -1456,6 +1465,26 @@ mod tests {
             })
             .into();
         assert!(text(&c).ends_with("iz doma u domogo"));
+    }
+    #[test]
+    fn clitics_follow_the_whole_first_phrase_or_the_verb() {
+        let say = |src: &str| {
+            let tree = crate::sexpr::parse(src).unwrap();
+            let s = crate::sexpr::sentence(&tree[0]).unwrap();
+            realize_sentence(&s, &DirectLexicon, &cfg()).latin
+        };
+        assert_eq!(
+            say("(otmjenjatj (izmjenjenije kazzd (po< provjerka)) ona)"),
+            "kazzdoje izmjenjenije po provjerci ju otmjenjajet."
+        );
+        assert_eq!(
+            say("(! (czitatj (^ (po< (ili pauza sboj zamjena))) on))"),
+            "po pauzi, sboji ili zamjeni czitaj go."
+        );
+        assert_eq!(
+            say("(! (czitatj (^ (po< pauza)) on))"),
+            "po pauzi go czitaj."
+        );
     }
     #[test]
     fn clitics() {

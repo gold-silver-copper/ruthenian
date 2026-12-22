@@ -459,6 +459,23 @@ fn host(words: &[Word<'_>]) -> usize {
     (i + 1).min(words.len())
 }
 
+/// Mogit li gruppa klitikov stojatj pjerjed slovom `i`: po pjervoj czasti s jeje prjedlogom ili
+/// roditjeljnym padjezzom (`Dva slovi iz knigi mi …`), ili prjamo po glagoli, kogda pjervaja czastj
+/// imit pauzu (`Po pauzi, sboji ili zamjeni czitaj go`).
+fn hosts(words: &[Word<'_>], i: usize) -> bool {
+    let first = host(words);
+    let has = |w: &Word<'_>, f: fn(&MorphAnalysis) -> bool| w.forms.iter().any(f);
+    let verb = |w: &Word<'_>| has(w, |m| m.pos == Pos::Verb);
+    let depends = |w: &Word<'_>| {
+        !governed_cases(w.text).is_empty() || has(w, |m| m.case == Some(Case::Genitive))
+    };
+    let between = || words.iter().take(i).skip(first);
+    i == first
+        || (i > first
+            && (between().last().is_some_and(verb)
+                || (between().next().is_some_and(depends) && !between().any(verb))))
+}
+
 /// Stavit klitiki na vtoroje mjesto (§10.1a).
 ///
 /// Porjadok slov jest svobodn dlja polnyh slovov. **Klitiki nje jesut
@@ -906,7 +923,7 @@ fn check_clause(
             let alt_li =
                 w.text == "li" && cases.is_empty() && matches!(previous, Some((j, 0)) if i > j + 1);
             match previous {
-                None if i == 0 || i != host(words) || !cases.is_empty() => issues.push(issue(
+                None if i == 0 || !hosts(words, i) || !cases.is_empty() => issues.push(issue(
                     index,
                     "position",
                     "Place the clitic cluster after the first stressed constituent",
