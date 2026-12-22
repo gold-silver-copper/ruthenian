@@ -305,6 +305,42 @@ fn loan_consonants(word: &str) -> String {
     out.into_iter().collect()
 }
 
+/// Latin and Greek do not say whether `l` is soft; East Slavic does. A loan whose own East Slavic
+/// spelling differs from it in nothing else takes that spelling: `modul`, `модуль` give
+/// `modulj`. Where the East Slavic languages disagree, most of them decide, then the first.
+pub(crate) fn east_slavic_l<'a>(
+    word: &str,
+    east: impl IntoIterator<Item = (&'a str, &'a str)>,
+) -> Option<String> {
+    let fold = |w: &str| {
+        let bare = w.trim_end_matches('\'');
+        bare.to_lowercase().replace("lj", "l")
+    };
+    let mut votes: Vec<(String, usize)> = Vec::new();
+    for (lang, source) in east {
+        let spelled = slavic_ortho_to_ruthenian(lang, source).to_lowercase();
+        if fold(&spelled) != fold(word) {
+            continue;
+        }
+        match votes.iter_mut().find(|(w, _)| *w == spelled) {
+            Some((_, n)) => *n += 1,
+            None => votes.push((spelled, 1)),
+        }
+    }
+    let most = votes.iter().map(|(_, n)| *n).max()?;
+    let (spelled, _) = votes.into_iter().find(|(_, n)| *n == most)?;
+    let own = word.trim_end_matches('\'');
+    let same = own.to_lowercase() == spelled.trim_end_matches('\'');
+    let upper = own.starts_with(|c: char| c.is_ascii_uppercase());
+    (!same).then(|| {
+        let mut chars = spelled.chars();
+        match chars.next().filter(|_| upper) {
+            Some(first) => format!("{}{}", first.to_ascii_uppercase(), chars.as_str()),
+            None => spelled,
+        }
+    })
+}
+
 /// What stays of a loan when the spelling habits of its borrowers are folded: `film` and `filjm`,
 /// `bejzbol` and `bejsbol` have one shape.
 pub fn loan_shape(word: &str) -> String {
@@ -384,6 +420,26 @@ mod tests {
         assert_eq!(loan_shape("bjejzbol"), loan_shape("bjejsbol"));
         assert_ne!(loan_shape("rolj'"), loan_shape("rolja"));
         assert_ne!(loan_shape("bar"), loan_shape("bor"));
+    }
+
+    #[test]
+    fn east_slavic_decides_the_softness_of_l_in_a_loan() {
+        use super::east_slavic_l;
+        let l =
+            |word, east: &[(&'static str, &'static str)]| east_slavic_l(word, east.iter().copied());
+        assert_eq!(l("alkohol", &[("ru", "алкоголь")]), None);
+        assert_eq!(
+            l("evolucija", &[("ru", "эволюция")]).as_deref(),
+            Some("evoljucija")
+        );
+        assert_eq!(l("modul", &[("ru", "модуль")]).as_deref(), Some("modulj"));
+        assert_eq!(
+            l("Simulant", &[("uk", "симулянт")]).as_deref(),
+            Some("Simuljant")
+        );
+        assert_eq!(l("filosof", &[("ru", "философ")]), None);
+        assert_eq!(l("modul", &[("ru", "лампа")]), None);
+        assert_eq!(l("sjehatj", &[("ru", "съехать")]), None);
     }
 
     #[test]
