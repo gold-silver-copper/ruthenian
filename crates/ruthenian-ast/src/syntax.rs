@@ -49,15 +49,18 @@ pub enum Conj {
     Ili,
     /// `no`.
     No,
+    /// Bjez sojuzogo, toljko zapjataja.
+    Zapjataja,
 }
 impl Conj {
-    /// Forma sojuzogo.
+    /// Forma sojuzogo; pusta, kogda gruppy djelit toljko zapjataja.
     pub const fn word(self) -> &'static str {
         match self {
             Self::I => "i",
             Self::A => "a",
             Self::Ili => "ili",
             Self::No => "no",
+            Self::Zapjataja => "",
         }
     }
 }

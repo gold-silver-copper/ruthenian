@@ -619,8 +619,16 @@ impl<R> Render<'_, R> {
         for (i, (conj, other)) in np.coord.iter().enumerate() {
             let p = format!("{path}.coord[{i}]");
             let s = conj.word();
-            out.push(RealizedToken::new(s, s, Pos::Conjunction, &format!("{p}.0"), role).into());
+            let start = out.len();
+            if *conj != Conj::Zapjataja {
+                out.push(
+                    RealizedToken::new(s, s, Pos::Conjunction, &format!("{p}.0"), role).into(),
+                );
+            }
             f = f.combine(self.np(other, case, &format!("{p}.1"), role, out));
+            if let Some(first) = out.get_mut(start).filter(|_| *conj == Conj::Zapjataja) {
+                first.comma_before = true;
+            }
         }
         f
     }
@@ -843,7 +851,21 @@ impl Plan {
                 )
             })
             .or(subj_override)
-            .unwrap_or_default();
+            .unwrap_or_else(|| Agreement {
+                // Povjelitjeljnoje bjez podljezzaszczego obraszcza sja k `ty`.
+                p: match &c.predicate {
+                    Predicate::Verbal {
+                        tense: TenseMood::Imperative,
+                        ..
+                    }
+                    | Predicate::Copular {
+                        tense: TenseMood::Imperative,
+                        ..
+                    } => Person::Second,
+                    _ => Person::Third,
+                },
+                ..Agreement::default()
+            });
         let frame = render.predicate(c, f, &mut plan);
         for (i, (role, arg)) in c.args.iter().enumerate() {
             let path = format!("args[{i}]");
@@ -1097,6 +1119,17 @@ mod tests {
         assert_eq!(text(&c), "dom i gorod jestje");
         c.subject = Some(noun("dom").and(noun("gorod")).and(noun("kniga")));
         assert!(text(&c).ends_with("jesut"));
+    }
+    #[test]
+    fn bare_imperative_and_comma_list() {
+        let mut c = clause("czitatj", TenseMood::Imperative);
+        c.subject = None;
+        let mut np = noun("dom");
+        np.coord = vec![(Conj::Zapjataja, noun("kniga")), (Conj::I, noun("zakon"))];
+        c.args.push((Role::DirectObject, Arg::Np(np)));
+        assert_eq!(text(&c), "czitaj dom, knigu i zakon");
+        c.subject = Some(noun("dom"));
+        assert!(text(&c).starts_with("dom czitajet"));
     }
     #[test]
     fn cases() {
