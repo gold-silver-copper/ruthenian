@@ -512,6 +512,29 @@ fn cite_noun(mut word: String, gender: Gender, declension: u8, animate: bool) ->
     word
 }
 
+/// Osnova na `l` pjerjed suffiksom, izze jest imjel `ь` v naczali (`*-ьnъ`, `*-ьnikъ`, `*-ьskъ`,
+/// `*-ьstvo`, `*-ьcь`): tot `ь` jest umjagczil `l`, i mjagkostj ostajet: `djelo` → `djeljnyj`,
+/// `sjelo` → `sjeljskij`. `-ka` jest `*-ъka` i nje mjagczit: `palka`. Glagoljnoje `-nu-` jest
+/// `*-nǫ-`, bjez `ь`. `polnyj` jest `*pьlnъ`: tam suffiksa njet.
+///
+/// ```
+/// use slovnik_ling::before_front_jer;
+/// assert_eq!(before_front_jer("djel", "nyj"), "djelj");
+/// assert_eq!(before_front_jer("sjel", "sk"), "sjelj");
+/// assert_eq!(before_front_jer("pal", "ka"), "pal");
+/// assert_eq!(before_front_jer("dom", "nyj"), "dom");
+/// ```
+pub fn before_front_jer(stem: &str, suffix: &str) -> String {
+    let front = !suffix.starts_with("nu")
+        && ["n", "sk", "stv", "c"]
+            .iter()
+            .any(|s| suffix.starts_with(s));
+    match front && stem.ends_with('l') {
+        true => format!("{stem}j"),
+        false => stem.to_owned(),
+    }
+}
+
 /// Ot glagola s osnovoj na soglasnyj (`pjekti`, `vjesti`, `idti`):
 ///
 /// - pjerjed pjerjednym glasnym korjenj prinimajet pjervuju palatalizaciju
@@ -606,12 +629,14 @@ fn suffix_word(s: &str, source: Pos, target: Pos, suffix: &str) -> (String, Vec<
             _ => s.to_owned(),
         }
     };
+    let soft = before_front_jer(&base, suffix);
+    note(&mut changes, "front_jer", &base, &soft);
     let mut seam = |stem: &str, ending: &str| {
         let word = join(stem, ending);
         note(&mut changes, "spelling", &format!("{stem}{ending}"), &word);
         word
     };
-    let formed = seam(&base, suffix);
+    let formed = seam(&soft, suffix);
     let word = match target {
         Adjective if !matches!(suffix, "ov" | "in") => seam(&formed, "yj"),
         Verb => seam(&formed, "tj"),

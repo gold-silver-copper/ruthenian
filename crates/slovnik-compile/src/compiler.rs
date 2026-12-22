@@ -21,9 +21,10 @@ use crate::model::{
     RankedSynonym, SourceTier, SupersetAudit,
 };
 use crate::ortho::{
-    apply_section_2_1_citation_form, cognate_aligned_fallback, consonants, lemma_ortho, loan_shape,
-    long_adjective_citation, normalize_lookup_key, restore_velar_infinitive, same_consonants,
-    same_loan_consonants, sanitize_to_ruthenian_ascii, slavic_ortho_to_ruthenian,
+    apply_section_2_1_citation_form, cognate_aligned_fallback, consonants, east_slavic_l,
+    lemma_ortho, loan_shape, long_adjective_citation, normalize_lookup_key,
+    restore_velar_infinitive, same_consonants, same_loan_consonants, sanitize_to_ruthenian_ascii,
+    slavic_ortho_to_ruthenian,
 };
 use crate::paradigm::generate_entry_forms;
 use crate::raw::{
@@ -675,7 +676,10 @@ fn try_replay_derivation(
         let mut s = base_stem;
         for suf in &suffixes {
             // The spelling laws hold at this seam too: `stoj` + `janije` is `stojanije`.
-            s = join(before_suffix(&s, suf), suf);
+            s = join(
+                &slovnik_ling::before_front_jer(before_suffix(&s, suf), suf),
+                suf,
+            );
         }
         steps.push(format!("suffix(§8): +{} -> {s}", suffixes.join("+")));
         formed = s;
@@ -2085,12 +2089,23 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
     let heirs = inherited_marks(entries.keys(), &grammatical_hints);
     for (key, mut entry) in entries {
         let (old_word, pos, id) = key.clone();
+        let softened = (entry.provenance.layer > Layer::Layer1OcsDoublet)
+            .then(|| {
+                let sources = &entry.provenance.attested_sources;
+                let east = ["ru", "uk", "be"].iter().flat_map(|lang| {
+                    let words = sources.get(*lang).into_iter().flatten();
+                    words.map(|word| (*lang, word.as_str()))
+                });
+                east_slavic_l(&old_word, east)
+            })
+            .flatten();
+        let spelled = softened.as_deref().unwrap_or(&old_word);
         let new_word = if heirs.contains(&key) {
-            format!("{old_word}'")
+            format!("{spelled}'")
         } else if let Some(hints) = grammatical_hints.get(&key) {
-            apply_section_2_1_citation_form(&old_word, &pos, hints)
+            apply_section_2_1_citation_form(spelled, &pos, hints)
         } else {
-            old_word.clone()
+            spelled.to_owned()
         };
         let new_word = long_adjective_citation(&new_word, &pos, &entry.provenance);
         if new_word != old_word {
@@ -2457,7 +2472,7 @@ mod tests {
                 "посыла́ть",
                 "posylatj",
                 "-ный",
-                "posylnyj",
+                "posyljnyj",
             ),
             ("ru", "внешний", "вне", "vnje", "-шний", "vnjesznij"),
             ("ru", "зимний", "зима́", "zima", "-ний", "zimnyj"),

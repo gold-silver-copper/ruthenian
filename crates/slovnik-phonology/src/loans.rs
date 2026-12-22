@@ -1631,11 +1631,11 @@ fn international_adjective(sp: &str) -> Option<(&str, &'static str)> {
     [
         ("ical", "iknyj", 5),
         ("ic", "iknyj", 4),
-        ("al", "alnyj", 4),
+        ("al", "aljnyj", 4),
         ("ious", "oznyj", 5),
         ("ous", "oznyj", 5),
-        ("able", "abilnyj", 5),
-        ("ible", "ibilnyj", 5),
+        ("able", "abiljnyj", 5),
+        ("ible", "ibiljnyj", 5),
     ]
     .into_iter()
     .find_map(|(ending, suffix, min)| {
@@ -1941,11 +1941,11 @@ mod tests {
         for (ipa, spelling, expected) in [
             ("lɒdʒɪkəl", "Logical", "logiknyj"),
             ("", "atomic", "atomiknyj"),
-            ("", "global", "globalnyj"),
+            ("", "global", "globaljnyj"),
             ("", "curious", "kuroznyj"),
             ("", "famous", "famoznyj"),
-            ("", "portable", "portabilnyj"),
-            ("", "visible", "visibilnyj"),
+            ("", "portable", "portabiljnyj"),
+            ("", "visible", "visibiljnyj"),
             ("", "modern", "modjernyj"),
             ("", "valid", "validnyj"),
             ("fit", "", "fitnyj"),
