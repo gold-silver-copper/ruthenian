@@ -59,7 +59,7 @@
 //! vostocznoslavjanskije jazyki jesut utratili — **otlozznyj padjezz**,
 //! **zvatjeljnyj padjezz** i **dvojstvjennoje czislo** — i ustranjajet
 //! njepraviljnosti, kotoryje djelajut russkij jazyk trudnym, no nje ustranjajet
-//! strojego, kotoryj jego djelajet slavjanskim.
+//! strojego, kotoryj jega djelajet slavjanskim.
 //!
 //! Kazzdaja vosstanovljenaja czerta jest zasvjedjetjeljstvovana v sjemji
 //! jazykov, i kazzdoje uporjadoczenije imjejet obrazjec v rodstvjennom jazyci ili
@@ -208,7 +208,7 @@
 //! imjel i kotoruju by zamysl inacze trjeboval, potomu priczina stojit tu.
 //! Cjelj po glagoli dvizzenijego jest uzze vozmozzno vyrazitj dvoma sposoboma
 //! (§10.5). Togo rozliczijego nje hranit ni odin zzivoj slavjanskij jazyk. I
-//! vtoraja forma, pohozzaja na infinitiv i otlicznaja ot jego odnoj bukvoj, by
+//! vtoraja forma, pohozzaja na infinitiv i otlicznaja ot jega odnoj bukvoj, by
 //! dala protivopostavljenije, kotorogo by v rjeczi nje bylo slyszno.
 //!
 //! **Niczto nje jest otkryto.** Posljednyj otkrytyj vopros jest bylo pravilo 2

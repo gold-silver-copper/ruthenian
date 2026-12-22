@@ -412,6 +412,8 @@ fn law_prose_primitives_and_reader_closure() {
     // 1. Euphony laws (Plain + Liturgical OCS interaction: `k gorodu` -> `ko gradu`)
     assert_eq!(euphonic_preposition("v", "tmi", Register::Plain), "vo");
     assert_eq!(euphonic_preposition("v", "domi", Register::Plain), "v");
+    assert_eq!(euphonic_preposition("o", "uspjesi", Register::Plain), "ob");
+    assert_eq!(euphonic_preposition("o", "jem", Register::Plain), "o");
     assert_eq!(euphonic_preposition("s", "mnoj", Register::Plain), "so");
     assert_eq!(euphonic_preposition("s", "slovom", Register::Plain), "so");
     assert_eq!(euphonic_preposition("k", "gorodu", Register::Plain), "k");

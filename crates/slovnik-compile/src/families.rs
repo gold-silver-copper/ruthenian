@@ -547,7 +547,7 @@ struct RootWord<'a> {
 struct RootOut<'a> {
     l: String,
     f: String,
-    /// Rusinskij vid korjenjego i zakony, ktoryje jego dajut.
+    /// Rusinskij vid korjenjego i zakony, ktoryje jega dajut.
     #[serde(skip_serializing_if = "String::is_empty")]
     q: String,
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -959,7 +959,7 @@ pub fn emit_families(
 fn language_name(lexicon: &CompiledLexicon, english: &str) -> Option<String> {
     use ruthenian_core::{Adjective, Animacy, Case, Gender, Number};
     // `Italic` jest jazyk, a `italic` jest kursiv. Imja naroda prinimajet sja,
-    // jesli istocznik rusinskogo slovogo toljkujet jego s bolszoj bukvy.
+    // jesli istocznik rusinskogo slovogo toljkujet jega s bolszoj bukvy.
     let names = |found: &str, word: &str| {
         lexicon.first(found, "adj").is_some_and(|entry| {
             entry

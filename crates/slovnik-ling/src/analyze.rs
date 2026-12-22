@@ -122,19 +122,19 @@ pub struct MorphAnalysis {
     /// - czislitjeljnoje: `cardinal`, `ordinal`;
     /// - njeizmjenjajemoje slovo: `invariant`.
     pub form: String,
-    /// Padjezz, jesli forma jego imjejet.
+    /// Padjezz, jesli forma jega imjejet.
     #[serde(serialize_with = "feature")]
     pub case: Option<Case>,
-    /// Czislo, jesli forma jego imjejet.
+    /// Czislo, jesli forma jega imjejet.
     #[serde(serialize_with = "feature")]
     pub number: Option<Number>,
-    /// Rod, jesli forma jego imjejet.
+    /// Rod, jesli forma jega imjejet.
     #[serde(serialize_with = "feature")]
     pub gender: Option<Gender>,
     /// Oduszevljennostj, jesli forma ju imjejet.
     #[serde(serialize_with = "feature")]
     pub animacy: Option<Animacy>,
-    /// Lico, jesli forma jego imjejet.
+    /// Lico, jesli forma jega imjejet.
     #[serde(serialize_with = "feature")]
     pub person: Option<Person>,
     /// Znaczenije czislitjeljnogo.
@@ -733,7 +733,7 @@ fn matches_rules(s: &str, mut visit: impl FnMut(&str, &MorphAnalysis)) {
 /// 5. Polnoje prilagatjeljnoje kod rozbirajet jeszcze raz: jego osnova mogit
 ///    bytj stjepjenj sravnjenijego ili priczastije. Dva szva sja rozbirajetje
 ///    njezavisimo.
-/// 6. Ostajet toljko rozbor, jegozze [`MorphAnalysis::inflect`] prjevraszczajet
+/// 6. Ostajet toljko rozbor, jegazze [`MorphAnalysis::inflect`] prjevraszczajet
 ///    v tu zze formu. Tak prjamaja funkcija provjerjajet oba szva i kazzduju
 ///    zamjenu pod suffiksom.
 /// 7. Porjadok: snaczala ljeksjemy iz `known_lemmas`, potom citatnyje formy

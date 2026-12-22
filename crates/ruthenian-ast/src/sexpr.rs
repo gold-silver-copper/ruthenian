@@ -362,7 +362,7 @@ fn modified(mut np: Np<Lexeme>, modifiers: &[Sexpr]) -> Read<Np<Lexeme>> {
     Ok(np)
 }
 
-/// Vynimajet pustoje mjesto iz dopolnjenijev, takzze iz infinitiva: `vyvod, jegozze mogu provjeritj`.
+/// Vynimajet pustoje mjesto iz dopolnjenijev, takzze iz infinitiva: `vyvod, jegazze mogu provjeritj`.
 fn take_gap(
     clause: &mut Clause<Lexeme>,
     is_gap: &impl Fn(&Np<Lexeme>) -> bool,

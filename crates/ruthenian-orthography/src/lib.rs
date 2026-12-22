@@ -56,7 +56,7 @@
 //!
 //! * **Zaglavnaja pjervaja bukva otmjeczajet oduszevljennoje
 //!   suszczestvitjeljnoje**: `Drug` jest oduszevljennoje, `drug` nje jest. Tot
-//!   pakjet toljko sohranjajet rjegistr; czitatj jego jest djelo morfologijy.
+//!   pakjet toljko sohranjajet rjegistr; czitatj jega jest djelo morfologijy.
 //! * **Formy slovoizmjenjenijego jesut vsjegda strocznyje**: `Drug` v
 //!   imjenitjeljnom padjezzi jest `drug`. Tot pakjet nje izmjenjajet slovov.
 //!
@@ -367,7 +367,7 @@ impl Ruthenian {
     /// nje muzzskoj (`notczj'`); dlja suszczestvitjeljnogo na `-a` muzzskoj rod,
     /// a nje zzenskij (`sluga'`).
     ///
-    /// Tot pakjet soobszczajet o znaci; tolkovatj jego jest djelo morfologijy.
+    /// Tot pakjet soobszczajet o znaci; tolkovatj jega jest djelo morfologijy.
     ///
     /// ```
     /// use ruthenian_orthography::Ruthenian;

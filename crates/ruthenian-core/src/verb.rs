@@ -53,7 +53,7 @@
 //! rjadom s `govoril`; tjematiczeskij glasnyj jest byl viden v odinoj formi i nje
 //! jest byl viden v inoj.
 //!
-//! Niczto ot jego nje jest ostalo, dazze dlja svjazki. `bjah` jest bylo
+//! Niczto ot jega nje jest ostalo, dazze dlja svjazki. `bjah` jest bylo
 //! proszedszeje samogo glagologo `bytj` i jest isczeznulo s ostaljnym;
 //! pljuskvampjerfjekt sja strojit iz priczastija `byl`, kotoroje davajet obycznyj
 //! mjehanizm (§7.9). Tak jazyk imjejet **odino** sintjeticzeskoje vrjemja —
@@ -82,7 +82,7 @@
 //! # §7.11 Mutacija nastojaszczoj osnovy
 //!
 //! Mutaciju djelajet `mutate_present_stem` iz modulja `spelling`. Tu jest jeje
-//! pravilo, jako jego trjebujut `Verb::join_present` i `present`.
+//! pravilo, jako jega trjebujut `Verb::join_present` i `present`.
 //!
 //! Mutacija sja primjenjajet **po klasu**, nikogda po formi osnovy: glagol
 //! pjervogo klasogo s gubnym soglasnym v konjeci osnovy nje poluczajet nikakoj
@@ -202,10 +202,10 @@
 //! `pitj`, `mytj`, `bitj` i `bytj` imjejut tu zze formu i jesut njesovjerszenny.
 //! Klas takozze nje pomogajet: `kupitj` i `govoritj` jestje oba v czetvjertom
 //! klasi. Poetomu kazzdyj slavjanskij slovarj zapisyvajet vid. **Rusinskij jazyk
-//! takozze jego zapisyvajet, no toliko dlja togo klasogo.**
+//! takozze jega zapisyvajet, no toliko dlja togo klasogo.**
 //!
 //! **2. `po-` jest ograniczitjeljnaja pristavka, a nje pustaja.** `poczitatj`
-//! znaczit «czitatj njekotoroje vrjemja», i iz jego sja strojit njesovjerszennyj
+//! znaczit «czitatj njekotoroje vrjemja», i iz jega sja strojit njesovjerszennyj
 //! glagol `poczityvatj` «czitatj inogda». Ta forma by byla bjez smyslogo, jesli by
 //! `po-` nje davalo niczego: tak by snova byl prosto glagol `czitatj`. Jako `po-`
 //! nosit znaczenije, ono nje jest prigodno jako obszczaja pristavka dlja vsjakoj
@@ -560,7 +560,7 @@ impl Verb {
     ///
     /// Glasnyje sczitajut sja bjez pristavok §8.5: `napitj` jest `na-` i `pitj`,
     /// poetomu `napiju`, `napijesz`. Granica pristavki nje jest zapisana;
-    /// esli naczalo korjenjego sovpadajet s pristavkoj, czitajem jego jako pristavku.
+    /// esli naczalo korjenjego sovpadajet s pristavkoj, czitajem jega jako pristavku.
     ///
     /// # Osnova na soglasnyj
     ///
@@ -1050,7 +1050,7 @@ pub fn infinitive_stem<'a>(word: impl Into<VerbLemma<'a>>) -> String {
 /// forma, sohranjena bjez pricziny.
 ///
 /// **Odina iz tjem formam jest praviljna i nje jest zapisana ni v odinom mjesti.**
-/// Priczastije jest pravilo §7.7 na osnovi `by-`, i jego davajet obycznyj
+/// Priczastije jest pravilo §7.7 na osnovi `by-`, i jega davajet obycznyj
 /// mjehanizm iz citatnoj formy `bytj`. Suppletivny jesut nastojaszczeje vrjemja,
 /// buduszczeje vrjemja i povjelitjeljnoje naklonjenije — dva korjenja i trjetjaja
 /// osnova; a jako v jazyci juzze nje jest paramjetrogo dlja vrjemjy, kazzdoje imjejet
@@ -1062,7 +1062,7 @@ pub fn infinitive_stem<'a>(word: impl Into<VerbLemma<'a>>) -> String {
 ///
 /// # `bytj` jest jedinstvjennyj suppletivnyj glagol, i to namjerjeno
 ///
-/// §1 ustranjajet suppletivizm v vsjakom inom mjesti. `bytj` jego sohranjajet, jako
+/// §1 ustranjajet suppletivizm v vsjakom inom mjesti. `bytj` jega sohranjajet, jako
 /// to jest samyj czastyj glagol jazykogo i kazzdyj indojevropjejskij jazyk tjerpit
 /// suppletivizm imjenno v tom slovi — latinskoje `sum`/`fui`, anglijskoje
 /// `is`/`was`/`been`, starocjerkovnoslavjanskoje `jesmь`/`byxъ`/`bǫdǫ`.
@@ -1375,7 +1375,7 @@ pub fn present_passive_participle<'a>(word: impl Into<VerbLemma<'a>>) -> String 
 /// |---|---|---|---|
 /// | klasy 4 i 5, osnova na soglasnyj v pjervom klasi | `-jen` | **nastojaszczaja** osnova | tjematiczeskij glasnyj jest ustranjen, i suffiks vstrjeczajet goluju osnovu |
 /// | klas 3 i odnoslozznyj klas 1 na glasnyj | `-t` | infinitivnaja osnova | nje jest tjematiczeskogo glasnogo, kotoryj by nosil `-n` |
-/// | inacze | `-n` | infinitivnaja osnova | tjematiczeskij glasnyj jest tam i nosit jego |
+/// | inacze | `-n` | infinitivnaja osnova | tjematiczeskij glasnyj jest tam i nosit jega |
 ///
 /// V klasah 4 i 5 gubnyj soglasnyj pjerjed `-jen` poluczajet `lj` (§7.11):
 /// `ljubljen`, `objavljen`. Inyje soglasnyje nje mutirujut: `vidjen`.

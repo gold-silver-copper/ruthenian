@@ -373,7 +373,7 @@ pub fn cited_neuter(proto: &str) -> String {
 /// 2. **Vtoraja palatalizacija czerjez `v` i `*dz` → `z`** (`kv_front`,
 ///    `gv_front`, `dz_to_z`; §2.4). Pjerjed pjerjednym glasnym `kv` → `cv`,
 ///    `gv` → `zv`: `*květъ` → `cvjet`, `*gvězda` → `zvjezda`. Zvuk `dz` v
-///    rusinskom jazyci nje jest: starocjerkovnoslavjanskij jazyk dajet jego kak
+///    rusinskom jazyci nje jest: starocjerkovnoslavjanskij jazyk dajet jega kak
 ///    ishod vtoroj palatalizacijy `g` (`kъnędzь`), a rusinskij, kak vsje
 ///    vostocznoslavjanskije jazyki, dajet `z` (`*kъnędzь` → `knjazj`).
 ///    Vtoraja palatalizacija jest iskljuczenije iz pravila "fonologija sljedujet
@@ -781,7 +781,7 @@ pub fn psl_program() -> &'static Program<'static> {
 /// Czistit stroku do rusinska alfavita `ASCII`: ubirajet vsje znaki vni
 /// alfavitogo, zamjenjajet `q` → `k`, `w` → `v`, `x` → `ks`, svodit povtornyje
 /// rozdjelitjeli `'` v odin i ubirajet rozdjelitjelj v naczali stroki. Sama
-/// funkcija rozdjelitjelj `'` nje vstavljajet: on jest toljko tam, gdje jego
+/// funkcija rozdjelitjelj `'` nje vstavljajet: on jest toljko tam, gdje jega
 /// dajet pravilo.
 pub(crate) fn sanitize_ruthenian_ascii(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
@@ -942,7 +942,7 @@ pub fn derive_psl(proto: &str) -> DerivationTrace {
 }
 
 /// Vyvodit osnovu prilagatjeljnogo iz polnoj formy: `*silьnъ` + `*jь`. Po osnovi stojit polnyj
-/// glasnyj okonczanijego, i zakon Gavlikogo sczitajet jery ot jego: `siljn-`, `vojenn-`. Glasnyj,
+/// glasnyj okonczanijego, i zakon Gavlikogo sczitajet jery ot jega: `siljn-`, `vojenn-`. Glasnyj,
 /// izze nikogda nje byl jerom, ostajet: `*zelenъ` → `zjeljen-`. Osnova bjez glasnogo nje stojit
 /// sama i hranit okonczanije: `*zъlъ` → `zlyj`.
 ///

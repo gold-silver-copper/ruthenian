@@ -87,7 +87,7 @@ use crate::spelling::{Palatal, join, palatalize};
 ///
 /// Prilagatjeljnyje nje imjejut ni znakogo na konjeci slovogo, ni svojej boljszoj
 /// bukvy oduszevljennosti. Oni sja soglasujut s glavnym suszczestvitjeljnym, i
-/// oba fakta prihoditje ot jego. No osnova i tak jest slovo: ona imjejet toljko
+/// oba fakta prihoditje ot jega. No osnova i tak jest slovo: ona imjejet toljko
 /// bukvy alfavitogo iz §2.1 i imjejet glasnyj. Funkcija vozvraszczajet osnovu malymi
 /// bukvami ili `None`.
 fn stem(word: &str) -> Option<String> {
@@ -136,7 +136,7 @@ fn stem(word: &str) -> Option<String> {
 /// §4.1 jesut okonczanija suszczestvitjeljnogo, a vinitjeljnyj padjezz
 /// oduszevljennyh jest sovpadjenije *imjennogo sklonjenijego*, a nje svojstvo
 /// suszczestvitjeljnyh kak czasti rjeczi. Potomu vsje, czto imjejet imjennoje
-/// sklonjenije, jego nasljedujet. `ruthenian_core::design` §2 zapisyvajet, czto
+/// sklonjenije, jega nasljedujet. `ruthenian_core::design` §2 zapisyvajet, czto
 /// starocjerkovnoslavjanskoje kratkoje prilagatjeljnoje imjejet sklonjenije
 /// suszczestvitjeljnogo, i to jest to zze utvjerzzdjenije.
 ///

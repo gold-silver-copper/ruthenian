@@ -493,7 +493,7 @@ pub const LANGUAGES: &[&str] = &[
     "ru", "uk", "be", "pl", "cs", "sk", "sh", "mk", "bg", "cu", "orv",
 ];
 
-/// Putj slova po zakonam jego jazyka: toljko zakony, kotoryje jego izmjenili.
+/// Putj slova po zakonam jego jazyka: toljko zakony, kotoryje jega izmjenili.
 pub(crate) fn steps(lang: &str, word: &str) -> Vec<crate::DerivationStep> {
     let start = match lang {
         "uk" | "be" => east_slavic_letters(lang, word),
@@ -727,7 +727,7 @@ pub fn lemma_ortho(lang: &str, word: &str, pos: &str) -> String {
         return form;
     }
     // The sanitizer trims a word-final apostrophe, so recover short s' from the source.
-    // Bolgarskoje `търся` nje imjejet vozvratnogo `sja`: bolgarskij i makjedonskij piszut jego otdjeljno.
+    // Bolgarskoje `търся` nje imjejet vozvratnogo `sja`: bolgarskij i makjedonskij piszut jega otdjeljno.
     let reflexive = !matches!(lang, "bg" | "mk");
     let base = form
         .strip_suffix("sja")

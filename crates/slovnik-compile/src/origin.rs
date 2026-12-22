@@ -64,7 +64,7 @@ pub enum Rel {
     Built,
     /// Drugaja forma ili napisanije togo zze slovogo.
     Variant,
-    /// Rodnoje slovo drugogo jazyka: put idet czerez jego.
+    /// Rodnoje slovo drugogo jazyka: put idet czerez jega.
     Cognate,
 }
 
@@ -838,7 +838,7 @@ pub struct Origin {
 pub struct Graph {
     pages: Vec<Page>,
     index: HashMap<(String, String), Vec<usize>>,
-    /// Slovo -> stranicy, ktoryje nazyvajut jego svojim potomkom.
+    /// Slovo -> stranicy, ktoryje nazyvajut jega svojim potomkom.
     listed: HashMap<(String, String), Vec<Link>>,
     /// Slovo bjez svojej stranicy -> czto za nim stavjat drugije stranicy:
     /// `de:Gruppe` -> `it:gruppo`.
@@ -1162,7 +1162,7 @@ impl Graph {
                 .all(|p| matches!(p.pos.as_str(), "prep" | "particle" | "conj" | "affix"))
     }
 
-    /// Dalsze slova bjez svojej stranicy: prjedok, ktoryj sam nazyvajet jego
+    /// Dalsze slova bjez svojej stranicy: prjedok, ktoryj sam nazyvajet jega
     /// potomkom, a inacze to, czto stavjat za nim drugije stranicy.
     fn beyond(&self, term: &Term, path: &[PathStep], seen: &BTreeSet<usize>) -> Option<Link> {
         if term.form.is_empty() || is_affix(&term.form) || term.lang == PIE {
@@ -1335,7 +1335,7 @@ pub fn family(lang: &str) -> &str {
 
 struct Walk {
     path: Vec<PathStep>,
-    /// Glubokij korenj i dolgota putjego, gdje stranica jego nazvala.
+    /// Glubokij korenj i dolgota putjego, gdje stranica jega nazvala.
     deep: Vec<(usize, String)>,
     ambiguous: bool,
 }

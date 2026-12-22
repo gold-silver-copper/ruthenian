@@ -41,7 +41,7 @@
 //! prozracznogo strojenijego; `-дцать`, vtoroj sposob obrazovanijego djesjatokov
 //! rjadom s `-десят`; i kolebanije `-сти`/`-ста`/`-сот` v sotnjah. `dvjesto`
 //! hranit `dvje`, a nje `dva`, potomu czto `sto` jest tam bylo v dvojstvjennom
-//! czisli; russkoje `двести` i mjezzduslavjanskoje `dvěsto` takzze hranitje jego.
+//! czisli; russkoje `двести` i mjezzduslavjanskoje `dvěsto` takzze hranitje jega.
 //!
 //! Po sotnjah slova szkaly jesut **suszczestvitjeljnyje**, i szkala jest korotkaja,
 //! kak v anglijskom jazyci: kazzdyj szag umnozzajet na tysjaczu.

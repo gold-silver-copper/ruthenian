@@ -1,7 +1,7 @@
 //! Czitatjelj: zzadnoje najdlinnjejszeje sovpadjenije po tablici digrafov.
 //!
 //! Tot modulj jest jedinstvjennyj istocznik pravdy o tom, kak rusinskaja stroka
-//! sja *czitajet*. Pisatjelj jest opredjeljen czerjez jego: pisatjelj stavit
+//! sja *czitajet*. Pisatjelj jest opredjeljen czerjez jega: pisatjelj stavit
 //! rozdjelitjelj toczno tam, kdje tot czitatjelj nje vosstanovil by vhod iz
 //! sobstvjenna vyhoda pisatjeljego. Potomu obratimostj sljedujet iz sama
 //! postrojenija, a nje iz poczinki sluczajev po mjeri togo, kak oni sja nahodjat.
@@ -76,7 +76,7 @@ fn single(c: char) -> Option<&'static Letter> {
 /// 1. njejtraljnyj znak prohodit i sbrasyvajet kontjekst dlja `j`;
 /// 2. `e` za `ж ш ч щ` jest `е`, a nje `э` — alfavit zapreszczajet `э` za
 ///    szipjaszczim soglasnym, potomu to cztjenije jest toczno (§2.2);
-/// 3. `'` jest tvjerdyj znak toczno tam, kdje russkoje pisjmo stavit jego, —
+/// 3. `'` jest tvjerdyj znak toczno tam, kdje russkoje pisjmo stavit jega, —
 ///    pjerjed jotirovanym glasnym (`j…`) ili `и` (`i`), — a v drugih mjestah
 ///    czistyj rozdjelitjelj (§2.1). Rozdjelitjelj nikogda nje jest *nudzzn*
 ///    pjerjed `j` ili `i`, jako ni odin digraf nje sodjerzzajet ni odinogo iz
@@ -217,7 +217,7 @@ pub fn tokenize(s: &str, before: Option<Class>) -> Vec<Grapheme> {
     out
 }
 
-/// Jesli na mjesti `i` stojajet znak udarjenijego, pjerjehodit czerjez jego i
+/// Jesli na mjesti `i` stojajet znak udarjenijego, pjerjehodit czerjez jega i
 /// vozvraszczajet `true`. Udarjenije prinadljezzajet bukvi pjerjed jim.
 fn eat_stress(s: &str, i: &mut usize) -> bool {
     if s[*i..].starts_with(STRESS) {

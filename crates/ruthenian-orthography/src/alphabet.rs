@@ -6,7 +6,7 @@
 //! cztjenije nikogda nje gadajet:
 //!
 //! * za `ъ` stojajet `е ё ю я и` — toljko v tjeh mjestah russkoje pisjmo stavit
-//!   jego. Potomu `'` pjerjed `j`/`i` jest tvjerdyj znak, a `'` v drugih mjestah
+//!   jega. Potomu `'` pjerjed `j`/`i` jest tvjerdyj znak, a `'` v drugih mjestah
 //!   jest czistyj rozdjelitjelj.
 //! * `ь` stojajet za soglasnym, a `й` nje stojajet za jim. Oba sja piszetje `j`,
 //!   potomu czitatjelj otliczajet ja po prjedyduszczej bukvi; tje pravila
@@ -166,7 +166,7 @@
 /// postojannoje v vsjakom slovi, no obycznyj tjekst nje otmjeczajet jego — kak v
 /// russkom, ukrainskom i poljskom pisjmi i kak v mjezzduslavjanskom jazyci,
 /// kotoryj sovsjem nje zapisyvajet udarjenijego. Slovari i uczebnyje knigi mogut
-/// otmjeczatj jego nakladnym akutom nad glasnym (`pisátj`). Obycznyj tjekst
+/// otmjeczatj jega nakladnym akutom nad glasnym (`pisátj`). Obycznyj tjekst
 /// nikogda togo nje djelajet, i napisanije s udarjenijem i bjez jego jestje dvje
 /// raznaja stroki.
 pub const STRESS: char = '\u{0301}';
@@ -195,7 +195,7 @@ pub enum Class {
     /// Mjagkij znak `ь`. On stojajet toljko za soglasnym.
     SoftSign,
     /// `й` — soglasnyj po zvuku, no on trjebujet svoj klas, jako i rjeszenije
-    /// czitatjeljego o `j`, i pravilo o `й` za soglasnym smotrjat na jego.
+    /// czitatjeljego o `j`, i pravilo o `й` za soglasnym smotrjat na jega.
     ShortI,
 }
 
@@ -320,7 +320,7 @@ pub fn find_cyrillic(c: char) -> Option<&'static Letter> {
 /// znaki prjepinanija, probjely. V jih czisli naroczno nje jest [`SEP`] —
 /// jedinstvjennogo znakogo, kotoryj nje jest bukva, no imjejet znaczenije v
 /// rusinskom pisjmi, — i upravljajuszczih znakov, kromje probjeljnyh. `BEL` nje
-/// jest znak prjepinanija, i propuskatj jego znaczilo by molcza propuskatj to,
+/// jest znak prjepinanija, i propuskatj jega znaczilo by molcza propuskatj to,
 /// protiv czego zadanyj alfavit jest sozdan. Novaja linija i tabuljacija
 /// sja ostavajut njejtraljny: oni jesut upravljajuszczije znaki, no i obycznyj
 /// tjekst.
@@ -347,7 +347,7 @@ pub enum Unmapped {
     /// To nje jest osobyj glasnyj: to jest udarnoje `е` posli
     /// vostocznoslavjanskogo pjerjehodogo `*e > o`, potomu `нёс` i `несу` jestje
     /// odin korjenj. Pjerjehod zavisit toljko ot udarjenija, a §2.1 nje piszet
-    /// udarjenijego. Jesli by pisjmo pisalo jego, ono zapisalo by
+    /// udarjenijego. Jesli by pisjmo pisalo jega, ono zapisalo by
     /// czerjedovanije, kotorogo jazyk nje vidit, i osnova nje byla by
     /// njeizmjenna (§2.5).
     ///
@@ -383,7 +383,7 @@ pub enum Unmapped {
     ForeignMark,
     /// Znak udarjenijego, kotoryj nje stojajet nad glasnym.
     StrayStress,
-    /// `ъ` vnje tjeh mjest, v kotoryh russkoje pisjmo stavit jego (sm.
+    /// `ъ` vnje tjeh mjest, v kotoryh russkoje pisjmo stavit jega (sm.
     /// [`AFTER_HARD_SIGN`]).
     HardSignContext,
     /// Tvjerdyj znak, rjegistr kotorogo nje soglasujet sja s bukvoj za jim
@@ -400,7 +400,7 @@ pub enum Unmapped {
 }
 
 /// Mjesto, kotoroje nje jest praviljno, s smjeszczenijem, po kotoromu mozzno
-/// ukazatj na jego.
+/// ukazatj na jega.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct AlphabetError {
     /// Smjeszczenije v bajtah ot naczala stroki.

@@ -476,7 +476,7 @@ impl<'g> Guesser<'g> {
     /// Vjedet mjelkije korni glubzze. Slova odnogo mjelkogo korjenjego glasujut
     /// svojimi sestrami, a praslavjanskoje slovo iszczet svoju osnovu.
     fn deepen(&mut self) {
-        // Pjervo korotkije: jih korjenj uzze gotov, kogda jego iszczet dolgoje.
+        // Pjervo korotkije: jih korjenj uzze gotov, kogda jega iszczet dolgoje.
         let mut slavic: Vec<usize> = (0..self.words.len())
             .filter(|&i| self.words.get(i).is_some_and(|w| w.lang == PSL))
             .filter(|&i| {
@@ -620,7 +620,7 @@ impl<'g> Guesser<'g> {
         of(clue).weight()
     }
 
-    /// Pravilo, jak jego mozzno procztjetj: `-га > -жный 812/830`.
+    /// Pravilo, jak jega mozzno procztjetj: `-га > -жный 812/830`.
     fn law(&self, clue: &Clue) -> String {
         let (tally, text) = match clue {
             Clue::Formation(rule, _, _) => {

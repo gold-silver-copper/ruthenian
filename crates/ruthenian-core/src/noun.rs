@@ -87,7 +87,7 @@
 //!
 //! ## Zvatjeljnyj padjezz
 //!
-//! Toljko v jedinstvjennom czisli, kak v kazzdom jazyci, kotoryj jego imjejet: v
+//! Toljko v jedinstvjennom czisli, kak v kazzdom jazyci, kotoryj jega imjejet: v
 //! mnozzestvjennom czisli imjenitjeljnyj = zvatjeljnyj v 90–100 %
 //! (praindojevropjejskij 100 %, sanskrit 99 %, starocjerkovnoslavjanskij 90 %,
 //! ukrainskij 99 %). Potomu rusinskij jazyk nje imjejet zvatjeljnogo padjezzogo
@@ -578,7 +578,7 @@ crate::dsl::paradigm! {
     ///
     /// Roditjeljnyj padjezz `knigi` i datjeljnyj i mjestnyj `knizi` rozliczajet
     /// toljko palatalizacija: glasnyj jest tot zze. To jest toczno ukrainskij
-    /// obrazjec (`knyhy` / `knyzi`). Russkij jazyk jego jest potirjal: tam
+    /// obrazjec (`knyhy` / `knyzi`). Russkij jazyk jega jest potirjal: tam
     /// stojajut `книги` i `книге` s cjelym `г`.
     ///
     /// # Mjagkij rjad: `zjemlja` (`earth`, osnova `zjeml-`)
@@ -712,7 +712,7 @@ crate::dsl::paradigm! {
     /// padjezzi (§3.7).
     ///
     /// Pjerjed glasnym `j` v okonczanijah jest **skoljzjaszczij zvuk**, potomu
-    /// pravilo 2 iz §3.8 ubirajet jego poslje `cz`: mnozzestvjennoje czislo jest
+    /// pravilo 2 iz §3.8 ubirajet jega poslje `cz`: mnozzestvjennoje czislo jest
     /// `notczev`, `notczam`, `notczami`, `notczah`, a nje `*notczjev`, a roditjeljnyj
     /// i mjestnyj dvojstvjennogo czislogo jest `notczu`. To jesut russkije `ночей`,
     /// `ночам`, `ночами`, `ночах`, i ni odino iz tjem slovom nje imjejet `ь`. Tam,
@@ -768,7 +768,7 @@ fn table(set: Set) -> &'static crate::dsl::Paradigm {
 /// tvjerda `-o` i `konje` iz tvjerda `-je`. Datjeljnyj i mjestnyj padjezz
 /// topjerj imjejetje `-ji`, potomu tje formy by ni s czem nje sovpali.
 /// Iskljuczenije jest sohranjeno radi svojej cjeny: `-jo` ostavljajet vidimym
-/// tvjerdoje zvatjeljnoje `-o`, a `-je` by jego skrylo; `konju` jest prjamo
+/// tvjerdoje zvatjeljnoje `-o`, a `-je` by jega skrylo; `konju` jest prjamo
 /// starocjerkovnoslavjanskoje `коню`. §3.1 davajet oba okonczaniji, i tak jest i daljsze.
 ///
 /// To nudzzno skazatj, jako prjezznjaja priczina jest isczezla. Poka datjeljnyj

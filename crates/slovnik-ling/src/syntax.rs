@@ -61,7 +61,7 @@
 //!   czisli, no padjezz ono poluczajet v **svojem prjedlozzeniji**:
 //!
 //!   ```text
-//!   czelovjek, jegozze vidzzu…       the man whom I see…      (acc in its clause)
+//!   czelovjek, jegazze vidzzu…       the man whom I see…      (acc in its clause)
 //!   czelovjek, izze czitajet…        the man who reads…       (nom in its clause)
 //!   ```
 //!
@@ -119,7 +119,7 @@ pub type Lexicon = BTreeMap<String, Vec<Pos>>;
 /// slivajet pjervoje s roditjeljnym padjezzom i tjerjajet simmjetriju.
 ///
 /// Kod takzze prinimajet knizznyje dubljety `czrjez` i `prjed` i blagozvucznyje
-/// formy `vo`, `so`, `ko`, `izo`, `oto`, `podo`, `nado`. Kod nje rozliczajet
+/// formy `ob`, `vo`, `so`, `ko`, `izo`, `oto`, `podo`, `nado`. Kod nje rozliczajet
 /// vjelikih i malyh bukvov. Dlja njeizvjestnogo slovogo funkcija vozvraszczajet
 /// pustyj spisok.
 pub fn governed_cases(preposition: &str) -> &'static [Case] {
@@ -133,7 +133,7 @@ pub fn governed_cases(preposition: &str) -> &'static [Case] {
         "za" | "pod" | "podo" => &[Accusative, Instrumental],
         "czrjez" | "czerjez" | "pro" | "skvozj" => &[Accusative],
         "nad" | "nado" | "mjezzdu" | "prjed" | "pjerjed" => &[Instrumental],
-        "o" | "pri" => &[Locative],
+        "o" | "ob" | "pri" => &[Locative],
         _ => &[],
     }
 }
@@ -641,7 +641,7 @@ fn agrees(w: &Word<'_>, head: &MorphAnalysis, long: bool) -> bool {
 /// `nje` jest prjamo pjerjed glagolom. **Otricanije trjebujet roditjeljnogo
 /// padjezzogo** dlja prjamogo dopolnjenijego: `nje vidzzu domogo`
 /// (`I do not see the house`). To jest roditjeljnyj padjezz otricanijego. Jego imjejet
-/// starocjerkovnoslavjanskij jazyk, i poljskij jazyk jego trjebujet vsjegda. On
+/// starocjerkovnoslavjanskij jazyk, i poljskij jazyk jega trjebujet vsjegda. On
 /// jest obszczeslavjanskij, a nje russkaja slozznostj.
 ///
 /// Otricatjeljnyje mjestoimjenija trjebujut dvojnogo otricanijego (§5.6): `nikto
