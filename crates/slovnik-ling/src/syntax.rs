@@ -608,7 +608,7 @@ fn agrees(w: &Word<'_>, head: &MorphAnalysis, long: bool) -> bool {
                 } else {
                     m.form == "short"
                 })
-                || (long && participle(m)))
+                || participle(m))
     })
 }
 

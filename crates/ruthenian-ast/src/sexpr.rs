@@ -15,6 +15,7 @@
 //! | `(izze czastj)`, `(kotoryj czastj)` | otnositjeljnaja czastj: ograniczivajet ili toljko dobavljajet |
 //! | `(mn x)`, `(dv x)`, `(izv x)`, `(to a)`, `(tot a)` | mnozzina, dvojina, izvjestnoje, prilagatjeljnoje jako imja |
 //! | `(zz ty)` | zzenskij rod mjestoimjenija |
+//! | `@Furje` | sobstvjenna imja: `bazis Furjego` |
 //! | `(i x y)`, `(ili x y)`, `(a x y)`, `(no x y)`, `(jako x y)`, `(, x y)` | sojuzy i zapjataja |
 //! | `(a-nje x y)`, `(: x y)` | `zakon, a nje spisok`; dvojetoczije pjerjed ob'jasnjenijem |
 //!
@@ -24,7 +25,8 @@
 //! djejepriczastija `(djelaja c)`, `(djelav c)` i pridatocznaja czastj na konjeci `(kogda c)`, `(li c)`. V `(kakov x (i a b))` stojat njeskoljko prilagatjeljnyh.
 //!
 //! **Podljezzaszczeje v okonczaniji.** `_ty` dajet soglasovanije, no nje zvuczit: `(imjetj _ty x)`
-//! jest `imisz x`.
+//! jest `imisz x`. Takozze glagol: `(_otdjeljatj mjehanizm (ot politika))` povtorjajet prjezznij glagol
+//! bjez zvukogo.
 //!
 //! **Tjema i fokus (§10.1).** `(^ x)` stoit v naczali czasti, `($ x)` na konjeci. Bjez znakov
 //! porjadok jest njejtraljnyj. Okolo czasti stojat `(! c)`, `(nje c)`, `(sja c)`, `(byl c)`,
@@ -205,6 +207,7 @@ fn pronoun(word: &str) -> Option<Head<Lexeme>> {
         "ja" => (PronKind::Personal(First), Singular, Masculine),
         "ty" => (PronKind::Personal(Second), Singular, Masculine),
         "my" => (PronKind::Personal(First), Plural, Masculine),
+        "vje" => (PronKind::Personal(First), Dual, Masculine),
         "vy" => (PronKind::Personal(Second), Plural, Masculine),
         "on" => (PronKind::Personal(Third), Singular, Masculine),
         "ona" => (PronKind::Personal(Third), Singular, Feminine),
@@ -242,10 +245,12 @@ fn determiner(word: &str) -> Option<Det> {
         "moj" => possessive(First, Singular, Masculine),
         "tvoj" => possessive(Second, Singular, Masculine),
         "nasz" => possessive(First, Plural, Masculine),
+        "naju" => possessive(First, Dual, Masculine),
         "vasz" => possessive(Second, Plural, Masculine),
         "jego" => possessive(Third, Singular, Masculine),
         "jeje" => possessive(Third, Singular, Feminine),
         "jih" => possessive(Third, Plural, Masculine),
+        "jeju" => possessive(Third, Dual, Masculine),
         _ => return None,
     })
 }
@@ -255,9 +260,12 @@ pub fn noun_phrase(node: &Sexpr) -> Read<Np<Lexeme>> {
     let (head, rest) = match node {
         Text(t) => return Ok(Np::new(Head::Literal(t.clone()))),
         Atom(a) => {
-            return Ok(Np::new(
-                pronoun(a).unwrap_or_else(|| Head::Noun(Lexeme::noun(a))),
-            ));
+            return Ok(Np::new(pronoun(a).unwrap_or_else(|| {
+                let name = a.strip_prefix('@');
+                let mut noun = Lexeme::noun(name.unwrap_or(a));
+                noun.name = name.is_some();
+                Head::Noun(noun)
+            })));
         }
         List(items) => match items.split_first() {
             Some((Atom(head), rest)) => (head.as_str(), rest),
@@ -407,10 +415,8 @@ fn relative(pron: RelPron, rest: &[Sexpr]) -> Read<RelClause<Lexeme>> {
 fn adjective(node: &Sexpr) -> Read<AdjMod<Lexeme>> {
     let mut than = None;
     let (lemma, style) = match (node, call(node)) {
-        // Otnositjeljnyje na `-sk-` i mjestoimjennyje nje imjut kratkoj formy.
-        (Atom(a), _) if a.ends_with("sk") || matches!(a.as_str(), "kazzd" | "drug") => {
-            (a.as_str(), AdjStyle::Long)
-        }
+        // Mjestoimjennyje prilagatjeljnyje sut vsjegda polny.
+        (Atom(a), _) if matches!(a.as_str(), "kazzd" | "drug") => (a.as_str(), AdjStyle::Long),
         (Atom(a), _) => (a.as_str(), AdjStyle::Auto),
         (_, Some(("bolje", [Atom(a), rest @ ..]))) => {
             if !rest.is_empty() {
@@ -699,6 +705,13 @@ fn clause(node: &Sexpr, tense: TenseMood) -> Read<Clause<Lexeme>> {
         return Err(format!("`{node}` nje jest czastj prjedlozzenija"));
     };
     let inner = |tense| clause(only(head, rest)?, tense);
+    if let Some(audible) = head.strip_prefix('_') {
+        let mut items = vec![Atom(audible.into())];
+        items.extend_from_slice(rest);
+        let mut out = clause(&List(items), tense)?;
+        out.silent_verb = true;
+        return Ok(out);
+    }
     match head {
         "!" => inner(TenseMood::Imperative),
         "byl" => inner(TenseMood::Perfect),

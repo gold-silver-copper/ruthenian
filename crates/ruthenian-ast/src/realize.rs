@@ -594,13 +594,13 @@ impl<R> Render<'_, R> {
                 );
             }
         }
-        // Stjepjenj sravnjenijego jest vsjegda polna, i drugije prilagatjeljnyje jesut s jej soglasny.
+        // Cjela gruppa sja soglasujet v oprjedjeljennosti (§10.2): odina polna forma trjebuje drugih.
         let long = np.definite
             || np.det.is_some()
             || np
                 .adjs
                 .iter()
-                .any(|m| matches!(m.style, AdjStyle::Comparative | AdjStyle::Superlative));
+                .any(|m| !matches!(m.style, AdjStyle::Auto | AdjStyle::Short));
         for (i, m) in np.adjs.iter().enumerate() {
             let w = self.word(&m.lemma);
             let style = if m.style == AdjStyle::Auto && long {
@@ -633,7 +633,7 @@ impl<R> Render<'_, R> {
                 ParticipleKind::PresentPassive => r::present_passive_participle(vl),
                 ParticipleKind::PastPassive => r::past_passive_participle(vl),
             };
-            let style = if pm.style == AdjStyle::Auto {
+            let style = if pm.style == AdjStyle::Auto && long {
                 AdjStyle::Long
             } else {
                 pm.style
@@ -652,7 +652,13 @@ impl<R> Render<'_, R> {
         }
         let hp = format!("{path}.head");
         let t = match head {
-            Head::Noun(s) => RealizedToken::new(r::noun(&s, c, f.n), &s, Pos::Noun, &hp, role),
+            Head::Noun(s) => {
+                let mut form = r::noun(&s, c, f.n);
+                if matches!(&np.head, Head::Noun(id) if self.word(id).name) {
+                    capitalize(&mut form);
+                }
+                RealizedToken::new(form, &s, Pos::Noun, &hp, role)
+            }
             Head::Pronoun { kind, .. } => RealizedToken::new(
                 f.pron(kind, c),
                 &f.pron(kind, Case::Nominative),
@@ -875,6 +881,9 @@ impl<R> Render<'_, R> {
                 .nominal(f, Case::Nominative)
                 .into(),
             );
+        }
+        if clause.silent_verb {
+            out.clear();
         }
         if let Predicate::Copular { complement, .. } = &clause.predicate {
             let path = "predicate.complement";

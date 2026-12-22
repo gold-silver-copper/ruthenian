@@ -74,6 +74,23 @@ fn a_tree_becomes_a_sentence() {
             "(! (davatj (komu ja) prototip (^ (dlja (i zvuk obraz igra)))))",
             "Dlja zvukogo, obrazogo i igry mi davaj prototip.",
         ),
+        (
+            "(rjecz (! (otdjeljatj smysl (ot forma))) (! (_otdjeljatj mjehanizm (ot politika))))",
+            "Otdjeljaj smysl ot formy, mjehanizm ot politiki.",
+        ),
+        (
+            "(rjecz (! (kakov igriv (^ (v slovo)))) (! (_kakov strog (^ (v zakon)))))",
+            "V slovi budj igriv, v zakoni strog.",
+        ),
+        // Cjela gruppa jest ili polna, ili kratka.
+        (
+            "(hranitj _vje (i (zakon kazzd nuzzn) (forma nov grammaticzesk (djelan provjeritj))))",
+            "Hranivje kazzdyj nuzznyj zakon i novu grammaticzesku provjerjenu formu.",
+        ),
+        (
+            "(jest zakon (bazis (kogo @Furje)))",
+            "Zakon jest bazis Furjego.",
+        ),
         // Tjema i fokus.
         (
             "(! (izvljekatj (mn pravilo) (^ (iz (mn slovo)))))",

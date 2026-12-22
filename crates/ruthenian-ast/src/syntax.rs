@@ -492,6 +492,9 @@ pub struct Clause<L> {
     /// Podljezzaszczeje dajet soglasovanije, no nje zvuczit: `imisz siljna mnjenija`.
     #[serde(default)]
     pub silent_subject: bool,
+    /// Glagol upravljajet, no nje zvuczit: `otdjeljaj smysl ot formy, mjehanizm ot politiki`.
+    #[serde(default)]
+    pub silent_verb: bool,
     /// Sojuz s prjezznjeju czastju prjedlozzenijego.
     #[serde(default)]
     pub link: Option<Conj>,
@@ -633,6 +636,7 @@ impl<L> Clause<L> {
         Self {
             subject: None,
             silent_subject: false,
+            silent_verb: false,
             link: None,
             predicate,
             polarity: Polarity::Affirmative,
