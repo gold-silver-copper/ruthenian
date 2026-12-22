@@ -70,6 +70,10 @@ fn a_tree_becomes_a_sentence() {
             "(! (proidti (zz _ty) (kako sam) putj))",
             "Proidi sama putj.",
         ),
+        (
+            "(! (davatj (komu ja) prototip (^ (dlja (i zvuk obraz igra)))))",
+            "Dlja zvukogo, obrazogo i igry mi davaj prototip.",
+        ),
         // Tjema i fokus.
         (
             "(! (izvljekatj (mn pravilo) (^ (iz (mn slovo)))))",

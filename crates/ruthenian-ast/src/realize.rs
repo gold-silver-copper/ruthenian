@@ -1135,7 +1135,17 @@ impl Plan {
                     .iter()
                     .position(|s| s.eq_ignore_ascii_case(&t.surface))
             });
-            let pos = placement.position.min(tokens.len());
+            let mut pos = placement.position.min(tokens.len());
+            // Opora jest ljubaja dlinoju: soczinjena gruppa stoit cjela pjerjed klitikami.
+            let lead = self.lead.len();
+            let end = lead + order.first().map_or(0, |s| self.group(s).len());
+            let joined = |t: &Emitted| t.comma_before || t.token.pos == Pos::Conjunction;
+            if order.first() != Some(&Slot::Predicate)
+                && (lead + 1..end).contains(&pos)
+                && tokens.get(pos..end).is_some_and(|g| g.iter().any(joined))
+            {
+                pos = end;
+            }
             tokens.splice(pos..pos, cluster.into_iter().map(Emitted::from));
         }
         tokens.splice(0..0, self.link.clone());
