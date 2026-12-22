@@ -19,18 +19,19 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use slovnik_compile::{
-    CompileConfig, CompileError, emit_kornjeslov_basis_from_site_data, run_full_build,
+    CompileConfig, CompileError, emit_kornjeslov_basis_from_site_data, emit_roots, run_full_build,
 };
 
 fn print_usage() {
     eprintln!(
-        "Usage: slovnik-compile --dumps-dir <dir> --bibles-dir <dir> --out-dir <dir> [--verify-manifest] [--max-entries-per-lang N]\n       slovnik-compile --emit-kornjeslov-basis <site-data-dir>"
+        "Usage: slovnik-compile --dumps-dir <dir> --bibles-dir <dir> --out-dir <dir> [--verify-manifest] [--max-entries-per-lang N]\n       slovnik-compile --emit-kornjeslov-basis <site-data-dir>\n       slovnik-compile --dumps-dir <dir> --emit-roots <site-data-dir>"
     );
 }
 
 enum CliAction {
     Full(CompileConfig),
     BasisOnly(PathBuf),
+    RootsOnly { dumps: PathBuf, site_data: PathBuf },
 }
 
 fn parse_args() -> Result<CliAction, CompileError> {
@@ -38,6 +39,7 @@ fn parse_args() -> Result<CliAction, CompileError> {
     let mut bibles_dir: Option<PathBuf> = None;
     let mut out_dir: Option<PathBuf> = None;
     let mut basis_dir: Option<PathBuf> = None;
+    let mut roots_dir: Option<PathBuf> = None;
     let mut verify_manifest = false;
     let mut max_entries_per_lang: Option<usize> = None;
 
@@ -51,6 +53,12 @@ fn parse_args() -> Result<CliAction, CompileError> {
                     )
                 })?;
                 basis_dir = Some(PathBuf::from(val));
+            }
+            "--emit-roots" => {
+                let val = args.next().ok_or_else(|| {
+                    CompileError::CliUsage("--emit-roots requires a path argument".to_owned())
+                })?;
+                roots_dir = Some(PathBuf::from(val));
             }
             "--dumps-dir" => {
                 let val = args.next().ok_or_else(|| {
@@ -100,6 +108,12 @@ fn parse_args() -> Result<CliAction, CompileError> {
 
     let dumps_dir = dumps_dir
         .ok_or_else(|| CompileError::CliUsage("missing required --dumps-dir".to_owned()))?;
+    if let Some(site_data) = roots_dir {
+        return Ok(CliAction::RootsOnly {
+            dumps: dumps_dir,
+            site_data,
+        });
+    }
     let bibles_dir = bibles_dir
         .ok_or_else(|| CompileError::CliUsage("missing required --bibles-dir".to_owned()))?;
     let out_dir =
@@ -125,6 +139,16 @@ fn main() -> ExitCode {
     };
 
     match action {
+        CliAction::RootsOnly { dumps, site_data } => match emit_roots(&dumps, &site_data) {
+            Ok(summary) => {
+                println!("slovnik-compile roots complete: {summary}");
+                ExitCode::SUCCESS
+            }
+            Err(e) => {
+                eprintln!("error: {e}");
+                ExitCode::FAILURE
+            }
+        },
         CliAction::BasisOnly(site_data_dir) => match emit_kornjeslov_basis_from_site_data(&site_data_dir) {
             Ok(roots) => {
                 println!(

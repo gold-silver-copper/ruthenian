@@ -178,20 +178,34 @@ const REFLEX_LANGS: [&str; 7] = ["zle-ort", "orv", "ru", "uk", "be", "pl", "cu"]
 /// l-participle on the same page (`*peklъ`, `*moglъ`) still shows the stem
 /// consonant that the Ruthenian infinitive keeps (§7.3: `pjekti`, `mogti`).
 fn velar_infinitive(raw: &RawEntry, psl_norm: &str) -> Option<String> {
-    let stem = psl_norm.strip_suffix("ťi")?;
-    let velar = raw
+    let participles = raw
         .forms
         .iter()
         .filter(|form| form.tags.iter().any(|t| t == "l-participle"))
-        .find_map(|form| {
-            normalize_psl(&form.form)
-                .strip_suffix("lъ")?
-                .chars()
-                .last()
-                .filter(|c| matches!(c, 'k' | 'g' | 'x'))
+        .map(|form| form.form.as_str());
+    velar_stem(psl_norm, participles)
+        .or_else(|| {
+            let stem = psl_norm.strip_suffix("ťi")?;
+            Some(format!("{stem}{}", ukrainian_velar(&raw.descendants)?))
         })
-        .or_else(|| ukrainian_velar(&raw.descendants))?;
-    Some(format!("{stem}{velar}ti"))
+        .map(|stem| format!("{stem}ti"))
+}
+
+/// The velar stem an infinitive in `*-ťi` hides, read from its l-participle:
+/// `*teťi`, `*teklъ` give `tek`.
+pub(crate) fn velar_stem<'a>(
+    infinitive: &str,
+    participles: impl IntoIterator<Item = &'a str>,
+) -> Option<String> {
+    let stem = infinitive.strip_suffix("ťi")?;
+    let velar = participles.into_iter().find_map(|form| {
+        normalize_psl(form)
+            .strip_suffix("lъ")?
+            .chars()
+            .last()
+            .filter(|c| matches!(c, 'k' | 'g' | 'x'))
+    })?;
+    Some(format!("{stem}{velar}"))
 }
 
 /// Ukrainian alone keeps the velar before `-ти` (`прягти`, `пекти`), so its

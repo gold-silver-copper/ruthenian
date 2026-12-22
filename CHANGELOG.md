@@ -4,6 +4,23 @@
 
 ### Added
 
+- **Root pages by depth of time.** `Osobnoje:Korjenj` lists 921 Proto-Slavic
+  roots, and each has a page. A root is the set of words the rules of one stage
+  connect: Ruthenian, Proto-Slavic, Balto-Slavic or Indo-European. Each word
+  keeps its derivation (affix, vowel grade, sound changes at the join, source),
+  and relatives are kept apart from loans. A link needs a source: a word that
+  merely has the predicted form (`*nosъ` "nose" beside `*nesti`) stays out.
+  Words claimed by unrelated roots are listed for review.
+  The list is filtered by old form, meaning or any word of the family.
+
+- **Initial `*a-` takes `j`** (`prothetic_j_a`): `*aviti` gives `javitj` and
+  `*agoda` gives `jagoda`. The conjunction `*a`, the words fused with it and the
+  exclamation `*ax` stay bare.
+
+- **Compiler repairs.** Suffixes replayed from a source obey the spelling laws
+  (`stojanije`, not `stojjanije`). A root pointer means the strongest homonym,
+  so `tok` is its own root and `vodka` belongs to `voda`.
+
 - **`ruthenian-core`, and every noun in the language.** `noun(word, case,
   number)` resolves all 24 cells of all three declensions, hard and soft, and
   the lemma is the only thing it is told: gender, animacy, declension, hardness

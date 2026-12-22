@@ -546,6 +546,8 @@ define_lemmas! {
     Grek: Adjective = lat("graecus", "adj");
     Anglia: Noun = lat("anglia", "noun");
     Baltik: Adjective = lat("balticus", "adj");
+    Makjedon: Noun = grk("Μακεδών", "noun");
+    Slovak: Adjective = lat("slovacus", "adj");
     Ind: Noun = lat("indus", "noun");
     Europa: Noun = lat("europa", "noun");
     Samskrit: Noun = skt("saṃskṛta", "noun");
@@ -749,6 +751,8 @@ define_lemmas! {
     Bilorusskij: Adjective = cmp(LemmaId::Bil, LemmaId::Russkij);
     Polskij: Adjective = aff(LemmaId::Polje, "-sk-", Pos::Adjective);
     Bolgarskij: Adjective = aff(LemmaId::Bolgar, "-sk-", Pos::Adjective);
+    Makjedonskij: Adjective = aff(LemmaId::Makjedon, "-sk-", Pos::Adjective);
+    Slovakskij: Adjective = aff(LemmaId::Slovak, "-sk-", Pos::Adjective);
     Czehskij: Adjective = aff(LemmaId::Czeh, "-sk-", Pos::Adjective);
     Horvatskij: Adjective = aff(LemmaId::Horvat, "-sk-", Pos::Adjective);
     Sjerbohorvatskij: Adjective = cmp(LemmaId::Sjerb, LemmaId::Horvatskij);

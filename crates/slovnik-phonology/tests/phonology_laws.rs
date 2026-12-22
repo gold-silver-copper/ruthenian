@@ -1110,8 +1110,18 @@ fn every_psl_and_ocs_rule_gets_a_specific_sound_law_label_and_dead_arms_are_gone
         sound_law_label("s_voicing_zdorov"),
         "Ozvonczenije *s pjerjed zvonkim"
     );
+    // Rules of `grade`, which run before the Proto-Slavic program.
+    for word in slovnik_phonology::grade_words("žek", slovnik_phonology::YatSource::Unknown) {
+        for step in word.steps {
+            assert_ne!(
+                sound_law_label(&step.rule),
+                "Zvukovoj zakon",
+                "{}",
+                step.rule
+            );
+        }
+    }
     // Dead arms removed: unknown rule names fall through to the generic label.
-    assert_eq!(sound_law_label("first_palatalization"), "Zvukovoj zakon");
     assert_eq!(sound_law_label("second_palatalization"), "Zvukovoj zakon");
     assert_eq!(sound_law_label("unknown_rule_xyz"), "Zvukovoj zakon");
 }
@@ -1390,5 +1400,27 @@ fn law_11_ocs_doublet_idempotence_and_orthography() {
                 "ineligible word {w:?} must return native unchanged"
             );
         }
+    }
+}
+
+/// Naczaljnoje `*a-` prinimajet `j`; sojuz `*a` i slova s nim ostajut bjez nego.
+#[test]
+fn initial_a_takes_prothetic_j_except_the_conjunction() {
+    for (proto, expected) in [
+        ("*aviti", "javitj"),
+        ("*agoda", "jagoda"),
+        ("*azъ", "jaz"),
+        ("*avorъ", "javor"),
+        ("*a", "a"),
+        ("*abo", "abo"),
+        ("*aby", "aby"),
+        ("*ale", "alje"),
+        ("*axati", "ahatj"),
+    ] {
+        assert_eq!(
+            slovnik_phonology::derive_psl(proto).output,
+            expected,
+            "{proto}"
+        );
     }
 }
