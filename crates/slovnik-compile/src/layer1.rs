@@ -18,10 +18,10 @@ use crate::layer0::Layer0Index;
 use crate::model::{
     CompiledEntry, CompiledSense, Confidence, EntryKey, Layer, Provenance, SourceTier,
 };
-use crate::ortho::{normalize_lookup_key, sanitize_to_ruthenian_ascii};
+use crate::ortho::{normalize_lookup_key, sanitize_to_ruthenian_ascii, verbal_ova};
 use crate::raw::{
-    GrammaticalHints, RawDescendant, RawEntry, RawForm, canonical_pos, extract_grammatical_hints,
-    extract_sense_glosses, proto_pos,
+    GrammaticalHints, RawDescendant, RawEntry, RawForm, canonical_pos, contracts_to_uj,
+    extract_grammatical_hints, extract_sense_glosses, proto_pos,
 };
 
 /// A link from an attested Slavic descendant `(lang, normalized_word)` to a
@@ -485,7 +485,12 @@ pub fn run_layer1(
                 None => derive_free_word(psl_raw, &pos),
             },
         };
-        let qru_raw = trace.output.trim();
+        let qru_raw = if is_verb && contracts_to_uj(&raw) {
+            verbal_ova(trace.output.trim())
+        } else {
+            trace.output.trim().to_owned()
+        };
+        let qru_raw = qru_raw.as_str();
         let qru = if qru_raw.chars().any(|c| c.is_ascii_alphabetic())
             && is_valid_ruthenian_ascii(qru_raw)
         {

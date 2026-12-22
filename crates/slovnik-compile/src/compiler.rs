@@ -470,7 +470,11 @@ fn verb_fits(lang: &str, raw: &str, qru: &str) -> bool {
             .unwrap_or(w.trim_end_matches('\''))
             .to_owned()
     };
-    let (own, qru) = (plain(&lemma_ortho(lang, raw, "verb")), plain(qru));
+    let (mut own, qru) = (plain(&lemma_ortho(lang, raw, "verb")), plain(qru));
+    // `ov` stands for the `ев` of `воевать` (`vojovatj`): the present, not the vowel, tells.
+    if qru.ends_with("ovatj") {
+        own = crate::ortho::verbal_ova(&own);
+    }
     // `go` is suppletive in spelling everywhere, and Bulgarian has no infinitive.
     if qru == "idti" || !(is_infinitive(&own) || is_fused(&own)) {
         return true;
@@ -1634,6 +1638,9 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
         }
     };
 
+    // The verbs with a present in `-uj-`: `vojovatj`, `vojujet`.
+    let mut contracted_verbs: BTreeSet<String> = BTreeSet::new();
+
     // Two proto-verbs spelled alike can differ in the present: `*bolitь`, "hurts", and
     // `*bolějetь`, "is ill". A verb belongs to the one whose present it shares.
     let proto_presents: BTreeMap<EntryKey, bool> = grammatical_hints
@@ -1738,6 +1745,10 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
             }
             if pos == "verb" {
                 ortho_candidate = restored(&ortho_candidate);
+                if crate::raw::contracts_to_uj(&raw) {
+                    ortho_candidate = crate::ortho::verbal_ova(&ortho_candidate);
+                    contracted_verbs.insert(ortho_candidate.clone());
+                }
             }
 
             // Step A: Layer 1 cognate join (descendant tree OR upward `sla-pro` / Polish Etymology tree)
@@ -2635,6 +2646,19 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
         } else {
             lawful_spelling(new_word, &pos, real_y)
         };
+        let new_word = crate::ortho::with_verbal_ova(
+            &new_word,
+            |verb| verbs.contains(verb),
+            // A prefix does not change the class: `vykorczovatj` is as `korczovatj`.
+            |verb| {
+                contracted_verbs.contains(verb)
+                    || VERB_PREFIX_SPELLINGS.iter().any(|row| {
+                        verb.strip_prefix(row.2)
+                            .is_some_and(|rest| contracted_verbs.contains(rest))
+                    })
+            },
+        )
+        .unwrap_or(new_word);
         let new_word = match entry.provenance.layer {
             Layer::Layer1ProtoSlavic => new_word,
             // `-енный`, `-ный` after an adjective or a noun make no participle: `здоровенный`.

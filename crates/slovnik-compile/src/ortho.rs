@@ -432,6 +432,62 @@ pub fn same_consonants(a: &str, b: &str) -> bool {
     consonants(a) == consonants(b) && vowel_initial(a) == vowel_initial(b)
 }
 
+/// A verb with a present in `-uj-` is cited with `-ova-`, which shows it, after a soft sound too:
+/// `vojovatj`, `vojujet`; `noczovatj`, `pljovatj`. After `c` stands no `j`: `tancovatj`.
+pub fn verbal_ova(word: &str) -> String {
+    for (end, own) in [("evatj", "ovatj"), ("evatjsja", "ovatjsja")] {
+        if let Some(stem) = word.strip_suffix(end) {
+            let stem = match stem.strip_suffix('j') {
+                Some(hard) if hard.ends_with('c') => hard,
+                _ => stem,
+            };
+            return format!("{stem}{own}");
+        }
+    }
+    // `*žьvati`, `*žujetь` lost its jer: `zzovatj`, `zzujet`.
+    match word.strip_suffix("vatj") {
+        Some(stem) if !stem.is_empty() && !stem.ends_with(['a', 'e', 'i', 'o', 'u', 'y']) => {
+            format!("{stem}ovatj")
+        }
+        _ => word.to_owned(),
+    }
+}
+
+/// A word made from a verb with a present in `-uj-` keeps the stem of that verb: beside
+/// `tancovatj` `танцевальный` is `tancovaljnyj` and `завоёвывать` is `zavojovyvatj`. A compound
+/// follows it too: `samobiczovanije`. `is_contracted` knows only the verbs of `verbal_ova`.
+/// A plain verb goes first: `obljevatj`, "pour over", has its own `obljevanije`.
+pub fn with_verbal_ova(
+    word: &str,
+    is_verb: impl Fn(&str) -> bool,
+    is_contracted: impl Fn(&str) -> bool,
+) -> Option<String> {
+    const AFTER_STEM: [&str; 6] = ["nn", "nyj", "nost", "nije", "lj", "tjelj"];
+    word.match_indices("eva")
+        .chain(word.match_indices("evyva"))
+        .find_map(|(at, seam)| {
+            let rest = word.get(at + seam.len()..)?;
+            let agent = ["cz", "czka"].contains(&rest);
+            if seam == "eva" && !agent && !AFTER_STEM.iter().any(|tail| rest.starts_with(tail)) {
+                return None;
+            }
+            let read = format!("{}evatj", word.get(..at)?);
+            if is_verb(&read.to_lowercase()) {
+                return None;
+            }
+            let own = verbal_ova(&read);
+            let low = own.to_lowercase();
+            let second = low
+                .match_indices('o')
+                .any(|(link, _)| link > 1 && low.get(link + 1..).is_some_and(&is_contracted));
+            if !is_contracted(&low) && !second {
+                return None;
+            }
+            let stem = own.strip_suffix("atj")?;
+            Some(format!("{stem}{}{rest}", seam.strip_prefix("ev")?))
+        })
+}
+
 /// The consonants of a Ruthenian spelling, one symbol each, as `same_consonants` compares them.
 pub fn consonants(word: &str) -> String {
     // `печь` and `пекти` are one infinitive (§7.3).
@@ -793,5 +849,30 @@ mod tests {
                 "{lang} {word} -> {adapted}"
             );
         }
+    }
+
+    #[test]
+    fn a_word_keeps_the_ova_of_its_verb() {
+        let verbs = ["tancovatj", "zavojovatj", "biczovatj", "noczovatj"];
+        for (word, lawful) in [
+            ("tancjevaljnyj", Some("tancovaljnyj")),
+            ("Zavojevatjelj", Some("Zavojovatjelj")),
+            ("zavojevannyj", Some("zavojovannyj")),
+            ("zavojevyvatj", Some("zavojovyvatj")),
+            ("napjevanije", None),
+            ("samobiczevanije", Some("samobiczovanije")),
+            ("krizzevaczkij", None),
+            ("obljevanije", None),
+            ("noczevka", None),
+        ] {
+            let found = super::with_verbal_ova(
+                word,
+                |verb| verb == "obljevatj",
+                |verb| verbs.contains(&verb),
+            );
+            assert_eq!(found.as_deref(), lawful, "{word}");
+        }
+        assert_eq!(super::verbal_ova("zzvatj"), "zzovatj");
+        assert_eq!(super::verbal_ova("vojovatj"), "vojovatj");
     }
 }

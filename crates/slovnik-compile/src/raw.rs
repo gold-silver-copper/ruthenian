@@ -504,6 +504,31 @@ fn third_plural(entry: &RawEntry) -> Option<String> {
     Some(form.form.clone())
 }
 
+/// Whether the present of a verb in `-евать` has `-uj-` in place of `-ev-`: `воевать`, `воюют`;
+/// `*pľьvati`, `*pľujetь`. `успевать`, `успевают` keeps it.
+pub fn contracts_to_uj(entry: &RawEntry) -> bool {
+    let word = entry.word.trim_start_matches('*');
+    let word = word.strip_suffix("ся").unwrap_or(word);
+    let Some(stem) = ["евать", "вати", "vati"]
+        .iter()
+        .find_map(|end| word.strip_suffix(end))
+    else {
+        return false;
+    };
+    let stem = stem.trim_end_matches(['e', 'ь', 'ъ', 'е']);
+    entry.forms.iter().any(|f| {
+        let has = |tag: &str| f.tags.iter().any(|t| t == tag);
+        let present = f.form.replace('\u{301}', "");
+        has("third-person")
+            && (has("present") || has("future"))
+            && present.strip_prefix(stem).is_some_and(|rest| {
+                ["ую", "юю", "ује", "uje"]
+                    .iter()
+                    .any(|uj| rest.starts_with(uj))
+            })
+    })
+}
+
 /// Whether an East Slavic verb in `-ать` drops that vowel in the present and leaves a soft
 /// sound: `писать`, `пишут`; `слышать`, `слышат`; `стоять`, `стоят`; but `рвать`, `рвут`,
 /// `читать`, `читают`. These verbs are cited with the mark (§7.3).
@@ -958,6 +983,29 @@ mod theme_vowel_tests {
             }))
             .unwrap();
             assert_eq!(drops_theme_vowel(&entry), marked, "{infinitive}");
+        }
+    }
+
+    #[test]
+    fn the_present_shows_the_verbal_ova() {
+        for (code, word, form, contracts) in [
+            ("ru", "воева́ть", "вою́ют", true),
+            ("ru", "ночева́ть", "ночу́ют", true),
+            ("ru", "жева́ть", "жую́т", true),
+            ("ru", "плева́ться", "плюю́тся", true),
+            ("ru", "успева́ть", "успева́ют", false),
+            ("sh", "vojevati", "vojuje", true),
+            ("sla-pro", "pľьvati", "pľujetь", true),
+            ("sla-pro", "pěvati", "pěvajetь", false),
+        ] {
+            let entry: RawEntry = serde_json::from_value(serde_json::json!({
+                "word": word.replace('\u{301}', ""),
+                "pos": "verb",
+                "lang_code": code,
+                "forms": [{ "form": form, "tags": ["present", "third-person", "plural"] }],
+            }))
+            .unwrap();
+            assert_eq!(contracts_to_uj(&entry), contracts, "{word}");
         }
     }
 
