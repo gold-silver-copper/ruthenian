@@ -1306,6 +1306,11 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
                     })
                     .filter(|(word, target_pos, _)| target_pos != "verb" || !is_fused(word))
             {
+                let hints = if lends_gender(&raw_word, &extra_psl) {
+                    entry_hints
+                } else {
+                    entry_hints.without_gender()
+                };
                 let steps = vec![format!(
                     "upward_psl({lang}): {raw_word} <- {extra_psl} -> {qru_w}"
                 )];
@@ -1326,7 +1331,7 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
                 grammatical_hints
                     .entry(pair.clone())
                     .or_default()
-                    .merge(&entry_hints);
+                    .merge(&hints);
                 let idx_list = slavic_to_qru
                     .entry((lang.to_owned(), norm_word))
                     .or_default();
@@ -2256,11 +2261,33 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
     })
 }
 
+/// Whether a descendant can lend its gender to the word of its etymon. A stem in
+/// `*-ъ` is masculine, and a descendant in `-a` has left it for another stem:
+/// Serbian `šara` says nothing of `*šarъ`. Russian `отрасль` from `*otraslъ` is
+/// itself a feminine consonant stem, and `*-ь` may be feminine by itself.
+fn lends_gender(descendant: &str, etymon: &str) -> bool {
+    let stem = etymon.split('#').next().unwrap_or(etymon);
+    !stem.ends_with('ъ')
+        || !descendant
+            .trim_end_matches('\u{301}')
+            .ends_with(['a', 'а', 'я'])
+}
+
 #[cfg(test)]
 mod tests {
     use super::{
         Layer, etymon_key, is_infinitive, join_prefixed_verb, restore_orz_prefix, verb_prefixes,
     };
+
+    #[test]
+    fn a_descendant_in_a_lends_no_gender_to_a_hard_stem() {
+        use super::lends_gender;
+        assert!(!lends_gender("šara", "*šarъ"));
+        assert!(!lends_gender("drabka", "*drabъ#1"));
+        assert!(lends_gender("отрасль", "*otraslъ"));
+        assert!(lends_gender("plecha", "*plešь"));
+        assert!(lends_gender("вода", "*voda"));
+    }
 
     #[test]
     fn a_prefixed_verb_joins_the_root_of_its_base() {
