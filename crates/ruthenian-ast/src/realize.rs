@@ -265,6 +265,10 @@ impl Agreement {
     /// Sklonjajet prilagatjeljnoje.
     fn adj(self, s: &str, style: AdjStyle, c: Case) -> String {
         let Self { n, g, a, .. } = self;
+        // `odin` sja sklonjajet mjestoimjenno (§6.4), bjez polnoj i kratkoj formy.
+        if s == "odin" && n == Number::Singular {
+            return r::numeral(1, c, g, a);
+        }
         match style {
             AdjStyle::Auto | AdjStyle::Short => r::short_adjective(s, c, n, g, a),
             AdjStyle::Long => r::adjective(s, c, n, g, a),
@@ -795,16 +799,20 @@ impl<R> Render<'_, R> {
                 .clitic(),
             );
         }
-        if matches!(tense, TenseMood::Perfect | TenseMood::Pluperfect) {
-            plan.cluster.push(
-                RealizedToken::new(r::bytj(p, n), "bytj", Pos::Verb, "predicate.tense", None)
-                    .personal(f)
-                    .clitic(),
-            );
-        }
+        let negative = clause.polarity == Polarity::Negative;
+        let auxiliary = matches!(tense, TenseMood::Perfect | TenseMood::Pluperfect).then(|| {
+            RealizedToken::new(r::bytj(p, n), "bytj", Pos::Verb, "predicate.tense", None)
+                .personal(f)
+        });
         let out = &mut plan.predicate;
-        if clause.polarity == Polarity::Negative {
+        if negative {
             out.push(RealizedToken::new("nje", "nje", Pos::Particle, "polarity", None).into());
+        }
+        // `nje` stoit prjamo pjerjed licznym glagolom (§9.5): `nje jesm czital`.
+        match auxiliary {
+            Some(token) if negative => out.push(token.into()),
+            Some(token) => plan.cluster.push(token.clitic()),
+            None => {}
         }
         let main = match w.hidden_stem.and_then(|c| r::Sti::try_from(c).ok()) {
             Some(stem) => r::VerbLemma::Sti(&w.lemma, stem),
