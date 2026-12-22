@@ -17,6 +17,15 @@
   `*agoda` gives `jagoda`. The conjunction `*a`, the words fused with it and the
   exclamation `*ax` stay bare.
 
+- **All equivalents are listed.** A definition named at most three words for a
+  sense; now it names every word that passes the rules.
+
+- **A tense jer stays after an initial cluster** (`tense_jer_onset`):
+  `*smьjati` gives `smijatj`, `*zmьja` gives `zmija`, `*trьje` gives `trije`.
+
+- **`j` after a vowel belongs to the stem.** `jajovyj`, `koljejka`,
+  `konstrukcijnyj`, `zmijka`, where the join used to lose it.
+
 - **The prefix is `roz-`** (`*orz-`, by the law that gives `robota`): `rozum`,
   `rozgovor`, `rozdjelitj`. `raz-` is its South Slavic form, or Belarusian
   akanje. Source words in `раз-`, `рас-` are read so too. The family of `*razъ`

@@ -25,6 +25,9 @@
 //!    of itself; an Old Church Slavonic doublet (§2.6a) may.
 //! 6. A diminutive, augmentative or female form defines only words of its own
 //!    kind: `golovka` says nothing about what `golova` means.
+//!
+//! Every word that passes is listed, best attested first: the language is
+//! maximal, so no valid equivalent is dropped to keep a definition short.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
@@ -37,7 +40,6 @@ const LANGS: [&str; 9] = ["ru", "uk", "be", "orv", "pl", "cu", "cs", "sh", "bg"]
 const EAST_SLAVIC: u16 = 0b1111;
 
 const MAX_SENSES: usize = 4;
-const MAX_EQUIVALENTS_PER_SENSE: usize = 3;
 
 fn lang_bit(lang: &str) -> Option<u16> {
     LANGS.iter().position(|l| *l == lang).map(|i| 1 << i)
@@ -351,9 +353,6 @@ impl TranslationEvidence {
                 words.push(&other.word);
                 if let Some(n) = other.h {
                     sections.insert(other.word.clone(), n);
-                }
-                if words.len() == MAX_EQUIVALENTS_PER_SENSE {
-                    break;
                 }
             }
             if words.is_empty() {

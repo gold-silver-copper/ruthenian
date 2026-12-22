@@ -1424,3 +1424,19 @@ fn initial_a_takes_prothetic_j_except_the_conjunction() {
         );
     }
 }
+
+/// A tense jer stays after a word-initial cluster and falls elsewhere.
+#[test]
+fn tense_jer_after_an_initial_cluster_is_i() {
+    for (proto, word) in [
+        ("*smьjati", "smijatj"),
+        ("*zmьja", "zmija"),
+        ("*trьje", "trije"),
+        ("*kopьje", "kopjje"),
+        ("*ostrьje", "ostrjje"),
+    ] {
+        assert_eq!(slovnik_phonology::derive_psl(proto).output, word, "{proto}");
+    }
+    let one = slovnik_phonology::derive_psl("*pьjanъ").output;
+    assert!(!one.contains('i'), "{one}");
+}
