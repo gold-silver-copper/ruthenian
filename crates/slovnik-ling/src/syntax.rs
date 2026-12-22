@@ -302,6 +302,14 @@ fn known_adj(m: &MorphAnalysis) -> bool {
             "dobr" | "nov" | "star" | "krasn" | "velik" | "vjelik" | "mal" | "bjel" | "czjern"
         )
 }
+/// Czi rozbor jest priczastije.
+fn participle(m: &MorphAnalysis) -> bool {
+    m.pos == Pos::Verb
+        && matches!(
+            m.form.as_str(),
+            "present_active" | "past_active" | "present_passive" | "past_passive"
+        )
+}
 /// Odino slovo prjedlozzenijego i kazzdyj jego vozmozznyj rozbor.
 struct Word<'a> {
     /// Slovo malymi bukvami.
@@ -325,6 +333,11 @@ impl<'a> Word<'a> {
             forms.retain(known_noun)
         } else if forms.iter().any(known_adj) {
             forms.retain(known_adj)
+        }
+        // Zakrytoje mjestoimjenije jest pjerjed vymyszljennym glagolom: `vsjim`
+        // jest `vsj`, a nje priczastije ot `vsjitj`.
+        if forms.iter().any(|m| m.pos == Pos::Pronoun) {
+            forms.retain(|m| !participle(m))
         }
         Self { text, forms }
     }
@@ -365,11 +378,7 @@ impl<'a> Word<'a> {
                         && ["yj", "ij", "aja", "oje", "yje", "uju"]
                             .into_iter()
                             .any(|s| self.text.ends_with(s)))
-                    || (m.pos == Pos::Verb
-                        && matches!(
-                            m.form.as_str(),
-                            "present_active" | "past_active" | "present_passive" | "past_passive"
-                        ))
+                    || participle(m)
             })
     }
 }
@@ -380,13 +389,17 @@ impl<'a> Word<'a> {
 /// Prjedlog ili `nje` v naczali nje jest obpora: kod jego propuskajet. Potom on
 /// propuskajet kazzdyj oprjedjelitjelj pjerjed suszczestvitjeljnym. Tak obpora
 /// mogit imjetj ljubuju dlinu: `Ta moja dobraja kniga mi sja nravit`.
-fn host(words: &[Word<'_>]) -> usize {
+///
+/// `verbal` nazyvajet slova, ktoryje vyzyvajuszczij znajet jako glagoly: `bij`
+/// i `pij` imjut okonczanije prilagatjeljnogo, no nje oprjedjeljajut nicz.
+fn host(words: &[Word<'_>], verbal: &[usize]) -> usize {
     let mut i = usize::from(
         words
             .first()
             .is_some_and(|w| !governed_cases(w.text).is_empty() || w.text == "nje"),
     );
-    while words.get(i).is_some_and(Word::modifier)
+    while !verbal.contains(&i)
+        && words.get(i).is_some_and(Word::modifier)
         && words.get(i + 1).is_some_and(|w| {
             rank(w.text).is_none() && (w.modifier() || w.forms.iter().any(|m| m.pos == Pos::Noun))
         })
@@ -434,12 +447,22 @@ fn host(words: &[Word<'_>]) -> usize {
 /// imit toljko prjedlog ili `nje`. Oszibka `clitic` znaczit njeizvjestnuju
 /// klitiku; ona idjet v konjec gruppy.
 pub fn place_clitics(clause_tokens: &[&str], clitics: &[&str]) -> CliticPlacement {
+    place_clitics_in(clause_tokens, &[], clitics)
+}
+
+/// To zze, czto [`place_clitics`], kogda drjevo uzze znajet svoji glagoly: `verbal`
+/// jest spisok jih mjest. `Pij sja mojemu bratu`, a nje `Pij mojemu sja bratu`.
+pub fn place_clitics_in(
+    clause_tokens: &[&str],
+    verbal: &[usize],
+    clitics: &[&str],
+) -> CliticPlacement {
     let lower: Vec<_> = clause_tokens
         .iter()
         .map(|s| s.to_ascii_lowercase())
         .collect();
     let words: Vec<_> = lower.iter().map(|s| Word::new(s)).collect();
-    let position = host(&words);
+    let position = host(&words, verbal);
     let mut issues = vec![];
     if !clitics.is_empty()
         && words.first().is_none_or(|w| {
@@ -538,12 +561,7 @@ fn agrees(w: &Word<'_>, head: &MorphAnalysis, long: bool) -> bool {
                 } else {
                     m.form == "short"
                 })
-                || (long
-                    && m.pos == Pos::Verb
-                    && matches!(
-                        m.form.as_str(),
-                        "present_active" | "past_active" | "present_passive" | "past_passive"
-                    )))
+                || (long && participle(m)))
     })
 }
 
@@ -732,7 +750,7 @@ fn check_clause(
         let strong = (matches!(w.text, "vy" | "ju" | "jih" | "jim")
             && (i == 0 || !cases.is_empty()))
             || (w.text == "sja"
-                && (i == 0 || i != host(words))
+                && (i == 0 || i != host(words, &[]))
                 && words.get(i + 1).is_some_and(|n| {
                     n.modifier()
                         || n.forms.iter().any(|m| {
@@ -748,13 +766,13 @@ fn check_clause(
                     || words
                         .get(i + 1)
                         .is_some_and(|n| !governed_cases(n.text).is_empty())
-                    || (words.iter().any(|x| x.text == "nje") && i != host(words))));
+                    || (words.iter().any(|x| x.text == "nje") && i != host(words, &[]))));
         if let Some(r) = rank(w.text).filter(|_| !strong) {
             // Alternative `li…li` (§9.4): a second `li` after a new stressed constituent.
             let alt_li =
                 w.text == "li" && cases.is_empty() && matches!(previous, Some((j, 0)) if i > j + 1);
             match previous {
-                None if i == 0 || i != host(words) || !cases.is_empty() => issues.push(issue(
+                None if i == 0 || i != host(words, &[]) || !cases.is_empty() => issues.push(issue(
                     index,
                     "position",
                     "Place the clitic cluster after the first stressed constituent",

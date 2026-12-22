@@ -936,7 +936,18 @@ impl Plan {
         if !self.cluster.is_empty() {
             let words: Vec<_> = tokens.iter().map(|t| t.token.surface.as_str()).collect();
             let clitics: Vec<_> = self.cluster.iter().map(|t| t.surface.as_str()).collect();
-            let placement = slovnik_ling::place_clitics(&words, &clitics);
+            let verbal: Vec<usize> = tokens
+                .iter()
+                .enumerate()
+                .filter(|(_, t)| {
+                    matches!(
+                        t.token.ast_path.as_str(),
+                        "predicate.verb" | "predicate.tense"
+                    )
+                })
+                .map(|(i, _)| i)
+                .collect();
+            let placement = slovnik_ling::place_clitics_in(&words, &verbal, &clitics);
             let mut cluster = self.cluster.clone();
             cluster.sort_by_key(|t| {
                 placement
@@ -1119,6 +1130,27 @@ mod tests {
         assert_eq!(text(&c), "dom i gorod jestje");
         c.subject = Some(noun("dom").and(noun("gorod")).and(noun("kniga")));
         assert!(text(&c).ends_with("jesut"));
+    }
+    #[test]
+    fn the_clitic_follows_an_imperative_that_looks_like_an_adjective() {
+        for (verb, expected) in [
+            ("uczitj", "uczi sja mojemu domu"),
+            ("bitj", "bij sja mojemu domu"),
+        ] {
+            let mut c = clause(verb, TenseMood::Imperative);
+            c.subject = None;
+            if let Predicate::Verbal { reflexive, .. } = &mut c.predicate {
+                *reflexive = true;
+            }
+            let mut np = noun("dom");
+            np.det = Some(Det::Possessive {
+                person: Person::First,
+                poss_number: Number::Singular,
+                poss_gender: Gender::Masculine,
+            });
+            c.args.push((Role::IndirectObject, Arg::Np(np)));
+            assert_eq!(text(&c), expected);
+        }
     }
     #[test]
     fn bare_imperative_and_comma_list() {

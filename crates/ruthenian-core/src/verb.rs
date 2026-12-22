@@ -413,8 +413,8 @@ fn vowels(s: &str) -> usize {
 
 /// Glagoljnyje pristavki §8.5. Dlinna pristavka stojit pjerjed korotkoj: `pod-` pjerjed `po-`.
 const PREFIXES: &[&str] = &[
-    "pjerje", "pod", "nad", "pri", "roz", "pro", "po", "na", "za", "vy", "do", "ot", "iz", "u",
-    "s", "v",
+    "pjerje", "pod", "nad", "pri", "roz", "pro", "voz", "po", "na", "za", "vy", "do", "ot", "ob",
+    "iz", "vz", "u", "s", "v",
 ];
 
 /// Osnova bjez pristavok. Posljednyj glasnyj prinadljezzit osnovi, nje pristavci.
@@ -430,6 +430,8 @@ fn unprefixed(mut stem: &str) -> &str {
         stem.strip_prefix(prefix).is_some_and(|rest| {
             count > vowels(prefix)
                 && match prefix {
+                    // `sz` jest odna bukva: `szitj` nje jest `s-` + `zitj`.
+                    "s" if rest.starts_with('z') => false,
                     "s" | "v" => !rest.starts_with(['a', 'e', 'i', 'o', 'u', 'y', 'j']),
                     _ => true,
                 }
@@ -455,6 +457,12 @@ fn unprefixed(mut stem: &str) -> &str {
 /// `jesti` (`jed-`, iz `*ěsti` po zakonu `*ě → je` v korjenjah) i `idti` (`id-`)
 /// sja rozliczajetje v kazzdoj formi.
 const HIDDEN_STEMS: &[(&str, &str, &str)] = &[("zzitj", "zzi", "zziv"), ("plytj", "ply", "plyv")];
+
+/// Korni na samo `-i`, pervyj klass (§7.3): `bitj` → `biju`. To jest zakrytyj
+/// unasljedovanyj klass. Vsjakij drugij glagol na `-itj` jest czetvjertogo
+/// klassogo, daze jesli jego naczalo jest podobno pristavci (`prositj` → `proszu`,
+/// `uczitj` → `uczu`) ili osnova nje imit drugogo glasnogo (`mstitj`).
+const I_ROOTS: &[&str] = &["bi", "vi", "pi", "li", "szi", "bri", "gni", "zzi"];
 
 /// Soglasnyj osnovy, kogda [`VerbLemma`] davajet toliko citatnuju formu.
 /// V inyh infinitivah na `-sti` ostajet sja `s`.
@@ -585,7 +593,9 @@ impl Verb {
         }
         let root = unprefixed(stem);
         let prefix = &stem[..stem.len() - root.len()];
-        let mono = vowels(root) == 1;
+        // `prosi-` i `uczi-` nje jesut `pro-` + `si-` i `u-` + `czi-`: takih
+        // korjenjev njet, i `-i-` tu jest okonczanije osnovy.
+        let mono = vowels(root) == 1 && (!root.ends_with('i') || I_ROOTS.contains(&root));
         if ending == "ti" && (stem.ends_with(['j', 't']) || (stem.ends_with('d') && root != "id")) {
             return None;
         }
@@ -698,6 +708,16 @@ impl Verb {
 /// assert_eq!(verb("czitatj", Third, Singular), "czitajet");
 /// assert_eq!(verb("czitatj", First, Dual), "czitajevje");
 /// assert_eq!(verb("czitatj", Third, Plural), "czitajut");
+///
+/// // `pro-` in `prositj` and `u-` in `uczitj` belong to the root: class 4.
+/// assert_eq!(verb("prositj", First, Singular), "proszu");
+/// assert_eq!(verb("sprositj", Third, Singular), "sprosit");
+/// assert_eq!(verb("uczitj", First, Singular), "uczu");
+/// assert_eq!(verb("mstitj", Third, Plural), "mstjat");
+/// // A root that ends in its own `-i` keeps it: class 1.
+/// assert_eq!(verb("prolitj", First, Singular), "proliju");
+/// assert_eq!(verb("naszitj", First, Singular), "nasziju");
+/// assert_eq!(verb("obvitj", First, Singular), "obviju");
 ///
 /// // Class 6, which the word-final mark selects.
 /// assert_eq!(verb("pisatj'", First, Singular), "piszu");
