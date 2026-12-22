@@ -222,15 +222,93 @@ fn compile_or_empty(laws: &RuleSet<'static>) -> Program<'static> {
 }
 
 /// Ubirajet znaki dolgoty i udarjenijego nad latinskimi glasnymi i ligaturami `æ`, `œ`.
+///
+/// Glasnyj s dvoma znakami (`ḗ`, `ắ`) stoit v cjelom rjadi Unicode dlja svojej bukvy, potomu tut
+/// stojat rjady, a nje pojediny bukvy.
 fn fold_latin_vowel(c: char) -> Option<char> {
     Some(match c {
-        'ā' | 'ă' | 'á' | 'à' | 'â' | 'ä' | 'Ā' | 'Ă' | 'Á' | 'À' | 'Â' | 'Ä' => 'a',
-        'ē' | 'ĕ' | 'é' | 'è' | 'ê' | 'ë' | 'Ē' | 'Ĕ' | 'É' | 'È' | 'Ê' | 'Ë' | 'æ' | 'Æ' | 'œ'
-        | 'Œ' => 'e',
-        'ī' | 'ĭ' | 'í' | 'ì' | 'î' | 'ï' | 'Ī' | 'Ĭ' | 'Í' | 'Ì' | 'Î' | 'Ï' => 'i',
-        'ō' | 'ŏ' | 'ó' | 'ò' | 'ô' | 'ö' | 'Ō' | 'Ŏ' | 'Ó' | 'Ò' | 'Ô' | 'Ö' => 'o',
-        'ū' | 'ŭ' | 'ú' | 'ù' | 'û' | 'ü' | 'Ū' | 'Ŭ' | 'Ú' | 'Ù' | 'Û' | 'Ü' => 'u',
-        'ȳ' | 'ý' | 'Ȳ' | 'Ý' => 'y',
+        'ā'
+        | 'ă'
+        | 'á'
+        | 'à'
+        | 'â'
+        | 'ä'
+        | 'Ā'
+        | 'Ă'
+        | 'Á'
+        | 'À'
+        | 'Â'
+        | 'Ä'
+        | 'ã'
+        | 'Ã'
+        | 'Ạ'..='ặ' => 'a',
+        'ē'
+        | 'ĕ'
+        | 'é'
+        | 'è'
+        | 'ê'
+        | 'ë'
+        | 'Ē'
+        | 'Ĕ'
+        | 'É'
+        | 'È'
+        | 'Ê'
+        | 'Ë'
+        | 'æ'
+        | 'Æ'
+        | 'œ'
+        | 'Œ'
+        | 'Ḕ'..='ḝ'
+        | 'Ẹ'..='ệ' => 'e',
+        'ī'
+        | 'ĭ'
+        | 'í'
+        | 'ì'
+        | 'î'
+        | 'ï'
+        | 'Ī'
+        | 'Ĭ'
+        | 'Í'
+        | 'Ì'
+        | 'Î'
+        | 'Ï'
+        | 'ĩ'
+        | 'Ĩ'
+        | 'Ḭ'..='ḯ'
+        | 'Ỉ'..='ị' => 'i',
+        'ō'
+        | 'ŏ'
+        | 'ó'
+        | 'ò'
+        | 'ô'
+        | 'ö'
+        | 'Ō'
+        | 'Ŏ'
+        | 'Ó'
+        | 'Ò'
+        | 'Ô'
+        | 'Ö'
+        | 'õ'
+        | 'Õ'
+        | 'Ṍ'..='ṓ'
+        | 'Ọ'..='ợ' => 'o',
+        'ū'
+        | 'ŭ'
+        | 'ú'
+        | 'ù'
+        | 'û'
+        | 'ü'
+        | 'Ū'
+        | 'Ŭ'
+        | 'Ú'
+        | 'Ù'
+        | 'Û'
+        | 'Ü'
+        | 'ũ'
+        | 'Ũ'
+        | 'Ṳ'..='ṻ'
+        | 'Ụ'..='ự' => 'u',
+        'ȳ' | 'ý' | 'Ȳ' | 'Ý' | 'Ỳ'..='ỹ' => 'y',
         _ => return None,
     })
 }
@@ -685,6 +763,36 @@ pub fn adapt_latin(lemma: &str, genitive: Option<&str>, pos: &str) -> LoanAdapta
 // Greek (§12.3)
 // ---------------------------------------------------------------------------
 
+/// Osnovnaja bukva grjeczeskogo znakogo iz bloka `Greek Extended`: kazzdyj rjad togo bloka jest
+/// dlja odinoj bukvy, i ni odin znak sja nje gubit. Drugije znaki ostajut kak jesut.
+fn polytonic_base(c: char) -> char {
+    match c {
+        '\u{1F00}'..='\u{1F0F}'
+        | '\u{1F70}'..='\u{1F71}'
+        | '\u{1F80}'..='\u{1F8F}'
+        | '\u{1FB0}'..='\u{1FBC}' => 'α',
+        '\u{1F10}'..='\u{1F1F}' | '\u{1F72}'..='\u{1F73}' | '\u{1FC8}'..='\u{1FC9}' => 'ε',
+        '\u{1F20}'..='\u{1F2F}'
+        | '\u{1F74}'..='\u{1F75}'
+        | '\u{1F90}'..='\u{1F9F}'
+        | '\u{1FC2}'..='\u{1FC7}'
+        | '\u{1FCA}'..='\u{1FCC}' => 'η',
+        '\u{1F30}'..='\u{1F3F}' | '\u{1F76}'..='\u{1F77}' | '\u{1FD0}'..='\u{1FDB}' => 'ι',
+        '\u{1F40}'..='\u{1F4F}' | '\u{1F78}'..='\u{1F79}' | '\u{1FF8}'..='\u{1FF9}' => 'ο',
+        '\u{1FE4}'..='\u{1FE5}' | '\u{1FEC}' => 'ρ',
+        '\u{1F50}'..='\u{1F5F}'
+        | '\u{1F7A}'..='\u{1F7B}'
+        | '\u{1FE0}'..='\u{1FE3}'
+        | '\u{1FE6}'..='\u{1FEB}' => 'υ',
+        '\u{1F60}'..='\u{1F6F}'
+        | '\u{1F7C}'..='\u{1F7D}'
+        | '\u{1FA0}'..='\u{1FAF}'
+        | '\u{1FF2}'..='\u{1FF7}'
+        | '\u{1FFA}'..='\u{1FFC}' => 'ω',
+        other => other,
+    }
+}
+
 /// Pjerjevodit grjeczeskoje pisjmo, s kazzdym znakom pridyhanijego i udarjenijego, v prostyje
 /// latinskije bukvy. Prinimajet i grjeczeskoje slovo, kotoroje uzze jest zapisano latinicoj.
 ///
@@ -704,9 +812,8 @@ fn greek_to_roman_base(s: &str) -> String {
 
     while let Some(&ch) = chars.get(i) {
         // Normalize Greek polytonic/monotonic vowels & consonants.
-        let base = match ch {
-            'α' | 'Α' | 'ά' | 'Ά' | 'ἀ' | 'ἁ' | 'ἂ' | 'ἃ' | 'ἄ' | 'ἅ' | 'ἆ' | 'ἇ' | 'ὰ' | 'ᾶ'
-            | 'ᾳ' => Some("a"),
+        let base = match polytonic_base(ch) {
+            'α' | 'Α' | 'ά' | 'Ά' => Some("a"),
             'β' | 'Β' => Some("b"),
             'γ' | 'Γ' => {
                 let next = chars.get(i + 1).copied();
@@ -717,22 +824,21 @@ fn greek_to_roman_base(s: &str) -> String {
                 }
             }
             'δ' | 'Δ' => Some("d"),
-            'ε' | 'Ε' | 'έ' | 'Έ' | 'ἐ' | 'ἑ' | 'ἒ' | 'ἓ' | 'ἔ' | 'ἕ' | 'ὲ' => {
-                Some("e")
-            }
+            'ε' | 'Ε' | 'έ' | 'Έ' => Some("e"),
             'ζ' | 'Ζ' => Some("z"),
-            'η' | 'Η' | 'ή' | 'Ή' | 'ἠ' | 'ἡ' | 'ἢ' | 'ἣ' | 'ἤ' | 'ἥ' | 'ἦ' | 'ἧ' | 'ὴ' | 'ῆ'
-            | 'ῃ' => Some("e"),
+            'η' | 'Η' | 'ή' | 'Ή' => Some("e"),
             'θ' | 'Θ' => Some("t"),
-            'ι' | 'Ι' | 'ί' | 'Ί' | 'ϊ' | 'ΐ' | 'ἰ' | 'ἱ' | 'ἲ' | 'ἳ' | 'ἴ' | 'ἵ' | 'ἶ' | 'ἷ'
-            | 'ὶ' | 'ῖ' => Some("i"),
+            'ι' | 'Ι' | 'ί' | 'Ί' | 'ϊ' | 'ΐ' => Some("i"),
             'κ' | 'Κ' => Some("k"),
             'λ' | 'Λ' => Some("l"),
             'μ' | 'Μ' => Some("m"),
             'ν' | 'Ν' => Some("n"),
             'ξ' | 'Ξ' => Some("ks"),
-            'ο' | 'Ο' | 'ό' | 'Ό' | 'ὀ' | 'ὁ' | 'ὂ' | 'ὃ' | 'ὄ' | 'ὅ' | 'ὸ' => {
-                if matches!(chars.get(i + 1), Some('υ' | 'ύ' | 'ῦ' | 'ὺ' | 'ὐ' | 'ὑ')) {
+            'ο' | 'Ο' | 'ό' | 'Ό' => {
+                if matches!(
+                    chars.get(i + 1).map(|&c| polytonic_base(c)),
+                    Some('υ' | 'ύ')
+                ) {
                     i += 1;
                     Some("u")
                 } else {
@@ -740,16 +846,14 @@ fn greek_to_roman_base(s: &str) -> String {
                 }
             }
             'π' | 'Π' => Some("p"),
-            'ρ' | 'Ρ' | 'ῤ' | 'ῥ' => Some("r"),
+            'ρ' | 'Ρ' => Some("r"),
             'σ' | 'ς' | 'Σ' => Some("s"),
             'τ' | 'Τ' => Some("t"),
-            'υ' | 'Υ' | 'ύ' | 'Ύ' | 'ϋ' | 'ΰ' | 'ὐ' | 'ὑ' | 'ὒ' | 'ὓ' | 'ὔ' | 'ὕ' | 'ὖ' | 'ὗ'
-            | 'ὺ' | 'ῦ' => Some("i"),
+            'υ' | 'Υ' | 'ύ' | 'Ύ' | 'ϋ' | 'ΰ' => Some("i"),
             'φ' | 'Φ' => Some("f"),
             'χ' | 'Χ' => Some("kh"),
             'ψ' | 'Ψ' => Some("ps"),
-            'ω' | 'Ω' | 'ώ' | 'Ώ' | 'ὠ' | 'ὡ' | 'ὢ' | 'ὣ' | 'ὤ' | 'ὥ' | 'ὦ' | 'ὧ' | 'ὼ' | 'ῶ'
-            | 'ῳ' => Some("o"),
+            'ω' | 'Ω' | 'ώ' | 'Ώ' => Some("o"),
             _ => None,
         };
         if let Some(rep) = base {
@@ -1361,10 +1465,7 @@ pub fn adapt_modern_ipa(ipa: &str, spelling: &str, pos: &str) -> LoanAdaptation 
             "Modern: unadaptable input (no supported letters)",
         );
     }
-    if verb
-        && !sanitized.contains(' ')
-        && !sanitized.ends_with("tj")
-        && !sanitized.ends_with("ti")
+    if verb && !sanitized.contains(' ') && !sanitized.ends_with("tj") && !sanitized.ends_with("ti")
     {
         let stem = sanitized
             .strip_suffix('e')
@@ -1443,7 +1544,7 @@ mod tests {
 
     /// `rh` jest odna bukva `ῥ`; `r` pjerjed `χ` jest drugoje, i jego `h` ostavajet.
     #[test]
-    fn chi_survives_after_a_consonant() {
+    fn no_greek_letter_is_lost() {
         for (source, expected) in [
             ("μοναρχία", "monarhija"),
             ("monarkhia", "monarhija"),
@@ -1452,6 +1553,12 @@ mod tests {
             ("ῥυθμός", "ritm"),
             ("rhythmos", "ritm"),
             ("χαρακτήρ", "harakter"),
+            // Kazzdyj glasnyj ostajet, s kazzdym znakom v obojih pisjmjenah.
+            ("Ἀρχιμήδης", "arhimedes"),
+            ("Arkhimḗdēs", "arhimedes"),
+            ("ὀλῐγᾰ́ρχης", "oligarhes"),
+            ("oligắrkhēs", "oligarhes"),
+            ("πολυφωνίᾱ", "polifonija"),
         ] {
             assert_eq!(adapt_greek(source, "noun").ruthenian, expected, "{source}");
         }
