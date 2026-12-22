@@ -68,6 +68,29 @@ fn extract_words(text: &str) -> Vec<String> {
         .collect()
 }
 
+/// Every string that `index.html` asks for exists; a missing one shows its raw key.
+#[test]
+fn the_page_asks_only_for_strings_that_exist() {
+    let page = fs::read_to_string(repo_root().join("site/index.html")).unwrap();
+    let strings = render_strings_json();
+    let words = page
+        .split("word:")
+        .skip(1)
+        .filter_map(|s| s.split('"').next());
+    let keys: Vec<String> = words
+        .map(|key| format!("example.{key}"))
+        .chain(
+            page.split("data-i18n=\"")
+                .skip(1)
+                .filter_map(|s| Some(s.split('"').next()?.to_owned())),
+        )
+        .collect();
+    assert!(keys.len() > 5, "{keys:?}");
+    for key in keys {
+        assert!(strings.contains(&format!("\"{key}\":")), "{key}");
+    }
+}
+
 /// (a) The published `site/ui/strings.json` equals what the code generates.
 #[test]
 fn published_strings_json_matches_generator() {

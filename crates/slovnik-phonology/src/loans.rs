@@ -979,6 +979,27 @@ fn greek_program() -> &'static Program<'static> {
     GREEK_PROGRAM.get_or_init(|| compile_or_empty(&GREEK_PHONO_LAWS))
 }
 
+/// Jest li posljednij glasnyj pjerjed konczenym soglasnym dolgoje `ω`, v ljubom zapisi: `ών`,
+/// `ōn`, `o` s otdjeljnym znakom dolgoty?
+fn ends_in_long_o(lemma: &str) -> bool {
+    let mut tail = lemma.chars().rev().skip(1);
+    let mut long = false;
+    for c in tail.by_ref() {
+        match c {
+            '\u{0304}' => long = true,
+            '\u{0300}'..='\u{036F}' => {}
+            'o' | 'O' => return long,
+            _ => {
+                return matches!(
+                    c,
+                    'ω' | 'ώ' | 'ὠ'..='ὧ' | 'ὼ' | 'ώ' | 'ᾠ'..='ᾧ' | 'ῲ'..='ῷ' | 'ō' | 'ṓ' | 'ṑ'
+                );
+            }
+        }
+    }
+    false
+}
+
 /// Prisposobljajet grjeczeskuju citatnuju formu (grjeczeskimi bukvami ili latinicoj) k
 /// rusinskomu jazyku po §12.3.
 ///
@@ -1002,10 +1023,7 @@ pub fn adapt_greek(lemma: &str, pos: &str) -> LoanAdaptation {
     }
     let (mut adapted, mut steps) = step_program(greek_program(), &roman);
     // `-ων`, `-ως` belong to the stem (`ἄρχων`), `-ον`, `-ος`, `-εύς` are case endings.
-    let long_o = crate::compose_nfd(lemma.trim())
-        .chars()
-        .nth_back(1)
-        .is_some_and(|c| polytonic_base(c) == 'ω' || "ōṓṑ".contains(c));
+    let long_o = ends_in_long_o(lemma.trim());
     let ending = if adapted.ends_with("eus") {
         Some(("greek_case_ending", case_stem(&adapted, &["us"])))
     } else if adapted.ends_with('e') && parse_pos_hints(pos).is_noun {
@@ -1828,6 +1846,13 @@ mod tests {
             ("grc", "Ὀρφεύς", "orfjej"),
             // `-ων` is the stem, not an ending.
             ("grc", "ἄρχων", "arhon"),
+            ("grc", "κολοφών", "kolofon"),
+            ("grc", "Ζήνων", "zjenon"),
+            ("grc", "árkhōn", "arhon"),
+            ("grc", "a\u{301}rkho\u{304}n", "arhon"),
+            ("grc", "kolopho\u{304}\u{301}n", "kolofon"),
+            ("grc", "métron", "mjetr"),
+            ("grc", "Ἄρῑον", "arij"),
         ] {
             let loan = adopt(lang, word, None, None, "noun").unwrap();
             assert_eq!(loan.ruthenian, expected, "{word}");
