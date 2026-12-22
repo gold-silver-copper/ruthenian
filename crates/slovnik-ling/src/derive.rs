@@ -606,7 +606,7 @@ fn suffix_word(s: &str, source: Pos, target: Pos, suffix: &str) -> (String, Vec<
             _ => s.to_owned(),
         }
     };
-    let soft = ruthenian_orthography::before_front_jer(&base, suffix);
+    let soft = ruthenian_orthography::before_jer(&base, suffix);
     note(&mut changes, "front_jer", &base, &soft);
     let mut seam = |stem: &str, ending: &str| {
         let word = join(stem, ending);
@@ -1044,15 +1044,22 @@ pub fn segment_slavic_word(word: &str, known_roots: &BTreeSet<String>) -> Option
                     roots.insert(format!("{b}{from}"));
                 }
             }
-            // `kriljnyj` is `kril` + `nyj` and `rovjenstvo` is `rovn` + `stvo`: undo what the
-            // front jer of the suffix did to the stem.
-            let bare = |end: &str, own: &str| Some(format!("{}{own}", base.strip_suffix(end)?));
-            for hard in [bare("j", ""), bare("jen", "n"), bare("en", "n")]
-                .into_iter()
-                .flatten()
-                .filter(|hard| ruthenian_orthography::before_front_jer(hard, suffix) == base)
-            {
-                roots.insert(hard);
+            // `kriljnyj` is `kril` + `nyj`, `jadjernyj` is `jadr` + `nyj`: undo what the fallen
+            // jer of the suffix did to the stem.
+            let hard = base.strip_suffix('j').unwrap_or(base);
+            let closed = hard.chars().last().into_iter().flat_map(|sonorant| {
+                let head = hard.strip_suffix(sonorant).unwrap_or(hard);
+                ["je", "e", "o"]
+                    .into_iter()
+                    .filter_map(move |vowel| head.strip_suffix(vowel))
+                    .flat_map(move |head| {
+                        [format!("{head}{sonorant}"), format!("{head}{sonorant}j")]
+                    })
+            });
+            for bare in closed.chain([hard.to_owned()]) {
+                if ruthenian_orthography::before_jer(&bare, suffix) == base {
+                    roots.insert(bare);
+                }
             }
             for root in roots {
                 if !known_roots.contains(&root) {

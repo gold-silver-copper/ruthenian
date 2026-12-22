@@ -399,7 +399,14 @@ pub fn drops_last_vowel(lang: &str, entry: &RawEntry) -> bool {
     let plain = |word: &str| crate::ortho::normalize_lookup_key(lang, word);
     let word = plain(&entry.word);
     let usual = match lang {
-        "bg" => word.ends_with("ен") || word.ends_with("ък"),
+        // No vowel can fall in `мислен`, `бедрен`: `мислна` has no such cluster.
+        "bg" => {
+            let cluster = |stem: &str| {
+                let head = stem.strip_suffix(['л', 'р']);
+                head.is_some_and(|h| !h.ends_with(['а', 'е', 'и', 'о', 'у', 'ъ', 'ю', 'я', 'й']))
+            };
+            word.ends_with("ък") || word.strip_suffix("ен").is_some_and(|stem| !cluster(stem))
+        }
         "sh" => ["an", "ан", "ak", "ак"]
             .iter()
             .any(|end| word.ends_with(end)),
