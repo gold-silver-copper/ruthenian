@@ -207,12 +207,12 @@ fn cited_accusative(
         })?;
         Some(normalize_psl(form.form.split([' ', ',']).next()?))
     };
-    if let Some(bare) = psl_norm.strip_suffix('ę') {
+    if psl_norm.ends_with('ę') {
         let stem = singular("genitive")
             .and_then(|g| g.strip_suffix('e').map(str::to_owned))
-            .unwrap_or_else(|| match bare.strip_suffix('m') {
-                Some(_) => format!("{bare}en"),
-                None => format!("{psl_norm}t"),
+            .unwrap_or_else(|| {
+                let cited = slovnik_phonology::cited_neuter(psl_norm);
+                cited.trim_end_matches('o').to_owned()
             });
         let ending = if hints.is_masculine() { 'ь' } else { 'o' };
         return Some(format!("{stem}{ending}"));

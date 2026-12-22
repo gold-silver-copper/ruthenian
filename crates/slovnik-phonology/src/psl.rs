@@ -306,6 +306,24 @@ pub fn normalize_psl(proto: &str) -> String {
     out
 }
 
+/// Srjednij rod na `*-ę` jest v slovarji s osnovoj inyh padjezzev i s `-o`: `*jьmę` → `*jьmeno`,
+/// `*telę` → `*telęto`. Vsjakoje inoje slovo ostajet, jako jest.
+///
+/// ```
+/// use slovnik_phonology::{cited_neuter, derive_psl};
+/// assert_eq!(cited_neuter("*vermę"), "vermeno");
+/// assert_eq!(derive_psl(&cited_neuter("*imę")).output, "imjeno");
+/// assert_eq!(cited_neuter("*slovo"), "slovo");
+/// ```
+pub fn cited_neuter(proto: &str) -> String {
+    let word = normalize_psl(proto);
+    match (word.strip_suffix("mę"), word.ends_with('ę')) {
+        (Some(bare), _) => format!("{bare}meno"),
+        (None, true) => format!("{word}to"),
+        (None, false) => word,
+    }
+}
+
 /// Zvukovyje zakony po porjadoku: obszczeslavjanskij → vostocznoslavjanskij →
 /// rusinskij jazyk (§2.6). Porjadok jest czastj pravilogo: kazzdyj zakon vidit
 /// rjezuljtat prjedyduszczih zakonov.

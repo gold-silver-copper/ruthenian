@@ -81,8 +81,8 @@ pub use loans::{
 pub use ocs_doublet::{DoubletResult, generate_ocs_doublet, is_eligible_for_ocs_doublet};
 pub use phonetics::{PhonotacticReport, syllabify, validate_phonotactics};
 pub use psl::{
-    DerivationStep, DerivationTrace, derive_psl, derive_psl_ablate, normalize_psl, psl_program,
-    sound_law_label,
+    DerivationStep, DerivationTrace, cited_neuter, derive_psl, derive_psl_ablate, normalize_psl,
+    psl_program, sound_law_label,
 };
 
 /// Skladyvajet rozlozzenyje posljedovatjeljnosti `Unicode NFD` (osnovnaja bukva

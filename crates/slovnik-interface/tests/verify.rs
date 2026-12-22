@@ -8,7 +8,7 @@ use slovnik_interface::{
     render_strings_json,
 };
 use slovnik_ling::{Lexicon, Pos, check_sentence};
-use slovnik_phonology::{derive_psl, generate_ocs_doublet};
+use slovnik_phonology::{cited_neuter, derive_psl, generate_ocs_doublet};
 
 fn repo_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -172,9 +172,13 @@ fn every_word_passes_orthography_or_is_declared_token() {
 fn yat_law_holds_and_no_russian_yat_variant_appears() {
     let mut forbidden_ru_yats: BTreeMap<String, String> = BTreeMap::new();
     for lemma in all_lemmas() {
+        let derive = |proto: &str| match lemma.spec.pos {
+            LemmaPos::Noun => derive_psl(&cited_neuter(proto)),
+            _ => derive_psl(proto),
+        };
         match lemma.spec.source {
             Source::Psl(proto) => {
-                let trace = derive_psl(proto);
+                let trace = derive(proto);
                 assert_eq!(
                     lemma.base_form, trace.output,
                     "{:?} ({proto}): base form must equal derive_psl output",
@@ -188,7 +192,7 @@ fn yat_law_holds_and_no_russian_yat_variant_appears() {
                 }
             }
             Source::PslOcs(proto) => {
-                let trace = derive_psl(proto);
+                let trace = derive(proto);
                 let doublet = generate_ocs_doublet(&trace.output);
                 assert!(doublet.eligible);
                 assert_eq!(
