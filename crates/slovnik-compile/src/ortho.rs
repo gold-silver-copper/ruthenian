@@ -122,6 +122,9 @@ pub fn apply_section_2_1_citation_form(word: &str, pos: &str, hints: &Grammatica
         if !ends_vowel {
             if lower.ends_with('j') {
                 form.push('\'');
+            } else if lower.ends_with(['k', 'g', 'h']) {
+                // A velar is never soft at the end: `tjektonika`.
+                form.push('a');
             } else if lower.ends_with("szcz")
                 || lower.ends_with("cz")
                 || lower.ends_with("sz")
@@ -167,7 +170,7 @@ pub fn long_adjective_citation(word: &str, pos: &str, provenance: &Provenance) -
         && !word.contains(' ')
         && provenance.attested_sources.get("ru").is_some_and(stressed)
         && let Some(stem) = word.strip_suffix("oj")
-        && stem.len() > 1
+        && stem.contains(['a', 'e', 'i', 'o', 'u', 'y'])
         && !stem.ends_with(['a', 'e', 'i', 'o', 'u', 'y', 'j'])
     {
         let back =
@@ -192,6 +195,52 @@ pub fn long_adjective_citation(word: &str, pos: &str, provenance: &Provenance) -
     }
 }
 
+/// Three spellings that a source language keeps and Ruthenian does not:
+///
+/// - `y` after a velar in the long ending: Czech `studentský` is `studjentskij` (§3.8);
+/// - Polish and Belarusian `y` for `i` in an international suffix after `t d r`:
+///   `absolutyzm`, `krytyka`; the word needs a vowel before it (`styczny` is from `tyk-`), and
+///   `real_y` says that East Slavic or an inherited root shows a `y` of its own;
+/// - a verb in a vowel and `-itj`: the `j` of the stem is heard, `svoj` gives `prisvojitj`.
+pub fn lawful_spelling(word: String, pos: &str, real_y: bool) -> String {
+    const VOWELS: [char; 6] = ['a', 'e', 'i', 'o', 'u', 'y'];
+    let mut word = word;
+    if !real_y {
+        for (from, to) in [
+            ("yzm", "izm"),
+            ("ystyc", "istic"),
+            ("ystyk", "istik"),
+            ("ystka", "istka"),
+            ("ysta'", "ista'"),
+            ("yczn", "iczn"),
+            ("yka", "ika"),
+        ] {
+            let Some(at) = word.rfind(from) else { continue };
+            let (head, tail) = word.split_at(at);
+            if (from != "yka" || tail == from)
+                && head.ends_with(['t', 'd', 'r'])
+                && head.contains(VOWELS)
+            {
+                word = format!("{head}{to}{}", tail.strip_prefix(from).unwrap_or(""));
+            }
+        }
+    }
+    if pos == "adj"
+        && let Some(stem) = word.strip_suffix("yj")
+        && stem.ends_with(['k', 'g', 'h'])
+    {
+        return format!("{stem}ij");
+    }
+    if pos == "verb"
+        && let Some(stem) = word.trim_end_matches('\'').strip_suffix("itj")
+        && stem.ends_with(VOWELS)
+    {
+        let mark = if word.ends_with('\'') { "'" } else { "" };
+        return format!("{stem}jitj{mark}");
+    }
+    word
+}
+
 /// The long form of an adjective whose last vowel is an old jer: `siljen` gives `siljnyj`,
 /// `krajen` gives `krajnyj`, `sladok` gives `sladkij`. The suffix is `*-ьn-` or `*-ъk-`, and
 /// the front jer softens `l`.
@@ -210,7 +259,7 @@ pub fn long_stem(word: String) -> String {
     } else {
         ""
     };
-    let stem = ruthenian_orthography::before_front_jer(&format!("{stem}{glide}"), "nyj");
+    let stem = ruthenian_orthography::before_jer(&format!("{stem}{glide}"), "nyj");
     format!("{stem}nyj")
 }
 
@@ -448,6 +497,21 @@ fn is_yat_pair(ru_qru: &str, uk_qru: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::{loan_shape, same_consonants, same_loan_consonants, slavic_ortho_to_ruthenian};
+
+    #[test]
+    fn a_source_spelling_does_not_outlive_its_language() {
+        for (real_y, pos, word, lawful) in [
+            (false, "adj", "studjentskyj", "studjentskij"),
+            (false, "noun", "absolutyzm", "absolutizm"),
+            (false, "adj", "statystycznyj", "statisticznyj"),
+            (false, "adj", "stycznyj", "stycznyj"),
+            (true, "noun", "motyka", "motyka"),
+            (true, "verb", "prisvoitj", "prisvojitj"),
+        ] {
+            let spelled = super::lawful_spelling(word.to_owned(), pos, real_y);
+            assert_eq!(spelled, lawful);
+        }
+    }
 
     #[test]
     fn a_fallen_jer_leaves_the_long_stem() {

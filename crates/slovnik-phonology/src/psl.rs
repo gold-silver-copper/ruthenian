@@ -620,6 +620,9 @@ pub const PSL_LAWS: RuleSet<'static> = sound_laws! {
         // 1. Input normalization inside sound-law
         ch_to_x: "ch" => "x";
         syllabic_r: "r\u{0325}" => "ьr";
+        // before `*-ьce` a vowel opens the cluster (*vesl\u{325}ce -> vjesjeljce)
+        syllabic_l_velar: "l\u{0325}" => "olь" / "{[k|g|x]}" _ "c";
+        syllabic_l_front: "l\u{0325}" => "elь" / "" _ "c";
         syllabic_l: "l\u{0325}" => "ьl";
         syllabic_n: "n\u{0325}" => "ьn";
 

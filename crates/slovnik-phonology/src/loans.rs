@@ -478,6 +478,8 @@ fn apply_citation_marks(word: &str, pos: &str) -> String {
     } else if hints.explicit_fem && !ends_vowel {
         if lower.ends_with('j') {
             format!("{bare}'")
+        } else if lower.ends_with(['k', 'g', 'h']) {
+            format!("{bare}a")
         } else {
             format!("{bare}j'")
         }
@@ -855,7 +857,9 @@ fn polytonic_base(c: char) -> char {
 /// `θ` → `t`; `φ` → `f`; `χ` → `kh`; `ξ` → `ks`; `ψ` → `ps`. Ostatocznyje sostavnyje znaki sja
 /// ubirajut, cztoby bukvy digrafa (`ο` + `υ`) stojali rjadom.
 fn greek_to_roman_base(s: &str) -> String {
-    let composed = crate::compose_nfd(s.trim());
+    // `ϊ` stoit otdjeljno: `Μάϊος` nje imjet dvuglasnogo.
+    let apart = s.trim().replace("i\u{0308}", "ï").replace("ι\u{0308}", "ϊ");
+    let composed = crate::compose_nfd(&apart);
     // Filter out residual combining marks (e.g., Greek NFD breathing/accent marks)
     // so adjacent digraphs such as `ο` + `υ` -> `u` remain contiguous.
     let chars: Vec<char> = composed
@@ -883,7 +887,8 @@ fn greek_to_roman_base(s: &str) -> String {
             'ζ' | 'Ζ' => Some("z"),
             'η' | 'Η' | 'ή' | 'Ή' => Some("e"),
             'θ' | 'Θ' => Some("t"),
-            'ι' | 'Ι' | 'ί' | 'Ί' | 'ϊ' | 'ΐ' => Some("i"),
+            'ι' | 'Ι' | 'ί' | 'Ί' => Some("i"),
+            'ϊ' | 'ΐ' | 'ï' | 'ḯ' => Some("ï"),
             'κ' | 'Κ' => Some("k"),
             'λ' | 'Λ' => Some("l"),
             'μ' | 'Μ' => Some("m"),
@@ -923,6 +928,12 @@ fn greek_to_roman_base(s: &str) -> String {
             out.push_str(rep);
         } else if let Some(v) = fold_latin_vowel(ch) {
             out.push(v);
+            // `ᾳ ῃ ῳ`: njemoje `i` po dolgom glasnom (`Hāidēs`).
+            if matches!(ch, 'ā' | 'Ā' | 'ē' | 'Ē' | 'ō' | 'Ō')
+                && matches!(chars.get(i + 1), Some('i' | 'í' | 'î'))
+            {
+                i += 1;
+            }
         } else if ch.is_ascii_alphabetic() {
             out.push(ch.to_ascii_lowercase());
         } else if ch == '-' || ch == ' ' {
@@ -947,12 +958,16 @@ fn greek_to_roman_base(s: &str) -> String {
 /// `y`, to jest `i`: `súmbolon` → `simbol`, no `Eurṓpē` → `europa`, `mousikḗ` → `musika`.
 ///
 /// Bukvy: `ph` → `f`; `th` → `t`; `rh` → `r`; `kh`, `ch` → `h`; `x` → `ks`; `ou` → `u`;
-/// `oie` → `oje`; `y` → `i`; `c` → `k`. Kak i latinskij nabor, sjej nabor hranit `e` istocznikogo
+/// `oie` → `oje`; `ai` → `e` (`χίμαιρα` → `himjera`), no nje na konjeci i nje pjerjed `a` (`Μαῖα`); `y` → `i`; `c` → `k`. Kak i latinskij nabor, sjej nabor hranit `e` istocznikogo
 /// i nje smjagczajet soglasnogo: knizznyj sloj stoit blizko k istoczniku.
 const GREEK_PHONO_LAWS: RuleSet<'static> = sound_laws! {
     classes {
         V = ["a", "e", "i", "o", "u"];
         C_DBL = ["b", "d", "f", "g", "k", "l", "m", "n", "p", "r", "s", "t"];
+        NOT_A = [
+            "b", "d", "e", "f", "g", "h", "i", "k", "l", "m", "n", "o", "p", "r", "s", "t", "u",
+            "y", "z",
+        ];
     }
     rules {
         gk_upsilon: "u" => "y" unless "{[a|e|o]}" _ "";
@@ -963,6 +978,8 @@ const GREEK_PHONO_LAWS: RuleSet<'static> = sound_laws! {
         gk_x: "x" => "ks";
         gk_ou: "ou" => "u";
         gk_oi_e: "oie" => "oje";
+        gk_ai: "ai" => "e" / "" _ "{NOT_A}";
+        gk_i: "ï" => "i";
         gk_y: "y" => "i";
         gk_c: "c" => "k";
         gk_double: "{c:C_DBL}{=c}" => "{c}";
@@ -1908,6 +1925,14 @@ mod tests {
             ("Εὐρώπη", "europa"),
             ("μουσική", "musika"),
             ("mousĭkḗ", "musika"),
+            // `αι` jest `e`; `ϊ` i njemoje `ι` nje jesut jego czastj.
+            ("χίμαιρα", "himjera"),
+            ("ἔλαιον", "eljej"),
+            ("Μαῖα", "maija"),
+            ("Μάϊος", "maij"),
+            ("ἀρχαϊκός", "arhaik"),
+            ("ᾍδης", "adjes"),
+            ("Hāídēs", "hadjes"),
         ] {
             assert_eq!(adapt_greek(source, "noun").ruthenian, expected, "{source}");
         }

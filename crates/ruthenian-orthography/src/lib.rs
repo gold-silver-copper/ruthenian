@@ -404,41 +404,92 @@ impl Ruthenian {
     }
 }
 
-/// Osnova na `l` pjerjed suffiksom, izze jest imjel `ь` v naczali (`*-ьnъ`, `*-ьnikъ`, `*-ьskъ`,
-/// `*-ьstvo`, `*-ьcь`): tot `ь` jest umjagczil `l`, i mjagkostj ostajet: `djelo` → `djeljnyj`,
-/// `sjelo` → `sjeljskij`. `-ka` jest `*-ъka` i nje mjagczit: `palka`. Glagoljnoje `-nu-` jest
-/// `*-nǫ-`, bjez `ь`. `polnyj` jest `*pьlnъ`: tam suffiksa njet.
+/// Osnova pjerjed suffiksom, izze jest imjel jer v naczali. Dva zakona:
+///
+/// 1. Osnova na soglasnyj i `l r m n` poluczajet glasnyj mjezzdu jima, kogda jer suffiksogo jest
+///    padl pjerjed `n`, `k` ili `c`: `jadro` → `jadjernyj`, `pjesnja` → `pjesjenka`. Po `k g h`
+///    glasnyj jest `o`: `kukla` → `kukoljnyj`, `okno` → `okonnyj`. Pjerjed `-sk-` i `-stv-` to
+///    djelajet toljko `n`: `rovjenstvo`, no `bodrstvo`. Grupa, izze zvucznostj padajet, glasnogo
+///    nje trjebujet: `forma` → `formnyj`. Mjagkij znak pokazyvajet jer: `pisjmo` → `pisjemnyj`,
+///    `poljza` → `poljeznyj`, `sudjba` → `sudjebnyj`.
+/// 2. `ь` (`*-ьnъ`, `*-ьnikъ`, `*-ьskъ`, `*-ьstvo`, `*-ьcь`) jest umjagczil `l`, i mjagkostj
+///    ostajet: `djelo` → `djeljnyj`. `-ka` jest `*-ъka` i nje mjagczit: `palka`.
+///
+/// Glagoljnoje `-nu-` jest `*-nǫ-`, bjez jera. `polnyj` jest `*pьlnъ`: tam suffiksa njet.
 ///
 /// ```
-/// use ruthenian_orthography::before_front_jer;
-/// assert_eq!(before_front_jer("vjesn", "nyj"), "vjesjen");
-/// assert_eq!(before_front_jer("vojn", "nyj"), "vojen");
-/// assert_eq!(before_front_jer("rovn", "stvo"), "rovjen");
-/// assert_eq!(before_front_jer("djel", "nyj"), "djelj");
-/// assert_eq!(before_front_jer("sjel", "sk"), "sjelj");
-/// assert_eq!(before_front_jer("pal", "ka"), "pal");
-/// assert_eq!(before_front_jer("dom", "nyj"), "dom");
+/// use ruthenian_orthography::before_jer;
+/// for (stem, suffix, before) in [
+///     ("jadr", "nyj", "jadjer"),
+///     ("korablj", "nyj", "korabjelj"),
+///     ("kukl", "ka", "kukol"),
+///     ("okn", "nyj", "okon"),
+///     ("vjesn", "nyj", "vjesjen"),
+///     ("vojn", "nyj", "vojen"),
+///     ("rovn", "stvo", "rovjen"),
+///     ("bodr", "stvo", "bodr"),
+///     ("form", "nyj", "form"),
+///     ("pisjm", "nyj", "pisjem"),
+///     ("poljz", "nyj", "poljez"),
+///     ("sudjb", "nyj", "sudjeb"),
+///     ("djel", "nyj", "djelj"),
+///     ("sjel", "sk", "sjelj"),
+///     ("pal", "ka", "pal"),
+///     ("dom", "nyj", "dom"),
+/// ] {
+///     assert_eq!(before_jer(stem, suffix), before);
+/// }
 /// ```
+pub fn before_jer(stem: &str, suffix: &str) -> String {
+    let starts = |heads: &[&str]| heads.iter().any(|s| suffix.starts_with(s));
+    let nasal = starts(&["n"]) && !starts(&["nu"]);
+    let before_n = nasal || starts(&["sk", "stv"]);
+    let before_liquid = nasal || starts(&["k", "ce", "ca"]);
+    let full = open_cluster(stem, before_n, before_liquid);
+    before_front_jer(full.as_deref().unwrap_or(stem), suffix)
+}
+
+/// Toljko vtoroj zakon iz [`before_jer`]: mjagkoje `l` pjerjed suffiksom, izze jest imjel `ь`.
 pub fn before_front_jer(stem: &str, suffix: &str) -> String {
     let front = !suffix.starts_with("nu")
         && ["n", "sk", "stv", "c"]
             .iter()
             .any(|s| suffix.starts_with(s));
     if front && stem.ends_with('l') {
-        return format!("{stem}j");
+        format!("{stem}j")
+    } else {
+        stem.to_owned()
     }
-    // `*-Cьn-` + `*-ьn-`, `*-ьsk-`, `*-ьstv-`: the second jer falls and the first stays
-    // (`*vojьnьnъ`, `*orvьnьstvo`). Before `*-ьcь` the cases disagree.
-    let Some(head) = stem.strip_suffix('n').filter(|head| {
-        front
-            && !suffix.starts_with('c')
-            && !head.is_empty()
-            && !head.ends_with(['a', 'e', 'i', 'o', 'u', 'y', 'n'])
-    }) else {
-        return stem.to_owned();
+}
+
+/// Glasnyj v konjeczni grupi osnovy: `n` go trjebujet v `before_n`, `l r m` v `before_liquid`.
+/// Drugoj soglasnyj go trjebujet toljko po mjagkom znaku, izze jest ostatok jera.
+fn open_cluster(stem: &str, before_n: bool, before_liquid: bool) -> Option<String> {
+    let (hard, soft) = match stem.strip_suffix('j') {
+        Some(hard) => (hard, "j"),
+        None => (stem, ""),
+    };
+    let sonorant = hard.chars().last()?;
+    let head = hard.strip_suffix(sonorant)?;
+    let vowels = ['a', 'e', 'i', 'o', 'u', 'y'];
+    let last = head.chars().last().filter(|c| !vowels.contains(c))?;
+    let soft_sign = head
+        .strip_suffix('j')
+        .is_some_and(|h| !h.is_empty() && !h.ends_with(vowels));
+    let opens = match sonorant {
+        'n' => (before_n || before_liquid) && last != 'n',
+        'l' | 'r' => before_liquid && !matches!(last, 'l' | 'r' | 'n'),
+        'm' => before_liquid && !matches!(last, 'l' | 'r' | 'n' | 'm'),
+        'b' | 'z' | 'c' | 'd' | 't' | 'g' | 'k' => before_liquid && soft_sign,
+        _ => false,
     };
     let hush = ["j", "cz", "sz", "zz"].iter().any(|h| head.ends_with(h));
-    format!("{head}{}", if hush { "en" } else { "jen" })
+    let vowel = match last {
+        _ if hush => "e",
+        'k' | 'g' | 'h' => "o",
+        _ => "je",
+    };
+    opens.then(|| format!("{head}{vowel}{sonorant}{soft}"))
 }
 
 /// Kirillica → rusinskoje pisjmo.

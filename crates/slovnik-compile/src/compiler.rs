@@ -22,9 +22,9 @@ use crate::model::{
 };
 use crate::ortho::{
     apply_section_2_1_citation_form, cognate_aligned_fallback, consonants, east_slavic_l,
-    lemma_ortho, loan_shape, long_adjective_citation, long_stem, normalize_lookup_key,
-    restore_velar_infinitive, same_consonants, same_loan_consonants, sanitize_to_ruthenian_ascii,
-    slavic_ortho_to_ruthenian,
+    lawful_spelling, lemma_ortho, loan_shape, long_adjective_citation, long_stem,
+    normalize_lookup_key, restore_velar_infinitive, same_consonants, same_loan_consonants,
+    sanitize_to_ruthenian_ascii, slavic_ortho_to_ruthenian,
 };
 use crate::paradigm::generate_entry_forms;
 use crate::raw::{
@@ -431,7 +431,7 @@ fn map_slavic_suffix_to_qru(lang: &str, raw: &str) -> String {
         "ище" | "isko" | "iszcze" => "iszcze".to_owned(),
         "ок" | "ек" | "ek" => "ok".to_owned(),
         "ный" | "ний" | "ny" => "nyj".to_owned(),
-        "ский" | "ський" | "ski" => "skyj".to_owned(),
+        "ский" | "ський" | "ski" => "skij".to_owned(),
         "овать" | "увати" | "ować" | "аваць" | "ovat" | "ovati" | "овати" => {
             "ovatj".to_owned()
         }
@@ -440,8 +440,17 @@ fn map_slavic_suffix_to_qru(lang: &str, raw: &str) -> String {
         }
         "ать" | "ати" | "ać" | "аць" | "at" | "ati" => "atj".to_owned(),
         "нуть" | "нути" | "nąć" | "нуць" | "nout" | "nuti" => "nutj".to_owned(),
-        "ывать" | "ивать" => "yvatj".to_owned(),
-        _ => slavic_ortho_to_ruthenian(lang, trimmed),
+        "ывать" => "yvatj".to_owned(),
+        _ => {
+            let suffix = slavic_ortho_to_ruthenian(lang, trimmed);
+            // Ukrainian, Belarusian and Polish write the `i` of these suffixes as `y`.
+            match suffix.strip_prefix('y') {
+                Some(rest) if ["cz", "k", "st", "zm"].iter().any(|s| rest.starts_with(s)) => {
+                    format!("i{rest}")
+                }
+                _ => suffix,
+            }
+        }
     }
 }
 
@@ -451,7 +460,8 @@ fn cited_as(word: &str) -> &'static str {
 }
 
 /// The stem of a noun in `-ija` as `suffix` meets it. An international suffix
-/// in `i-` replaces the whole ending (`filosof-icznyj`, `avtonom-izm`), and
+/// in `i-` replaces the whole ending (`filosof-icznyj`, `avtonom-izm`), as `-ok` does
+/// (`svin-ok`), and
 /// `-on-`, `-log-`, `-metr` keep only its vowel (`informaci-onnyj`). A root that
 /// has no other vowel keeps everything: `zmij-inyj`.
 fn before_suffix<'a>(stem: &'a str, suffix: &str) -> &'a str {
@@ -461,7 +471,7 @@ fn before_suffix<'a>(stem: &'a str, suffix: &str) -> &'a str {
     else {
         return stem;
     };
-    if suffix.starts_with('i') {
+    if suffix.starts_with('i') || suffix == "ok" {
         short
     } else if ["on", "log", "metr"].iter().any(|s| suffix.starts_with(s)) {
         stem.strip_suffix('j').unwrap_or(stem)
@@ -498,9 +508,13 @@ fn keeps_infinitive_stem(lang: &str, attested: &str, verb: &str, suffix: &str) -
 }
 
 /// Whether the attested word shows that no jer stood between the last two consonants of its
-/// stem: `рейнский` from `Рейн` has none, `деревенский` and `равенство` have one.
+/// stem: `рейнский` from `Рейн` has none, `деревенский` and `ядерный` have one. In Czech and
+/// Serbo-Croatian `r` makes a syllable, so a cluster with it shows nothing.
 fn never_had_jer(lang: &str, attested: &str, suffix: &str) -> bool {
-    let Some(suffix) = ["sk", "stv"].into_iter().find(|s| suffix.starts_with(s)) else {
+    let Some(suffix) = ["sk", "stv", "n", "k", "c"]
+        .into_iter()
+        .find(|s| suffix.starts_with(s))
+    else {
         return false;
     };
     let word = slavic_ortho_to_ruthenian(lang, attested);
@@ -511,8 +525,17 @@ fn never_had_jer(lang: &str, attested: &str, suffix: &str) -> bool {
         .strip_suffix("ij")
         .unwrap_or(stem)
         .trim_end_matches('j');
-    stem.strip_suffix('n')
-        .is_some_and(|head| !head.is_empty() && !head.ends_with(['a', 'e', 'i', 'o', 'u', 'y']))
+    let sonorants: &[char] = match lang {
+        "cs" | "sh" | "mk" => &['l', 'm', 'n'],
+        _ => &['l', 'r', 'm', 'n'],
+    };
+    let vowels = ['a', 'e', 'i', 'o', 'u', 'y'];
+    let closed = |head: &str| !head.is_empty() && !head.ends_with(vowels);
+    let soft_sign = || {
+        let mut end = stem.chars().rev();
+        end.next().is_some_and(|c| !vowels.contains(&c)) && end.next() == Some('j')
+    };
+    stem.strip_suffix(sonorants).is_some_and(closed) || soft_sign()
 }
 
 /// Whether the attested word is its base with the last vowel, and then the suffix.
@@ -683,7 +706,11 @@ fn try_replay_derivation(
             .or_else(|| formed.strip_suffix("je"))
             .or_else(|| formed.strip_suffix('a'))
             .or_else(|| formed.strip_suffix('o'))
-            .or_else(|| formed.strip_suffix('j'))
+            // `doj-ka` keeps its consonant `j`; `korablj` has only a soft `l`.
+            .or_else(|| {
+                let stem = formed.strip_suffix('j')?;
+                (!stem.ends_with(['a', 'e', 'i', 'o', 'u', 'y'])).then_some(stem)
+            })
             .unwrap_or(&formed)
             .to_owned();
         if first_stem_is_verb == Some(true)
@@ -696,9 +723,9 @@ fn try_replay_derivation(
             // The spelling laws hold at this seam too: `stoj` + `janije` is `stojanije`.
             let stem = before_suffix(&s, suf);
             s = if never_had_jer(lang, attested, suf) {
-                join(stem, suf)
-            } else {
                 join(&ruthenian_orthography::before_front_jer(stem, suf), suf)
+            } else {
+                join(&ruthenian_orthography::before_jer(stem, suf), suf)
             };
         }
         steps.push(format!("suffix(§8): +{} -> {s}", suffixes.join("+")));
@@ -719,6 +746,23 @@ fn try_replay_derivation(
         if let Some(stem) = formed.strip_suffix('t') {
             formed = format!("{stem}tj");
         }
+    }
+
+    // The word is long when it is attested long, however its head is cited: `prost`, but
+    // `njeprostyj`. An inherited adjective gets its own citation later.
+    let long = ["ый", "ий", "ой", "ы", "і", "y", "ý", "i", "í"];
+    if pos == "adj"
+        && suffixes.is_empty()
+        && long.iter().any(|end| attested.ends_with(end))
+        && !formed.ends_with(['a', 'e', 'i', 'o', 'u', 'y', 'j'])
+    {
+        formed = ruthenian_core::adjective(
+            &formed,
+            ruthenian_core::Case::Nominative,
+            ruthenian_core::Number::Singular,
+            ruthenian_core::Gender::Masculine,
+            ruthenian_core::Animacy::Inanimate,
+        );
     }
 
     // West and South Slavic and Belarusian suffixes end in `-y`: the long form is `-yj` (§5).
@@ -2152,6 +2196,11 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
             spelled.to_owned()
         };
         let new_word = long_adjective_citation(&new_word, &pos, &entry.provenance);
+        let real_y = entry.provenance.layer == Layer::Layer1ProtoSlavic
+            || ["ru", "uk"]
+                .iter()
+                .any(|lang| entry.provenance.attested_sources.contains_key(*lang));
+        let new_word = lawful_spelling(new_word, &pos, real_y);
         let new_word = if pos == "adj" {
             cited_adjective(new_word)
         } else {
@@ -2483,13 +2532,19 @@ mod tests {
     #[test]
     fn a_loan_shows_that_its_stem_never_had_a_jer() {
         for (lang, word, suffix, never) in [
-            ("ru", "рейнский", "skyj", true),
-            ("pl", "alwernijski", "skyj", true),
-            ("ru", "деревенский", "skyj", false),
+            ("ru", "рейнский", "skij", true),
+            ("pl", "alwernijski", "skij", true),
+            ("ru", "деревенский", "skij", false),
             ("ru", "равенство", "stvo", false),
-            ("pl", "Dębiński", "skyj", false),
-            ("cs", "vojenský", "skyj", false),
+            ("pl", "Dębiński", "skij", false),
+            ("cs", "vojenský", "skij", false),
             ("ru", "сильный", "nyj", false),
+            ("ru", "ядерный", "nyj", false),
+            ("ru", "реформный", "nyj", true),
+            ("ru", "культный", "nyj", true),
+            ("ru", "судебный", "nyj", false),
+            ("cs", "jadrný", "nyj", false),
+            ("cs", "úmyslný", "nyj", true),
         ] {
             assert_eq!(super::never_had_jer(lang, word, suffix), never, "{word}");
         }
