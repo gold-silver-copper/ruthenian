@@ -450,7 +450,7 @@ fn unprefixed(mut stem: &str) -> &str {
 /// osnova i nastojaszczaja osnova. Pristavka ostajet sja pri oboju osnovu.
 ///
 /// `zzitj` i `plytj` nje pokazyvajut `v` nastojaszczoj osnovy (`zzivu`, `plyvu`), a `statj` jeje
-/// `n` (`stanu`, iz `*stanǫ`).
+/// `n` (`stanu`, iz `*stanǫ`); tak i `djetj` (`djenu`, iz `*děnǫ`).
 /// `idti` pokazyvajet svoju osnovu `id-` v citatnoj formi i v tablici nje
 /// stojit. Zadnjejazycznyje glagoly hranjat svoju osnovu pjerjed `-ti`
 /// (`pjekti` → `pjek-`, `mogti` → `mog-`, `tjekti` → `tjek-`, `bjerjegti` → `bjerjeg-`),
@@ -464,6 +464,7 @@ const HIDDEN_STEMS: &[(&str, &str, &str)] = &[
     ("zzitj", "zzi", "zziv"),
     ("plytj", "ply", "plyv"),
     ("statj", "sta", "stan"),
+    ("djetj", "dje", "djen"),
 ];
 
 /// Korni na samo `-i`, pervyj klas (§7.3): `bitj` → `biju`. To jest zakrytyj
@@ -506,24 +507,116 @@ pub fn hidden_stem_verbs() -> Vec<&'static str> {
         .collect()
 }
 
-/// Korjenj na glasnyj, jesli vsjo pjerjed jim jesut pristavki. `o-` jest pristavka toljko tut:
-/// `ozzitj` jest `o-` i `zzitj`, a `solitj` nje jest `s-`, `o-` i `litj`.
-fn vocalic_root(stem: &str) -> Option<&'static str> {
-    fn prefixes(rest: &str) -> bool {
-        rest.is_empty()
-            || PREFIXES
-                .iter()
-                .any(|prefix| rest.strip_prefix(prefix).is_some_and(prefixes))
+/// Jest li vsjo pjerjed korjenjem `root` rjad pristavok? `o-` i `u-` stojat toljko pri samom
+/// korjenji: `ozzitj`, no `odobritj` nje jest `o-`, `do-` i `britj`. `s-` i `v-` nje stojat
+/// pjerjed glasnym: `supitj` nje jest `s-`, `u-` i `pitj`. Pjerjed dvumja soglasnymi mozzet
+/// stojatj `-o-`: `sobratj'`, `sostatj`.
+fn is_prefixed(before: &str, root: &str) -> bool {
+    fn prefixes(before: &str) -> bool {
+        before.is_empty()
+            || PREFIXES.iter().any(|&prefix| {
+                // `do-` i `u-` nje stojat po inoj pristavci: `zadobritj`, `naduszitj`.
+                before.strip_prefix(prefix).is_some_and(|rest| {
+                    let barred: &[char] = match prefix {
+                        "s" | "v" => &['a', 'e', 'i', 'o', 'u', 'y', 'j', 'z'],
+                        "u" => return rest.is_empty(),
+                        _ => &[],
+                    };
+                    !rest.starts_with(barred)
+                        && !rest.starts_with("do")
+                        && rest != "u"
+                        && prefixes(rest)
+                })
+            })
     }
+    // `nje-` stojit pjerjed `do-` (`njedostatj`), a znak pjerjed `j` nje jest czastj pristavki.
+    let before = before
+        .strip_prefix("nje")
+        .filter(|rest| rest.starts_with("do"))
+        .unwrap_or(before);
+    let before = before.strip_suffix('\'').unwrap_or(before);
+    let cluster = !root.chars().nth(1).is_some_and(|c| "aeiouyj".contains(c));
+    match before.strip_suffix('o') {
+        Some("") => true,
+        Some(rest) if cluster && prefixes(rest) => true,
+        _ => prefixes(before),
+    }
+}
+
+/// Korjenj na glasnyj, jesli vsjo pjerjed jim jesut pristavki.
+fn vocalic_root(stem: &str) -> Option<&'static str> {
     let hidden = HIDDEN_STEMS.iter().map(|row| row.1);
     I_ROOTS.iter().copied().chain(hidden).find(|root| {
-        stem.strip_suffix(root).is_some_and(|before| {
-            // `s-` jest `so-` pjerjed `s` s soglasnym (§8.5): `sostatj`.
-            before == "so" && *root == "sta"
-                || prefixes(before.strip_prefix('o').unwrap_or(before))
-                || prefixes(before)
-        })
+        stem.strip_suffix(root)
+            .is_some_and(|before| is_prefixed(before, root))
     })
+}
+
+/// Nastojaszczaja osnova glagologo, czij korjenj nje imjejet glasnogo pjerjed `-atj'` (§7.3), i
+/// jego klas. Pristavka nje jest korjenj: `sobratj'` jest `so-` i `br-`.
+///
+/// | Korjenj | Zakon | Primjer |
+/// |---|---|---|
+/// | szumnyj i sonornyj | mjezzdu jimi sja vozvraszczajet glasnyj: `o` pjerjed `v`, inacze `je` | `bratj'`, `bjeru`; `gnatj'`, `zzenu`; `zvatj'`, `zovu` |
+/// | inyj rjad soglasnyh | niczto sja nje vozvraszczajet | `rvatj'`, `rvu`; `vratj'`, `vru`; `lgatj'`, `lgu` |
+/// | odin szipjaszczij, ili `j` po soglasnom: staryj nosovoj glasnyj | vozvraszczajet sja `n` | `naczatj'`, `nacznu`; `mjatj'`, `mnu` |
+/// | `j`, `nj` | toj zze nosovoj, no korjenj jest `im-` | `podnjatj'`, `podnimu` |
+fn bare_root(stem: &str) -> Option<(String, Class)> {
+    let onset = stem.strip_suffix('a')?;
+    let present = |root: &str| -> Option<(String, Class)> {
+        match root {
+            "j" => return Some(("im".to_string(), Class::Three)),
+            "nj" => return Some(("nim".to_string(), Class::Three)),
+            "klj" => return Some(("kljn".to_string(), Class::Three)),
+            "cz" | "zz" => return Some((format!("{root}n"), Class::Three)),
+            _ => {}
+        }
+        if let Some(bare) = root.strip_suffix('j') {
+            let nasal = ["m", "p", "t"].contains(&bare);
+            return nasal.then(|| (format!("{bare}n"), Class::Three));
+        }
+        if vowels(root) > 0 || root.contains('j') || ends_with_hushing(root) {
+            return None;
+        }
+        let (last, _) = root.char_indices().last()?;
+        let (before, sonorant) = root.split_at(last);
+        if before.is_empty() || ends_with_hushing(&format!("{before}{sonorant}")) {
+            return None;
+        }
+        let rises = "rlnv".contains(sonorant) && !before.ends_with(['r', 'l', 'n', 'v', 'm']);
+        let present = match sonorant {
+            _ if !rises => root.to_string(),
+            "v" => format!("{before}ov"),
+            "l" => format!("{}jelj", palatalize(before, Palatal::First)),
+            _ => join(
+                &palatalize(before, Palatal::First),
+                &format!("je{sonorant}"),
+            ),
+        };
+        Some((present, Class::Six))
+    };
+    onset.char_indices().rev().find_map(|(at, _)| {
+        let (before, root) = onset.split_at(at);
+        let (own, class) = present(root).filter(|_| is_prefixed(before, root))?;
+        Some((
+            format!("{}{own}", before.strip_suffix('\'').unwrap_or(before)),
+            class,
+        ))
+    })
+}
+
+/// Nje imjejet li korjenj glagologo na `-atj` svojego glasnogo (§7.3)? Takij glagol tjerjajet
+/// `a` v nastojaszczem vrjemji, jesli jego citatnaja forma nosit znak: `bratj'`, `bjeru`.
+///
+/// ```
+/// use ruthenian_core::verb::has_bare_root;
+/// assert!(has_bare_root("sobratj"));
+/// assert!(!has_bare_root("pisatj"));
+/// ```
+pub fn has_bare_root(word: &str) -> bool {
+    word.trim_end_matches('\'')
+        .strip_suffix("tj")
+        .is_some_and(|stem| bare_root(stem).is_some())
 }
 
 impl Verb {
@@ -623,7 +716,7 @@ impl Verb {
         let prefix = &stem[..stem.len() - root.len()];
         // `prosi-` i `uczi-` nje jesut `pro-` + `si-` i `u-` + `czi-`: takih
         // korjenjev njet, i `-i-` tu jest okonczanije osnovy.
-        let mono = vowels(root) == 1 && (!root.ends_with('i') || I_ROOTS.contains(&root));
+        let mono = vowels(root) == 1 && (!root.ends_with('i') || vocalic_root(stem).is_some());
         if ending == "ti" && (stem.ends_with(['j', 't']) || (stem.ends_with('d') && root != "id")) {
             return None;
         }
@@ -666,6 +759,15 @@ impl Verb {
             });
         }
         let infinitive = stem.to_string();
+        if let Some((present, class)) = bare_root(stem).filter(|_| marked) {
+            return Some(Self {
+                citation,
+                infinitive,
+                present,
+                mono,
+                class,
+            });
+        }
         let class = if infinitive.ends_with("ova") {
             Class::Two
         } else if infinitive.ends_with("nu") {
@@ -720,7 +822,7 @@ impl Verb {
     /// Pjerjed `j` i pjerjednim glasnym zadnjejazycznyj soglasnyj pjervogo
     /// klasogo poluczajet pjervuju palatalizaciju (§2.4): `mogu`, `mozzesz`.
     fn join_present(&self, ending: &str) -> String {
-        if self.class == Class::One
+        if !self.class.second_conjugation()
             && self.present.ends_with(['k', 'g', 'h'])
             && ending.starts_with(['j', 'i', 'e'])
         {
@@ -769,6 +871,20 @@ impl Verb {
 /// // Class 6, which the word-final mark selects.
 /// assert_eq!(verb("pisatj'", First, Singular), "piszu");
 /// assert_eq!(verb("pisatj'", Second, Singular), "piszesz");
+/// // A root with no vowel of its own shows it in the present.
+/// assert_eq!(verb("sobratj'", First, Singular), "sobjeru");
+/// assert_eq!(verb("gnatj'", First, Singular), "zzenu");
+/// assert_eq!(verb("zvatj'", Third, Singular), "zovjet");
+/// assert_eq!(verb("lgatj'", Second, Singular), "lzzesz");
+/// assert_eq!(verb("vratj'", First, Singular), "vru");
+/// assert_eq!(verb("naczatj'", Third, Singular), "nacznjet");
+/// assert_eq!(verb("podnjatj'", First, Singular), "podnimu");
+/// // `s-` and `u-` in `supitj` and `o-`, `do-` in `odobritj` are no prefixes.
+/// assert_eq!(verb("supitj", First, Singular), "suplju");
+/// assert_eq!(verb("odobritj", Third, Singular), "odobrit");
+/// assert_eq!(verb("naduszitj", Third, Singular), "naduszit");
+/// assert_eq!(verb("ob'jatj'", First, Singular), "obimu");
+/// assert_eq!(verb("odjetj", First, Singular), "odjenu");
 /// // Without the mark it is class 1 and a different verb.
 /// assert_eq!(verb("pisatj", First, Singular), "pisaju");
 /// ```

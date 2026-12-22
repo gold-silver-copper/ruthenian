@@ -399,10 +399,12 @@ fn stem(w: &str, pos: Pos) -> &str {
 /// Stavit glagoljnuju pristavku (§8.5). Pjerjed `idti` pristavka na soglasnyj
 /// prinimajet svoju polnuju formu, jako v pravili `go_prefix` zvukovyh zakonov:
 /// `otoidti`, `soidti`, `voidti`. Tak i `s-` pjerjed `s` ili `z` s drugim soglasnym:
-/// `sostojatj`, `soznatj`, no `ssaditj`.
+/// `sostojatj`, `soznatj`, no `ssaditj`. Mjezzdu soglasnym pristavki i `j` korjenjego stojit
+/// znak: `s'jesti` jest `s-` i `jesti`, a `sjesti` jest inyj glagol.
 ///
 /// ```
 /// use slovnik_ling::attach_prefix;
+/// assert_eq!(attach_prefix("s", "jesti"), "s'jesti");
 /// assert_eq!(attach_prefix("do", "pjekti"), "dopjekti");
 /// assert_eq!(attach_prefix("ot", "idti"), "otoidti");
 /// assert_eq!(attach_prefix("pri", "idti"), "priidti");
@@ -418,7 +420,13 @@ pub fn attach_prefix(prefix: &str, verb: &str) -> String {
         && verb
             .strip_prefix(['s', 'z'])
             .is_some_and(|rest| !rest.starts_with(['a', 'e', 'i', 'o', 'u', 'y', 'j', 'z']));
-    format!("{prefix}{}{verb}", if full || cluster { "o" } else { "" })
+    let hard = !prefix.is_empty() && !prefix.ends_with(['a', 'e', 'i', 'o', 'u', 'y', '-', '\'']);
+    let seam = match verb.to_lowercase().starts_with('j') && hard {
+        true => "'",
+        false if full || cluster => "o",
+        false => "",
+    };
+    format!("{prefix}{seam}{verb}")
 }
 
 /// Glagol jako ishodnoje slovo: citatnaja forma i infinitivnaja osnova.

@@ -306,7 +306,16 @@ pub fn normalize_psl(proto: &str) -> String {
         out.push(mapped);
     }
 
-    out
+    // `*orz-ruxъ`: a hyphen inside marks only the seam of the reconstruction.
+    let (core, start) = match out.strip_prefix('-') {
+        Some(core) => (core, "-"),
+        None => (out.as_str(), ""),
+    };
+    let (core, end) = match core.strip_suffix('-') {
+        Some(core) => (core, "-"),
+        None => (core, ""),
+    };
+    format!("{start}{}{end}", core.replace('-', ""))
 }
 
 /// Srjednij rod na `*-ę` jest v slovarji s osnovoj inyh padjezzev i s `-o`: `*jьmę` → `*jьmeno`,
