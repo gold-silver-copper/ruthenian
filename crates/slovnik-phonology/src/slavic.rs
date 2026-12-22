@@ -213,6 +213,15 @@ pub fn ru_to_ruthenian(word: &str) -> String {
             'і' | 'І' => pre.push('и'),
             'ѳ' | 'Ѳ' => pre.push('ф'),
             'ѵ' | 'Ѵ' => pre.push('и'),
+            // Vostocznyje otvjety nosovyh i jotovanyh: `мѫжь` → `muzz`, `мѣсѧць` → `mjesjac`.
+            'ꙗ' | 'ѧ' | 'ѩ' => pre.push('я'),
+            'Ꙗ' | 'Ѧ' | 'Ѩ' => pre.push('Я'),
+            'ѫ' | 'ꙋ' => pre.push('у'),
+            'Ѫ' | 'Ꙋ' => pre.push('У'),
+            'ѭ' => pre.push('ю'),
+            'ѥ' => pre.push('е'),
+            'ꙑ' => pre.push('ы'),
+            'ѡ' => pre.push('о'),
             other => pre.push(other),
         }
     }
@@ -622,6 +631,10 @@ fn single_consonants(word: &str) -> String {
 pub fn slavic_ortho_to_ruthenian(lang: &str, word: &str) -> String {
     single_consonants(&match lang {
         "ru" | "orv" => ru_to_ruthenian(word),
+        // Statja citujet i staryje slova (`ꙗщъ`): jih czitajut staryje zakony.
+        "uk" | "be" if word.contains(['ꙗ', 'ѥ', 'ѧ', 'ѩ', 'ѫ', 'ѭ', 'ѣ', 'ѡ', 'ꙋ', 'ꙑ']) => {
+            ru_to_ruthenian(word)
+        }
         "uk" | "be" => east_slavic_laws(lang, &east_slavic_letters(lang, word)),
         "pl" => sanitize_to_ruthenian_ascii(&laws(lang).apply(&letters(lang, word))),
         "cu" => ocs_to_ruthenian(word),

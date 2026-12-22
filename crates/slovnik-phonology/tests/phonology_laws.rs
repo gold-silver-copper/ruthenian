@@ -1368,3 +1368,18 @@ fn a_foreign_citation_form_of_a_verb_becomes_an_infinitive() {
         assert_eq!(form.as_deref(), Some(verb), "{lang}:{word}");
     }
 }
+
+#[test]
+fn an_old_word_is_read_by_the_old_laws_in_every_east_slavic_entry() {
+    use slovnik_phonology::slavic::slavic_ortho_to_ruthenian;
+    assert_eq!(slavic_ortho_to_ruthenian("orv", "мѧта"), "mjata");
+    assert_eq!(slavic_ortho_to_ruthenian("orv", "дꙋга"), "duga");
+    assert_eq!(slavic_ortho_to_ruthenian("orv", "мѫка"), "muka");
+    for lang in ["uk", "be"] {
+        assert_eq!(
+            slavic_ortho_to_ruthenian(lang, "ꙗщъ"),
+            slavic_ortho_to_ruthenian("orv", "ꙗщъ")
+        );
+        assert!(slavic_ortho_to_ruthenian(lang, "ꙗщъ").starts_with("ja"));
+    }
+}
