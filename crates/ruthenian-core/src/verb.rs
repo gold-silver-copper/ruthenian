@@ -38,10 +38,10 @@
 //! njeljzja vyrazitj inym sposobom.
 //!
 //! Pjervym jest byl ustranjen aorist. Jego jedinstvjennaja diagnosticzeskaja forma
-//! jest golaja osnova v vtorom i trjetom lici jedinstvjennogo czislogo, i ta forma
+//! jest golaja osnova v vtorom i trjetjem lici jedinstvjennogo czislogo, i ta forma
 //! **sovpadajet**: `dvinutj` davajet `dvinu` i v pjervom lici jedinstvjennogo
-//! czislogo nastojaszczego vrjemjy, i v vtorom i trjetom lici jedinstvjennogo
-//! czislogo aoristogo — v kazzdom glagoli trjetogo klasogo.
+//! czislogo nastojaszczego vrjemjy, i v vtorom i trjetjem lici jedinstvjennogo
+//! czislogo aoristogo — v kazzdom glagoli trjetjego klasogo.
 //!
 //! Za jim jest sljedoval impjerfjekt. Bjez aoristogo on juzze nje jest byl
 //! *impjerfjekt*, a toliko «sintjeticzeskoje proszedszeje», kotoroje sja niczemu
@@ -98,7 +98,7 @@
 //! | `s` → `sz` | `z` → `zz` | `h` → `sz` | |
 //!
 //! Pjervaja dvje stroci jestje **additivni**: soglasnyj jest sohranjen, i rjefljeks
-//! sljedujet za jim. Trjetaja stroka jest **zamjenjajuszczaja**.
+//! sljedujet za jim. Trjetjaja stroka jest **zamjenjajuszczaja**.
 //!
 //! ```text
 //! vidjetj  → vidzz-    vidzzu     (korjenj vid- jest jeszcze viden)
@@ -225,7 +225,7 @@
 //!
 //! ## §7.2a Oprjedjeljenoje i njeoprjedjeljenoje dvizzenije
 //!
-//! Trjetaja osj, kotoraja pjerjesjekajet vid; ona jest unasljedovana iz
+//! Trjetjaja osj, kotoraja pjerjesjekajet vid; ona jest unasljedovana iz
 //! starocjerkovnoslavjanska jazyka. Oba czljena jestje **njesovjerszenna**; ona
 //! sja rozliczajetje napravljenijem.
 //!
@@ -243,10 +243,10 @@
 //! starocjerkovnoslavjanskom jazyci i nosit smysl, kotoryj niczto inoje nje
 //! vyrazzajet.
 //!
-//! ## §7.10 Trjetoje lico povjelitjeljnogo naklonjenijego
+//! ## §7.10 Trjetjeje lico povjelitjeljnogo naklonjenijego
 //!
-//! **Trjetoje lico: czastica + izjavitjeljnoje naklonjenije nastojaszczego
-//! vrjemjy.** Ni odin slavjanskij jazyk nje strojit sintjeticzeskogo trjetogo
+//! **Trjetjeje lico: czastica + izjavitjeljnoje naklonjenije nastojaszczego
+//! vrjemjy.** Ni odin slavjanskij jazyk nje strojit sintjeticzeskogo trjetjego
 //! licogo povjelitjeljnogo naklonjenijego, i rusinskij takozze. Tri czasticy jesut
 //! rozrjeszeny, i jih mozzno zamjenjatj odinu inoj — to jest djelo stiljego i
 //! vkusogo, a nje grammatiki:
@@ -805,7 +805,7 @@ crate::dsl::table! {
     /// `czitatj`: `czitaju, czitajesz, czitajet` · `czitajevje, czitajeta, czitajetje`
     /// · `czitajemy, czitajetje, czitajut`.
     ///
-    /// Cjelaja raznica jest tjematiczeskij glasnyj: `-je-` protiv `-i-`, i trjetoje
+    /// Cjelaja raznica jest tjematiczeskij glasnyj: `-je-` protiv `-i-`, i trjetjeje
     /// lico mnozzestvjennogo czislogo `-ut` protiv `-jat`. Stroki pjervogo licogo
     /// jedinstvjennogo czislogo **namjerjeno nje jest**: to jest `-u`/`-ju`, i rjeszajet
     /// mutacija samoj osnovy (§7.4). To jest logika o osnovi, a nje jaczejka toj
@@ -831,7 +831,7 @@ crate::dsl::table! {
 /// | 2 | `czitaj` | `czitajta` | `czitajtje` |
 /// | 1 (pobuditjeljnoje) | — | `czitajvje` | `czitajmy` |
 ///
-/// **Sintjeticzeskogo trjetogo licogo i pjervogo licogo jedinstvjennogo czislogo
+/// **Sintjeticzeskogo trjetjego licogo i pjervogo licogo jedinstvjennogo czislogo
 /// nje jest.** Ni odin slavjanskij jazyk jih nje strojit, i §7.10 trjebujet
 /// czasticu i izjavitjeljnoje naklonjenije nastojaszczego vrjemjy — `da idjet`,
 /// `nehaj idjet`, `pustj idjet`. Dlja tjeh jaczejkov funkcija vozvraszczajet imjenno
@@ -898,7 +898,7 @@ crate::dsl::table! {
     /// povjelitjeljnoj osnovi.
     ///
     /// Ta osnova jest nastojaszczaja osnova i `-i`, ili golaja osnova po `j`.
-    /// Trjetoje lico i pjervoje lico jedinstvjennogo czislogo nje imjat stroki: ni
+    /// Trjetjeje lico i pjervoje lico jedinstvjennogo czislogo nje imjat stroki: ni
     /// odin slavjanskij jazyk jih nje strojit, i ukazanaja zamjena jest forma
     /// nastojaszczego vrjemjy, k kotoroj sja czastica prisojedinjajet (`da idjet`).
     pub const IMPERATIVE: [(Person, Number); 1] = [
@@ -1052,7 +1052,7 @@ pub fn infinitive_stem<'a>(word: impl Into<VerbLemma<'a>>) -> String {
 /// **Odina iz tjem formam jest praviljna i nje jest zapisana ni v odinom mjesti.**
 /// Priczastije jest pravilo §7.7 na osnovi `by-`, i jego davajet obycznyj
 /// mjehanizm iz citatnoj formy `bytj`. Suppletivny jesut nastojaszczeje vrjemja,
-/// buduszczeje vrjemja i povjelitjeljnoje naklonjenije — dva korjenja i trjetaja
+/// buduszczeje vrjemja i povjelitjeljnoje naklonjenije — dva korjenja i trjetjaja
 /// osnova; a jako v jazyci juzze nje jest paramjetrogo dlja vrjemjy, kazzdoje imit
 /// svoju funkciju: [`bytj`], [`future_auxiliary`] i [`imperative`].
 ///
@@ -1079,7 +1079,7 @@ pub fn infinitive_stem<'a>(word: impl Into<VerbLemma<'a>>) -> String {
 /// djerivacijy bjez izmjenjenijego, ot praindojevropjejska jazyka czerjez
 /// starocjerkovnoslavjanskij (`ѥси`) do starorusska (`еси`).
 ///
-/// Toliko dvje jaczejci jestje sobstvjenno rusinski. Trjetoje lico
+/// Toliko dvje jaczejci jestje sobstvjenno rusinski. Trjetjeje lico
 /// mnozzestvjennogo czislogo jest bylo `sǫtъ` — praindojevropjejskaja **nuljevaja
 /// stupjenj** `*h₁s-énti`, ablaut togo rodogo, kotoryj §2.5 i §3.9 ustranjajut v
 /// vsjakom inom mjesti. Ono jest vyrovnjano v `jes-` + `-ut`: `jesut`, jako

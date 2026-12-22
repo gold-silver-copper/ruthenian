@@ -297,7 +297,7 @@ pub(crate) fn ends_with_hushing(stem: &str) -> bool {
 /// nastojaszczije okonczanija glagologo (`piszesz`, §7.3), sravnitjeljnuju
 /// stjepjenj (`dorozzejsz`, §4.3), mjagkije osnovy srjednogo rodogo na
 /// szipjaszczij (`czudoviszcze`, `czudoviszczego`, `czudoviszczem`, §3.4) i
-/// mnozzestvjennoje czislo trjetogo sklonjenijego (`notczev`, `notczam`, §3.6).
+/// mnozzestvjennoje czislo trjetjego sklonjenijego (`notczev`, `notczam`, §3.6).
 /// Tvjerdyje osnovy na szipjaszczij i na `c` prinimajut tvjerdyje okonczanija
 /// `-om` i `-ogo` (`nozzom`, `otjecogo`) bjez izmjenjenijego.
 ///

@@ -1044,11 +1044,15 @@ pub fn segment_slavic_word(word: &str, known_roots: &BTreeSet<String>) -> Option
                     roots.insert(format!("{b}{from}"));
                 }
             }
-            // `kriljnyj` is `kril` + `nyj`: the suffix has softened the `l`.
-            if let Some(hard) = base.strip_suffix('j')
-                && ruthenian_orthography::before_front_jer(hard, suffix) == base
+            // `kriljnyj` is `kril` + `nyj` and `rovjenstvo` is `rovn` + `stvo`: undo what the
+            // front jer of the suffix did to the stem.
+            let bare = |end: &str, own: &str| Some(format!("{}{own}", base.strip_suffix(end)?));
+            for hard in [bare("j", ""), bare("jen", "n"), bare("en", "n")]
+                .into_iter()
+                .flatten()
+                .filter(|hard| ruthenian_orthography::before_front_jer(hard, suffix) == base)
             {
-                roots.insert(hard.to_owned());
+                roots.insert(hard);
             }
             for root in roots {
                 if !known_roots.contains(&root) {

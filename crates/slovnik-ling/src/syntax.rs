@@ -310,7 +310,7 @@ fn open(m: &MorphAnalysis) -> bool {
     matches!(m.pos, Pos::Noun | Pos::Adjective | Pos::Verb) && m.lemma != "bytj"
 }
 
-/// Czi rozbor jest prikaz: povjelitjeljnaja forma vtorogo licogo. V pjervom i trjetom lici ona
+/// Czi rozbor jest prikaz: povjelitjeljnaja forma vtorogo licogo. V pjervom i trjetjem lici ona
 /// sovpadajet s nastojaszczim vrjemjenjem.
 fn command(m: &MorphAnalysis) -> bool {
     m.form == "imperative" && m.person == Some(r::Person::Second) && m.lemma != "bytj"
@@ -567,7 +567,7 @@ pub fn place_clitics(
 /// oprjedjelitjeljev: `ta dobraja kniga`, a nje `*ta dobra kniga`.
 ///
 /// **Soglasovanije v dvojstvjennom czisli jest objazatjeljno.** Dva prjedmjeta
-/// trjebujetje dvojstvjennyh oprjedjelitjeljev i dvojstvjennogo glagologo trjetogo
+/// trjebujetje dvojstvjennyh oprjedjelitjeljev i dvojstvjennogo glagologo trjetjego
 /// licogo (§7.4, §7.9): `ta dobraja knizi jestje` (`those two good books are`),
 /// `dva Druga idjetje`. Formy na `-ta` (`jesta`, `idjeta`) jesut vtoroje lico
 /// dvojstvjennogo czislogo (`va jesta`).
@@ -826,7 +826,7 @@ fn check_predicate(
 /// - **Glagol i podljezzaszczeje (§10.2).** Licznyj glagol sja soglasujet s
 ///   podljezzaszczim v lici i czisli (`verb`). Podljezzaszczeje jest pjervaja
 ///   imjennaja gruppa bjez prjedlogogo v imjenitjeljnom padjezzi: licznoje
-///   mjestoimjenije ili izvjestnoje suszczestvitjeljnoje. Trjetoje lico
+///   mjestoimjenije ili izvjestnoje suszczestvitjeljnoje. Trjetjeje lico
 ///   dvojstvjennogo czislogo jest `-jetje`/`-itje`/`jestje` (§7.4, §7.9).
 /// - **Sravnjenije (§4.3).** Sravnitjeljnaja stjepjenj trjebujet otlozznogo
 ///   padjezzogo: `dobrjejszij brata`. Takoje prilagatjeljnoje nje jest

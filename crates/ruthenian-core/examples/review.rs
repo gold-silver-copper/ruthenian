@@ -356,7 +356,7 @@ fn numerals() {
                         Gender::Masculine,
                         Animacy::Inanimate,
                     ),
-                    &["trjetyj"],
+                    &["trjetjyj"],
                 ),
                 short_adjective(
                     &s,

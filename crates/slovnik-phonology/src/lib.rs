@@ -29,7 +29,7 @@
 //! jazyku.** Iz sjega pravila jestje dva iskljuczeniji: **jatj** i **vtoraja
 //! palatalizacija**. Russkij jazyk jest utratil i to, i drugoje. Grammatika
 //! starocjerkovnoslavjanskogo tipa bjez jeju nje sposobna rozliczatj vosjemj
-//! padjezzov (§2.4, §3.1). Trjetoje otstupljenije jest additivnyj refljeks
+//! padjezzov (§2.4, §3.1). Trjetjeje otstupljenije jest additivnyj refljeks
 //! `*tj`, `*dj` (§2.6); ono jest prinjato radi prozracznosti korjenjego, a nje
 //! radi grammaticzeskoj katjegorijy.
 //!

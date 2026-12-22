@@ -801,7 +801,7 @@ fn slavic_infinitive(lang: &str, form: &str) -> String {
         }
     }
     if lang == "mk" {
-        // Makjedonskij slovarj piszet trjetoje lico.
+        // Makjedonskij slovarj piszet trjetjeje lico.
         for (source, target) in [("a", "atj"), ("i", "itj"), ("nje", "nutj"), ("ne", "nutj")] {
             if let Some(stem) = form.strip_suffix(source) {
                 return format!("{stem}{target}");
