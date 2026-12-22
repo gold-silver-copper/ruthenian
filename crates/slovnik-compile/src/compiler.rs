@@ -969,6 +969,62 @@ fn join_one_etymon(
     aliases
 }
 
+/// A prefix does not change the class of a verb (§7.3). A verb in `-atj` whose own sources show no
+/// present follows the same verb where they do, or else its base: `napisatj` and `vykriczatj`
+/// follow `pisatj'`, `kriczatj'`.
+fn inherited_marks<'a>(
+    keys: impl Iterator<Item = &'a EntryKey>,
+    hints: &BTreeMap<EntryKey, GrammaticalHints>,
+) -> BTreeSet<EntryKey> {
+    // A borrowed homonym is another word: German `pissen` says nothing about `*pьsati`.
+    let is_foreign = |id: &str| {
+        id.split_once(':')
+            .is_some_and(|(donor, _)| donor != "root" && !crate::origin::SLAVIC.contains(&donor))
+    };
+    let mut silent = Vec::new();
+    let mut votes: BTreeMap<&str, (u32, u32)> = BTreeMap::new();
+    for key in keys.filter(|key| key.1 == "verb" && key.0.ends_with("atj") && !key.0.contains(' '))
+    {
+        let (yes, no) = hints
+            .get(key)
+            .map_or((0, 0), |h| (h.softened, h.unsoftened));
+        if yes == no && !is_foreign(&key.2) {
+            silent.push(key);
+        }
+        let sum = votes.entry(&key.0).or_default();
+        *sum = (sum.0.saturating_add(yes), sum.1.saturating_add(no));
+    }
+    let prefixes: BTreeSet<&str> = VERB_PREFIX_SPELLINGS.iter().map(|row| row.2).collect();
+    let shown = |word: &str| {
+        votes
+            .get(word)
+            .filter(|(yes, no)| yes != no)
+            .map(|(yes, no)| yes > no)
+    };
+    let follows = |word: &str| {
+        let mut bases = vec![word];
+        while let Some(base) = bases.pop() {
+            if let Some(marked) = shown(base) {
+                return marked;
+            }
+            // The shortest prefix is tried last, so the longest one is read first.
+            let mut rests: Vec<&str> = prefixes
+                .iter()
+                .filter_map(|prefix| base.strip_prefix(prefix))
+                .filter(|rest| votes.contains_key(rest))
+                .collect();
+            rests.sort_by_key(|rest| std::cmp::Reverse(rest.len()));
+            bases.extend(rests);
+        }
+        false
+    };
+    silent
+        .into_iter()
+        .filter(|key| follows(&key.0))
+        .cloned()
+        .collect()
+}
+
 // An unknown origin never creates a homonym. Attach its attestations to the
 // best-supported known origin after citation spelling (including case) is fixed.
 fn resolve_unknown(
@@ -2026,9 +2082,12 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
     //     `'` mark, animate noun capitalization) BEFORE synonym ranking & paradigms!
     let mut rename_map: BTreeMap<EntryKey, String> = BTreeMap::new();
     let mut normalized_entries: BTreeMap<EntryKey, CompiledEntry> = BTreeMap::new();
+    let heirs = inherited_marks(entries.keys(), &grammatical_hints);
     for (key, mut entry) in entries {
         let (old_word, pos, id) = key.clone();
-        let new_word = if let Some(hints) = grammatical_hints.get(&key) {
+        let new_word = if heirs.contains(&key) {
+            format!("{old_word}'")
+        } else if let Some(hints) = grammatical_hints.get(&key) {
             apply_section_2_1_citation_form(&old_word, &pos, hints)
         } else {
             old_word.clone()
@@ -2286,6 +2345,40 @@ mod tests {
         assert!(lends_gender("отрасль", "*otraslъ"));
         assert!(lends_gender("plecha", "*plešь"));
         assert!(lends_gender("вода", "*voda"));
+    }
+
+    #[test]
+    fn a_verb_without_a_present_follows_its_base() {
+        use super::{BTreeMap, GrammaticalHints, inherited_marks};
+        let key = |word: &str, id: &str| (word.to_owned(), "verb".to_owned(), id.to_owned());
+        let mut hints = BTreeMap::new();
+        let mut vote = |word: &str, softened, unsoftened| {
+            let hint = GrammaticalHints {
+                softened,
+                unsoftened,
+                ..Default::default()
+            };
+            hints.insert(key(word, "a"), hint);
+        };
+        vote("kriczatj", 2, 0);
+        vote("sluszatj", 0, 2);
+        vote("pokazatj", 0, 0);
+        vote("kazatj", 3, 0);
+        vote("nakazatj", 0, 1);
+        let keys = [
+            key("kriczatj", "a"),
+            key("kriczatj", "b"),
+            key("vykriczatj", "c"),
+            key("vysluszatj", "c"),
+            key("kriczatj", "de:x"),
+            key("sluszatj", "a"),
+            key("kazatj", "a"),
+            key("pokazatj", "a"),
+            key("nakazatj", "a"),
+        ];
+        let marked = inherited_marks(keys.iter(), &hints);
+        let words: Vec<&str> = marked.iter().map(|key| key.0.as_str()).collect();
+        assert_eq!(words, ["kriczatj", "pokazatj", "vykriczatj"]);
     }
 
     #[test]

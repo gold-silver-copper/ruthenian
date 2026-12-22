@@ -1,6 +1,6 @@
 # ruthenian-core conformance corpus
 # the paradigm cells the grammar states; edit a cell only with the rule that produces it
-# rows	787
+# rows	798
 pos	lemma	features	form	section
 noun	dom	Nominative.Singular	dom	3.3
 noun	dom	Vocative.Singular	domje	3.3
@@ -656,6 +656,17 @@ verb	czitatj	Third.Plural	czitajut	7.4
 verb	pisatj'	First.Singular	piszu	7.3
 verb	pisatj'	Second.Singular	piszesz	7.3
 verb	pisatj'	Third.Singular	piszet	7.3
+verb	djerzzatj'	First.Singular	djerzzu	7.3
+verb	djerzzatj'	Second.Singular	djerzzisz	7.3
+verb	djerzzatj'	Third.Plural	djerzzat	7.3
+verb	stojatj'	First.Singular	stoju	7.3
+verb	stojatj'	Third.Singular	stojit	7.3
+verb	stojatj'	Third.Plural	stojat	7.3
+verb	sjejatj'	Third.Singular	sjejet	7.3
+verb	sjejatj'	Third.Plural	sjejut	7.3
+verb	sluszatj	Third.Singular	sluszajet	7.3
+verb	rosti	First.Singular	rostu	7.3
+verb	vyrosti	Third.Singular	vyrostjet	7.3
 future_auxiliary	-	First.Singular	budu	7.8
 future_auxiliary	-	Second.Singular	budjesz	7.8
 future_auxiliary	-	Third.Singular	budjet	7.8
