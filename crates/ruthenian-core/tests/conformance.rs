@@ -362,6 +362,8 @@ fn labial_mutation() {
         ("vosstanovitj", "vosstanovlju"),
         ("njegodovatj", "njegoduju"),
         ("tjerjetj'", "tjeru"),
+        ("plakatj'", "placzu"),
+        ("dvigatj'", "dvizzu"),
     ] {
         assert_eq!(verb(lemma, Person::First, Number::Singular), expected);
     }

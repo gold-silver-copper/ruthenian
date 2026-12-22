@@ -855,6 +855,13 @@ pub fn extract_grammatical_hints(entry: &RawEntry, weight: u32) -> GrammaticalHi
         }
     }
 
+    // `nauczycielka` is a teacher: the first meaning is a person or an animal.
+    let first = entry.senses.iter().flat_map(|sense| &sense.glosses).next();
+    if first.is_some_and(|gloss| gloss.starts_with("female equivalent of ")) {
+        saw_anim = true;
+        saw_inan = false;
+    }
+
     if saw_masc {
         hints.masculine = weight;
     }
