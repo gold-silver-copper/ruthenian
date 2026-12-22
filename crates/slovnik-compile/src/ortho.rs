@@ -84,9 +84,10 @@ fn cited_in_its_gender(word: &str, hints: &GrammaticalHints) -> String {
 ///    (`noczj` → `noczj'`, `myszj` → `myszj'`, `kostj` → `kostj'`).
 /// 3. Animate nouns: capitalize the first ASCII letter (`drug` → `Drug`, `muzz` → `Muzz`).
 pub fn apply_section_2_1_citation_form(word: &str, pos: &str, hints: &GrammaticalHints) -> String {
-    // Class 6 is cited with the mark (§2.1, §7.3): `pisatj'`, `pisz-`.
+    // A verb that drops the vowel before `-tj` is cited with the mark (§2.1, §7.3): `pisatj'`,
+    // `pisz-`; `vidjetj'`, `vid-`.
     if pos == "verb"
-        && word.ends_with("atj")
+        && (word.ends_with("atj") || word.ends_with("etj"))
         && !word.contains(' ')
         && hints.softened > hints.unsoftened
     {

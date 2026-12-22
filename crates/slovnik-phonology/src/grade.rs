@@ -1,7 +1,7 @@
 //! Stupjeni glasnogo v praslavjanskom korjenji.
 //!
 //! Staryj korjenj nje jest `tek` ili `tok`, a `t_k` s mjestom dlja glasnogo.
-//! Glasnyj vybirajet slovoobrazovanije: glagol `*tekti` imit `e`, a slova
+//! Glasnyj vybirajet slovoobrazovanije: glagol `*tekti` imjejet `e`, a slova
 //! `*tokъ` i `*točiti` imjut `o`. Sjej modulj strojit taky slova iz odinogo
 //! korjenja. On nje znajet, jest li slovo zasvjedjetjeljstvovano.
 //!

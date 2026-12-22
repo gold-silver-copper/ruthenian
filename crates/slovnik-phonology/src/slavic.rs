@@ -632,7 +632,7 @@ pub fn slavic_ortho_to_ruthenian(lang: &str, word: &str) -> String {
     })
 }
 
-/// Imja djejstvija na `*-ьje` imit v kazzdom jazyci svoj konjec (cz. `-ní`, polj. `-nie`, sjerb.
+/// Imja djejstvija na `*-ьje` imjejet v kazzdom jazyci svoj konjec (cz. `-ní`, polj. `-nie`, sjerb.
 /// `-nje`), a rusinskij konjec jest `-ije`.
 fn verbal_noun(lang: &str, form: String) -> String {
     let endings: &[&str] = match lang {
@@ -714,7 +714,7 @@ pub fn lemma_ortho(lang: &str, word: &str, pos: &str) -> String {
         return form;
     }
     // The sanitizer trims a word-final apostrophe, so recover short s' from the source.
-    // Bolgarskoje `търся` nje imit vozvratnogo `sja`: bolgarskij i makjedonskij piszut jego otdjeljno.
+    // Bolgarskoje `търся` nje imjejet vozvratnogo `sja`: bolgarskij i makjedonskij piszut jego otdjeljno.
     let reflexive = !matches!(lang, "bg" | "mk");
     let base = form
         .strip_suffix("sja")

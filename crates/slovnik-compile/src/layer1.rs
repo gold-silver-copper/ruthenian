@@ -21,7 +21,7 @@ use crate::model::{
 use crate::ortho::{normalize_lookup_key, sanitize_to_ruthenian_ascii};
 use crate::raw::{
     GrammaticalHints, RawDescendant, RawEntry, RawForm, canonical_pos, extract_grammatical_hints,
-    extract_sense_glosses,
+    extract_sense_glosses, proto_pos,
 };
 
 /// A link from an attested Slavic descendant `(lang, normalized_word)` to a
@@ -431,9 +431,10 @@ pub fn run_layer1(
         if line.trim().is_empty() {
             continue;
         }
-        let Ok(raw) = serde_json::from_str::<RawEntry>(&line) else {
+        let Ok(mut raw) = serde_json::from_str::<RawEntry>(&line) else {
             continue;
         };
+        raw.pos = proto_pos(&raw).to_owned();
         if raw.word.trim().is_empty() {
             continue;
         }

@@ -1348,7 +1348,7 @@ fn a_soft_jer_before_j_is_i() {
     }
 }
 
-/// Glagol iz slovarjego, kotoryj piszet liczno vrjemja, a nje infinitiv, imit rusinskij infinitiv.
+/// Glagol iz slovarjego, kotoryj piszet liczno vrjemja, a nje infinitiv, imjejet rusinskij infinitiv.
 #[test]
 fn a_foreign_citation_form_of_a_verb_becomes_an_infinitive() {
     for (lang, word, verb) in [

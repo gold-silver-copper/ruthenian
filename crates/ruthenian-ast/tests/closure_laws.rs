@@ -367,7 +367,7 @@ fn law_complex_clause_features_closure() {
 
     // 5. Possessive determiners, genitive modifiers, PP modifiers and the vocative
     let mut c_rich = Clause::new(Predicate::Verbal {
-        verb: Lexeme::verb("vidjetj"),
+        verb: Lexeme::verb("vidjetj'"),
         tense: TenseMood::Present,
         voice: Voice::Active,
         reflexive: false,
@@ -437,7 +437,7 @@ fn law_prose_primitives_and_reader_closure() {
         ParticipleKind::PastPassive,
     ] {
         let mut c = Clause::new(Predicate::Verbal {
-            verb: Lexeme::verb("vidjetj"),
+            verb: Lexeme::verb("vidjetj'"),
             tense: TenseMood::Present,
             voice: Voice::Active,
             reflexive: false,

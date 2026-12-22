@@ -416,12 +416,12 @@ fn verbs() {
             &["ljublju"],
         ),
         (
-            "vidjetj",
+            "vidjetj'",
             "class 5 — d becomes dzz, keeping the root visible",
             &["vidzzu", "vidjah"],
         ),
         (
-            "ljetjetj",
+            "ljetjetj'",
             "class 5 — t becomes tcz, which is what parts it from ljeczitj below",
             &["ljetczu"],
         ),
@@ -494,7 +494,7 @@ fn verbs() {
         "czitatj",
         "poczitatj",
         "govoritj",
-        "vidjetj",
+        "vidjetj'",
         "rjeszitj",
         "bitj",
         "dvinutj",

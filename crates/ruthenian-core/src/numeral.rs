@@ -36,7 +36,7 @@
 //!
 //! `sto, dvjesto, tristo, czetyrjesto, pjatjsto, szestjsto, sjedmjsto, osmjsto, djevjatjsto`
 //!
-//! Russkij jazyk imit zdjesj czetyrje sposoby obrazovanijego, a sjej jazyk tri, po
+//! Russkij jazyk imjejet zdjesj czetyrje sposoby obrazovanijego, a sjej jazyk tri, po
 //! odinomu na rozrjad. Ustranjeny jesut: `сорок` i `девяносто`, slova bjez
 //! prozracznogo strojenijego; `-дцать`, vtoroj sposob obrazovanijego djesjatokov
 //! rjadom s `-десят`; i kolebanije `-сти`/`-ста`/`-сот` v sotnjah. `dvjesto`
@@ -333,14 +333,14 @@ fn scale_gender(name: &str) -> Gender {
 /// `odinogo` i `odinoj`, jestje mjezzdu czetyrjmi obszczimi. Potomu primjer
 /// niczego nje jest rjeszal. Rjeszajet jaczejka imjenitjeljnogo padjezzogo
 /// zzenskogo rodogo: polnoje prilagatjeljnoje by dalo `odinaja`, mjestoimjennoje
-/// sklonjenije dajet `odina`, i russkij jazyk imit `одна` (`odina tysjacza`).
+/// sklonjenije dajet `odina`, i russkij jazyk imjejet `одна` (`odina tysjacza`).
 ///
 /// Osnova jest vjezdje `odin-`, a nje `odn-`: §3.9 jest ustranil bjeglyj glasnyj
 /// v kazzdom slovi, i czislitjeljnoje nje jest iskljuczenije. Russkoje `одного`
 /// protiv `один` jest toczno to czerjedovanije, kotorogo `son`/`sona` uzze nje
-/// imit.
+/// imjejet.
 ///
-/// **`dva`** jest forma **dvojstvjennogo** czislogo i imit toljko okonczanija
+/// **`dva`** jest forma **dvojstvjennogo** czislogo i imjejet toljko okonczanija
 /// dvojstvjennogo czislogo, prostyje imjennyje. Ono sja sklonjajet toczno kak
 /// `dom` v dvojstvjennom czisli (`doma` / `domu` / `domoma`):
 ///

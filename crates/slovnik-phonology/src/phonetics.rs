@@ -94,19 +94,19 @@ fn is_vowel_char(c: char) -> bool {
 }
 
 /// Jest li soglasnyj szipjaszczij (`cz`, `szcz`, `zz`, `sz`) ili `j`. Sji pjatj soglasnyh nje
-/// imjat pary «tvjerdyj i mjagkij» (§2.2).
+/// imjejut pary «tvjerdyj i mjagkij» (§2.2).
 fn is_hushing_or_j(c: &str) -> bool {
     matches!(c, "cz" | "szcz" | "zz" | "sz" | "j")
 }
 
-/// Imit li soglasnyj mjagkuju paru. Kod iskljuczajet szipjaszczije soglasnyje, `j`, a takzze `c`
+/// Imjejet li soglasnyj mjagkuju paru. Kod iskljuczajet szipjaszczije soglasnyje, `j`, a takzze `c`
 /// i `dzz`.
 fn is_palatalizable(c: &str) -> bool {
     !is_hushing_or_j(c) && c != "c" && c != "dzz"
 }
 
 /// Stupjenj zvucznosti soglasnogo: smycznyje soglasnyje i affrikaty 0, szczelevyje 1, nosovyje
-/// 2, plavnyje 3, `j` 4. Glasnyj imit 5. Njeizvjestnyj soglasnyj poluczajet 1.
+/// 2, plavnyje 3, `j` 4. Glasnyj imjejet 5. Njeizvjestnyj soglasnyj poluczajet 1.
 fn consonant_sonority(c: &str) -> u8 {
     match c {
         "p" | "b" | "t" | "d" | "k" | "g" | "c" | "cz" | "dzz" => 0,
@@ -379,7 +379,7 @@ pub fn syllabify(qru: &str) -> Vec<String> {
 /// 2. `j` nje stoit mjezzdu szipjaszczim i glasnym (§2.2; §3.8, pravilo 2). `jj` nje jest
 ///    dopustimo: `ь` pjerjed `j` jest `i` (`notcziju`, `kopije`).
 /// 3. Tri odinakovyje bukvy podrjad nje jesut dopustimy.
-/// 4. Kazzdyj slog stoit v prjedjelah `CCCVCC` (§2.5). Slovo imit glasnyj; iskljuczenije jesut
+/// 4. Kazzdyj slog stoit v prjedjelah `CCCVCC` (§2.5). Slovo imjejet glasnyj; iskljuczenije jesut
 ///    toljko prjedlogi `v`, `s`, `k`.
 pub fn validate_phonotactics(qru: &str) -> PhonotacticReport {
     let trimmed = qru.trim();

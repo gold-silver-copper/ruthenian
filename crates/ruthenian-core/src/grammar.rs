@@ -4,8 +4,8 @@
 //! `The grammar types`). Kazzdyj tip jest poln, i kazzdomu otviczajet svoj
 //! numjerovanyj rozdjel grammatiki (`§`).
 //!
-//! Kategorija, kotoroj jazyk nje imit, tu sja nje javljajet. Nje javljajet sja
-//! i kategorija, kotoruju jazyk *imit*, jesli `API` nikogda po jej nje
+//! Kategorija, kotoroj jazyk nje imjejet, tu sja nje javljajet. Nje javljajet sja
+//! i kategorija, kotoruju jazyk *imjejet*, jesli `API` nikogda po jej nje
 //! indeksirujet: `Mood`, `Voice`, `Aspect`, `Degree`, `AdjectiveForm`,
 //! `ParticipleKind` i `PronounStyle` jesut nastojaszczije kategorijy, no ni
 //! odna nje jest tip — oni jesut stali funkcijami, vyvodami ili niczem.
@@ -14,7 +14,7 @@
 /// Osmj padjezzov (§3.1).
 ///
 /// **Otlozznyj** padjezz jest vosstanovljenoje praindojevropjejskoje `*-ōd`.
-/// On imit svoju formu toljko v jedinstvjennom czisli muzzskogo i srjednogo
+/// On imjejet svoju formu toljko v jedinstvjennom czisli muzzskogo i srjednogo
 /// rodogo. V drugih mjestah on sovpadajet s roditjeljnym padjezzom (zzenskij
 /// rod, jedinstvjennoje czislo) ili s datjeljnym (dvojstvjennoje i
 /// mnozzestvjennoje czislo).
@@ -39,7 +39,7 @@ pub enum Case {
     Locative,
 }
 
-/// Tri czisla (§3.1). **Dvojstvjennoje** czislo jest vosstanovljeno; ono imit
+/// Tri czisla (§3.1). **Dvojstvjennoje** czislo jest vosstanovljeno; ono imjejet
 /// tri rozlicznyje formy: `nom=voc=acc`, `gen=loc`, `dat=ins=abl`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Number {

@@ -55,7 +55,7 @@
 //!   | `kogda`, `poka` | vrjemja |
 //!   | `jako` | priczina, obraz djejstvijego |
 //!
-//!   Otnositjeljnoje pridatocznoje prjedlozzenije imit `izze`, jesli ono
+//!   Otnositjeljnoje pridatocznoje prjedlozzenije imjejet `izze`, jesli ono
 //!   ograniczivajet, i `kotoryj`, jesli ono nje ograniczivajet (§5.5).
 //!   Otnositjeljnoje mjestoimjenije sja soglasujet s glavnym slovom v rodi i
 //!   czisli, no padjezz ono poluczajet v **svojem prjedlozzeniji**:
@@ -65,7 +65,7 @@
 //!   czelovjek, izze czitajet…        the man who reads…       (nom in its clause)
 //!   ```
 //!
-//!   Cjelj po glagoli dvizzenijego imit infinitiv ili prjedlozzenije s `da`:
+//!   Cjelj po glagoli dvizzenijego imjejet infinitiv ili prjedlozzenije s `da`:
 //!   `idu lovitj`, `idu, da lovlju`. Starocjerkovnoslavjanskij jazyk jest tu
 //!   rozliczal supin — `idǫ lovitъ` protiv `idǫ loviti`. Jego jazyk nje
 //!   sohranjajet (§13).
@@ -104,7 +104,7 @@ pub type Lexicon = BTreeMap<String, Vec<Pos>>;
 /// | tvoritjeljnyj | `s` (vmjestje s kjem-libo), `za`, `pod`, `nad`, `mjezzdu`, `pjerjed` | soprovozzdjenije, mjesto za ili nad czem-libo |
 /// | mjestnyj | `v`, `na`, `o`, `pri`, `po` (v smysli `after`) | mjesto **v** czem-libo, tjema |
 ///
-/// Czetyrje prjedlogi upravljajut dvoma padjezzoma, i raznica imit smysl:
+/// Czetyrje prjedlogi upravljajut dvoma padjezzoma, i raznica imjejet smysl:
 ///
 /// | | + vinitjeljnyj | + mjestnyj |
 /// |---|---|---|
@@ -207,17 +207,17 @@ pub struct CliticPlacement {
     pub position: usize,
     /// Klitiki v praviljnom porjadoci.
     pub cluster: Vec<String>,
-    /// Oszibki: prjedlozzenije nje imit obpory, ili klitika jest njeizvjestna.
+    /// Oszibki: prjedlozzenije nje imjejet obpory, ili klitika jest njeizvjestna.
     pub issues: Vec<SyntaxIssue>,
 }
 
 /// Mjesto klitiki v gruppi (§5.1a, §10.1a); `None`, jesli slovo nje jest klitika
 /// gruppy vtorogo mjestogo.
 ///
-/// Gruppa imit tvjerdyj porjadok: **`li` · `by` · datjeljnyj · vinitjeljnyj ·
+/// Gruppa imjejet tvjerdyj porjadok: **`li` · `by` · datjeljnyj · vinitjeljnyj ·
 /// vozvratnyj**. Sostav klitikov mjestoimjenijev jest toczno tablica §5.1a i §5.2;
 /// polnyje formy (`jej`, `nam`, `vam`) i inyje formy (`im`, `ih`, `je`) tu nje
-/// vhodjat. Czasticy `zze` (usiljenije) i `vot` (ukazanije) nje imjat ranga v
+/// vhodjat. Czasticy `zze` (usiljenije) i `vot` (ukazanije) nje imjejut ranga v
 /// toj gruppi.
 ///
 /// | Rang | Klitiki |
@@ -382,7 +382,7 @@ impl<'a> Word<'a> {
                     })
                 }))
     }
-    /// Czi slovo imit rozbor, izze nje jest licznaja forma glagologo.
+    /// Czi slovo imjejet rozbor, izze nje jest licznaja forma glagologo.
     fn ambiguous_verb(&self) -> bool {
         self.forms.iter().any(|m| m.pos != Pos::Verb || command(m))
     }
@@ -435,7 +435,7 @@ impl<'a> Word<'a> {
 /// Mjesto po pjervoj udarnoj gruppi prjedlozzenijego; tam jest mjesto gruppy
 /// klitikov (§10.1a).
 ///
-/// Sojuz `i`, `a`, `no`, `ili`, prjedlog i `nje` v naczali nje imjat udarjenija: kod jih propuskajet. Potom on
+/// Sojuz `i`, `a`, `no`, `ili`, prjedlog i `nje` v naczali nje imjejut udarjenija: kod jih propuskajet. Potom on
 /// propuskajet kazzdyj oprjedjelitjelj pjerjed suszczestvitjeljnym. Tak obpora
 /// mogit imjetj ljubuju dlinu: `Ta moja dobraja kniga mi sja nravit`.
 fn host(words: &[Word<'_>]) -> usize {
@@ -461,7 +461,7 @@ fn host(words: &[Word<'_>]) -> usize {
 
 /// Mogit li gruppa klitikov stojatj pjerjed slovom `i`: po pjervoj czasti s jeje prjedlogom ili
 /// roditjeljnym padjezzom (`Dva slovi iz knigi mi …`), ili prjamo po glagoli, kogda pjervaja czastj
-/// imit pauzu (`Po pauzi, sboji ili zamjeni czitaj go`).
+/// imjejet pauzu (`Po pauzi, sboji ili zamjeni czitaj go`).
 fn hosts(words: &[Word<'_>], i: usize) -> bool {
     let first = host(words);
     let has = |w: &Word<'_>, f: fn(&MorphAnalysis) -> bool| w.forms.iter().any(f);
@@ -492,7 +492,7 @@ fn hosts(words: &[Word<'_>], i: usize) -> bool {
 /// On sja myjet.                He washes himself.
 /// ```
 ///
-/// Gruppa imit tvjerdyj porjadok — **`li` · `by` · datjeljnyj · vinitjeljnyj ·
+/// Gruppa imjejet tvjerdyj porjadok — **`li` · `by` · datjeljnyj · vinitjeljnyj ·
 /// vozvratnyj** — i jest odina jedinica. Mjezzdu jeje klitikami niczto nje
 /// mogit stojatj. Opora pjerjed jeju mogit imjetj ljubuju dlinu (`Ta moja
 /// dobraja kniga mi sja nravit`).
@@ -511,11 +511,11 @@ fn hosts(words: &[Word<'_>], i: usize) -> bool {
 /// Funkcija nahodit obporu (`host`), stavit klitiki v porjadok (`rank`) i
 /// vstavljajet jih po obpori. Njevjerjenyj vhod sja nje tjerjajet: funkcija o jem
 /// soobszczajet. Oszibka `host` znaczit, czto prjedlozzenije jest pusto ili
-/// imit toljko prjedlog ili `nje`. Oszibka `clitic` znaczit njeizvjestnuju
+/// imjejet toljko prjedlog ili `nje`. Oszibka `clitic` znaczit njeizvjestnuju
 /// klitiku; ona idjet v konjec gruppy.
 ///
 /// `lexicon` nazyvajet slova prjedlozzenijego, kotoryje vyzyvajuszczij uzze znajet. Tak
-/// `Pij sja mojemu bratu` nje imit prilagatjeljnogo `pij`.
+/// `Pij sja mojemu bratu` nje imjejet prilagatjeljnogo `pij`.
 pub fn place_clitics(
     clause_tokens: &[&str],
     lexicon: &Lexicon,
@@ -563,7 +563,7 @@ pub fn place_clitics(
 /// | svjazka | lico, czislo |
 ///
 /// Soglasovanije po oprjedjeljennosti jest czerta, jejezze russkij jazyk nje
-/// imit. Oprjedjeljennaja imjennaja gruppa imit toljko polnyje formy
+/// imjejet. Oprjedjeljennaja imjennaja gruppa imjejet toljko polnyje formy
 /// oprjedjelitjeljev: `ta dobraja kniga`, a nje `*ta dobra kniga`.
 ///
 /// **Soglasovanije v dvojstvjennom czisli jest objazatjeljno.** Dva prjedmjeta
@@ -615,7 +615,7 @@ fn agrees(w: &Word<'_>, head: &MorphAnalysis, long: bool) -> bool {
         return true;
     }
     w.forms.iter().any(|m| {
-        // Golaja osnova priczastijego jest jego kratkaja forma i nje imit svojego padjezzogo.
+        // Golaja osnova priczastijego jest jego kratkaja forma i nje imjejet svojego padjezzogo.
         (participle(m) && m.case.is_none() && !long)
             || m.case == Some(c)
                 && m.number == Some(n)
@@ -640,23 +640,23 @@ fn agrees(w: &Word<'_>, head: &MorphAnalysis, long: bool) -> bool {
 ///
 /// `nje` jest prjamo pjerjed glagolom. **Otricanije trjebujet roditjeljnogo
 /// padjezzogo** dlja prjamogo dopolnjenijego: `nje vidzzu domogo`
-/// (`I do not see the house`). To jest roditjeljnyj padjezz otricanijego. Jego imit
+/// (`I do not see the house`). To jest roditjeljnyj padjezz otricanijego. Jego imjejet
 /// starocjerkovnoslavjanskij jazyk, i poljskij jazyk jego trjebujet vsjegda. On
 /// jest obszczeslavjanskij, a nje russkaja slozznostj.
 ///
 /// Otricatjeljnyje mjestoimjenija trjebujut dvojnogo otricanijego (§5.6): `nikto
 /// nje czitajet`.
 ///
-/// Kod soobszczajet `negation`, jesli prjedlozzenije imit `nikto` ili `niczto`
-/// i licznyj glagol, no nje imit `nje`. On takzze soobszczajet `negation`,
+/// Kod soobszczajet `negation`, jesli prjedlozzenije imjejet `nikto` ili `niczto`
+/// i licznyj glagol, no nje imjejet `nje`. On takzze soobszczajet `negation`,
 /// jesli po `nje` i licznom glagoli jest izvjestnoje suszczestvitjeljnoje, izze
-/// imit rozbor v vinitjeljnom padjezzi i nje imit rozborogo v roditjeljnom.
+/// imjejet rozbor v vinitjeljnom padjezzi i nje imjejet rozborogo v roditjeljnom.
 /// Forma `knigu` jest takzze roditjeljnyj padjezz dvojstvjennogo czislogo. Bjez
 /// znakogo pary kod takogo rozborogo nje prinimajet.
 ///
 /// # Mjestoimjenije po prjedlozi (§5.1)
 ///
-/// Po prjedlozi mjestoimjenije nje imit `n-`: `u jego`, a nje `*u njego`. Kod
+/// Po prjedlozi mjestoimjenije nje imjejet `n-`: `u jego`, a nje `*u njego`. Kod
 /// soobszczajet `pronoun`.
 ///
 /// # Czislitjeljnoje (§6.1)
@@ -838,7 +838,7 @@ fn check_predicate(
 ///   dvojstvjennogo suszczestvitjeljnogo (`dual`).
 /// - **Soglasovanije v gruppi (§10.2).** Kazzdyj oprjedjelitjelj sja soglasujet
 ///   s glavnym slovom (`agrees`). Oszibka jest `definiteness`, jesli gruppa
-///   imit ukazatjeljnoje mjestoimjenije, inako `agreement`.
+///   imjejet ukazatjeljnoje mjestoimjenije, inako `agreement`.
 fn check_clause(
     words: &[Word<'_>],
     list: bool,
@@ -1284,7 +1284,7 @@ impl FixPass<'_> {
     }
 
     /// Mjenjajet padjezz i, pri czislitjeljnom, czislo. Polnoje mjestoimjenije
-    /// imit pjerjednesjenije pjerjed vymyszljennym suszczestvitjeljnym.
+    /// imjejet pjerjednesjenije pjerjed vymyszljennym suszczestvitjeljnym.
     fn nominal(
         &mut self,
         i: usize,

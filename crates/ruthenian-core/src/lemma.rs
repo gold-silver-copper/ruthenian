@@ -13,7 +13,7 @@
 //!
 //! # Tri sklonjenija (§3.2)
 //!
-//! Rusinskij jazyk imit tri sklonjenija, a nje osmj, kak russkij. Russkije
+//! Rusinskij jazyk imjejet tri sklonjenija, a nje osmj, kak russkij. Russkije
 //! klasy osnov — na zadnjejazycznyj soglasnyj, na szipjaszczij, na `c` i na
 //! glasnyj — **nje jesut otdjeljnyje sklonjenija**. To jesut tje zze
 //! okonczanija s avtomaticzeskimi pravilami pisjmogo (§3.8).
@@ -24,7 +24,7 @@
 //! | **II** | muzzskoj i srjednij rod | `dom`, `konj`, `okno`, `polje` |
 //! | **III** | zzenskij rod na soglasnyj | `notczj'`, `kostj'` |
 //!
-//! Kazzdoje sklonjenije imit **tvjerdyj** i **mjagkij** variant, i mjagkij nje
+//! Kazzdoje sklonjenije imjejet **tvjerdyj** i **mjagkij** variant, i mjagkij nje
 //! jest vtoroj nabor okonczanijev. On jest **`j` + tvjerdoje okonczanije, i `o`
 //! sja piszet `e` po `j`**:
 //!
@@ -35,16 +35,16 @@
 //! ```
 //!
 //! To jest odno djejstvije dlja kazzdoj jaczejki kazzdogo sklonjenijego,
-//! kotoroje imit mjagkij variant. Zvatjeljnyj padjezz jedinstvjennogo czislogo
+//! kotoroje imjejet mjagkij variant. Zvatjeljnyj padjezz jedinstvjennogo czislogo
 //! jest jedinstvjennoje iskljuczenije, i §3.1 jego nazyvajet: `konju` i
 //! `zjemljo`; pravilo jih nje davajet.
 //!
 //! Czastj pro `o` i `e` nje jest novoje pravilo, a pravilo §2.2: `jo` sja
 //! piszet `je` vsjudu, kdje za jim nje stojit tvjerdyj soglasnyj, kotoryj
-//! trjebujet `o`; ni odno okonczanije takogo soglasnogo nje imit.
+//! trjebujet `o`; ni odno okonczanije takogo soglasnogo nje imjejet.
 //!
 //! Pravilo nje trogajet `-jy`. `jy` i `ji` sja proiznosjat odinakovo:
-//! slavjanskije jazyki nje imjat mjagkogo soglasnogo pjerjed zadnym glasnym,
+//! slavjanskije jazyki nje imjejut mjagkogo soglasnogo pjerjed zadnym glasnym,
 //! i potomu russkij jazyk piszet `и` po mjagkom soglasnom. Roditjeljnyj padjezz
 //! `zjemljy` i datjeljnyj `zjemlji` sja rozliczajetje na pisjmi, a nje v
 //! rjeczi. **Tak jest zadumano.** Rusinskij jazyk piszet morfologiju i
@@ -54,7 +54,7 @@
 //! rozliczije padjezzov, kotoroje tvjerdoje sklonjenije hranit.
 //!
 //! Okonczanija i jih mjagkij rjad primjenjajet `noun.rs`; sjej modulj toljko
-//! czitajet, kotoroje sklonjenije i kotoryj variant slovo imit.
+//! czitajet, kotoroje sklonjenije i kotoryj variant slovo imjejet.
 //!
 //! # Oduszevljennostj i boljszaja bukva (§3.7)
 //!
@@ -70,7 +70,7 @@
 //! Sklonjenije III sljedujet drugim slovam zzenskogo rodogo (`vizzu myszj`, kak
 //! russkoje `вижу мышь`). Srjednij rod hranit svoj imjenitjeljnyj padjezz
 //! (`vizzu czudoviszcze`). Ni odin slavjanskij jazyk nje govorit inacze.
-//! Prilagatjeljnoje imit odin stolbjec mnozzestvjennogo czislogo i odin
+//! Prilagatjeljnoje imjejet odin stolbjec mnozzestvjennogo czislogo i odin
 //! srjednij rod jedinstvjennogo, potomu nje bylo by vozmozzno soglasovatj jego
 //! s suszczestvitjeljnym, kotoroje by otstupilo.
 //!
@@ -120,10 +120,10 @@ const VOWELS: [char; 6] = ['a', 'e', 'i', 'o', 'u', 'y'];
 /// tjerpit?
 ///
 /// `Ruthenian::parse` ohranjajet alfavit i namjerjenno propuskajet znaki,
-/// kotoryje nje imjat znaczenijego v svjaznom teksti — punktuaciju, probjely,
+/// kotoryje nje imjejut znaczenijego v svjaznom teksti — punktuaciju, probjely,
 /// cifry. Citatnaja forma nje jest svjaznyj tekst, i dlja jej pravilo jest
 /// strozze: toljko bukvy i rozdjelitjelj, i **hotja by odin glasnyj**, potomu
-/// czto kazzdyj rusinskij slog imit glasnyj (§2.5).
+/// czto kazzdyj rusinskij slog imjejet glasnyj (§2.5).
 ///
 /// Bjez provjerki glasnogo `noun("!", ..)` vozvraszczajet `"!"` — otvjet,
 /// pohozzij na pravdu, na vopros, kotoryj nikogda nje jest byl slovo. Zakon 4
@@ -177,9 +177,9 @@ pub(crate) struct Nominal {
     /// Vtoryj: czeredovanije, kotoroje sja ostavajet v drugih mjestah (`son`/`sna`,
     /// `otjec`/`otca`), nje jest prjedskazujemo po vidu slova. `son` czeredujet, a
     /// `nos` nje czeredujet, i bjez etimologijy jih niczto nje rozliczajet; slovarj
-    /// takoj etimologijy dlja boljszinstvogo slovov nje imit (§12.2).
+    /// takoj etimologijy dlja boljszinstvogo slovov nje imjejet (§12.2).
     ///
-    /// Potomu rusinskij jazyk imit njeizmjennyje osnovy: `son`, `sona`, `sonu`,
+    /// Potomu rusinskij jazyk imjejet njeizmjennyje osnovy: `son`, `sona`, `sonu`,
     /// `sonom`; `otjec`, `otjeca`, `otjecu`. To jest uporjadoczenije czerjez
     /// ustranjenije, kak otkaz ot podvizzna udarjenija i ot raznosklonjajemym
     /// slovam. Osnova sja czitajet prjamo iz citatnoj formy kazzdogo
@@ -198,7 +198,7 @@ pub(crate) struct Nominal {
     /// `-e` poslje szipjaszczogo (`czudoviszcze`, gdje pravilo 2 iz §3.8
     /// zaprjeszczajet pisatj `j`), ili na glasnyj zaimstvovanijego `-i`, `-u`,
     /// `-e` (§12.3: `taksi`, `kenguru`, `kafe`). Sklonjenije III togo
-    /// rozliczijego nje imit, i tam polje jest `false`.
+    /// rozliczijego nje imjejet, i tam polje jest `false`.
     pub soft: bool,
     /// Golaja osnova v imjenitjeljnom, zvatjeljnom i vinitjeljnom padjezzi
     /// jedinstvjennogo czislogo.
@@ -250,7 +250,7 @@ impl Nominal {
     /// slova sja konczajetje na `j`, i niczto drugoje nje rozliczajet mjagkogo
     /// slovogo muzzskogo rodogo iz sklonjenija II ot slova zzenskogo rodogo iz
     /// sklonjenija III. V drugih mjestah rjeszajet okonczanije: mjagkoje sklonjenije
-    /// imjat formy na `j`, `ja`, `je`, formy srjednogo rodogo na `-e` poslje
+    /// imjejut formy na `j`, `ja`, `je`, formy srjednogo rodogo na `-e` poslje
     /// szipjaszczogo (`czudoviszcze`, `lozze`, `pljetcze`, gdje pravilo 2 iz §3.8
     /// zaprjeszczajet pisatj `j`) i zaimstvovanija na `-i`, `-u`, `-e`.
     ///
@@ -260,7 +260,7 @@ impl Nominal {
     /// na glasnyj jest togo rodogo, kotoryj prjedskazyvajet okonczanije, ili
     /// muzzskogo: `sluga'`, `Batko'`, `Guru'`. Znak vsjegda govorit odno i to zze:
     /// **okonczanije prjedskazyvajet njevjernyj rod**. Po soglasnom kromje `j` on
-    /// nje imit zakonnogo upotrjebljenijego: tam rod jest vsjegda muzzskoj.
+    /// nje imjejet zakonnogo upotrjebljenijego: tam rod jest vsjegda muzzskoj.
     ///
     /// **Zaimstvovanija na glasnyj (§12.3).** Slovo na `-o` (`mjetro`, `kino`)
     /// sja sklonjajet kak `okno` (`mjetrogo`, `mjetru`). Slovo na `-i`, `-u` ili

@@ -113,7 +113,7 @@ pub struct Cyrillic(String);
 /// na `-a` jest zzenskogo ili muzzskogo rodogo, jako ni odino slovo srjednogo
 /// rodogo sja nje konczajet na `-a`. Kdje okonczanije prjedskazyvajet odin rod
 /// bjez iskljuczenijev — `-o`/`-je` jest vsjegda srjednyj rod, a soglasnyj,
-/// kotoryj nje jest `j`, vsjegda muzzskoj, — znak nje imit zakonnogo mjestogo.
+/// kotoryj nje jest `j`, vsjegda muzzskoj, — znak nje imjejet zakonnogo mjestogo.
 ///
 /// **Zaglavnaja pjervaja bukva otmjeczajet oduszevljennoje suszczestvitjeljnoje.**
 ///
@@ -358,7 +358,7 @@ impl Ruthenian {
         &self.0
     }
 
-    /// Imit li ta citatnaja forma znak v konjeci slovogo (§2.1)?
+    /// Imjejet li ta citatnaja forma znak v konjeci slovogo (§2.1)?
     ///
     /// Znak govorit, czto citatnaja forma **nje jest to, czto prjedskazyvajet
     /// jeje okonczanije**. Kakoje svojstvo to jest, zavisit ot czasti rjeczi, a
@@ -519,7 +519,7 @@ pub fn to_latin(s: &Cyrillic) -> Ruthenian {
 /// Rusinskoje pisjmo → kirillica.
 ///
 /// Funkcija pjerjevodit *slovo* ([`Ruthenian::word`]), potomu znak citaty sja
-/// otbrasyvajet. Dvje citatnaja formi, raznaja toljko znakom, imitje odinu
+/// otbrasyvajet. Dvje citatnaja formi, raznaja toljko znakom, imjejetje odinu
 /// kirilliczeskuju formu. To nje naruszajet dogovorogo: on govorit o
 /// kirilliczeskih strokah, a [`to_latin`] nikogda nje stavit znakogo citaty.
 ///

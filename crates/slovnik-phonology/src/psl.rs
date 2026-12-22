@@ -50,7 +50,7 @@
 //! palatalizacija (§2.4) hranila rozliczije (`ruci`, `nozi`).
 //!
 //! **Stolbjec starocjerkovnoslavjanskogo jazykogo.** Juzznyj
-//! starocjerkovnoslavjanskij jazyk imit `szt`, `zzd`; vostocznoslavjanskij
+//! starocjerkovnoslavjanskij jazyk imjejet `szt`, `zzd`; vostocznoslavjanskij
 //! cjerkovnoslavjanskij knizznyj registr, kotoryj stroit modulj `ocs_doublet`
 //! (§2.6a), pjerjedajet `szt` kak `szcz` (`svjeszcza`, `mjezzda`).
 //!

@@ -389,7 +389,7 @@ define_lemmas! {
     Ljezzatj: Verb = psl("*ležati") => Marked;
     Djerzzatj: Verb = psl("*dьržati") => Marked;
     Znaczitj: Verb = psl("*značiti");
-    Szipjetj: Verb = psl("*šipěti");
+    Szipjetj: Verb = psl("*šipěti") => Marked;
     Dokazatj: Verb = psl("*dokazati") => Marked;
     Pozzalovatj: Verb = psl("*požalovati");
     Privyszatj: Verb = psl("*prěvyšati");

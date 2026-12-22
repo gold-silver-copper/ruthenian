@@ -78,8 +78,8 @@ fn verbs() {
         ("dvinutj", "3 — theme drops"),
         ("govoritj", "4 — nothing to mutate, so -ju"),
         ("ljubitj", "4 — b -> blj, so the bare -u"),
-        ("vidjetj", "5 — d -> dzz"),
-        ("ljetjetj", "5 — t -> tcz, against leczitj's leczu"),
+        ("vidjetj'", "5 — d -> dzz"),
+        ("ljetjetj'", "5 — t -> tcz, against leczitj's leczu"),
         ("ljeczitj", "4 — cz is already palatal"),
         ("pisatj'", "6 — the mark selects it; mutates throughout"),
     ];

@@ -233,7 +233,7 @@ fn paradigm_is_form() {
     }
 
     // Every verb's table.
-    for w in ["czitatj", "pisatj'", "govoritj", "vidjetj"] {
+    for w in ["czitatj", "pisatj'", "govoritj", "vidjetj'"] {
         let table = verb_paradigm(w);
         assert_eq!(table.len(), 9, "{w}: 3 persons × 3 numbers");
         for (person, number, form) in table {

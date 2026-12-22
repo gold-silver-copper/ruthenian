@@ -68,7 +68,7 @@ fn law_derive_word_family_orthography_and_inflectability() {
         ("czitatj", Pos::Verb),
         ("pisatj'", Pos::Verb),
         ("govoritj", Pos::Verb),
-        ("vidjetj", Pos::Verb),
+        ("vidjetj'", Pos::Verb),
         ("njesti", Pos::Verb),
         ("djelatj", Pos::Verb),
     ];

@@ -152,11 +152,11 @@ fn law_verb_paradigm_round_trip() {
         "risovatj", // class 2 (-ovatj)
         "dvinutj",  // class 3 (-nutj)
         "govoritj", // class 4 (-itj)
-        "vidjetj",  // class 5 (-jetj)
+        "vidjetj'", // class 5 (-jetj)
         "pisatj'",  // class 6 marked (-atj')
         "idti",     // irregular
         "jesti",    // irregular
-        "hotjetj",  // irregular
+        "hotjetj'", // irregular
     ];
 
     let mut failures = Vec::new();

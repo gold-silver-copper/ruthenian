@@ -1,8 +1,8 @@
 //! Prilagatjeljnyje: dva sklonjeniji iz §4 i stjepjeni iz §4.3.
 //!
 //! **Dvje paradigmi, potomu dvje funkciji** (`DIRECTION.md`). Polnaja forma jest
-//! oprjedjeljennaja i imit mjestoimjennoje sklonjenije; kratkaja forma jest
-//! njeoprjedjeljennaja i imit imjennoje sklonjenije. To jestje dvje raznaja
+//! oprjedjeljennaja i imjejet mjestoimjennoje sklonjenije; kratkaja forma jest
+//! njeoprjedjeljennaja i imjejet imjennoje sklonjenije. To jestje dvje raznaja
 //! tablici, a nje dvje jaczejci odinoj tablicy.
 //!
 //! Protivopostavljenije jest **oprjedjeljennostj**, jedinstvjennoje v rusinskom
@@ -32,7 +32,7 @@
 //! topjerj vidimo odina sistema.
 //!
 //! Inacze, czem v russkom jazyci, kratkaja forma **nje** jest ograniczena
-//! skazujemym. Ona jest njeoprjedjeljennoje prilagatjeljnoje i imit polnoje
+//! skazujemym. Ona jest njeoprjedjeljennoje prilagatjeljnoje i imjejet polnoje
 //! sklonjenije: [`short_adjective`] davajet vsje padjezzi i vsje czisla.
 //!
 //! # Jeszcze nje v kodi
@@ -54,7 +54,7 @@
 //! Starocjerkovnoslavjanskij jazyk stavit kratkuju formu v skazujemoje, a
 //! russkij jazyk ograniczivajet ju skazujemym; no oba opisyvajetje pravilo
 //! *mjestogo*. Rusinskij jazyk jest sdjelal rozliczije smyslovym. Zaprjet odinoj
-//! formy v odinom mjesti by ubral rozliczije, kotoroje sistema uzze imit.
+//! formy v odinom mjesti by ubral rozliczije, kotoroje sistema uzze imjejet.
 //! Skazujemoje jest prosto jeszcze odino mjesto, gdje jazyk vyrazzajet
 //! oprjedjeljennostj.
 //!
@@ -73,8 +73,8 @@
 //!
 //! Sravnitjeljnaja stjepjenj upravljajet **otlozznym** padjezzom prjedmjetogo
 //! sravnjenijego: `dobrjejszij brata` (`better than the brother`). To jest
-//! nasljedovannyj otlozznyj padjezz sravnjenijego. Russkij jazyk tu imit
-//! roditjeljnyj padjezz, a sanskrit imit sam otlozznyj. [`comparative`] strojit
+//! nasljedovannyj otlozznyj padjezz sravnjenijego. Russkij jazyk tu imjejet
+//! roditjeljnyj padjezz, a sanskrit imjejet sam otlozznyj. [`comparative`] strojit
 //! toljko osnovu i padjezzogo sosjednogo slovogo nje provjerjajet.
 
 use std::borrow::Cow;
@@ -85,10 +85,10 @@ use crate::spelling::{Palatal, join, palatalize};
 
 /// Jest li to godnaja osnova prilagatjeljnogo?
 ///
-/// Prilagatjeljnyje nje imjat ni znakogo na konjeci slovogo, ni svojej boljszoj
+/// Prilagatjeljnyje nje imjejut ni znakogo na konjeci slovogo, ni svojej boljszoj
 /// bukvy oduszevljennosti. Oni sja soglasujut s glavnym suszczestvitjeljnym, i
-/// oba fakta prihoditje ot jego. No osnova i tak jest slovo: ona imit toljko
-/// bukvy alfavitogo iz §2.1 i imit glasnyj. Funkcija vozvraszczajet osnovu malymi
+/// oba fakta prihoditje ot jego. No osnova i tak jest slovo: ona imjejet toljko
+/// bukvy alfavitogo iz §2.1 i imjejet glasnyj. Funkcija vozvraszczajet osnovu malymi
 /// bukvami ili `None`.
 fn stem(word: &str) -> Option<String> {
     let parsed = ruthenian_orthography::Ruthenian::parse(word).ok()?;
@@ -128,16 +128,16 @@ fn stem(word: &str) -> Option<String> {
 /// okonczanija suszczestvitjeljnogo. Potomu dvojstvjennoje czislo zzenskogo
 /// rodogo jest `dobrama` protiv muzzskogo `dobroma` (`zzenama` iz §3.5 protiv
 /// `domoma` iz §3.3), a imjenitjeljnyj padjezz mnozzestvjennogo czislogo
-/// srjednogo rodogo jest `dobra` protiv `dobry`. Polnoje sklonjenije imit odino
+/// srjednogo rodogo jest `dobra` protiv `dobry`. Polnoje sklonjenije imjejet odino
 /// dvojstvjennoje i odino mnozzestvjennoje czislo dlja vsjeh rodov, kak `toj`
 /// (§5.4).
 ///
 /// **Kratkaja forma takzze oznaczajet oduszevljennostj** (§4.2). Okonczanija
 /// §4.1 jesut okonczanija suszczestvitjeljnogo, a vinitjeljnyj padjezz
 /// oduszevljennyh jest sovpadjenije *imjennogo sklonjenijego*, a nje svojstvo
-/// suszczestvitjeljnyh kak czasti rjeczi. Potomu vsje, czto imit imjennoje
+/// suszczestvitjeljnyh kak czasti rjeczi. Potomu vsje, czto imjejet imjennoje
 /// sklonjenije, jego nasljedujet. `ruthenian_core::design` §2 zapisyvajet, czto
-/// starocjerkovnoslavjanskoje kratkoje prilagatjeljnoje imit sklonjenije
+/// starocjerkovnoslavjanskoje kratkoje prilagatjeljnoje imjejet sklonjenije
 /// suszczestvitjeljnogo, i to jest to zze utvjerzzdjenije.
 ///
 /// ```text
@@ -216,7 +216,7 @@ fn soften_after_j<'a>(stem: &str, ending: &'a str) -> Cow<'a, str> {
 ///
 /// `¹` oduszevljennoje (§3.7).
 ///
-/// Polnyje prilagatjeljnyje **nje imjat zvatjeljnogo padjezzogo**: na jego
+/// Polnyje prilagatjeljnyje **nje imjejut zvatjeljnogo padjezzogo**: na jego
 /// mjesti stojajet imjenitjeljnyj, kak v kazzdom izmjerjennom jazyci.
 ///
 /// ```
@@ -265,15 +265,15 @@ pub fn adjective(
 crate::dsl::table! {
     /// Okonczanija iz §4.2 — rjad na padjezz, pjatj stolbjecov soglasovanijego.
     ///
-    /// Mjestoimjennoje sklonjenije **nje** imit palatalizacijy: kazzdoje
-    /// okonczanije imit v naczali glasnyj, kotoryj nje jest `-i` iz jatja,
-    /// potomu pravila 4 i 5 iz §3.8 tu nje imitje mjestogo. Rod jest rozliczije
+    /// Mjestoimjennoje sklonjenije **nje** imjejet palatalizacijy: kazzdoje
+    /// okonczanije imjejet v naczali glasnyj, kotoryj nje jest `-i` iz jatja,
+    /// potomu pravila 4 i 5 iz §3.8 tu nje imjejetje mjestogo. Rod jest rozliczije
     /// toljko jedinstvjennogo czislogo: §4.2 i §5.4 oba davajetje odin stolbjec
     /// dvojstvjennogo czislogo i odin stolbjec mnozzestvjennogo.
     ///
-    /// Kosvjennyje padjezzi zzenskogo rodogo jedinstvjennogo czislogo imjat
+    /// Kosvjennyje padjezzi zzenskogo rodogo jedinstvjennogo czislogo imjejut
     /// odinu formu, `-oj`, v pjati padjezzah. Roditjeljnyj i mjestnyj padjezz
-    /// dvojstvjennogo czislogo imitje `-oju`, a nje imjennoje `-u`: kazzdoje
+    /// dvojstvjennogo czislogo imjejetje `-oju`, a nje imjennoje `-u`: kazzdoje
     /// okonczanije na `o-` sovpadajet s okonczanijem mjestoimjenijego `toj`, i to
     /// jest byla jedinstvjennaja jaczejka, gdje ta dvje tablici nje jestje
     /// sovpadala. Tam jest stojalo imjennoje dvojstvjennoje `domu`, prinjatoje
@@ -293,7 +293,7 @@ crate::dsl::table! {
     /// - roditjeljnyj padjezz muzzskogo i srjednogo rodogo (`dobrogo` — po §3.1
     ///   imjennoje sklonjenije jest vzjalo `-ogo` iz mjestoimjennogo);
     /// - otlozznyj padjezz muzzskogo i srjednogo rodogo (`dobra` — oba rjady
-    ///   imjat `-a`);
+    ///   imjejut `-a`);
     /// - vinitjeljnyj padjezz oduszevljennyh muzzskogo rodogo (`dobra` — po §3.7
     ///   oba padjezza stojajetje v otlozznom);
     /// - tvoritjeljnyj padjezz zzenskogo rodogo (`dobroj` — okonczanije `-oj`
@@ -317,8 +317,8 @@ crate::dsl::table! {
 
 /// Svodit sovpadjenija iz §4.2 i potom nahodit jaczejku.
 ///
-/// Polnoje prilagatjeljnoje nje imit zvatjeljnogo padjezzogo (stojajet
-/// imjenitjeljnyj). Otlozznyj padjezz imit svoju formu toljko v jedinstvjennom
+/// Polnoje prilagatjeljnoje nje imjejet zvatjeljnogo padjezzogo (stojajet
+/// imjenitjeljnyj). Otlozznyj padjezz imjejet svoju formu toljko v jedinstvjennom
 /// czisli. Vinitjeljnyj padjezz jest po §3.7: svoja forma toljko v zzenskom
 /// rodi jedinstvjennogo czislogo (`-uju`), inacze imjenitjeljnyj, otlozznyj ili
 /// roditjeljnyj po czislu i oduszevljennosti. Zamjetka §4.2: v vinitjeljnom
@@ -397,7 +397,7 @@ fn pronominal(
 ///
 /// To jest slovoobrazovanije, a nje jaczejka. Potomu otvjet jest osnova, kotoruju
 /// sklonjajetje [`adjective`] i [`short_adjective`], kak ljubuju inuju. Tak
-/// sravnitjeljnaja i prjevoshodnaja stjepjenj imitje i polnuju, i kratkuju
+/// sravnitjeljnaja i prjevoshodnaja stjepjenj imjejetje i polnuju, i kratkuju
 /// formu. Polnaja forma jest `dobrjejszij`, a nje `*dobrjejszyj`, jako pjervoje
 /// pravilo §3.8 piszet `y` kak `i` poslje `sz`.
 ///

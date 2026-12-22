@@ -22,7 +22,7 @@ fn a_tree_becomes_a_sentence() {
         ),
         (
             "(imjetj (slovo kazzd) (i korjenj putj))",
-            "Kazzdoje slovo imit korjenj i putj.",
+            "Kazzdoje slovo imjejet korjenj i putj.",
         ),
         (
             "(jest jazyk (sistema (kogo (mn zakon))))",
@@ -44,10 +44,10 @@ fn a_tree_becomes_a_sentence() {
         // Okonczanije uzze pokazyvajet lico, i czasti djeljut odino podljezzaszczeje.
         (
             "(i (imjetj _ty (mn (mnjenije siljn))) (mjenjatj _ty oni))",
-            "Imisz siljna mnjenija i mjenjajesz jih.",
+            "Imjejesz siljna mnjenija i mjenjajesz jih.",
         ),
         (
-            "(no (kakov _ty (i hytr igriv)) (nje (vidjetj _ty zakon)))",
+            "(no (kakov _ty (i hytr igriv)) (nje (vidjetj' _ty zakon)))",
             "Jesi hytr i igriv, no nje vidisz zakonogo.",
         ),
         (
@@ -140,7 +140,7 @@ fn a_wrong_tree_names_its_mistake() {
         ("(hranitj)", "podljezzaszczego"),
         ("(hranitj zakon (mn a b))", "`mn`"),
         ("(hranitj zakon (slovo (novszij nov)))", "novszij"),
-        ("(vidjetj ja (voda gluboka))", "gluboka"),
+        ("(vidjetj' ja (voda gluboka))", "gluboka"),
         ("(kakov dom novyj)", "novyj"),
         ("(davatj zakon (slovo (izze (davatj zakon forma))))", "izze"),
         ("smysl", "smysl"),

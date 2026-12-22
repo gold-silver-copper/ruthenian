@@ -14,7 +14,7 @@
 //! - **Narjeczija (§9.1).** Narjeczije sja strojit ot kratkoj formy
 //!   prilagatjeljnogo na `-o`, ili na `-je` po mjagkoj osnovi: `dobro` (`well`),
 //!   `iskrjennje` (`sincerely`). Sravnitjeljnaja stjepjenj sljedujet
-//!   prilagatjeljnomu: `dobrjejje`. Kod sjego pravilogo nje imit; on hranit
+//!   prilagatjeljnomu: `dobrjejje`. Kod sjego pravilogo nje imjejet; on hranit
 //!   toljko zakrytyj spisok narjeczijev.
 use ruthenian_core::*;
 use serde::{Deserialize, Serialize, Serializer};
@@ -69,10 +69,10 @@ fn hidden_verbs() -> impl Iterator<Item = &'static str> {
 }
 
 /// Otdjeljnyje njepraviljnyje formy nastojaszczego vrjemjy vnje `hidden_verbs`:
-/// `hotjetj` → `hoczu`, `hoczesz`.
+/// `hotjetj'` → `hoczu`, `hoczesz`.
 const IRREGULAR: &[(&str, Person, &str)] = &[
-    ("hotjetj", Person::First, "hoczu"),
-    ("hotjetj", Person::Second, "hoczesz"),
+    ("hotjetj'", Person::First, "hoczu"),
+    ("hotjetj'", Person::Second, "hoczesz"),
 ];
 
 // Only these derivations return a stem which can take long adjective agreement.
@@ -99,13 +99,13 @@ fn feature<S: Serializer, T: std::fmt::Debug>(v: &Option<T>, s: S) -> Result<S::
 
 /// Odin rozbor formy: ljeksjema i jeje jaczejka v paradigmi.
 ///
-/// Citatnaja forma prilagatjeljnogo jest osnova. Licznoje mjestoimjenije imit
+/// Citatnaja forma prilagatjeljnogo jest osnova. Licznoje mjestoimjenije imjejet
 /// citatnuju formu v imjenitjeljnom padjezzi svojego czislogo. Koliczestvjennoje
-/// czislitjeljnoje imit citatnuju formu v imjenitjeljnom padjezzi muzzskogo
+/// czislitjeljnoje imjejet citatnuju formu v imjenitjeljnom padjezzi muzzskogo
 /// rodogo.
 #[derive(Clone, Debug, PartialOrd, Ord, PartialEq, Eq, Serialize)]
 pub struct MorphAnalysis {
-    /// Citatnaja forma. Ona imit znak citaty `'` i vjelikuju bukvu tam, gdje jih
+    /// Citatnaja forma. Ona imjejet znak citaty `'` i vjelikuju bukvu tam, gdje jih
     /// trjebujet §2.1.
     pub lemma: String,
     /// Czastj rjeczi.
@@ -122,19 +122,19 @@ pub struct MorphAnalysis {
     /// - czislitjeljnoje: `cardinal`, `ordinal`;
     /// - njeizmjenjajemoje slovo: `invariant`.
     pub form: String,
-    /// Padjezz, jesli forma jego imit.
+    /// Padjezz, jesli forma jego imjejet.
     #[serde(serialize_with = "feature")]
     pub case: Option<Case>,
-    /// Czislo, jesli forma jego imit.
+    /// Czislo, jesli forma jego imjejet.
     #[serde(serialize_with = "feature")]
     pub number: Option<Number>,
-    /// Rod, jesli forma jego imit.
+    /// Rod, jesli forma jego imjejet.
     #[serde(serialize_with = "feature")]
     pub gender: Option<Gender>,
-    /// Oduszevljennostj, jesli forma ju imit.
+    /// Oduszevljennostj, jesli forma ju imjejet.
     #[serde(serialize_with = "feature")]
     pub animacy: Option<Animacy>,
-    /// Lico, jesli forma jego imit.
+    /// Lico, jesli forma jego imjejet.
     #[serde(serialize_with = "feature")]
     pub person: Option<Person>,
     /// Znaczenije czislitjeljnogo.
@@ -156,7 +156,7 @@ impl MorphAnalysis {
         }
     }
     /// Strojit formu snova iz rozbora prjamoj funkcijej jadrogo; kod nje vjerit
-    /// sohranjenoj stroci. Vozvraszczajet `None`, jesli rozbor nje imit nudzznogo
+    /// sohranjenoj stroci. Vozvraszczajet `None`, jesli rozbor nje imjejet nudzznogo
     /// priznakogo ili jadro nje dajet czitajemoj formy.
     ///
     /// Osobyje sluczajy:
@@ -166,7 +166,7 @@ impl MorphAnalysis {
     /// - mjestoimjennyje osnovy `drug`, `tak`, `vsjak` sohranjajut `y` po
     ///   zadnjenjebnom soglasnom v citatnoj formi: `drugyj`;
     /// - stjepjeni sravnjenijego i priczastija snaczala dajut osnovu
-    ///   (`derivation`), potom polnoje okonczanije, jesli rozbor imit padjezz.
+    ///   (`derivation`), potom polnoje okonczanije, jesli rozbor imjejet padjezz.
     pub fn inflect(&self) -> Option<String> {
         let w = &self.lemma;
         let (c, n, g, a, p) = (
@@ -252,15 +252,15 @@ impl MorphAnalysis {
 ///   `je` srjednij, ostaljnoje muzzskoj. Vjelikaja pjervaja bukva znaczit
 ///   oduszevljennostj (§2.1).
 /// - Prilagatjeljnoje: polnaja i kratkaja forma i dvje stjepjeni sravnjenijego.
-/// - Mjestoimjenije: `tot` imit formu `that`, `sjej` formu `this`. Osnovy
+/// - Mjestoimjenije: `tot` imjejet formu `that`, `sjej` formu `this`. Osnovy
 ///   `moj`, `tvoj`, `svoj`, `nasz`, `vasz`, `czij`, `niczij`, `kotor`, `jak`,
-///   `nijak`, `njejak` imjat polnoje i kratkoje sklonjenije prilagatjeljnogo
-///   (§5.3, §5.5–§5.6). Osnovy `tak`, `drug`, `kazzd`, `vsjak` imjat
-///   mjestoimjennoje i polnoje sklonjenije. Ostaljnyje imjat toljko
+///   `nijak`, `njejak` imjejut polnoje i kratkoje sklonjenije prilagatjeljnogo
+///   (§5.3, §5.5–§5.6). Osnovy `tak`, `drug`, `kazzd`, `vsjak` imjejut
+///   mjestoimjennoje i polnoje sklonjenije. Ostaljnyje imjejut toljko
 ///   mjestoimjennoje.
 /// - Glagol: infinitiv, czetyrje priczastija, dva djejepriczastiji,
 ///   `l`-priczastije po rodu i czislu, nastojaszczeje vrjemja i povjelitjeljnoje
-///   naklonjenije po licu i czislu. `bytj` takzze imit svjazku i buduszczeje
+///   naklonjenije po licu i czislu. `bytj` takzze imjejet svjazku i buduszczeje
 ///   `budu`.
 fn paradigm(lemma: &str, pos: Pos) -> Vec<MorphAnalysis> {
     let mut out = Vec::new();
@@ -435,7 +435,7 @@ type Index = BTreeMap<String, Vec<MorphAnalysis>>;
 ///
 /// # Glagoly
 ///
-/// Tablica takzze imit formy glagolov iz `hidden_verbs` (infinitiv, vsje
+/// Tablica takzze imjejet formy glagolov iz `hidden_verbs` (infinitiv, vsje
 /// djevjatj jaczejkov nastojaszczego vrjemjy i `l`-priczastije dlja osnovov na
 /// soglasnyj), formy iz `IRREGULAR` i polnuju paradigmu svjazki `bytj` (§7.9).
 ///
@@ -615,7 +615,9 @@ static RULES: LazyLock<(Index, usize)> = LazyLock::new(|| {
     for seam in [
         "", "j", "ov", "t", "d", "k", "g", "p", "b", "v", "m", "s", "z", "h", "cz", "zz", "sz",
     ] {
-        for tail in ["tj", "ti", "atj", "atj'", "ovatj", "nutj", "itj", "jetj"] {
+        for tail in [
+            "tj", "ti", "atj", "atj'", "ovatj", "nutj", "itj", "jetj", "jetj'",
+        ] {
             for head in ["ra", "r"] {
                 probe(head, &format!("{seam}{tail}"), Pos::Verb, false);
             }
@@ -850,7 +852,7 @@ mod tests {
     #[test]
     fn verb_inverse() {
         for l in [
-            "bytj", "czitatj", "carovatj", "dvinutj", "pitj", "jetj", "govoritj", "vidjetj",
+            "bytj", "czitatj", "carovatj", "dvinutj", "pitj", "jetj", "govoritj", "vidjetj'",
             "pisatj'", "lovitj", "platitj", "ljubitj", "kupitj", "lomitj", "mogitj", "pjekitj",
             "kovatj'",
         ] {
@@ -889,7 +891,7 @@ mod tests {
             ("czitajuszczij", "czitatj", "present_active"),
             ("czitavszij", "czitatj", "past_active"),
             ("czitajemyj", "czitatj", "present_passive"),
-            ("vidimyj", "vidjetj", "present_passive"),
+            ("vidimyj", "vidjetj'", "present_passive"),
             ("poczitanuju", "poczitatj", "past_passive"),
         ] {
             let pos = if matches!(form, "comparative" | "superlative") {
@@ -964,8 +966,8 @@ mod tests {
             ("idjet", "idti", Person::Third, Number::Singular),
             ("idjeta", "idti", Person::Second, Number::Dual),
             ("idjetje", "idti", Person::Third, Number::Dual),
-            ("hoczu", "hotjetj", Person::First, Number::Singular),
-            ("hoczesz", "hotjetj", Person::Second, Number::Singular),
+            ("hoczu", "hotjetj'", Person::First, Number::Singular),
+            ("hoczesz", "hotjetj'", Person::Second, Number::Singular),
             ("njesu", "njesti", Person::First, Number::Singular),
             ("vjedu", "vjesti", Person::First, Number::Singular),
             ("vjezu", "vjezti", Person::First, Number::Singular),
@@ -984,7 +986,7 @@ mod tests {
             let a = require(word, lemma, Pos::Verb, "present");
             assert_eq!((a.person, a.number), (Some(person), Some(number)));
         }
-        require("hotisz", "hotjetj", Pos::Verb, "present");
+        require("hotisz", "hotjetj'", Pos::Verb, "present");
         for inf in [
             "idti",
             "jesti",
