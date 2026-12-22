@@ -267,7 +267,14 @@ pub fn is_sense_inflectional_form_of(entry: &RawEntry, sense: &RawSense) -> bool
         // verb forms", and its gloss points at another word ("... future indicative of ...").
         // A definition on such a page is a word of its own: `оранжев`, "orange (color)".
         let categories = || entry.categories.iter().chain(&sense.categories);
-        let kinds = ["verb", "noun", "adjective", "pronoun", "numeral"];
+        let kinds = [
+            "verb",
+            "noun",
+            "adjective",
+            "pronoun",
+            "numeral",
+            "participle",
+        ];
         let inflected = |c: &String| {
             kinds
                 .iter()

@@ -1363,6 +1363,9 @@ const MODERN_IPA_LAWS: RuleSet<'static> = sound_laws! {
         ipa_schwa_medial: "ə" => "e";
 
 
+        // One consonant stays of two, while each sound is still one sign: `zz` is `ʒ` later.
+        ipa_double_c: "{c:C_DBL}{=c}" => "{c}";
+
         // 6. Render internal markers to Ruthenian ASCII
         ipa_render_ju: "J_u" => "ju";
         ipa_render_je: "J_e" => "je";
@@ -1374,7 +1377,6 @@ const MODERN_IPA_LAWS: RuleSet<'static> = sound_laws! {
 
         // 7. Orthographic cleanup
         ipa_clean_hush_jv: "j" => "" / "{[szcz|cz|sz|zz]}" _ "{[a|e|i|o|u|y]}";
-        ipa_double_c: "{c:C_DBL}{=c}" => "{c}";
     }
 };
 
@@ -1406,7 +1408,7 @@ const MODERN_ORTHO_LAWS: RuleSet<'static> = sound_laws! {
         mo_sch: "sch" => "sz";
         mo_ch: "ch" => "cz";
         mo_sh: "sh" => "sz";
-        mo_zh: "zh" => "zz";
+        mo_zh: "zh" => "Ž";
         mo_ph: "ph" => "f";
         mo_qu: "qu" => "kv";
         mo_th: "th" => "t";
@@ -1419,6 +1421,7 @@ const MODERN_ORTHO_LAWS: RuleSet<'static> = sound_laws! {
         mo_u_after_p: "pu" => "pju" / "" _ "t";
         mo_y_to_i: "y" => "i";
         mo_double: "{c:C_DBL}{=c}" => "{c}";
+        mo_render_zh: "Ž" => "zz";
         mo_clean_hush_jv: "j" => "" / "{[szcz|cz|sz|zz]}" _ "{[a|e|i|o|u|y]}";
     }
 };
