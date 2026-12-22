@@ -233,6 +233,8 @@ pub fn normalize_psl(proto: &str) -> String {
     let trimmed = proto.trim().trim_start_matches('*');
     // Strip Wiktionary optional post-prepositional `(n)` (`vъ(n)`, `sъ(n)`, `kъ(n)` — not adopted per §1/§5.1).
     let trimmed = trimmed.strip_suffix("(n)").unwrap_or(trimmed);
+    // `*(j)ešče`, `*rǫko(j)ętь`: East Slavic has the optional `j`.
+    let trimmed = &trimmed.replace("(j)", "j");
     // Compose NFD base + combining pairs (e.g. e+030C->ě, e+0328->ę, o+0328->ǫ, d+030C->ď)
     // BEFORE stripping accent/tone/length marks.
     let composed = crate::compose_nfd(trimmed);
@@ -624,6 +626,8 @@ pub const PSL_LAWS: RuleSet<'static> = sound_laws! {
         syllabic_l_velar: "l\u{0325}" => "olь" / "{[k|g|x]}" _ "c";
         syllabic_l_front: "l\u{0325}" => "elь" / "" _ "c";
         syllabic_l: "l\u{0325}" => "ьl";
+        syllabic_n_velar: "n\u{0325}" => "on" / "{[k|g|x]}" _ "c";
+        syllabic_n_front: "n\u{0325}" => "en" / "" _ "c";
         syllabic_n: "n\u{0325}" => "ьn";
 
         // 2. East Slavic 2nd palatalization across v, and dz -> z (§2.4)
@@ -949,6 +953,7 @@ pub fn derive_psl(proto: &str) -> DerivationTrace {
 ///     ("*vojьnьnъ", "vojenn"),
 ///     ("*korotъkъ", "korotk"),
 ///     ("*zelenъ", "zjeljen"),
+///     ("*morzьnъjь", "morozn"),
 ///     ("*dobrъ", "dobr"),
 ///     ("*zъlъ", "zlyj"),
 ///     ("*pьstrъ", "pjestr"),
@@ -973,7 +978,10 @@ pub fn derive_adjective(proto: &str) -> DerivationTrace {
 /// ```
 pub fn derive_adjective_ablate(proto: &str, skip_laws: &[String]) -> DerivationTrace {
     let normalized = normalize_psl(proto);
-    let Some(stem) = normalized.strip_suffix('ъ') else {
+    let Some(stem) = normalized
+        .strip_suffix("ъjь")
+        .or(normalized.strip_suffix('ъ'))
+    else {
         return derive_psl_ablate(proto, skip_laws);
     };
     let mut trace = derive_psl_ablate(&format!("{stem}ъjь"), skip_laws);

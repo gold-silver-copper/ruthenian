@@ -538,6 +538,28 @@ fn never_had_jer(lang: &str, attested: &str, suffix: &str) -> bool {
     stem.strip_suffix(sonorants).is_some_and(closed) || soft_sign()
 }
 
+/// The stem of a noun in `-ija`, `-ije` before a consonant. The glide stays only where the
+/// attested word has it: `партийный`, `австрийка`, but `безлюдный`, `эстонка`.
+fn without_glide<'a>(lang: &str, attested: &str, stem: &'a str, suffix: &str) -> &'a str {
+    let vowels = ['a', 'e', 'i', 'o', 'u', 'y'];
+    let Some(short) = stem.strip_suffix("ij").filter(|s| s.contains(vowels)) else {
+        return stem;
+    };
+    let Some(next) = suffix
+        .chars()
+        .next()
+        .filter(|c| !vowels.contains(c) && *c != 'j')
+    else {
+        return stem;
+    };
+    let word = slavic_ortho_to_ruthenian(lang, attested);
+    let shown = word.match_indices(['i', 'j']).any(|(at, _)| {
+        let (head, tail) = word.split_at(at);
+        tail[1..].starts_with(next) && (tail.starts_with('i') || head.ends_with(vowels))
+    });
+    if shown { stem } else { short }
+}
+
 /// Whether the attested word is its base with the last vowel, and then the suffix.
 fn keeps_final_vowel(lang: &str, attested: &str, base: &str, suffix: &str) -> bool {
     let key = |word: &str| normalize_lookup_key(lang, word.trim_matches('-'));
@@ -591,9 +613,26 @@ fn try_replay_derivation(
     let mut first_stem_is_verb: Option<bool> = None;
     let mut numeral_base: Option<String> = None;
 
+    let mut linked = false;
     for part in &affix.parts {
         // `-о-`, `-е-`: the linking vowel of a compound, which `compound` supplies itself.
         if part.starts_with('-') && part.ends_with('-') {
+            linked = true;
+            continue;
+        }
+        // After it even a bound part is a stem: `край-є-знавство`, `зор-е-слав`.
+        if std::mem::take(&mut linked)
+            && !part.ends_with('-')
+            && let Some(bound) = part.strip_prefix('-')
+            && let Some((left, _)) = stems.last_mut()
+        {
+            let bound = slavic_ortho_to_ruthenian(lang, bound);
+            // An international stem keeps its `i`: `anjestjezi-o-log`.
+            if let Some(stem) = left.strip_suffix("ija") {
+                *left = format!("{stem}io{bound}");
+            } else {
+                stems.push((bound, part.clone()));
+            }
             continue;
         }
         if part.ends_with('-') && !part.starts_with('-') {
@@ -722,6 +761,13 @@ fn try_replay_derivation(
         for suf in &suffixes {
             // The spelling laws hold at this seam too: `stoj` + `janije` is `stojanije`.
             let stem = before_suffix(&s, suf);
+            let stem = without_glide(lang, attested, stem, suf);
+            let stem = match stem.strip_suffix("nu") {
+                // `-nu-` marks the verb only: `nathnutj`, `nathnjenije`.
+                Some(root) if suf.starts_with("jen") => format!("{root}n"),
+                _ => stem.to_owned(),
+            };
+            let stem = stem.as_str();
             s = if never_had_jer(lang, attested, suf) {
                 join(&ruthenian_orthography::before_front_jer(stem, suf), suf)
             } else {
@@ -750,7 +796,7 @@ fn try_replay_derivation(
 
     // The word is long when it is attested long, however its head is cited: `prost`, but
     // `njeprostyj`. An inherited adjective gets its own citation later.
-    let long = ["ый", "ий", "ой", "ы", "і", "y", "ý", "i", "í"];
+    let long = ["ый", "ий", "ій", "ой", "ы", "і", "y", "ý", "i", "í"];
     if pos == "adj"
         && suffixes.is_empty()
         && long.iter().any(|end| attested.ends_with(end))
@@ -771,6 +817,10 @@ fn try_replay_derivation(
     }
 
     let final_qru = sanitize_to_ruthenian_ascii(&formed);
+    // One word is not built from a phrase: `ab originka` for Polish `aborygenka`.
+    if final_qru.contains(' ') && !attested.trim().contains(' ') {
+        return None;
+    }
     // A replay that could not resolve every stem (`voda` + ? for Russian `водолей`)
     // or that reproduces its own root has derived nothing: the word must not be
     // filed under the root's headword.
@@ -871,7 +921,8 @@ fn adapt_classical_etymon(
     let find = |index: &BTreeMap<String, String>| index.get(&key).cloned();
     let (law, input, genitive) = match cl {
         ClassicalLang::Latin => ("latin", None, find(&layer0.latin_genitives)),
-        ClassicalLang::Greek => ("greek", find(&layer0.greek_romanizations), None),
+        // Greek is read from its own letters: a romanization has lost `ϊ`.
+        ClassicalLang::Greek => ("greek", None, None),
         ClassicalLang::Sanskrit => ("sanskrit", find(&layer0.sanskrit_stems), None),
     };
     let input = input.as_deref().unwrap_or(etymon_word);

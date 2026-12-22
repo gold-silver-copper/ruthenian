@@ -424,6 +424,7 @@ impl Ruthenian {
 ///     ("korablj", "nyj", "korabjelj"),
 ///     ("kukl", "ka", "kukol"),
 ///     ("okn", "nyj", "okon"),
+///     ("okn", "cje", "okon"),
 ///     ("vjesn", "nyj", "vjesjen"),
 ///     ("vojn", "nyj", "vojen"),
 ///     ("rovn", "stvo", "rovjen"),
@@ -444,7 +445,7 @@ pub fn before_jer(stem: &str, suffix: &str) -> String {
     let starts = |heads: &[&str]| heads.iter().any(|s| suffix.starts_with(s));
     let nasal = starts(&["n"]) && !starts(&["nu"]);
     let before_n = nasal || starts(&["sk", "stv"]);
-    let before_liquid = nasal || starts(&["k", "ce", "ca"]);
+    let before_liquid = nasal || starts(&["k", "ce", "ca", "cj"]);
     let full = open_cluster(stem, before_n, before_liquid);
     before_front_jer(full.as_deref().unwrap_or(stem), suffix)
 }

@@ -223,6 +223,26 @@ fn has_bulgarian_participle_category(categories: &[String]) -> bool {
     categories.iter().any(|c| c == "Bulgarian participle forms")
 }
 
+/// Whether a gloss names a grammatical form or a spelling of another word: "locative/dative
+/// singular of cyfra", "alternative spelling of бьёт".
+fn points_at_a_word(gloss: &str) -> bool {
+    gloss.match_indices(" of ").any(|(at, _)| {
+        let head = gloss[..at].rsplit([' ', '/', '(']).next().unwrap_or("");
+        INFLECTIONAL_TAGS.contains(&head)
+            || [
+                "form",
+                "spelling",
+                "degree",
+                "singular",
+                "indicative",
+                "infinitive",
+                "perfective",
+                "imperfective",
+            ]
+            .contains(&head)
+    })
+}
+
 /// Returns `true` if a single sense is a purely inflectional `form-of` entry.
 /// Preserves derivational lemmas such as Russian `царица` (`female-equivalent`
 /// or `feminine` + `Russian lemmas` category without inflectional case/tense tags).
@@ -243,7 +263,24 @@ pub fn is_sense_inflectional_form_of(entry: &RawEntry, sense: &RawSense) -> bool
             .iter()
             .any(|t| t == "form-of" || t == "inflection-of");
     if !is_form_of {
-        return false;
+        // An inflected form without a tag still says so twice: its page is among the "Ukrainian
+        // verb forms", and its gloss points at another word ("... future indicative of ...").
+        // A definition on such a page is a word of its own: `оранжев`, "orange (color)".
+        let categories = || entry.categories.iter().chain(&sense.categories);
+        let kinds = ["verb", "noun", "adjective", "pronoun", "numeral"];
+        let inflected = |c: &String| {
+            kinds
+                .iter()
+                .any(|kind| c.ends_with(&format!(" {kind} forms")))
+        };
+        return sense
+            .glosses
+            .first()
+            .is_some_and(|gloss| points_at_a_word(gloss))
+            && categories().any(|c| c.ends_with(" non-lemma forms"))
+            && categories().any(inflected)
+            && !has_lemma_category(&entry.categories)
+            && !has_lemma_category(&sense.categories);
     }
 
     // Explicitly derivational tags are ALWAYS true lemmas.
@@ -734,6 +771,22 @@ pub fn extract_best_ipa(sounds: &[RawSound]) -> Option<&str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_form_points_at_its_word_and_a_word_defines_itself() {
+        for (gloss, form) in [
+            (
+                "third-person singular synthetic future indicative of дивува́тися",
+                true,
+            ),
+            ("locative/dative singular of cyfra", true),
+            ("alternative spelling of бьёт (bʹjot)", true),
+            ("orange (color)", false),
+            ("kind of, (a) sort of, some kind of", false),
+        ] {
+            assert_eq!(super::points_at_a_word(gloss), form, "{gloss}");
+        }
+    }
 
     #[test]
     fn bulgarian_participle_forms_need_no_explicit_target() {

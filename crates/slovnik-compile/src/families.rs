@@ -582,10 +582,6 @@ fn adapted(layer0: &Layer0Index, lang: &str, form: &str, pos: &str) -> (String, 
     let key = crate::ortho::normalize_lookup_key(lang, form);
     let form = match lang {
         "sa" => layer0.sanskrit_stems.get(&key).map_or(form, String::as_str),
-        "grc" => layer0
-            .greek_romanizations
-            .get(&key)
-            .map_or(form, String::as_str),
         _ => form,
     };
     if lang != PSL && lang.ends_with("-pro") {

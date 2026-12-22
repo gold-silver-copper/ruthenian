@@ -32,7 +32,9 @@ fn cited_in_its_gender(word: &str, hints: &GrammaticalHints) -> String {
     }
     if hints.is_feminine() && matches!(last, 'e' | 'i' | 'y' | 'o') {
         return match last {
-            'i' if plural && !hard => format!("{stem}j'"),
+            'i' if plural && !hard => {
+                format!("{}j'", stem.strip_suffix('j').unwrap_or(stem))
+            }
             'e' if stem.ends_with('i') => format!("{stem}ja"),
             'i' if !hard && !stem.ends_with('j') => format!("{stem}ja"),
             _ => format!("{stem}a"),
@@ -49,7 +51,9 @@ fn cited_in_its_gender(word: &str, hints: &GrammaticalHints) -> String {
                     Some('k') if vowelless => {
                         format!("{}ok", inner.strip_suffix('j').unwrap_or(inner))
                     }
-                    Some('c') if vowelless && !hushing(stem) => format!("{inner}jec"),
+                    Some('c') if vowelless && !hushing(stem) => {
+                        format!("{}jec", inner.strip_suffix('j').unwrap_or(inner))
+                    }
                     _ => stem.to_owned(),
                 }
             }
@@ -213,6 +217,8 @@ pub fn lawful_spelling(word: String, pos: &str, real_y: bool) -> String {
             ("ystka", "istka"),
             ("ysta'", "ista'"),
             ("yczn", "iczn"),
+            ("ystovsk", "istovsk"),
+            ("ystostv", "istostv"),
             ("yka", "ika"),
         ] {
             let Some(at) = word.rfind(from) else { continue };
@@ -232,11 +238,12 @@ pub fn lawful_spelling(word: String, pos: &str, real_y: bool) -> String {
         return format!("{stem}ij");
     }
     if pos == "verb"
-        && let Some(stem) = word.trim_end_matches('\'').strip_suffix("itj")
+        && let Some((stem, tail)) = ["itj", "itj'", "itjsja"]
+            .iter()
+            .find_map(|tail| Some((word.strip_suffix(tail)?, tail)))
         && stem.ends_with(VOWELS)
     {
-        let mark = if word.ends_with('\'') { "'" } else { "" };
-        return format!("{stem}jitj{mark}");
+        return format!("{stem}j{tail}");
     }
     word
 }
@@ -507,6 +514,7 @@ mod tests {
             (false, "adj", "stycznyj", "stycznyj"),
             (true, "noun", "motyka", "motyka"),
             (true, "verb", "prisvoitj", "prisvojitj"),
+            (true, "verb", "doitjsja", "dojitjsja"),
         ] {
             let spelled = super::lawful_spelling(word.to_owned(), pos, real_y);
             assert_eq!(spelled, lawful);

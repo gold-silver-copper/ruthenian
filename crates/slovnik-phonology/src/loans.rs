@@ -424,6 +424,12 @@ fn soft_e(stem: &str) -> String {
 /// ostavajet cjelaja: `plus`, `vakuum`.
 fn case_stem(form: &str, endings: &[&str]) -> Option<String> {
     let stem = endings.iter().find_map(|end| form.strip_suffix(end))?;
+    // Po glasnom `i` samo jest `j`: `Μάϊος` → `maj`.
+    if let Some(open) = stem.strip_suffix('i')
+        && open.ends_with(['a', 'e', 'o', 'u'])
+    {
+        return Some(format!("{open}j"));
+    }
     match stem.chars().last()? {
         _ if !stem.contains(['a', 'e', 'i', 'o', 'u']) => None,
         'i' | 'e' => Some(format!("{stem}j")),
@@ -573,7 +579,10 @@ fn strip_latin_diacritics(s: &str) -> String {
     let composed = crate::compose_nfd(s.trim());
     let mut out = String::with_capacity(composed.len());
     for c in composed.chars() {
-        if let Some(v) = fold_latin_vowel(c) {
+        // `poēta`, `Phaëthon`: dolgoje ili otdjeljnoje `e` nje jest czastj dvuglasnogo.
+        if matches!(c, 'ē' | 'ë') && out.ends_with(['a', 'o']) {
+            out.push('ë');
+        } else if let Some(v) = fold_latin_vowel(c) {
             out.push(v);
         } else if c.is_ascii_alphabetic() {
             out.push(c.to_ascii_lowercase());
@@ -604,6 +613,7 @@ const LATIN_PHONO_LAWS: RuleSet<'static> = sound_laws! {
     }
     rules {
         lat_ae_oe: "{[ae|oe]}" => "e";
+        lat_e_apart: "ë" => "e";
         lat_j_initial: "i" => "j" / "^" _ "{V}";
         lat_j_medial: "i" => "j" / "{V}" _ "{V}";
         lat_qu: "qu" => "kv";
@@ -850,13 +860,45 @@ fn polytonic_base(c: char) -> char {
     }
 }
 
+/// Grjeczeskoje slovo v latinskoj zapisi: bukvy iz [`greek_letters`] i `h` iz gustogo pridyhanijego.
+fn greek_to_roman_base(s: &str) -> String {
+    let letters = greek_letters(s);
+    if breathes(s) {
+        format!("h{letters}")
+    } else {
+        letters
+    }
+}
+
+/// Naczinajet li sja slovo gustym pridyhanijem (`ὕδρα`, `αἵρεσις`)? Znak stoit nad pjervym glasnym
+/// ili nad vtoroj czastiju dvuglasnogo. V tablicy znakov jego znaki imjat njeczetnyj nomjer.
+fn breathes(s: &str) -> bool {
+    let mut vowels = 0;
+    for c in s.trim().chars() {
+        match c {
+            '\u{0314}' => return vowels > 0,
+            '\u{1F00}'..='\u{1F6F}' | '\u{1F80}'..='\u{1FAF}' => return u32::from(c) % 2 == 1,
+            // Drugije znaki nad bukvoj; pridyhanije mozzet stojatj po nim.
+            '\u{0300}'..='\u{036F}' => {}
+            _ if vowels < 2 && fold_greek_vowel(c) => vowels += 1,
+            _ => return false,
+        }
+    }
+    false
+}
+
+/// Jest li `c` grjeczeskij glasnyj bjez pridyhanijego?
+fn fold_greek_vowel(c: char) -> bool {
+    "αεηιουωΑΕΗΙΟΥΩ".contains(polytonic_base(c))
+}
+
 /// Pjerjevodit grjeczeskoje pisjmo, s kazzdym znakom pridyhanijego i udarjenijego, v prostyje
 /// latinskije bukvy. Prinimajet i grjeczeskoje slovo, kotoroje uzze jest zapisano latinicoj.
 ///
 /// `γ` pjerjed `γ`, `κ`, `ξ`, `χ` → `n`; `ου` → `ou`; `υ` → `y`, a po `α`, `ε`, `η`, `ω` → `u`; `η`, `ε` → `e`; `ω` → `o`;
 /// `θ` → `t`; `φ` → `f`; `χ` → `kh`; `ξ` → `ks`; `ψ` → `ps`. Ostatocznyje sostavnyje znaki sja
 /// ubirajut, cztoby bukvy digrafa (`ο` + `υ`) stojali rjadom.
-fn greek_to_roman_base(s: &str) -> String {
+fn greek_letters(s: &str) -> String {
     // `ϊ` stoit otdjeljno: `Μάϊος` nje imjet dvuglasnogo.
     let apart = s.trim().replace("i\u{0308}", "ï").replace("ι\u{0308}", "ϊ");
     let composed = crate::compose_nfd(&apart);
@@ -958,7 +1000,7 @@ fn greek_to_roman_base(s: &str) -> String {
 /// `y`, to jest `i`: `súmbolon` → `simbol`, no `Eurṓpē` → `europa`, `mousikḗ` → `musika`.
 ///
 /// Bukvy: `ph` → `f`; `th` → `t`; `rh` → `r`; `kh`, `ch` → `h`; `x` → `ks`; `ou` → `u`;
-/// `oie` → `oje`; `ai` → `e` (`χίμαιρα` → `himjera`), no nje na konjeci i nje pjerjed `a` (`Μαῖα`); `y` → `i`; `c` → `k`. Kak i latinskij nabor, sjej nabor hranit `e` istocznikogo
+/// `oie` → `oje`; `ei` → `i` (`ἀπάθεια` → `apatija`), a v konjeci `-ειος`, `-ειον` → `ej` (`σπονδεῖος`); `ai` → `e` (`χίμαιρα` → `himjera`), no nje na konjeci i nje pjerjed `a` (`Μαῖα`); `y` → `i`; `c` → `k`. Kak i latinskij nabor, sjej nabor hranit `e` istocznikogo
 /// i nje smjagczajet soglasnogo: knizznyj sloj stoit blizko k istoczniku.
 const GREEK_PHONO_LAWS: RuleSet<'static> = sound_laws! {
     classes {
@@ -979,6 +1021,8 @@ const GREEK_PHONO_LAWS: RuleSet<'static> = sound_laws! {
         gk_ou: "ou" => "u";
         gk_oi_e: "oie" => "oje";
         gk_ai: "ai" => "e" / "" _ "{NOT_A}";
+        gk_ei_ending: "ei" => "ej" / "" _ "o{[s|n]}$";
+        gk_ei: "ei" => "i";
         gk_i: "ï" => "i";
         gk_y: "y" => "i";
         gk_c: "c" => "k";
@@ -1908,7 +1952,7 @@ mod tests {
         for (source, expected) in [
             ("μοναρχία", "monarhija"),
             ("monarkhia", "monarhija"),
-            ("ἱεραρχία", "ierarhija"),
+            ("ἱεραρχία", "hierarhija"),
             ("ἀρχή", "arha"),
             ("ῥυθμός", "ritm"),
             ("rhythmos", "ritm"),
@@ -1925,13 +1969,22 @@ mod tests {
             ("Εὐρώπη", "europa"),
             ("μουσική", "musika"),
             ("mousĭkḗ", "musika"),
+            ("ἀπάθεια", "apatija"),
+            ("εἴδωλον", "idol"),
+            ("σπονδεῖος", "spondjej"),
+            ("σημειωτικός", "sjemiotik"),
+            // Gustoje pridyhanije jest `h`, v ljubom zapisi.
+            ("ὕδρα", "hidra"),
+            ("αἵρεσις", "hjerjesis"),
+            ("ῠ̔ποκρῐτής", "hipokrit"),
+            ("ἀρχή", "arha"),
             // `αι` jest `e`; `ϊ` i njemoje `ι` nje jesut jego czastj.
             ("χίμαιρα", "himjera"),
             ("ἔλαιον", "eljej"),
             ("Μαῖα", "maija"),
-            ("Μάϊος", "maij"),
+            ("Μάϊος", "maj"),
             ("ἀρχαϊκός", "arhaik"),
-            ("ᾍδης", "adjes"),
+            ("ᾍδης", "hadjes"),
             ("Hāídēs", "hadjes"),
         ] {
             assert_eq!(adapt_greek(source, "noun").ruthenian, expected, "{source}");
