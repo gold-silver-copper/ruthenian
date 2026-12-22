@@ -20,9 +20,8 @@
 //!
 //! **Czastj.** `(glagol podljezzaszczeje dopolnjenije …)`; `_` znaczit, czto podljezzaszczego nje
 //! jest. `(jest x y)` jest svjazka s imjenem, `(kakov x a)` s prilagatjeljnym. Dopolnjenija:
-//! `(komu x)`, `(czem x)`, `(czego x)`, `(kak narjeczije)`, `(kako sam)`, `(inf c)`, prjedlogi, klitiki `mi`, `mja`,
-//! `go`, djejepriczastija `(djelaja c)`, `(djelav c)` i pridatocznaja czastj na konjeci `(kogda c)`,
-//! `(li c)`. V `(kakov x (i a b))` stojat njeskoljko prilagatjeljnyh.
+//! `(komu x)`, `(czem x)`, `(czego x)`, `(kak narjeczije)`, `(kako sam)`, `(inf c)`, prjedlogi,
+//! djejepriczastija `(djelaja c)`, `(djelav c)` i pridatocznaja czastj na konjeci `(kogda c)`, `(li c)`. V `(kakov x (i a b))` stojat njeskoljko prilagatjeljnyh.
 //!
 //! **Podljezzaszczeje v okonczaniji.** `_ty` dajet soglasovanije, no nje zvuczit: `(imjetj _ty x)`
 //! jest `imisz x`.
@@ -445,26 +444,27 @@ fn verb(word: &str) -> Lexeme {
     }
 }
 
-/// Slabaja forma licznogo mjestoimjenijego (§5.1a) i jeje rolj.
-fn clitic(word: &str) -> Option<(Role, Arg<Lexeme>)> {
-    use {Gender::*, Number::*, Person::*, Role::*};
-    let (role, person, number, gender) = match word {
-        "mi" => (IndirectObject, First, Singular, Masculine),
-        "mja" => (DirectObject, First, Singular, Masculine),
-        "mu" => (IndirectObject, Third, Singular, Masculine),
-        "ji" => (IndirectObject, Third, Singular, Feminine),
-        "jim" => (IndirectObject, Third, Plural, Masculine),
-        "go" => (DirectObject, Third, Singular, Masculine),
-        "ju" => (DirectObject, Third, Singular, Feminine),
-        "jih" => (DirectObject, Third, Plural, Masculine),
-        _ => return None,
+/// Mjestoimjenije bjez fokusogo jest klitika (§5.1a): polna forma stoit toljko po prjedlozi, v
+/// naczali i na konjeci.
+fn clitic((role, arg): (Role, Arg<Lexeme>)) -> (Role, Arg<Lexeme>) {
+    let arg = match arg {
+        Arg::Np(Np {
+            head:
+                Head::Pronoun {
+                    kind: PronKind::Personal(person),
+                    number,
+                    gender,
+                },
+            coord,
+            ..
+        }) if coord.is_empty() && role != Role::Instrument => Arg::CliticPron {
+            person,
+            number,
+            gender,
+        },
+        arg => arg,
     };
-    let arg = Arg::CliticPron {
-        person,
-        number,
-        gender,
-    };
-    Some((role, arg))
+    (role, arg)
 }
 
 /// Podljezzaszczeje i jego zvucznostj: `_ty` jest vidno toljko v okonczaniji glagola.
@@ -513,7 +513,8 @@ fn arrange(clause: &mut Clause<Lexeme>, subject: u8, args: &[u8]) {
 fn arguments(nodes: &[&Sexpr]) -> Read<(Vec<(Role, Arg<Lexeme>)>, Vec<u8>)> {
     let read = |node: &&Sexpr| -> Read<((Role, Arg<Lexeme>), u8)> {
         let (place, node) = placed(node)?;
-        Ok((argument(node)?, place))
+        let arg = argument(node)?;
+        Ok((if place == 1 { clitic(arg) } else { arg }, place))
     };
     Ok(nodes
         .iter()
@@ -532,11 +533,6 @@ fn argument(node: &Sexpr) -> Read<(Role, Arg<Lexeme>)> {
     };
     if let Text(t) = node {
         return Ok(adverb(t, Pos::Other));
-    }
-    if let Atom(a) = node
-        && let Some(clitic) = clitic(a)
-    {
-        return Ok(clitic);
     }
     if let Some((head, rest)) = call(node) {
         let role = match head {

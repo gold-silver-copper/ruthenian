@@ -594,9 +594,16 @@ impl<R> Render<'_, R> {
                 );
             }
         }
+        // Stjepjenj sravnjenijego jest vsjegda polna, i drugije prilagatjeljnyje jesut s jej soglasny.
+        let long = np.definite
+            || np.det.is_some()
+            || np
+                .adjs
+                .iter()
+                .any(|m| matches!(m.style, AdjStyle::Comparative | AdjStyle::Superlative));
         for (i, m) in np.adjs.iter().enumerate() {
             let w = self.word(&m.lemma);
-            let style = if m.style == AdjStyle::Auto && (np.definite || np.det.is_some()) {
+            let style = if m.style == AdjStyle::Auto && long {
                 AdjStyle::Long
             } else {
                 m.style

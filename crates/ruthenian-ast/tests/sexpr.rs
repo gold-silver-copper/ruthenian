@@ -43,7 +43,7 @@ fn a_tree_becomes_a_sentence() {
         ("(? (davatj zakon forma))", "Zakon davajet formu?"),
         // Okonczanije uzze pokazyvajet lico, i czasti djeljut odino podljezzaszczeje.
         (
-            "(i (imjetj _ty (mn (mnjenije siljn))) (mjenjatj _ty jih))",
+            "(i (imjetj _ty (mn (mnjenije siljn))) (mjenjatj _ty oni))",
             "Imisz siljna mnjenija i mjenjajesz jih.",
         ),
         (
@@ -59,7 +59,7 @@ fn a_tree_becomes_a_sentence() {
             "Hrani slovo, jegozze znajesz, i budj igriva.",
         ),
         (
-            "(! (davatj mi (vyvod (izze (mogti/g _ja (inf (provjeritj izze)))))))",
+            "(! (davatj (komu ja) (vyvod (izze (mogti/g _ja (inf (provjeritj izze)))))))",
             "Davaj mi vyvod, jegozze mogu provjeritj.",
         ),
         (
@@ -76,8 +76,11 @@ fn a_tree_becomes_a_sentence() {
             "Iz slovom izvljekaj pravila.",
         ),
         ("(czitatj ($ Brat) (^ knjiga))", "Knjigu czitajet brat."),
-        ("(! (davatj mi (vyvod toczn)))", "Davaj mi toczn vyvod."),
-        ("(! (nje (pouczatj mja)))", "Nje pouczaj mjenjego."),
+        (
+            "(! (davatj (komu ja) (vyvod toczn)))",
+            "Davaj mi toczn vyvod.",
+        ),
+        ("(! (nje (pouczatj ja)))", "Nje pouczaj mjenjego."),
         (
             "(! (iskatj' (zakon moj) (djelaja (czitatj (mn slovo)))))",
             "Iskczi moj zakon, czitaja slova.",
