@@ -93,7 +93,7 @@
 //!
 //! | | | | |
 //! |---|---|---|---|
-//! | `t` → `tcz` | `d` → `dzz` | `k` → `kcz` | `g` → `gzz` |
+//! | `t` → `tcz` | `d` → `dzz` | `k` → `cz` | `g` → `zz` |
 //! | `p` → `plj` | `b` → `blj` | `v` → `vlj` | `m` → `mlj` |
 //! | `s` → `sz` | `z` → `zz` | `h` → `sz` | |
 //!
@@ -131,8 +131,9 @@
 //! Gruppy `st`, `sk` i `zd` jesut dala `*šč` i `*ždž` uzze v praslavjanskom jazyci, i jih
 //! pravila stojat pjervy: `krjestitj` → `krjeszcz-`, `iskatj'` → `iszcz-`, `jezditj` → `jezzdzz-`.
 //!
-//! Ni odin rjezuljtat nje trjebujet rozdjelitjeljego `'`: `tcz`, `dzz`, `kcz` i
-//! `gzz` jesut odnoznaczny pri zzadnom cztjeniji.
+//! Ni odin rjezuljtat nje trjebujet rozdjelitjeljego `'`: `tcz` i `dzz` jesut odnoznaczny pri
+//! zzadnom cztjeniji. Zadnjejazycznyje jesut inoje: `*kj` i `*gj` jesut dala `*č` i `*ž` uzze v
+//! praslavjanskom jazyci, i `plakatj'` dajet `placzu`, kak suszczestvitjeljnoje `placz`.
 //!
 //! `ov` → `u` **nje** jest v tablici. To jest postrojenije osnovy vtorogo klasogo
 //! (§7.3, `njegodovatj` → `njegoduj-`), a nje jotacija, i ono zamjenjajet.

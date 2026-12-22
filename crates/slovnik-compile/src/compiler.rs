@@ -744,6 +744,7 @@ fn map_slavic_suffix_to_qru(lang: &str, raw: &str) -> String {
         // Serbo-Croatian `a` is the jer of the same suffix: `novac`, `lovac`.
         "ac" | "ац" if lang == "sh" => "jec".to_owned(),
         "ище" | "isko" | "iszcze" => "iszcze".to_owned(),
+        "ье" | "ьё" | "'я" | "'є" | "цце" | "ццё" => "ije".to_owned(),
         "ок" | "ек" | "ek" => "ok".to_owned(),
         "ный" | "ний" | "ny" => "nyj".to_owned(),
         "ский" | "ський" | "ski" => "skij".to_owned(),
@@ -931,6 +932,35 @@ fn without_akanje(raw: &str, pos: &str, word: String) -> String {
     }
 }
 
+/// `*-ьje` is `-ije` in every word: Russian `предплечье`, `безлюдье`, Belarusian `жыццё`.
+fn with_ije(lang: &str, raw: &str, pos: &str, word: String) -> String {
+    let ends = |ends: &[&str]| ends.iter().any(|end| raw.ends_with(end));
+    let shown = match lang {
+        "ru" => ends(&["ье", "ьё"]),
+        "be" => ends(&["цце", "ццё", "лле", "ллё", "ддзе", "ддзё", "ссе", "ззе"]),
+        _ => false,
+    };
+    if !shown || pos != "noun" || word.ends_with("ije") {
+        return word;
+    }
+    let stem = word
+        .trim_end_matches(['e', 'o', '\''])
+        .trim_end_matches(['j', '\'']);
+    // Belarusian doubles the consonant: `жыццё` is `zzit-ije`.
+    let single = [
+        ("tc", "t"),
+        ("ct", "t"),
+        ("ll", "l"),
+        ("dd", "d"),
+        ("ss", "s"),
+        ("zz", "z"),
+    ]
+    .into_iter()
+    .filter(|_| lang == "be")
+    .find_map(|(two, one)| Some(format!("{}{one}", stem.strip_suffix(two)?)));
+    format!("{}ije", single.as_deref().unwrap_or(stem))
+}
+
 /// The suffix as it begins after a soft consonant, where the attested word has one before it:
 /// `gorzel` is `gorj-elj`, `dogonić` makes `dogonj-atj`. There `o` is `e` (`konj-evyj`), but not
 /// the jer of `-ok`, nor the `-ova-` of a verb, which shows its present (`-uj-`). A labial takes
@@ -1058,7 +1088,14 @@ fn try_replay_derivation(
     let mut numeral_link: Option<String> = None;
 
     let mut linked = false;
-    for part in &affix.parts {
+    // `попада(ть)`: the brackets show the ending that falls, and the base is the whole word. In
+    // `сморч(о)к` they show a jer.
+    let whole = |part: &String| match part.strip_suffix(')') {
+        Some(open) if open.contains('(') => open.replacen('(', "", 1),
+        _ => part.clone(),
+    };
+    let parts: Vec<String> = affix.parts.iter().map(whole).collect();
+    for part in &parts {
         // `-о-`, `-е-`: the linking vowel of a compound, which `compound` supplies itself.
         if part.starts_with('-') && part.ends_with('-') {
             linked = true;
@@ -1219,6 +1256,12 @@ fn try_replay_derivation(
             .or_else(|| formed.strip_suffix("je"))
             .or_else(|| formed.strip_suffix('a'))
             .or_else(|| formed.strip_suffix('o'))
+            // After a hush the neuter has `e`: `pljetcze`.
+            .or_else(|| {
+                let stem = formed.strip_suffix('e')?;
+                let hush = ["cz", "sz", "zz"].iter().any(|hush| stem.ends_with(hush));
+                hush.then_some(stem)
+            })
             // `doj-ka` keeps its consonant `j`; `korablj` has only a soft `l`.
             .or_else(|| {
                 let stem = formed.strip_suffix('j')?;
@@ -1916,6 +1959,7 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
             if lang == "be" {
                 ortho_candidate = without_akanje(&raw_word, &pos, ortho_candidate);
             }
+            ortho_candidate = with_ije(lang, &raw_word, &pos, ortho_candidate);
             if crate::raw::has_vowel_before_a(&raw)
                 && let Some(stem) = ortho_candidate.strip_suffix("ja")
                 && !stem.ends_with(['a', 'e', 'i', 'o', 'u', 'y'])
@@ -2851,10 +2895,13 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
             spelled.to_owned()
         };
         let new_word = long_adjective_citation(&new_word, &pos, &entry.provenance);
+        // Only Russian tells `ы` from `и`: Ukrainian `артистка` has the same letter as `риба`.
         let real_y = entry.provenance.layer == Layer::Layer1ProtoSlavic
-            || ["ru", "uk"]
-                .iter()
-                .any(|lang| entry.provenance.attested_sources.contains_key(*lang));
+            || entry
+                .provenance
+                .attested_sources
+                .get("ru")
+                .is_some_and(|words| words.iter().any(|word| word.contains('ы')));
         // A suffix (`-ывать`) is no beginning of a word.
         let sources = entry.provenance.attested_sources.values().flatten();
         let affix = sources.into_iter().any(|word| word.starts_with('-'));
@@ -2877,7 +2924,17 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
         } else if east {
             new_word
         } else {
-            crate::ortho::with_labial_l(&new_word, |verb| verbs.contains(verb)).unwrap_or(new_word)
+            let is_verb = |verb: &str| verbs.contains(verb);
+            let polish = sources.get("pl").is_some_and(|words| {
+                words
+                    .iter()
+                    .any(|word| word.contains("on") && !word.contains("łon"))
+            });
+            let new_word = Some(polish)
+                .filter(|polish| *polish && pos != "noun")
+                .and_then(|_| crate::ortho::with_participle_jen(&new_word, is_verb))
+                .unwrap_or(new_word);
+            crate::ortho::with_labial_l(&new_word, is_verb).unwrap_or(new_word)
         };
         let new_word = if entry.provenance.layer == Layer::Layer1ProtoSlavic {
             new_word
@@ -2900,6 +2957,9 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
             crate::ortho::with_full_iotation(&new_word, |verb| verbs.contains(verb), is_prefixed)
                 .unwrap_or(new_word)
         };
+        let new_word =
+            crate::ortho::with_loan_ju(&new_word, sources.values().flatten().map(String::as_str))
+                .unwrap_or(new_word);
         let ist = pos == "noun"
             && !sources
                 .iter()

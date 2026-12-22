@@ -82,8 +82,8 @@ crate::dsl::letters! {
     ///
     /// | | |
     /// |---|---|
-    /// | smycznyje `t d k g` i gubnyje | pribavljenije — `letcz`, `vidzz`, `iskcz`, `ljublj` |
-    /// | szczeljevyje `s z h` | zamjena — `pisz`, `vozz`, `masz` |
+    /// | smycznyje `t d` i gubnyje | pribavljenije — `letcz`, `vidzz`, `ljublj` |
+    /// | szczeljevyje `s z h` i zadnjejazycznyje `k g` | zamjena — `pisz`, `vozz`, `masz`, `placz` |
     ///
     /// Rozdjel jest fonjeticzeskij, a nje proizvoljnyj. Smycznyj soglasnyj jest
     /// slyszim pjerjed svojim refleksom, potomu pisatj jega niczego nje stojit i
@@ -102,8 +102,8 @@ crate::dsl::letters! {
     /// tu rozdjeljajetje, i imjenno potomu, czto `d` i `t` jestje smycznaja, a `z`
     /// jest szczeljevyj — `vodzzu` protiv `vozzu`, `letczu` protiv `leczu`.
     ///
-    /// Ni odin vyvod nje trjebujet rozdjelitjeljego `'`: `tcz`, `dzz`, `kcz` i
-    /// `gzz` jesut odnoznaczny pri zzadnom cztjeniji, i jedinstvjennaja forma,
+    /// Ni odin vyvod nje trjebujet rozdjelitjeljego `'`: `tcz` i `dzz` jesut
+    /// odnoznaczny pri zzadnom cztjeniji, i jedinstvjennaja forma,
     /// kotoraja jega jest trjebovala — pribavljenije `z` → `z'zz` — nje jest
     /// prinjata.
     ///
@@ -125,10 +125,12 @@ crate::dsl::letters! {
         // `*stj`, `*skj`, `*zdj` — already `*šč`, `*ždž` in Proto-Slavic
         st => szcz, sk => szcz, zd => zzdzz,
         // stops — additive
-        t => tcz, d => dzz, k => kcz, g => gzz,
+        t => tcz, d => dzz,
         p => plj, b => blj, v => vlj, m => mlj,
         // fricatives — replacive
         s => sz, z => zz, h => sz,
+        // velars — replacive: `*kj`, `*gj` were `*č`, `*ž` already in Proto-Slavic
+        k => cz, g => zz,
     ];
 }
 

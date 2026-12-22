@@ -220,12 +220,15 @@ pub fn lawful_spelling(word: String, pos: &str, real_y: bool) -> String {
         _ => word,
     };
     word = hard_latin_l(loan_au(word));
+    word = with_soft_seams(word, pos);
     if pos == "noun" {
         word = with_ok(word);
     }
     // `c` is hard or soft by its place, and `e` after it is `je` as after every consonant but a
     // hush: Polish `proces` is `procjes`, like `cjelj` and `cjentr`.
     word = word.replace("ce", "cje").replace("Ce", "Cje");
+    word = word.replace("he", "hje").replace("He", "Hje");
+    word = without_stray_sign(&word);
     if !real_y {
         for (from, to) in [
             ("yzm", "izm"),
@@ -449,6 +452,95 @@ pub fn loan_au(word: String) -> String {
     word
 }
 
+/// The laws of soft seams hold in a word of any origin: `o` of the suffix `-ov-` is `e` after a soft
+/// consonant (`nuljevyj`), Greek `ἀντι-` has its `i`, and an adjective drops `j` after a hush as a
+/// noun does: `nasz`, `godzz`.
+fn with_soft_seams(word: String, pos: &str) -> String {
+    let word = match word
+        .strip_prefix("anty")
+        .or_else(|| word.strip_prefix("Anty"))
+    {
+        Some(rest) => format!("{}nti{rest}", if word.starts_with('A') { "A" } else { "a" }),
+        None => word,
+    };
+    if pos == "adj"
+        && let Some(stem) = word.strip_suffix('j')
+        && ["cz", "sz", "zz"].iter().any(|hush| stem.ends_with(hush))
+    {
+        return stem.to_owned();
+    }
+    if pos == "verb" {
+        return word;
+    }
+    const TAILS: [&str; 14] = [
+        "yj", "y", "ka", "jec", "anin", "janin", "skij", "o", "ostj", "nik", "ina", "nja", "ica",
+        "",
+    ];
+    TAILS
+        .iter()
+        .find_map(|tail| {
+            let stem = word
+                .trim_end_matches('\'')
+                .strip_suffix(tail)?
+                .strip_suffix("jov")?;
+            let mark = if word.ends_with('\'') { "'" } else { "" };
+            (stem.len() > 1 && !stem.ends_with(['a', 'e', 'i', 'o', 'u', 'y']))
+                .then(|| format!("{stem}jev{tail}{mark}"))
+        })
+        .unwrap_or(word)
+}
+
+/// The sign `'` inside a word stands before `j` with a vowel (`ob'jasnitj`) or keeps two letters from
+/// being read as one (`bjez'zakonnica`). Anywhere else it says nothing: `polukoljcje`, `prosjba`.
+fn without_stray_sign(word: &str) -> String {
+    // `*-unьja` is `-unija` as `*sǫdьja` is `sudija`, and after `j` a vowel needs no sign.
+    let mut word = word.replace("j'j", "ij");
+    for vowel in ['a', 'e', 'i', 'o', 'u', 'y'] {
+        word = word.replace(&format!("j'{vowel}"), &format!("j{vowel}"));
+    }
+    let mut out = String::with_capacity(word.len());
+    let mut rest = word.as_str();
+    while let Some((head, tail)) = rest.split_once('\'') {
+        out.push_str(head);
+        let glide = tail
+            .strip_prefix('j')
+            .is_some_and(|after| after.starts_with(['a', 'e', 'i', 'o', 'u', 'y']))
+            && !out.ends_with(['j', 'a', 'e', 'i', 'o', 'u', 'y']);
+        let digraph = tail.starts_with('z') && out.ends_with(['z', 's', 'c'])
+            || tail.starts_with("cz") && out.ends_with("sz");
+        // A final sign is the mark of the citation, and a phrase has several words.
+        let last = tail.is_empty() || tail.starts_with([' ', '-', '\'']);
+        if glide || digraph || last {
+            out.push('\'');
+        }
+        rest = tail;
+    }
+    out.push_str(rest);
+    out
+}
+
+/// A loan has `j` after its consonant, no syllable: `компьютер` is `kompjutjer`. In a Slavic word
+/// `ью` stands before an ending or `щ` (`пьющий`, `pijuszczij`), and in the roots of `вить`, `лить`
+/// (`вьюга`). `sources` are the attested words.
+pub fn with_loan_ju<'a>(word: &str, mut sources: impl Iterator<Item = &'a str>) -> Option<String> {
+    const AFTER: [char; 11] = ['т', 'р', 'з', 'ч', 'л', 'с', 'н', 'к', 'м', 'г', 'п'];
+    let is_loan = |source: &str| {
+        ["ью", "'ю", "’ю"].iter().any(|sign| {
+            source
+                .split(sign)
+                .skip(1)
+                .any(|rest| rest.starts_with(AFTER))
+        })
+    };
+    let (head, tail) = word.split_once("iju")?;
+    (!head.is_empty()
+        && !head
+            .to_lowercase()
+            .ends_with(['a', 'e', 'i', 'o', 'u', 'y', 'j', 'v', 'l'])
+        && sources.any(is_loan))
+    .then(|| format!("{head}ju{tail}"))
+}
+
 /// Latin `l` is hard before the `a` of `-lat-` and `-ular-`, as in `kompilacija` and `ablativ`:
 /// Russian writes `ля` there for want of a sign.
 fn hard_latin_l(word: String) -> String {
@@ -481,6 +573,8 @@ pub fn with_labial_l(word: &str, is_verb: impl Fn(&str) -> bool) -> Option<Strin
     .find_map(|end| {
         let stem = word.strip_suffix(end)?;
         let low = stem.to_lowercase();
+        // `njetrafljenyj` is from `trafitj`.
+        let low = low.strip_prefix("nje").unwrap_or(&low);
         (stem.ends_with(['b', 'p', 'v', 'm', 'f'])
             && is_verb(&format!("{low}itj"))
             && !is_verb(&format!("{low}jetj")))
@@ -525,6 +619,23 @@ pub fn with_full_iotation(
             (hard && is(base) && !inherited && !others.into_iter().any(is))
                 .then(|| format!("{stem}{full}{tail}"))
         })
+    })
+}
+
+/// Polish `-iony`, `-lony` of a verb in `-itj` is the participle in `-jen-`: `utulony` from
+/// `utulić` is `utuljenyj`.
+pub fn with_participle_jen(word: &str, is_verb: impl Fn(&str) -> bool) -> Option<String> {
+    ["onyj", "ono", "onostj'", "onostj"].iter().find_map(|end| {
+        let stem = word.strip_suffix(end)?;
+        let stem = match stem.strip_suffix('j') {
+            Some(soft) => soft,
+            None => Some(stem).filter(|stem| stem.ends_with('l'))?,
+        };
+        let low = stem.to_lowercase();
+        let bare = low.strip_prefix("nje").unwrap_or(&low);
+        let rest = end.strip_prefix('o')?;
+        (is_verb(&format!("{low}itj")) || is_verb(&format!("{bare}itj")))
+            .then(|| format!("{stem}je{rest}"))
     })
 }
 
@@ -993,6 +1104,15 @@ mod tests {
             ("Avraam", "Avraam"),
             ("izoljacija", "izolacija"),
             ("kompiljator", "kompilator"),
+            ("nuljovka", "nuljevka"),
+            ("polukolj'cje", "polukoljcje"),
+            ("bjez'zakonnica", "bjez'zakonnica"),
+            ("ob'jasnjenije", "ob'jasnjenije"),
+            ("kostj'", "kostj'"),
+            ("hesz", "hjesz"),
+            ("Boltunj'ja", "Boltunija"),
+            ("pid'j'om", "pid'jom"),
+            ("antypatija", "antipatija"),
             ("cvjetoczek", "cvjetoczok"),
             ("czek", "czek"),
         ] {
@@ -1005,11 +1125,23 @@ mod tests {
 
     #[test]
     fn a_labial_and_a_prefix_follow_their_laws() {
+        let found = super::with_loan_ju("kompijutjer", ["компьютер"].into_iter());
+        assert_eq!(found.as_deref(), Some("kompjutjer"));
+        assert_eq!(
+            super::with_loan_ju("njepijuszczij", ["непьющий"].into_iter()),
+            None
+        );
+        assert_eq!(super::with_loan_ju("Vijun", ["вьюн"].into_iter()), None);
         let verbs = ["ustavitj", "tjerpjetj", "tjerpitj"];
         let is_verb = |verb: &str| verbs.contains(&verb);
         let found = super::with_labial_l("ustavjenije", is_verb);
         assert_eq!(found.as_deref(), Some("ustavljenije"));
         assert_eq!(super::with_labial_l("tjerpjenije", is_verb), None);
+        let found = super::with_labial_l("njeustavjenyj", is_verb);
+        assert_eq!(found.as_deref(), Some("njeustavljenyj"));
+        let found = super::with_participle_jen("njeutulonyj", |verb| verb == "utulitj");
+        assert_eq!(found.as_deref(), Some("njeutuljenyj"));
+        assert_eq!(super::with_participle_jen("zjelonyj", |_| false), None);
         let verbs = ["doplatitj", "usaditj", "muczitj", "mutitj", "zakatitj"];
         let is_verb = |verb: &str| verbs.contains(&verb);
         for (word, lawful) in [
