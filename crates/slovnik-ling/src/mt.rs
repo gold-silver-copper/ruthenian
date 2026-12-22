@@ -440,7 +440,7 @@ fn subject(lang: EastSlavicLang, word: &str) -> Option<(Person, Number, Gender)>
     })
 }
 
-/// Kosvjennaja forma mjestoimjenijego po prjedlozi. Rusinskij jazyk nje imit
+/// Kosvjennaja forma mjestoimjenijego po prjedlozi. Rusinskij jazyk nje imjejet
 /// pristavnogo `n-` (§5.1): `у него` → `u jego`.
 fn oblique(word: &str, gov: Government) -> Option<String> {
     use Gender::*;
@@ -480,9 +480,9 @@ fn long_adjective(stem: &str) -> Option<String> {
 fn predicate(lang: EastSlavicLang, word: &str, prev: &str) -> Option<(String, &'static str)> {
     use EastSlavicLang::{Ru, Uk};
     let first = match (lang, word) {
-        (Ru, "вижу") => Some("vidjetj"),
+        (Ru, "вижу") => Some("vidjetj'"),
         (Ru, "вожу") => Some("voditj"),
-        (Ru, "лечу") => Some("letjetj"),
+        (Ru, "лечу") => Some("letjetj'"),
         _ => None,
     };
     if let Some(inf) = first {

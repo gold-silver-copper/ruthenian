@@ -447,6 +447,18 @@ fn is_fused(word: &str) -> bool {
     word.strip_suffix("sja").unwrap_or(word).ends_with("czj")
 }
 
+/// The `l` of East Slavic `dostavljatj` is no consonant of the root: Polish `dostawiać` has none.
+fn without_labial_l(word: &str) -> String {
+    for (east, west) in [("ljatj", "jatj"), ("ljatjsja", "jatjsja")] {
+        if let Some(stem) = word.strip_suffix(east)
+            && stem.ends_with(['b', 'p', 'v', 'm', 'f'])
+        {
+            return format!("{stem}{west}");
+        }
+    }
+    word.to_owned()
+}
+
 /// Can `qru` be the Ruthenian verb behind the source verb `raw`? An index hit
 /// alone is not enough: Russian `обосновать` is not `ob` + `osnutj`, `ушибиться`
 /// is not `u` + `szibatj`. Both must have the same consonants, vowels that
@@ -463,7 +475,11 @@ fn verb_fits(lang: &str, raw: &str, qru: &str) -> bool {
     if qru == "idti" || !(is_infinitive(&own) || is_fused(&own)) {
         return true;
     }
-    if !same_consonants(&own, &qru) {
+    if !same_consonants(&own, &qru)
+        && !(own.ends_with("jatj")
+            && qru.ends_with("jatj")
+            && same_consonants(&without_labial_l(&own), &without_labial_l(&qru)))
+    {
         return false;
     }
     // Polish `zgarniać` is not `garnutj` + `atj`: a seam makes no new hiatus.
@@ -636,6 +652,8 @@ fn map_slavic_suffix_to_qru(lang: &str, raw: &str) -> String {
         "ица" | "иця" | "ica" => "ica".to_owned(),
         "ка" | "ka" => "ka".to_owned(),
         "ец" | "ець" | "ec" | "iec" => "jec".to_owned(),
+        // Serbo-Croatian `a` is the jer of the same suffix: `novac`, `lovac`.
+        "ac" | "ац" if lang == "sh" => "jec".to_owned(),
         "ище" | "isko" | "iszcze" => "iszcze".to_owned(),
         "ок" | "ек" | "ek" => "ok".to_owned(),
         "ный" | "ний" | "ny" => "nyj".to_owned(),
@@ -706,11 +724,18 @@ fn keeps_infinitive_stem(lang: &str, attested: &str, verb: &str, suffix: &str) -
         key.chars().map(short).collect()
     };
     let verb = plain(verb);
+    // Before a vowel Polish `i` only marks softness: `podziwi-ać` keeps no `-i-`.
+    let sign = |stem: &str| {
+        lang == "pl"
+            && stem.ends_with('i')
+            && plain(suffix).starts_with(|c: char| "aeouóąę".contains(c))
+    };
     ["ть", "ти", "ць", "ці", "ć", "ti", "t"]
         .iter()
         .find_map(|ending| verb.strip_suffix(ending))
         .is_some_and(|stem| {
             stem.ends_with(|c: char| "аеёиіоуыэюяaeěiouyęą".contains(c))
+                && !sign(stem)
                 && plain(attested).contains(&format!("{stem}{}", plain(suffix)))
         })
 }
@@ -794,6 +819,46 @@ fn keeps_final_vowel(lang: &str, attested: &str, base: &str, suffix: &str) -> bo
     let base = key(base);
     base.ends_with(|c: char| "аеёиіоуыэюяaeěiouyęą".contains(c))
         && key(attested).ends_with(&format!("{base}{}", key(suffix)))
+}
+
+/// The suffix as it begins after a soft consonant, where the attested word has one before it:
+/// `gorzel` is `gorj-elj`, `dogonić` makes `dogonj-atj`. There `o` is `e` (`konj-evyj`), but not
+/// the jer of `-ok`, nor the `-ova-` of a verb, which shows its present (`-uj-`). A labial takes
+/// `l` before `-atj` (`dostavljatj`).
+fn after_soft(lang: &str, attested: &str, stem: &str, suffix: &str) -> Option<String> {
+    let last = stem
+        .chars()
+        .next_back()
+        .filter(|c| !"aeiouyj'".contains(*c))?;
+    let suffix = suffix.strip_prefix('j').unwrap_or(suffix);
+    let head = suffix
+        .get(..2)
+        .filter(|head| head.starts_with(['a', 'e', 'o', 'u']))?;
+    let word = slavic_ortho_to_ruthenian(lang, attested).to_lowercase();
+    // The attested word can already show an `e`: `szczepionka` is read `szczepjenka`, `-iarka`
+    // `-jerka`.
+    let seam = word
+        .rfind(head)
+        .or_else(|| word.rfind(&head.replacen(['a', 'o'], "e", 1)))?;
+    let before = word.get(..seam)?;
+    let shows = |sign: &str| before.strip_suffix(sign).is_some_and(|w| w.ends_with(last));
+    // Before a vowel Polish `i` only marks softness.
+    if !shows("j") && !shows("lj") && !(lang == "pl" && shows("i")) {
+        return None;
+    }
+    if let Some(rest) = suffix.strip_prefix('o')
+        && !rest.starts_with('k')
+        && !rest.starts_with("va")
+    {
+        return Some(format!("je{rest}"));
+    }
+    let labial = ['b', 'p', 'v', 'm', 'f'].contains(&last);
+    let glide = if labial && suffix.starts_with("atj") {
+        "lj"
+    } else {
+        "j"
+    };
+    Some(format!("{glide}{suffix}"))
 }
 
 /// The suffix that `suffix` stands for after the verb `base`. `-ova-` makes a
@@ -1000,6 +1065,11 @@ fn try_replay_derivation(
             *first = after_verb(&formed, first).to_owned();
         }
         let mut s = base_stem;
+        if let Some(first) = suffixes.first_mut()
+            && let Some(soft) = after_soft(lang, attested, &s, first)
+        {
+            *first = soft;
+        }
         for suf in &suffixes {
             // The spelling laws hold at this seam too: `stoj` + `janije` is `stojanije`.
             let stem = before_suffix(&s, suf);
@@ -1082,18 +1152,40 @@ fn try_replay_derivation(
     // The replay must have the consonants of the attested word, read with the
     // Ruthenian root in place of the source one (`carica` is `cisarica`): a
     // stacked suffix or a lost stem is a word nobody ever said.
-    let mut expected = consonants(&slavic_ortho_to_ruthenian(lang, attested));
-    if let Some(rest) = expected.strip_prefix(&consonants(&source_prefixes)) {
-        expected = format!("{}{rest}", consonants(&prefixes.concat()));
-    }
-    for (qru_root, raw_part) in &stems {
-        let source_root = consonants(&slavic_ortho_to_ruthenian(lang, raw_part));
-        if !source_root.is_empty() {
-            expected = expected.replacen(&source_root, &consonants(qru_root), 1);
+    let keeps_consonants = |read: &dyn Fn(&str) -> String| {
+        let shape = |word: &str| consonants(&read(word));
+        let source = |word: &str| shape(&slavic_ortho_to_ruthenian(lang, word));
+        let mut expected = source(attested);
+        if let Some(rest) = expected.strip_prefix(&consonants(&source_prefixes)) {
+            expected = format!("{}{rest}", consonants(&prefixes.concat()));
         }
-    }
-    if consonants(&final_qru) != expected || (final_qru.contains('-') && !attested.contains('-')) {
+        for (qru_root, raw_part) in &stems {
+            let source_root = source(raw_part);
+            if !source_root.is_empty() {
+                expected = expected.replacen(&source_root, &shape(qru_root), 1);
+            }
+        }
+        shape(&final_qru) == expected
+    };
+    if !(keeps_consonants(&str::to_owned) || keeps_consonants(&without_labial_l))
+        || (final_qru.contains('-') && !attested.contains('-'))
+    {
         return None;
+    }
+    // Russian and Ukrainian show the grade of the root: `сапог` is not from `сопеть`.
+    if matches!(lang, "ru" | "uk")
+        && let [(_, base)] = stems.as_slice()
+        && let Some((onset, rest)) = slavic_ortho_to_ruthenian(lang, base).split_once('o')
+        && !onset.is_empty()
+        && !onset.contains(['a', 'e', 'i', 'u', 'y'])
+        && let Some(coda) = rest.get(..1).filter(|c| !"aeiouyj".contains(*c))
+    {
+        let word = slavic_ortho_to_ruthenian(lang, attested).to_lowercase();
+        let onset = onset.to_lowercase();
+        let shows = |vowel: char| word.contains(&format!("{onset}{vowel}{coda}"));
+        if shows('a') && !shows('o') && !final_qru.contains(&format!("{onset}a{coda}")) {
+            return None;
+        }
     }
     Some((final_qru, primary_root, steps))
 }
@@ -1330,7 +1422,7 @@ fn join_one_etymon(
     aliases
 }
 
-/// A prefix does not change the class of a verb (§7.3). A verb in `-atj` whose own sources show no
+/// A prefix does not change the class of a verb (§7.3). A verb in `-atj` or `-jetj` whose own sources show no
 /// present follows the same verb where they do, or else its base: `napisatj` and `vykriczatj`
 /// follow `pisatj'`, `kriczatj'`.
 fn inherited_marks<'a>(
@@ -1344,8 +1436,11 @@ fn inherited_marks<'a>(
     };
     let mut silent = Vec::new();
     let mut votes: BTreeMap<&str, (u32, u32)> = BTreeMap::new();
-    for key in keys.filter(|key| key.1 == "verb" && key.0.ends_with("atj") && !key.0.contains(' '))
-    {
+    for key in keys.filter(|key| {
+        key.1 == "verb"
+            && ["atj", "etj"].iter().any(|end| key.0.ends_with(end))
+            && !key.0.contains(' ')
+    }) {
         let (yes, no) = hints
             .get(key)
             .map_or((0, 0), |h| (h.softened, h.unsoftened));
@@ -1539,6 +1634,14 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
         }
     };
 
+    // Two proto-verbs spelled alike can differ in the present: `*bolitь`, "hurts", and
+    // `*bolějetь`, "is ill". A verb belongs to the one whose present it shares.
+    let proto_presents: BTreeMap<EntryKey, bool> = grammatical_hints
+        .iter()
+        .filter(|(key, hints)| key.1 == "verb" && hints.softened != hints.unsoftened)
+        .map(|(key, hints)| (key.clone(), hints.softened > hints.unsoftened))
+        .collect();
+
     // Seed Slavic -> Ruthenian index from Layer 1 descendants
     let mut slavic_to_qru: BTreeMap<(String, String), Vec<EntryKey>> = BTreeMap::new();
     for ((lang, norm_w), links) in &descendant_index {
@@ -1601,6 +1704,13 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
                 1
             };
             let entry_hints = extract_grammatical_hints(&raw, tier_weight);
+
+            let shares_present = |key: &EntryKey| -> Option<bool> {
+                let shown = entry_hints.softened != entry_hints.unsoftened;
+                let drops = entry_hints.softened > entry_hints.unsoftened;
+                let proto = proto_presents.get(key).filter(|_| shown)?;
+                Some(*proto == drops)
+            };
 
             // The word's own Ruthenian spelling, with the root consonant its forms show.
             let restored = |word: &str| {
@@ -1679,6 +1789,7 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
                 .min_by_key(|(via_ocs, k)| {
                     (
                         *via_ocs,
+                        shares_present(k) == Some(false),
                         std::cmp::Reverse(sense_support(entries.get(k), &senses)),
                     )
                 })
@@ -1692,8 +1803,9 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
                         std::iter::once(k)
                             .chain(exact)
                             .filter_map(|k| {
+                                let shared = shares_present(k) == Some(true);
                                 let score = sense_support(entries.get(k), &senses);
-                                (score != 0).then_some((score, k))
+                                (shared || score != 0).then_some(((shared, score), k))
                             })
                             .max_by_key(|(score, _)| *score)?
                             .1
@@ -2941,6 +3053,29 @@ mod tests {
     }
 
     #[test]
+    fn a_polish_verb_fits_the_east_slavic_labial() {
+        assert!(super::verb_fits("pl", "wyrabiać", "vyrobljatj"));
+        assert!(!super::verb_fits("pl", "wyrabiać", "vyroblatj"));
+        assert!(!super::verb_fits("be", "выдумляць", "vydumatj"));
+    }
+
+    #[test]
+    fn a_root_keeps_the_grade_that_the_word_shows() {
+        let target = ("sopjetj".to_owned(), "verb".to_owned(), String::new());
+        let base = super::normalize_lookup_key("ru", "сопеть");
+        let known = [(("ru".to_owned(), base), vec![target])].into();
+        let affix = super::AffixEtymon {
+            kind: "af",
+            parts: vec!["сопеть".to_owned(), "-ог".to_owned()],
+        };
+        let replay = |word: &str| {
+            super::try_replay_derivation("ru", "noun", word, &affix, &known, &Default::default())
+        };
+        assert!(replay("сапог").is_none());
+        assert!(replay("сопог").is_some());
+    }
+
+    #[test]
     fn a_suffix_keeps_the_vowel_that_its_source_keeps() {
         for (lang, word, verb, root, suffix, expected) in [
             (
@@ -2964,6 +3099,53 @@ mod tests {
             ),
             ("ru", "внешний", "вне", "vnje", "-шний", "vnjesznij"),
             ("ru", "зимний", "зима́", "zima", "-ний", "zimnyj"),
+            ("pl", "gorzel", "gorzeć", "gorjetj'", "-el", "gorjelj"),
+            ("pl", "doganiać", "dogonić", "dogonitj", "-ać", "dogonjatj"),
+            (
+                "pl",
+                "podziwiać",
+                "podziwić",
+                "podivitj",
+                "-ać",
+                "podivljatj",
+            ),
+            ("pl", "łososiowy", "łosoś", "lososj", "-owy", "lososjevyj"),
+            ("pl", "domowy", "dom", "dom", "-owy", "domovyj"),
+            (
+                "pl",
+                "zamierzony",
+                "zamierzyć",
+                "zamjeritj",
+                "-ony",
+                "zamjerjenyj",
+            ),
+            (
+                "ru",
+                "ослеплять",
+                "ослепить",
+                "osljepitj",
+                "-ять",
+                "osljepljatj",
+            ),
+            (
+                "pl",
+                "szczepionka",
+                "szczepić",
+                "szczepitj",
+                "-onka",
+                "szczepjenka",
+            ),
+            ("pl", "chodziarka", "chodzić", "hoditj", "-arka", "hodjarka"),
+            ("sh", "novac", "nov", "nov", "-ac", "novjec"),
+            ("pl", "rzymianka", "Rzym", "Rim", "-anka", "rimjanka"),
+            (
+                "cs",
+                "pobuřovat",
+                "pobouřit",
+                "poburitj",
+                "-ovat",
+                "poburjovatj",
+            ),
         ] {
             let pos = if is_infinitive(root) { "verb" } else { "noun" };
             let target = (root.to_owned(), pos.to_owned(), String::new());
@@ -2975,9 +3157,14 @@ mod tests {
                 kind: "af",
                 parts: vec![verb.to_owned(), suffix.to_owned()],
             };
+            let class = if expected.ends_with("yj") {
+                "adj"
+            } else {
+                "noun"
+            };
             let replayed = super::try_replay_derivation(
                 lang,
-                "noun",
+                class,
                 word,
                 &affix,
                 &known.into(),

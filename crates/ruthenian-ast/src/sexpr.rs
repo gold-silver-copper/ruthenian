@@ -25,7 +25,7 @@
 //! djejepriczastija `(djelaja c)`, `(djelav c)` i pridatocznaja czastj na konjeci `(kogda c)`, `(li c)`. V `(kakov x (i a b))` stojat njeskoljko prilagatjeljnyh.
 //!
 //! **Podljezzaszczeje v okonczaniji.** `_ty` dajet soglasovanije, no nje zvuczit: `(imjetj _ty x)`
-//! jest `imisz x`. Takozze glagol: `(_otdjeljatj mjehanizm (ot politika))` povtorjajet prjezznij glagol
+//! jest `imjejesz x`. Takozze glagol: `(_otdjeljatj mjehanizm (ot politika))` povtorjajet prjezznij glagol
 //! bjez zvukogo.
 //!
 //! **Tjema i fokus (§10.1).** `(^ x)` stoit v naczali czasti, `($ x)` na konjeci. Bjez znakov

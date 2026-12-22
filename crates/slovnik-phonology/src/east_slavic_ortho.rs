@@ -183,7 +183,7 @@ const BE_LETTERS: &[CyrLetter] = &[
 ];
 
 /// Pravila pjerjevoda bjelorusskoj kirilicy i obratnogo cztjenijego.
-/// `szcz` sja czitajet kak `шч`: bjelorusskij alfavit nje imit bukvy `щ`.
+/// `szcz` sja czitajet kak `шч`: bjelorusskij alfavit nje imjejet bukvy `щ`.
 const BE_CODEC: Codec = Codec {
     letters: BE_LETTERS,
     digraphs: &[

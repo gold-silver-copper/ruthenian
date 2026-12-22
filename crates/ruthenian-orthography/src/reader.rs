@@ -39,7 +39,7 @@ pub enum Grapheme {
     Neutral(char),
 }
 
-/// Naczinajet li `hay` s `needle`, jesli nje smotrjetj na rjegistr `ASCII`?
+/// Naczinajet li `hay` s `needle`, jesli nje smotrjetj' na rjegistr `ASCII`?
 /// `needle` jest napisan strocznymi bukvami. Tak digraf sja nahodit i v
 /// `Szcz`, i v `SZCZ`.
 fn starts_with_fold(hay: &str, needle: &str) -> bool {

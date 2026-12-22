@@ -4,7 +4,7 @@
 //! szovogo znaczit, czto pravilo stojit nje na svojem mjesti.
 //!
 //! Sji pravila pozvoljajut rusinskomu jazyku imjetj tri sklonjenija tam, kdje
-//! russkij imit osmj: klasy osnov na zadnjejazycznyj soglasnyj, na
+//! russkij imjejet osmj: klasy osnov na zadnjejazycznyj soglasnyj, na
 //! szipjaszczij, na `c` i na glasnyj nje jesut otdjeljnyje paradigmy, a tje
 //! zze okonczanija pod pravilami nizze (§3.2, §3.8).
 //!
@@ -15,7 +15,7 @@
 //!
 //! Niczto tu nje czitajet i nje stavit udarjenijego. §2.1 djelajet udarjenije
 //! nastojaszczim, slovarnym i **njepisanym**, potomu ni odnomu pravilu nje
-//! jest pozvoljeno ot jego zavisjetj — smotri pri [`spell_ending`], poczemu
+//! jest pozvoljeno ot jego zavisjetj' — smotri pri [`spell_ending`], poczemu
 //! pravilo 2 jest utratilo uslovije udarjenijego.
 //!
 //! # Pravila (§3.8)
@@ -28,7 +28,7 @@
 //!    pravilo 2 inogda otkryvajet `y`, kotorym pravilo 1 upravljajet;
 //! 2. **`j` sja nikogda nje piszet po `cz szcz zz sz`** — §2.2 nje davajet ni
 //!    odnomu iz tjem czetyrjem soglasnym protivopostavljenijego tvjerdogo i
-//!    mjagkogo, potomu skoljzjaszczij `j` nje imit czego oznaczatj. To jest
+//!    mjagkogo, potomu skoljzjaszczij `j` nje imjejet czego oznaczatj. To jest
 //!    fakt o alfaviti, a nje o okonczanijah, i on jest istinen v korjenji tak
 //!    zze, kak na szovi: `zzena`, `czelovjek`, `szestj`, i `otjecz` + `-je` →
 //!    `otjecze`, `pisz` + `-jesz` → `piszesz`;
@@ -60,7 +60,7 @@
 //! iskljuczenijev §2.2. Togda jest bylo vozmozzno vyvesti `otjecze` i
 //! `druzzje`, no nje `piszesz` iz §7.3. Rjeszenije: spisok §2.2 jest byl
 //! oszibocen. `zz` jest po prirodi **tvjerdyj** soglasnyj, i `sz` tozze, kak
-//! `ж` i `ш` v russkom jazyci, potomu i oni nje imjat mjagkogo znaczenijego,
+//! `ж` i `ш` v russkom jazyci, potomu i oni nje imjejut mjagkogo znaczenijego,
 //! kotoroje by `j` oznaczal. Oba rody soglasnyh otvjergajut `j`, po
 //! protivopolozznym priczinam, i odno pravilo tjepjerj pokryvajet czetyrje
 //! soglasnyje — `otjecze`, `druzze`, `piszesz`.
@@ -97,7 +97,7 @@ crate::dsl::letters! {
     /// rozprostranjeno na drugije smycznyje.
     ///
     /// Dva omografa, kotoraja jest sozdal polnostiju zamjenjajuszczij variant,
-    /// jestje isczezla. `voditj` i `vozitj` jestje oba davala `vozzu`, a `letjetj`
+    /// jestje isczezla. `voditj` i `vozitj` jestje oba davala `vozzu`, a `letjetj'`
     /// (po vozduhu) jest sovpadal s `leczitj` (boljnogo) v `leczu`. Obje pari sja
     /// tu rozdjeljajetje, i imjenno potomu, czto `d` i `t` jestje smycznaja, a `z`
     /// jest szczeljevyj — `vodzzu` protiv `vozzu`, `letczu` protiv `leczu`.
@@ -137,7 +137,7 @@ crate::dsl::letters! {
 /// vyrovnjal (0 %); ukrainskij ju hranit v 99 %, starocjerkovnoslavjanskij v
 /// 66 %. Ona nje jest ukraszenije: ona rozliczajet mjestnyj padjezz `druzi` ot
 /// zvatjeljna `druzze` v soglasnom, a `-i` protiv `-je` jih rozliczajet v
-/// glasnom. Morfonologija, pjerjenjesena iz russkoj realizacijy, jeje nje imit,
+/// glasnom. Morfonologija, pjerjenjesena iz russkoj realizacijy, jeje nje imjejet,
 /// i togda kazzdaja osnova na zadnjejazycznyj soglasnyj jest tiho oszibocna v
 /// dvu jaczejku.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -221,8 +221,8 @@ pub fn palatalize(stem: &str, which: Palatal) -> String {
 /// ```
 /// use ruthenian_core::spelling::mutate_present_stem;
 /// // A stop is kept, so the root stays visible.
-/// assert_eq!(mutate_present_stem("vid"), "vidzz");   // vidjetj -> vidzzu
-/// assert_eq!(mutate_present_stem("let"), "letcz");   // letjetj -> letczu
+/// assert_eq!(mutate_present_stem("vid"), "vidzz");   // vidjetj' -> vidzzu
+/// assert_eq!(mutate_present_stem("let"), "letcz");   // letjetj' -> letczu
 /// assert_eq!(mutate_present_stem("isk"), "iskcz");   // iskatj' -> iskczu
 /// assert_eq!(mutate_present_stem("ljub"), "ljublj"); // ljubitj -> ljublju
 ///
@@ -308,7 +308,7 @@ pub(crate) fn ends_with_hushing(stem: &str) -> bool {
 /// vozmozzno ni postroitj, ni provjeritj, potomu czto §2.1 djelajet udarjenije
 /// nastojaszczim, no njepisanym, i ni odna paradigma togo pravilogo nje jest
 /// primjenjala. Vtoraja: jego vyvod jest byl fonologiczeski oszibocen:
-/// `nozzjem` utvjerzzdajet mjagkoje `zz`, a §2.2 takogo soglasnogo nje imit —
+/// `nozzjem` utvjerzzdajet mjagkoje `zz`, a §2.2 takogo soglasnogo nje imjejet —
 /// `zz` jest tvjerdyj soglasnyj, i `sz` tozze, kak `ж` i `ш` v russkom jazyci.
 ///
 /// Bjez togo pravilogo okonczanija jesut prosto njeizmjenny, i formy, kotoryh
@@ -318,7 +318,7 @@ pub(crate) fn ends_with_hushing(stem: &str) -> bool {
 ///
 /// **Pravilo 2 jest to, czto sja jest ostalo, i ono jest tjepjerj odno
 /// utvjerzzdjenije o czetyrjeh soglasnyh.** Okonczanije nikogda nje oznaczajet
-/// mjagkosti na soglasnom, kotoryj nje imit mjagkogo znaczenijego.
+/// mjagkosti na soglasnom, kotoryj nje imjejet mjagkogo znaczenijego.
 ///
 /// Jego jedinstvjennaja granica: ono sja primjenjajet k **naczaljnomu** `j`
 /// okonczanijego pjerjed glasnym, a nje k ljubomu `j` v okonczaniji. `j`,
@@ -368,7 +368,7 @@ crate::dsl::rewrites! {
     /// potomu czto vyvod pravilogo 2 pitajet pravilo 1. Mjagkij rjad §3.2
     /// sodjerzzajet `-jy`, i mjagkaja osnova na szipjaszczij dohodit do pravila 1
     /// toljko togda, kogda skoljzjaszczij `j` jest uzze snjat: `nozzj` + `-jy` jest
-    /// `nozz` + `-y` jest `nozzi`, mnozzestvjennoje czislo, kotoroje imit i
+    /// `nozz` + `-y` jest `nozzi`, mnozzestvjennoje czislo, kotoroje imjejet i
     /// tvjerdoje `nozz`. V obratnom porjadoci pravilo 1 nikogda nje vidit `y`, i
     /// forma sja ostavajet `nozzy` — napisanije, kotoroje pravilo 1 prjamo
     /// zaprjeszczajet. Ni odna drugaja para pravilov nje vzaimodjejstvujet; i ta

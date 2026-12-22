@@ -67,12 +67,12 @@
 //! | nosovyje | `m` | `n` | | | |
 //! | plavnyje | | `l r` | | `j` | |
 //!
-//! Vsjakij soglasnyj, kromje `j`, `cz`, `szcz`, `zz` i `sz`, imit **tvjerdoje**
+//! Vsjakij soglasnyj, kromje `j`, `cz`, `szcz`, `zz` i `sz`, imjejet **tvjerdoje**
 //! i **mjagkoje** (palatalizovanoje) znaczenije. Mjagkostj pjerjed glasnym sja
 //! piszet `j`-digrafami — **`ja je ji jo ju jy`**, po odinomu na vsjakij glasnyj
 //! iz §2.3, — a v konjeci slovogo ili pjerjed soglasnym odinjem `j` (`konj`).
 //!
-//! Dva digrafa iz szesti nje imitje svojego zvukogo. `ji` jest izlisznyj, jako
+//! Dva digrafa iz szesti nje imjejetje svojego zvukogo. `ji` jest izlisznyj, jako
 //! `i` i tak trjebujet pjerjed soboj mjagkij soglasnyj. `jy` jest jeszcze huzze:
 //! v slavjanskih jazykah nje jest palatalizovanogo soglasnogo pjerjed zadnym
 //! glasnym, potomu `jy` sja proiznosit toczno kak `ji`. Oba digrafa sja piszetje
@@ -82,11 +82,11 @@
 //! okonczanije i ostavljajet slijanije czitajuszczemu, kak §2.5 djelajet s
 //! ogluszenijem v konjeci slovogo, a §3.9 s njeizmjennymi osnovami.
 //!
-//! **Pjatj iskljuczenijev imit dvje raznaja priczini.** `j` jest sam njebnyj
+//! **Pjatj iskljuczenijev imjejet dvje raznaja priczini.** `j` jest sam njebnyj
 //! soglasnyj. `cz` i `szcz` jestje njebna po prirodi, potomu u jeju nje jest
 //! tvjerdogo znaczenijego, s kotorym mjagkoje sja rozliczalo by. `zz` i
 //! `sz` jestje protivnyj sluczaj: ona jestje **tvjerda** po prirodi, kak `ж` i
-//! `ш` v russkom jazyci, i nje imitje mjagkogo znaczenijego. V oboju sluczaju
+//! `ш` v russkom jazyci, i nje imjejetje mjagkogo znaczenijego. V oboju sluczaju
 //! `j` niczego nje oznaczajet. Potomu ni odin iz pjati nikogda nje prinimajet
 //! jego (§3.8, pravilo 2a). V kodi to pravilo jest [`is_hushing`].
 //!
@@ -117,7 +117,7 @@
 //!
 //! ## §2.2: `dzz` i mjagkije digrafy
 //!
-//! Affrikata `dzz` iz tablicy soglasnyh nje imit svojej stroki v [`DIGRAPHS`]:
+//! Affrikata `dzz` iz tablicy soglasnyh nje imjejet svojej stroki v [`DIGRAPHS`]:
 //! pisjmo vidit jeje kak `d` + `zz`. Digrafy `ji`, `jo`, `jy` takzze nje jesut v
 //! spiski: czitatjelj czitajet jih kak `j` i glasnyj.
 //!
@@ -318,7 +318,7 @@ pub fn find_cyrillic(c: char) -> Option<&'static Letter> {
 
 /// Njejtraljnyje znaki prohodjat bjez izmjenjenijego tuda i obratno: cifry,
 /// znaki prjepinanija, probjely. V jih czisli naroczno nje jest [`SEP`] —
-/// jedinstvjennogo znakogo, kotoryj nje jest bukva, no imit znaczenije v
+/// jedinstvjennogo znakogo, kotoryj nje jest bukva, no imjejet znaczenije v
 /// rusinskom pisjmi, — i upravljajuszczih znakov, kromje probjeljnyh. `BEL` nje
 /// jest znak prjepinanija, i propuskatj jego znaczilo by molcza propuskatj to,
 /// protiv czego zadanyj alfavit jest sozdan. Novaja linija i tabuljacija
@@ -387,7 +387,7 @@ pub enum Unmapped {
     /// [`AFTER_HARD_SIGN`]).
     HardSignContext,
     /// Tvjerdyj znak, rjegistr kotorogo nje soglasujet sja s bukvoj za jim
-    /// (`подЪезд`). `'` nje imit rjegistrogo v rusinskom pisjmi, potomu rjegistr
+    /// (`подЪезд`). `'` nje imjejet rjegistrogo v rusinskom pisjmi, potomu rjegistr
     /// tvjerdogo znakogo sja vosstanavlivajet po susjednoj bukvi. Trjebovanije
     /// soglasovanijego djelajet to vosstanovljenije tocznym, a nje dogadkoj.
     /// Nastojaszczeje pisjmo nikogda nje naruszajet jego.

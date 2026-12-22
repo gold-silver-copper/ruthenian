@@ -349,7 +349,7 @@ fn passive_stems() {
         ("objavitj", "objavljen"),
         ("kupitj", "kupljen"),
         ("kormitj", "kormljen"),
-        ("vidjetj", "vidjen"),
+        ("vidjetj'", "vidjen"),
         ("poczitatj", "poczitan"),
     ] {
         assert_eq!(past_passive_participle(lemma), expected, "{lemma}");

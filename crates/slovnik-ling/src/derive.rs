@@ -26,7 +26,7 @@
 //! # Jeszcze nje v kodi
 //!
 //! - **Vid po pristavci.** Glagoljnaja pristavka dajet glagolu sovjerszennyj vid
-//!   (§7.2). [`DerivedWord`] nje imit poljego dlja vidogo.
+//!   (§7.2). [`DerivedWord`] nje imjejet poljego dlja vidogo.
 //! - **`-je-` po `c`.** §8.6 trjebujet `-je-` po mjagkoj ili szipjaszczoj osnovi.
 //!   Kod znajet toljko `cz`, `sz`, `zz`; po `c`, `s`, `z` on stavit `-o-`.
 //!
@@ -80,7 +80,7 @@ struct NounSuffix {
 /// | `-lo` | orudije | srjednij, II | `mytj` → `mylo` (`soap`) |
 ///
 /// `-nije` sja strojit ot proszedszej osnovy i prinimajet jotaciju:
-/// `poczitatj` → `poczitanije`, `vidjetj` → `vidjenije`.
+/// `poczitatj` → `poczitanije`, `vidjetj'` → `vidjenije`.
 const DEVERBAL: &[NounSuffix] = &[
     NounSuffix {
         suffix: "nije",
@@ -152,7 +152,7 @@ const DEVERBAL: &[NounSuffix] = &[
 /// zzenskogo rodogo sklonjenijego III (§2.1, §3.2): `dobr` → `dobrostj'`, a nje
 /// `*dobryjostj`.
 ///
-/// V kodi anglijskoje pojasnjenije jest korotczejsze tablicy: `-stvo` imit toljko
+/// V kodi anglijskoje pojasnjenije jest korotczejsze tablicy: `-stvo` imjejet toljko
 /// `collective`, `-nik` toljko `person concerned with`, `-jec` toljko `member`.
 const NOMINAL: &[NounSuffix] = &[
     NounSuffix {
@@ -234,10 +234,10 @@ const NOMINAL: &[NounSuffix] = &[
 /// | `-sk-` | otnositjeljnoje, ot mjesta ili naroda | `russ` → `russkij` |
 /// | `-ov-`, `-in-` | pritjazzatjeljnoje, dlja konkrjetnogo licogo | `otjec` → `otjecov`, `zzena` → `zzenin` |
 /// | `-liv-` | sklonn k czemu-libo | `czastj` → `czastlivyj` (`fortunate`) |
-/// | `-at-` | imit czto-libo | `boroda` → `borodatyj` (`bearded`) |
+/// | `-at-` | imjejet czto-libo | `boroda` → `borodatyj` (`bearded`) |
 /// | `-jenn-` | sdjelan iz czega-libo | `djerjevo` → `djerjevjennyj` |
 ///
-/// Pritjazzatjeljnyje prilagatjeljnyje na `-ov` i `-in` imjat toljko kratkuju
+/// Pritjazzatjeljnyje prilagatjeljnyje na `-ov` i `-in` imjejut toljko kratkuju
 /// formu. Oni jesut obycznyj sposob skazatj `X's` o konkrjetnom lici, vmjesto
 /// roditjeljnogo padjezzogo: `otjecov dom` (`father's house`).
 const ADJECTIVAL: &[(&str, &str)] = &[
@@ -274,7 +274,7 @@ const VERBAL: &[(&str, &str)] = &[
     ("a", "durative"),
     ("yva", "secondary imperfective"),
 ];
-/// Glagoljnyje pristavki (§8.5). Pristavka imit smysl i takzze dajet glagolu
+/// Glagoljnyje pristavki (§8.5). Pristavka imjejet smysl i takzze dajet glagolu
 /// sovjerszennyj vid (§7.2). `po-` jest ograniczitjeljnaja pristavka («njekotoroje
 /// vrjemja»), a nje pustaja pristavka sovjerszennogo vidogo (§7.2).
 ///
@@ -285,8 +285,8 @@ const VERBAL: &[(&str, &str)] = &[
 /// | `pod-` pod | `nad-` nad | `roz-` vrozj | `s-` vmjestje, vniz |
 /// | `u-` proczj, zavjerszenije | `v-` vnutrj | `iz-` iz | `pro-` skvozj |
 ///
-/// V kodi anglijskoje pojasnjenije jest korotczejsze: `do-` imit toljko
-/// `completion`, a `po-` imit `for a while` (§7.2).
+/// V kodi anglijskoje pojasnjenije jest korotczejsze: `do-` imjejet toljko
+/// `completion`, a `po-` imjejet `for a while` (§7.2).
 const VERB_PREFIXES: &[(&str, &str)] = &[
     ("po", "for a while"),
     ("na", "onto, a quantity"),
@@ -375,7 +375,7 @@ fn strip<'a>(w: &'a str, endings: &[&str]) -> &'a str {
 }
 
 /// Korjenj glagola bjez tjematiczeskogo glasnogo. Jedinyj glasnyj korjenjego nje jest
-/// tjema: `kovatj` imit `kov-`, a `statj` imit `sta-`.
+/// tjema: `kovatj` imjejet `kov-`, a `statj` imjejet `sta-`.
 fn theme_root<'a>(stem: &'a str, themes: &[&str]) -> &'a str {
     themes
         .iter()
@@ -398,19 +398,27 @@ fn stem(w: &str, pos: Pos) -> &str {
 
 /// Stavit glagoljnuju pristavku (§8.5). Pjerjed `idti` pristavka na soglasnyj
 /// prinimajet svoju polnuju formu, jako v pravili `go_prefix` zvukovyh zakonov:
-/// `otoidti`, `soidti`, `voidti`.
+/// `otoidti`, `soidti`, `voidti`. Tak i `s-` pjerjed `s` ili `z` s drugim soglasnym:
+/// `sostojatj`, `soznatj`, no `ssaditj`.
 ///
 /// ```
 /// use slovnik_ling::attach_prefix;
 /// assert_eq!(attach_prefix("do", "pjekti"), "dopjekti");
 /// assert_eq!(attach_prefix("ot", "idti"), "otoidti");
 /// assert_eq!(attach_prefix("pri", "idti"), "priidti");
+/// assert_eq!(attach_prefix("s", "stojatj"), "sostojatj");
+/// assert_eq!(attach_prefix("s", "saditj"), "ssaditj");
+/// assert_eq!(attach_prefix("s", "szitj"), "sszitj");
 /// ```
 pub fn attach_prefix(prefix: &str, verb: &str) -> String {
     let full = verb.starts_with("idti")
         && !prefix.is_empty()
         && !prefix.ends_with(['a', 'e', 'i', 'o', 'u', 'y']);
-    format!("{prefix}{}{verb}", if full { "o" } else { "" })
+    let cluster = prefix == "s"
+        && verb
+            .strip_prefix(['s', 'z'])
+            .is_some_and(|rest| !rest.starts_with(['a', 'e', 'i', 'o', 'u', 'y', 'j', 'z']));
+    format!("{prefix}{}{verb}", if full || cluster { "o" } else { "" })
 }
 
 /// Glagol jako ishodnoje slovo: citatnaja forma i infinitivnaja osnova.
@@ -490,7 +498,7 @@ pub fn compound(left: &str, right: &str) -> String {
 ///   vmjesto `-yva-` prinimajet `-va-`: `mytj` → `myvatj`, `statj` → `stavatj`.
 ///   Tak dva glasnaja nje stojajetje rjadom;
 /// - glagol na `-nutj` tjerjajet `nu` (`dvignutj` → `dvigivatj`), a pjerjed
-///   `-nije` on imit `t` svojego priczastijego: `dvignutije`;
+///   `-nije` on imjejet `t` svojego priczastijego: `dvignutije`;
 /// - `-nije` ot mnogoslozzna glagola na `-itj` prinimajet jotaciju nastojaszczej
 ///   osnovy (§7.11) i `je`: `rjeszitj` → `rjeszenije`;
 /// - pri ostaljnyh suffiksah ostajet proszedszaja osnova: `czita-nije`,
@@ -534,7 +542,7 @@ fn cite_noun(mut word: String, gender: Gender, declension: u8, animate: bool) ->
 ///   sluczajev `otcov`, `okoncze`, `dvinutj`).
 ///
 /// Prilagatjeljnoje poluczajet `-yj` czerjez [`join`], kromje pritjazzatjeljnyh
-/// `-ov` i `-in`: oni imjat toljko kratkuju formu. Pravilo 1 §3.8 zamjenjajet `y`
+/// `-ov` i `-in`: oni imjejut toljko kratkuju formu. Pravilo 1 §3.8 zamjenjajet `y`
 /// na `i` po zadnjejazycznom ili szipjaszczom soglasnom (`russ` + `-sk-` →
 /// `russkij`). Glagol poluczajet `-tj`.
 fn suffix_word(s: &str, source: Pos, target: Pos, suffix: &str) -> (String, Vec<SeamChange>) {
@@ -638,7 +646,7 @@ fn suffix_word(s: &str, source: Pos, target: Pos, suffix: &str) -> (String, Vec<
 /// §8.2 ot ostaljnym), prilagatjeljnyje (§8.3, no nje ot glagola) i glagoljnyje
 /// (§8.4).
 ///
-/// Kazzdoje slovo imit `step` 1. Funkcija nje provjerjajet, jest li slovo
+/// Kazzdoje slovo imjejet `step` 1. Funkcija nje provjerjajet, jest li slovo
 /// zasvjedjetjeljstvovano.
 pub fn generate_word_family(root: &str, pos: Pos) -> Vec<DerivedWord> {
     let source_animate = pos == Noun && root.chars().next().is_some_and(char::is_uppercase);
@@ -804,13 +812,13 @@ pub const MAX_ROOT_STEPS: usize = 3;
 ///
 /// Pjervyj szag idjet ot samogo korjenja: jego imjennyje suffiksy i pervicznyj
 /// glagol (`pjek-` → `pjekti`). Potom kazzdoje novoje slovo dajet svoj rjad
-/// [`generate_word_family`]. Slovo imit najkorotczejszij putj, i `source`
+/// [`generate_word_family`]. Slovo imjejet najkorotczejszij putj, i `source`
 /// pokazyvajet prjedyduszczeje slovo.
 ///
 /// Odin affiks nje stojit na puti dvazzdy, i slovo poluczajet najboleje odinu
 /// pristavku: bjez togo `popopopjekti` by bylo slovo. Szov nje dopuskajet dvuh
 /// glasnyh rjadom, novogo udvojenija i pjati soglasnyh podrjad. Pervicznyj glagol
-/// na `-ti` imit toljko korjenj na `k`, `g`, `s`, `z`, `t`, `d`, `p`, `b`; korjenj
+/// na `-ti` imjejet toljko korjenj na `k`, `g`, `s`, `z`, `t`, `d`, `p`, `b`; korjenj
 /// na glasnyj dajet `-tj` (`my-` → `mytj`) i `j` pjerjed imjennymi suffiksami.
 ///
 /// ```
@@ -1110,7 +1118,7 @@ mod tests {
             ("czitatj", Verb, "Czitatjelj"),
             ("czitatj", Verb, "Czitatjeljka"),
             ("czitatj", Verb, "czitatjeljstvo"),
-            ("vidjetj", Verb, "vidjenije"),
+            ("vidjetj'", Verb, "vidjenije"),
             ("boritj", Verb, "borjba"),
             ("brositj", Verb, "brosok"),
             ("mytj", Verb, "mylo"),

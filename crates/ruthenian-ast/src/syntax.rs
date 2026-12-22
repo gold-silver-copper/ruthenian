@@ -489,7 +489,7 @@ pub struct Clause<L> {
     /// Podljezzaszczeje.
     #[serde(default)]
     pub subject: Option<Np<L>>,
-    /// Podljezzaszczeje dajet soglasovanije, no nje zvuczit: `imisz siljna mnjenija`.
+    /// Podljezzaszczeje dajet soglasovanije, no nje zvuczit: `imjejesz siljna mnjenija`.
     #[serde(default)]
     pub silent_subject: bool,
     /// Glagol upravljajet, no nje zvuczit: `otdjeljaj smysl ot formy, mjehanizm ot politiki`.

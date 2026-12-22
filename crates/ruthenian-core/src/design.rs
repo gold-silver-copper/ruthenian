@@ -589,7 +589,7 @@ pub const CATEGORIES: &[(&str, [Status; 7])] = &[
 
 /// Upravljenije po czislitjeljnom (§4). Pjervoje czislo gruppy, posljednjeje
 /// czislo gruppy, pravilo. Vjerhnjaja granica bjez koncogo jest `u64::MAX`.
-/// Russkoje iskljuczenije imit silu prjezzdje obszczego pravila.
+/// Russkoje iskljuczenije imjejet silu prjezzdje obszczego pravila.
 #[rustfmt::skip]
 pub const NUMERALS: &[(Language, u64, u64, &str)] = &[
     (Pie,1,4,"agreement"),(Pie,5,u64::MAX,"nominal"),

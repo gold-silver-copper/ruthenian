@@ -877,7 +877,7 @@ fn site_files_contain_no_unconverted_interface_literals() {
         "pisatj'",
         "czitatj",
         "govoritj",
-        "vidjetj",
+        "vidjetj'",
         "njesti",
         "mogti",
         "idti",

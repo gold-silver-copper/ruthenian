@@ -1378,7 +1378,7 @@ mod tests {
     }
     #[test]
     fn links_keep_the_case_and_literals_stay_untouched() {
-        let mut c = clause("vidjetj", TenseMood::Present);
+        let mut c = clause("vidjetj'", TenseMood::Present);
         c.args.push((
             Role::DirectObject,
             Arg::Np(noun("kniga").link(Conj::Jako, noun("rjeka"))),

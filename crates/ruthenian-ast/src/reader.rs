@@ -349,7 +349,7 @@ fn genesis_work(cfg: &RealizeConfig) -> ReaderWork {
             than: None,
         }),
     );
-    let mut b4 = verbal(Some(n("Bog")), Lexeme::verb("vidjetj"), TenseMood::Perfect);
+    let mut b4 = verbal(Some(n("Bog")), Lexeme::verb("vidjetj'"), TenseMood::Perfect);
     b4.args = vec![(
         Role::DirectObject,
         Arg::Np(n("svjet").with_relative(RelClause {

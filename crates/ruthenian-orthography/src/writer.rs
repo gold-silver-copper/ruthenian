@@ -1,7 +1,7 @@
 //! Pisatjelj: prostoje sootvjetstvije i rozdjelitjelj vjezdje, kdje obratnoje
 //! cztjenije dalo by drugoj tjekst.
 //!
-//! Rjeszenije o rozdjelitjelji jest *mjestno*. Najdlinnjejszij digraf imit
+//! Rjeszenije o rozdjelitjelji jest *mjestno*. Najdlinnjejszij digraf imjejet
 //! czetyrje znaki, i ni odin digraf nje sodjerzzajet `j`, `i` ili `'` nje v
 //! naczali. Potomu to, trjebujet li granica rozdjelitjelj, rjeszajetje toljko
 //! dvje bukvi, kotoraja sja vstrjeczajetje na jej, i klas bukvy pjerjed jima
@@ -128,7 +128,7 @@ fn push_spelling(u: Unit, all_upper: bool, after_hushing: bool, out: &mut String
 /// soglasnyj.
 ///
 /// `е` jest `je` vjezdje, kromje mjestogo za `ж ш ч щ`. Tam `j` oznaczalo by
-/// protivopostavljenije po mjagkosti, kotorogo nje imit ni odin iz czetyrjem
+/// protivopostavljenije po mjagkosti, kotorogo nje imjejet ni odin iz czetyrjem
 /// (§2.2, §3.8, pravilo 2). Czitatjelj obraszczajet to toczno, jako alfavit
 /// glasit, czto za szipjaszczim soglasnym nje stojajet `э`.
 fn spelling(l: &Letter, after_hushing: bool) -> &'static str {

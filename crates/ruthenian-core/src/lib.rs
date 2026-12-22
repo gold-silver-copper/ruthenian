@@ -45,7 +45,7 @@
 //!
 //! **Kazzdaja funkcija jest polna.** Ni `Option`, ni `Result`, ni `panic`:
 //! ljuboje soczetanije argumentov, kotoroje dopuskajut tipy, vozvraszczajet
-//! stroku. Kdje jazyk nje imit formy dlja jaczejki, funkcija vozvraszczajet
+//! stroku. Kdje jazyk nje imjejet formy dlja jaczejki, funkcija vozvraszczajet
 //! *objavljenuju* zamjenu — smotri [`fallback`], kdje stojit polnyj spisok; to
 //! jest jedinstvjennoje mjesto, kdje jest vozmozzno vvesti zamjenu.
 //!
@@ -62,7 +62,7 @@
 //! strojego, kotoryj jego djelajet slavjanskim.
 //!
 //! Kazzdaja vosstanovljenaja czerta jest zasvjedjetjeljstvovana v sjemji
-//! jazykov, i kazzdoje uporjadoczenije imit obrazjec v rodstvjennom jazyci ili
+//! jazykov, i kazzdoje uporjadoczenije imjejet obrazjec v rodstvjennom jazyci ili
 //! v mjezzduslavjanskom jazyci. Niczto tu nje jest pridumano; novo jest toljko
 //! soczetanije. Svjedjetjeljstva stojat v [`design`]; oni jesut
 //! izmjerjeny na polnyh korpusah praindojevropjejskogo jazykogo, sanskritogo,
@@ -108,8 +108,8 @@
 //! ukrainskij refleks `-i` (`domi` protiv `domje`). V korjenji jatj sljedujet russkomu
 //! jazyku i davajet `je` (`ljes`, `svjet`, `vjera`).
 //!
-//! **Nje prinjato:** pristavka `n-` po prjedlozi (§5.1), kotoruju imit kazzdyj
-//! slavjanskij jazyk i kotoroj nje imit ni praindojevropjejskij jazyk, ni
+//! **Nje prinjato:** pristavka `n-` po prjedlozi (§5.1), kotoruju imjejet kazzdyj
+//! slavjanskij jazyk i kotoroj nje imjejet ni praindojevropjejskij jazyk, ni
 //! sanskrit.
 //!
 //! ## Tri osi
@@ -139,7 +139,7 @@
 //! | raznosklonjajemyje slova | `vremja/vremeni` | okolo 15 slovov, kotoryje kazzdyj slavjanskij jazyk uczit otdjeljno |
 //! | czasticznyj padjezz, vtoroj mjestnyj padjezz, sczetnaja forma | 436 russkih slovov | jih smyslovuju robotu djelajet otlozznyj padjezz |
 //! | njesklonjajemyje slova | 1 193 russkih suszczestvitjeljnyh | uporjadoczeny **pribavljenijem**: `mjetro`, `mjetrogo`, `mjetru` |
-//! | slova toljko mnozzestvjennogo ili toljko jedinstvjennogo czislogo | 2 003 suszczestvitjeljnyh | kazzdoje suszczestvitjeljnoje imit tri czisla |
+//! | slova toljko mnozzestvjennogo ili toljko jedinstvjennogo czislogo | 2 003 suszczestvitjeljnyh | kazzdoje suszczestvitjeljnoje imjejet tri czisla |
 //!
 //! Bjeglyj glasnyj jest ustranjen nje toljko v roditjeljnom padjezzi
 //! mnozzestvjennogo czislogo. Osnova jest njeizmjenna v cjeloj paradigmi: `son`,
@@ -164,7 +164,7 @@
 //! | prilagatjeljnoje, kratkoje (`dobr`) | — | — | — | **16** dlja trjeh rodov |
 //! | glagol, odin vid (`czitatj`) | — | — | — | **8** njeproszedszih formov + **5** povjelitjeljnyh + **4** formy priczastija na `-l`; szestj osnovov priczastijev i djejepriczastijev; kazzdaja proszedszaja forma jest opisatjeljna |
 //!
-//! Sravni russkij jazyk: on imit 12 imjennyh jaczejkov i obyczno 9–11
+//! Sravni russkij jazyk: on imjejet 12 imjennyh jaczejkov i obyczno 9–11
 //! rozlicznyh formov. Rusinskij jazyk udvaivajet kategorijy i pribavljajet 4–6
 //! formov, potomu czto pribavljenyje kategorijy jesut po zamyslu siljno
 //! sinkreticzny: dvojstvjennoje czislo davajet tri formy pri ljubom czisli
@@ -194,11 +194,11 @@
 //! **Zakryto dlja vosstanovljenijego.** Srjednij zalog: on jest utratjen v
 //! kazzdom slavjanskom jazyci, jego robotu djelajet vozvratnaja klitika, i jego
 //! vosstanovljenije by primjerno udvoilo paradigmu glagologo radi kategorijy,
-//! kotoroj ni odin slavjanskij jazyk nje imit. Dolgota glasnyh: russkij jazyk
-//! jeje nje imit, alfavit `ASCII` jeje nje piszet, i rusinskij jazyk imit odnu
+//! kotoroj ni odin slavjanskij jazyk nje imjejet. Dolgota glasnyh: russkij jazyk
+//! jeje nje imjejet, alfavit `ASCII` jeje nje piszet, i rusinskij jazyk imjejet odnu
 //! orfografiju, a nje vtoruju zapisj s diakritikami, v kotoroj by ju bylo
 //! vozmozzno skrytj. Otdjeljnyj otlozznyj padjezz mnozzestvjennogo czislogo:
-//! praindojevropjejskij jazyk jego tozze nje imit (otlozznyj i datjeljnyj
+//! praindojevropjejskij jazyk jego tozze nje imjejet (otlozznyj i datjeljnyj
 //! padjezz tam vsjudu sovpadajetje), potomu nje jest czego vosstanavlivatj.
 //!
 //! **Supin.** Starocjerkovnoslavjanskij jazyk jest rozliczal `idǫ lovitъ`
@@ -239,7 +239,7 @@
 //!   i `*dl`/`*tl` kak odno rozvitije, a oni jesut odno rozvitije.
 //!   `Schenker, The Dawn of Slavic, Yale, 1995, ch. 2. Meillet, Le slave commun, 2nd ed., 1934.`
 //!
-//! - **Primjery svjaznyh tekstov.** Grammatika imit paradigmy i nje imit
+//! - **Primjery svjaznyh tekstov.** Grammatika imjejet paradigmy i nje imjejet
 //!   svjaznogo tekstogo, a niczto nje ispytyvajet grammatiki tak, kak pjerjevod
 //!   stranicy. Prjedlozzeno: starocjerkovnoslavjanskoje `Otcze nasz`,
 //!   zasvjedjetjeljstvovanoje v kazzdom jazyci-istoczniku, cztoby stolbjecy
