@@ -1,4 +1,4 @@
-//! Czislitjeljnyje (§6): odino pravilo na kazzdyj razrjad, bjez iskljuczenijev.
+//! Czislitjeljnyje (§6): odino pravilo na kazzdyj rozrjad, bjez iskljuczenijev.
 //!
 //! **Toljko sjej modulj hranit slova, i zakony sje pozvoljajut.** Zakon
 //! `Not a dictionary` govorit o otkrytyh klassah: svjedjenije o odinom
@@ -9,16 +9,16 @@
 //!
 //! Kazzdoje czislo po djevjati jest postrojeno, a nje vzjato iz spiska:
 //!
-//! | razrjad | pravilo | |
+//! | rozrjad | pravilo | |
 //! |---|---|---|
 //! | vtoryj djesjatok | osnova jedinicy + `nadjesjat` | `pjatnadjesjat` |
 //! | djesjatoki | jedinica + `djesjat` | `pjatjdjesjat` |
 //! | sotnjy | jedinica + `sto` | `pjatjsto` |
 //! | tysjaczi i daljsze | **suszczestvitjeljnoje**, kotorym upravljajet koliczestvo | `pjatj tysjaczov` |
 //!
-//! # Razrjady (§6.3)
+//! # Rozrjady (§6.3)
 //!
-//! **Odino pravilo na razrjad, i ni v odinom razrjadi nje jest iskljuczenijev.**
+//! **Odino pravilo na rozrjad, i ni v odinom rozrjadi nje jest iskljuczenijev.**
 //!
 //! Vtoryj djesjatok jest `N` na djesjat, na osnovi jedinicy, to jest na
 //! koliczestvjennom czislitjeljnom bjez konjecznogo `j` ili `je`:
@@ -37,7 +37,7 @@
 //! `sto, dvjesto, tristo, czetyrjesto, pjatjsto, szestjsto, sjedmjsto, osmjsto, djevjatjsto`
 //!
 //! Russkij jazyk imit zdjesj czetyrje sposoby obrazovanijego, a sjej jazyk tri, po
-//! odinomu na razrjad. Ustranjeny jesut: `сорок` i `девяносто`, slova bjez
+//! odinomu na rozrjad. Ustranjeny jesut: `сорок` i `девяносто`, slova bjez
 //! prozracznogo strojenijego; `-дцать`, vtoroj sposob obrazovanijego djesjatokov
 //! rjadom s `-десят`; i kolebanije `-сти`/`-ста`/`-сот` v sotnjah. `dvjesto`
 //! hranit `dvje`, a nje `dva`, potomu czto `sto` jest tam bylo v dvojstvjennom
@@ -60,7 +60,7 @@
 //! `tri miljony` (imjenitjeljnyj padjezz mnozzestvjennogo czislogo).
 //!
 //! Sostavnoje czislitjeljnoje sja piszet otdjeljnymi slovami, po odinomu na
-//! razrjad: `sto tridjesjat dva`, `djevjatjsto djevjatjdjesjat djevjatj`.
+//! rozrjad: `sto tridjesjat dva`, `djevjatjsto djevjatjdjesjat djevjatj`.
 //!
 //! Sklonjajet sja **toljko posljednoje slovo** (§6.3): `dvadjesjat pjati`,
 //! a nje russkoje `двадцати пяти`, gdje sja sklonjajet kazzdaja czastj.
@@ -264,8 +264,8 @@ enum Form {
     Ordinal,
 }
 
-/// Obszczeje strojenije razrjadov (§6.3). Do posljednogo slovogo forma
-/// nje mjenjajet ni odinogo razrjadogo.
+/// Obszczeje strojenije rozrjadov (§6.3). Do posljednogo slovogo forma
+/// nje mjenjajet ni odinogo rozrjadogo.
 fn compose(value: u64, form: Form) -> String {
     if value == 0 {
         return match form {
@@ -329,7 +329,7 @@ fn scale_gender(name: &str) -> Gender {
 /// osnova, kak u `tot`.
 ///
 /// Ranjsze §6.4 jest govoril: kak polnoje prilagatjeljnoje. No oba sklonjeniji
-/// sja razliczajetje v 13 okonczanijah iz 17 (§4.2), i obje formi primjerogo,
+/// sja rozliczajetje v 13 okonczanijah iz 17 (§4.2), i obje formi primjerogo,
 /// `odinogo` i `odinoj`, jestje mjezzdu czetyrjmi obszczimi. Potomu primjer
 /// niczego nje jest rjeszal. Rjeszajet jaczejka imjenitjeljnogo padjezzogo
 /// zzenskogo rodogo: polnoje prilagatjeljnoje by dalo `odinaja`, mjestoimjennoje
@@ -410,7 +410,7 @@ fn decline(word: &str, case: Case, gender: Gender, animacy: Animacy) -> String {
 /// `nom` jest imjenitjeljnyj padjezz, `stem` jest osnova kosvjennyh padjezzov.
 /// Otlozznyj padjezz jest ravnyj datjeljnomu (§3.1). Vinitjeljnyj padjezz
 /// oduszevljennogo slovogo jest roditjeljnyj (§3.7). `czetyrjmi` protiv `trjemi`:
-/// osnovy sja razliczajut, kak v russkom `четырьмя` i `тремя`.
+/// osnovy sja rozliczajut, kak v russkom `четырьмя` i `тремя`.
 fn plural_numeral(nom: &str, stem: &str, case: Case, animacy: Animacy) -> String {
     use Case::*;
     match case {

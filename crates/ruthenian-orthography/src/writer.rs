@@ -1,15 +1,15 @@
-//! Pisatjelj: prostoje sootvjetstvije i razdjelitjelj vjezdje, kdje obratnoje
+//! Pisatjelj: prostoje sootvjetstvije i rozdjelitjelj vjezdje, kdje obratnoje
 //! cztjenije dalo by drugoj tjekst.
 //!
-//! Rjeszenije o razdjelitjelji jest *mjestno*. Najdlinnjejszij digraf imit
+//! Rjeszenije o rozdjelitjelji jest *mjestno*. Najdlinnjejszij digraf imit
 //! czetyrje znaki, i ni odin digraf nje sodjerzzajet `j`, `i` ili `'` nje v
-//! naczali. Potomu to, trjebujet li granica razdjelitjelj, rjeszajetje toljko
+//! naczali. Potomu to, trjebujet li granica rozdjelitjelj, rjeszajetje toljko
 //! dvje bukvi, kotoraja sja vstrjeczajetje na jej, i klass bukvy pjerjed jima
 //! (on jest nudzzn czitatjelju dlja rjeszenijego o `j`). Polnyj tjest vsjakih
 //! trojkov dokazyvajet, czto okno jest dovoljno vjeliko: jesli kogda-libo odina
 //! trojka nje projdjet, to malo jest okno, a nje pravilo jest njevjerno.
 //!
-//! Tak pisatjelj ispolnjajet pravilo razdjelitjeljego iz §2.1 — «sljedujuszczij
+//! Tak pisatjelj ispolnjajet pravilo rozdjelitjeljego iz §2.1 — «sljedujuszczij
 //! znak naczinajet novuju bukvu» — i pravilo iz §2.2, czto `j` nikogda nje
 //! stojajet za szipjaszczim soglasnym (`zzena`, a nje `zzjena`).
 
@@ -68,7 +68,7 @@ pub fn write(cyrillic: &str) -> String {
 ///
 /// Slovo jest cjelo zaglavno, jesli v jem jestje hotja by dvje bukvi i vsjakaja
 /// jest zaglavna. Pjerjed vsjakoj bukvoj, kromje pjervoj, funkcija spraszivajet
-/// [`reads_back`] i stavit razdjelitjelj, jesli czitatjelj nje vosstanovil by
+/// [`reads_back`] i stavit rozdjelitjelj, jesli czitatjelj nje vosstanovil by
 /// paru.
 fn write_token(items: &[Item], out: &mut String) {
     let units: Vec<Unit> = items
@@ -147,18 +147,18 @@ fn spelling(l: &Letter, after_hushing: bool) -> &'static str {
 /// * `before` — klass bukvy pjerjed `prev`. On jest nudzzn czitatjelju, cztoby
 ///   rjeszitj, jest li odino `j` `ь` ili `й`;
 /// * `next` — **toljko kogda `cur` jest tvjerdyj znak**, jako `'` sja czitajet
-///   kak tvjerdyj znak ili kak czistyj razdjelitjelj po tomu, czto stojajet *za*
-///   jim. Bjez togo `подъезд` davajet lisznyj razdjelitjelj i vyhodit
+///   kak tvjerdyj znak ili kak czistyj rozdjelitjelj po tomu, czto stojajet *za*
+///   jim. Bjez togo `подъезд` davajet lisznyj rozdjelitjelj i vyhodit
 ///   `pod''jezd`.
 ///
 /// Vzgljad vpjerjed jest ograniczen tvjerdym znakom naroczno. Jesli by `next`
 /// vhodilo vsjegda, to prjedpolagalo by, czto mjezzdu `cur` i `next` nje budjet
-/// razdjelitjeljego. No imjenno to sljedujuszczij szag jeszcze nje jest rjeszil,
+/// rozdjelitjeljego. No imjenno to sljedujuszczij szag jeszcze nje jest rjeszil,
 /// i prjedpolozzenije jest njevjerno: s jim `Ийон` vyhodit `I'j'on`, i `и` jest
 /// otdjeljeno ot `й`, jako proba `ijo` czitajet svoj hvost kak `ё`.
 ///
 /// Ograniczenije jest nadjezzno. Tvjerdyj znak jest jedinstvjennaja jedinica,
-/// cztjenije kotoroj zavisit ot prava kontjeksta, i razdjelitjelj nikogda nje
+/// cztjenije kotoroj zavisit ot prava kontjeksta, i rozdjelitjelj nikogda nje
 /// stojajet srazu za jim: za `ъ` stojajet toljko `е ё ю я и`, napisanija
 /// kotoryh sja naczinajut s `j` ili `i`, i ni odin digraf nje sodjerzzajet ni
 /// odinogo iz jima nje v naczali. Toljko dvje pjervaja bukvi sja provjerjajetje;

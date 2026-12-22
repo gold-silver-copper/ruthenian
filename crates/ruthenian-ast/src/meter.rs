@@ -27,7 +27,7 @@ impl Foot {
         }
     }
 }
-/// Razmjer i rifma.
+/// Rozmjer i rifma.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MeterSpec {
     /// Stopa.
@@ -54,7 +54,7 @@ pub fn meter_cost(text: &RealizedText, spec: &MeterSpec) -> usize {
     distance(&scansion(text), &text.latin, spec)
 }
 
-/// Sravnivajet gotovyj rjad slogov s razmjerom.
+/// Sravnivajet gotovyj rjad slogov s rozmjerom.
 fn distance(actual: &[bool], latin: &str, spec: &MeterSpec) -> usize {
     let foot = spec.foot.pattern();
     let len = foot.len().saturating_mul(spec.feet);
@@ -163,7 +163,7 @@ pub enum RhymeScheme {
 const fn default_rhyme_len() -> usize {
     2
 }
-/// Razmjer i rifmovanije strofy.
+/// Rozmjer i rifmovanije strofy.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct StanzaSpec {
     /// Stopa.
@@ -276,7 +276,7 @@ fn line_pool<L, R: ResolveLexeme<L>>(
     }
     candidates
 }
-/// Podbor porjadka slovov dlja cjeloj strofy s uczetom razmjera i rifmy.
+/// Podbor porjadka slovov dlja cjeloj strofy s uczetom rozmjera i rifmy.
 pub fn optimize_stanza<L, R: ResolveLexeme<L>>(
     clauses: &[Clause<L>],
     lex: &R,

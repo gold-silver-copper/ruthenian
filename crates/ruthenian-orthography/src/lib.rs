@@ -14,7 +14,7 @@
 //!
 //! `to_cyrillic(to_latin(s)) == s` dlja vsjakogo znaczenijego [`Cyrillic`]. To
 //! jest vjerno *po postrojeniju*: [`reader`] opredjeljajet, kak sja czitajet
-//! rusinskij tjekst, a pisatjelj stavit razdjelitjelj toczno tam, kdje obratnoje
+//! rusinskij tjekst, a pisatjelj stavit rozdjelitjelj toczno tam, kdje obratnoje
 //! cztjenije jego sobstvjennogo vyhodogo dalo by drugoj tjekst.
 //!
 //! # Zadanyj alfavit
@@ -30,7 +30,7 @@
 //! provjerjeno po 41 462 linijama russkoj prozy:
 //!
 //! * za `ъ` stojajet `е ё ю я и` — potomu `'` pjerjed `j`/`i` jest tvjerdyj znak,
-//!   a `'` v drugih mjestah jest czistyj razdjelitjelj;
+//!   a `'` v drugih mjestah jest czistyj rozdjelitjelj;
 //! * `ь` stojajet za soglasnym, a `й` nje stojajet — oba sja piszetje `j`, i tak
 //!   czitatjelj otliczajet ja;
 //! * za `ж ш ч щ` nje stojajet `э` — za jimi sja piszet `e`, a nje `je`, potomu
@@ -97,7 +97,7 @@ pub struct Cyrillic(String);
 ///
 /// **`'` v konjeci otmjeczajet citatnuju formu, kotoraja nje jest to, czto
 /// prjedskazyvajet jeje okonczanije** (sm. [`Ruthenian::is_marked`]). V konjeci
-/// slovogo nje jest sljedujuszczego znakogo, potomu pravilo razdjelitjeljego
+/// slovogo nje jest sljedujuszczego znakogo, potomu pravilo rozdjelitjeljego
 /// jest pusto i mjesto jest svobodno:
 ///
 /// | | prjedskazano | s znakom |
@@ -142,7 +142,7 @@ pub struct Cyrillic(String);
 /// Dva czestnaja sljedstviji:
 ///
 /// - **U `'` jestje tjepjerj dvje raboti**, a nje odina. Ona jestje v
-///   dopolnitjeljnom rasprjedjeljeniji — razdjelitjelj stojajet toljko *mjezzdu*
+///   dopolnitjeljnom rozprjedjeljeniji — rozdjelitjelj stojajet toljko *mjezzdu*
 ///   bukvami, znak citaty toljko v konjeci, — potomu ni odina stroka nje jest
 ///   dvusmysljenna. No slova «odin znak, odino pravilo» uzze nje jesut bukvaljno
 ///   vjerny. Znaczenije znakogo jest odinakovo v vsjakoj czasti rjeczi: *ta
@@ -310,9 +310,9 @@ impl Ruthenian {
     /// Provjerjajet rusinskuju stroku.
     ///
     /// Stroka jest praviljna, jesli vsjakij znak vhodit v alfavit iz §2.1:
-    /// bukvy `a`–`z` bjez `q`, `w`, `x`, razdjelitjelj `'`, znak udarjenijego i
+    /// bukvy `a`–`z` bjez `q`, `w`, `x`, rozdjelitjelj `'`, znak udarjenijego i
     /// njejtraljnyje znaki. Odino `'` v konjeci jest znak citaty; dva `'` v
-    /// konjeci nje jestje ni razdjelitjelj, ni znak citaty, potomu stroka sja
+    /// konjeci nje jestje ni rozdjelitjelj, ni znak citaty, potomu stroka sja
     /// otvjergajet.
     ///
     /// ```

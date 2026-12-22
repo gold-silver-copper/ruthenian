@@ -1,5 +1,5 @@
 //! Projekcijy kommutativnogo kvadratogo (rusinskij → russkij, ukrainskij,
-//! poljskij jazyk) i vspomogatjeljnyje funkcijy sravnjenijego: rasstojanije
+//! poljskij jazyk) i vspomogatjeljnyje funkcijy sravnjenijego: rozstojanije
 //! pravki i normalizacija. Imi tjesty provjerjajut vyvod `psl::derive_psl` po
 //! zasvjedjetjeljstvovanym vostocznoslavjanskim i zapadnoslavjanskim potomokam.
 //!
@@ -44,8 +44,8 @@ pub fn normalize_cyrillic_for_compare(s: &str) -> String {
 /// morfonologiczeskoje `jy` → `i`) i pjerjevodit rjezuljtat v russkuju kirillicu
 /// funkcijej [`ruthenian_orthography::to_cyrillic`].
 ///
-/// Jesli stroka sja nje razbirajet, funkcija probujet jeszcze raz bjez
-/// razdjelitjeljev `'`. Jesli i tak sja nje razbirajet, ona vozvraszczajet
+/// Jesli stroka sja nje rozbirajet, funkcija probujet jeszcze raz bjez
+/// rozdjelitjeljev `'`. Jesli i tak sja nje rozbirajet, ona vozvraszczajet
 /// stroku po slijanijah, v rusinskom pisjmi.
 pub fn project_to_russian(qru: &str) -> String {
     let merged = apply_russian_mergers(qru);
@@ -118,7 +118,7 @@ pub fn project_to_ukrainian(qru: &str) -> String {
 }
 
 /// Projekcija sljedogo [`DerivationTrace`] v ukrainskuju kirillicu.
-/// Razliczajet jatj (`*ě` → ukrainskoje `і`) i iskonnoje `*i` (ukrainskoje `и`)
+/// Rozliczajet jatj (`*ě` → ukrainskoje `і`) i iskonnoje `*i` (ukrainskoje `и`)
 /// po poljem `trace.has_yat` i `trace.ukrainian_yat_form`, a takzze primjenjajet
 /// ukrainskuju vokalizaciju `l → v` v tautosilogiczeskih soczetanijah
 /// `*TъlT`/`*TьlT` (`*vьlkъ` → `вовк`, `*pъlnъ` → `повн`).
@@ -216,7 +216,7 @@ fn mark_non_yat_i(ruthenian: &str, russian_yat: &str) -> String {
 /// [`apply_russian_mergers`], `je` po soglasnom → `e`, bjez `j` v konjeci slovogo
 /// po szipjaszczom soglasnom, potom ukrainskoje pisjmo [`ruthenian_to_uk`] i
 /// normalizacija. Znaczenije `already_mapped_i` govorit, czto vyzyvajuszczaja
-/// funkcija uzze jest razliczila `i` i `y` po etimologiji; tjepjerj ono niczego
+/// funkcija uzze jest rozliczila `i` i `y` po etimologiji; tjepjerj ono niczego
 /// nje mjenjajet.
 fn project_to_ukrainian_inner(qru: &str, already_mapped_i: bool) -> String {
     let mut s = apply_russian_mergers(qru);
@@ -294,7 +294,7 @@ pub fn project_to_polish_approx(qru: &str) -> String {
     s
 }
 
-/// Tocznoje rasstojanije pravki (`Levenshtein`) po znakom `Unicode`: skoljko
+/// Tocznoje rozstojanije pravki (`Levenshtein`) po znakom `Unicode`: skoljko
 /// vstavkov, udaljenijev i zamjenov pjerjevodit stroku `a` v stroku `b`. Funkcija
 /// jest djetjerminirovana i nikogda nje padajet.
 pub fn levenshtein_chars(a: &str, b: &str) -> usize {

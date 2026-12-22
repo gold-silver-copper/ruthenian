@@ -93,7 +93,7 @@ fn diagnose(
         return (
             "spec_edge",
             format!(
-                "Korpus raszhoditsja s jadrom ({regular}); provjertje istocznik ili gjenerator."
+                "Korpus rozhoditsja s jadrom ({regular}); provjertje istocznik ili gjenerator."
             ),
         );
     }
@@ -349,7 +349,7 @@ pub fn evaluate_corpus(reader: impl BufRead, max_per_pos: Option<usize>) -> Resu
             ("Anglijskij", baseline(97.17, 96.53, 97.77)),
         ]),
         baseline_note: "Orientir fljeksiji c8d1a9fd: tocznostj pjervoj formy po slovam, raznyje korpusy i nabory form.",
-        method: "Razdjeljenije po heszu korjenja (mod 10 == 9 na kontrolj). Ocenivajutsja vsje kletki paradigmy; tozzdjestvjennyje stolbcy obuczajutsja odnoj modjeljju. Orfografija sohranjajet rjegistr, ocenka v strocznom vidje. Otmjeczennyje suszczestvitjeljnyje pjerjedajut naczaljnyj rjegistr oduszjevljjennosti i konjecznyj apostrof.",
+        method: "Rozdjeljenije po heszu korjenja (mod 10 == 9 na kontrolj). Ocenivajutsja vsje kletki paradigmy; tozzdjestvjennyje stolbcy obuczajutsja odnoj modjeljju. Orfografija sohranjajet rjegistr, ocenka v strocznom vidje. Otmjeczennyje suszczestvitjeljnyje pjerjedajut naczaljnyj rjegistr oduszjevljjennosti i konjecznyj apostrof.",
     })
 }
 

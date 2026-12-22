@@ -25,7 +25,7 @@
 ///
 /// Objavljajet sja kak `FROM => TO / [CLASS] _ ;` — ili `/ [CLASS] _ V ;`,
 /// kogda pravilo djejstvujet toljko tam, kdje za pjerjepisanoj bukvoj stojit
-/// glasnyj. Tak sja skoljzjaszczij `j` razliczajet ot `j`, kotoryj jest
+/// glasnyj. Tak sja skoljzjaszczij `j` rozliczajet ot `j`, kotoryj jest
 /// mjagkij znak (§3.8, pravilo 2).
 #[derive(Debug, Clone, Copy)]
 pub struct Rewrite {
@@ -118,10 +118,10 @@ pub(crate) use letters;
 pub(crate) use rewrites;
 
 /// Tablica okonczanijev odnogo sklonjenijego: jaczejka dlja kazzdoj pary
-/// (padjezz, czislo), do kotoroj dohodit razrjeszenije sinkretizma, i `None`
+/// (padjezz, czislo), do kotoroj dohodit rozrjeszenije sinkretizma, i `None`
 /// tam, kdje ono nje dohodit.
 ///
-/// Jaczejka `None` jest **utvjerzzdjenije** — *razrjeszenije nikogda nje
+/// Jaczejka `None` jest **utvjerzzdjenije** — *rozrjeszenije nikogda nje
 /// posylajet sjego padjezzogo sjuda*. Provjerka `paradigm_totality` djelajet to
 /// utvjerzzdjenije provjerjenym, a nje toljko ozzidajemym: ona provodit
 /// kazzdoje grammaticzeskoje soczetanije czerjez otkrytyj `API` i padajet,
@@ -140,8 +140,8 @@ pub struct Paradigm {
 pub type Cell = Option<(&'static str, crate::spelling::Palatal)>;
 
 impl Paradigm {
-    /// Jaczejka dlja **razrjeszenogo** padjezzogo. Vyzyvajuszczij snaczala
-    /// razrjeszajet sinkretizm §3.1 i §3.7, potomu tablica hranit toljko razlicznyje
+    /// Jaczejka dlja **rozrjeszenogo** padjezzogo. Vyzyvajuszczij snaczala
+    /// rozrjeszajet sinkretizm §3.1 i §3.7, potomu tablica hranit toljko rozlicznyje
     /// formy.
     pub(crate) fn cell(
         &self,
@@ -177,7 +177,7 @@ impl Paradigm {
 /// ```
 ///
 /// Jaczejka jest stroka okonczanijego, ili `(Palatalization "ending")`, jesli
-/// okonczanije zapuskajet palatalizaciju, ili `-`, jesli razrjeszenije padjezzov
+/// okonczanije zapuskajet palatalizaciju, ili `-`, jesli rozrjeszenije padjezzov
 /// do jaczejki nikogda nje dohodit.
 macro_rules! paradigm {
     (

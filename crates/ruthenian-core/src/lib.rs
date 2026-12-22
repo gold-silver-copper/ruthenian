@@ -87,7 +87,7 @@
 //! | mjestoimjennyje klitiki | **sohranjeny** | utratjeny | ostatki | polnyj rjad | polnyj rjad |
 //! | vid | slovarnyj + proizvodnyj | slovarnyj | slovarnyj | voznikajet | — |
 //! | vtoraja palatalizacija | **sohranjena** | utratjena (0 %) | sohranjena (99 %) | sohranjena (66 %) | — |
-//! | razliczije jatja | **sohranjeno v okonczanijah** (kak `-i`; v korjenji `je`) | utratjeno | sohranjeno (kak `i`) | sohranjeno (kak `ě`) | — |
+//! | rozliczije jatja | **sohranjeno v okonczanijah** (kak `-i`; v korjenji `je`) | utratjeno | sohranjeno (kak `i`) | sohranjeno (kak `ě`) | — |
 //!
 //! **Vosstanovljeno:** otlozznyj padjezz, zvatjeljnyj padjezz, dvojstvjennoje
 //! czislo, mjestoimjenija dvojstvjennogo czislogo, soglasovanije glagologo v
@@ -104,7 +104,7 @@
 //! **Sohranjeno:** vid, oduszevljennostj, vozvratnyje glagoly, jotacija,
 //! priczastija, pary glagolov dvizzenijego (oprjedjeljenoje i
 //! njeoprjedjeljenoje dvizzenije), **tri palatalizacijy** (ukrainskij 99 %,
-//! russkij 0 %), i razliczije jatja v okonczanijah czerjez
+//! russkij 0 %), i rozliczije jatja v okonczanijah czerjez
 //! ukrainskij refleks `-i` (`domi` protiv `domje`). V korjenji jatj sljedujet russkomu
 //! jazyku i davajet `je` (`ljes`, `svjet`, `vjera`).
 //!
@@ -128,7 +128,7 @@
 //! Dva iskljuczeniji iz pravila *fonologija sljedujet russkomu jazyku* jestje
 //! **jatj v okonczanijah** i **vtoraja palatalizacija**. Russkij jazyk jest slil oba, a
 //! grammatika starocjerkovnoslavjanskogo vida jeju trjebujet, cztoby osmj
-//! padjezzov sja ostalo razliczimo (§2.4, §3.1).
+//! padjezzov sja ostalo rozliczimo (§2.4, §3.1).
 //!
 //! ## Czto jest ustranjeno, i poczemu (§3.9)
 //!
@@ -148,7 +148,7 @@
 //!
 //! ## Vjeliczina paradigm (§11)
 //!
-//! Razlicznyje **formy na pisjmi**, otdjeljno v kazzdom czisli — 24 imjennyje jaczejki
+//! Rozlicznyje **formy na pisjmi**, otdjeljno v kazzdom czisli — 24 imjennyje jaczejki
 //! (8 padjezzov × 3 czisla) nikogda nje davajut 24 formy:
 //!
 //! Summa po czislam sczitajet `doma` dvazzdy. Bjez povtorjenijev mjezzdu
@@ -165,14 +165,14 @@
 //! | glagol, odin vid (`czitatj`) | — | — | — | **8** njeproszedszih formov + **5** povjelitjeljnyh + **4** formy priczastija na `-l`; szestj osnovov priczastijev i djejepriczastijev; kazzdaja proszedszaja forma jest opisatjeljna |
 //!
 //! Sravni russkij jazyk: on imit 12 imjennyh jaczejkov i obyczno 9–11
-//! razlicznyh formov. Rusinskij jazyk udvaivajet kategorijy i pribavljajet 4–6
+//! rozlicznyh formov. Rusinskij jazyk udvaivajet kategorijy i pribavljajet 4–6
 //! formov, potomu czto pribavljenyje kategorijy jesut po zamyslu siljno
 //! sinkreticzny: dvojstvjennoje czislo davajet tri formy pri ljubom czisli
 //! padjezzov, a otlozznyj padjezz davajet odnu, v dvu paradigmu iz czetyrjem.
 //!
 //! V tom jest cjelyj zamysl: **konsjervativnostj v sostavi, praviljnostj v
 //! vyrazzeniji.** Rusinskoje suszczestvitjeljnoje vyrazzajet boljsze
-//! razliczijev i jest jedva boljsze russka, potomu czto ustranjenoje —
+//! rozliczijev i jest jedva boljsze russka, potomu czto ustranjenoje —
 //! podvizznoje udarjenije, bjeglyje glasnyje, raznosklonjajemyje osnovy, osmj
 //! sklonjenijev — jest stojilo boljsze pribavljena.
 //!
@@ -201,13 +201,13 @@
 //! praindojevropjejskij jazyk jego tozze nje imit (otlozznyj i datjeljnyj
 //! padjezz tam vsjudu sovpadajetje), potomu nje jest czego vosstanavlivatj.
 //!
-//! **Supin.** Starocjerkovnoslavjanskij jazyk jest razliczal `idǫ lovitъ`
+//! **Supin.** Starocjerkovnoslavjanskij jazyk jest rozliczal `idǫ lovitъ`
 //! (idu, cztoby lovitj) ot infinitiva `idǫ loviti`; supin jest upravljal
 //! roditjeljnym padjezzom. Rusinskij jazyk jego nje hranit. To jest
 //! jedinstvjennaja kategorija, kotoruju starocjerkovnoslavjanskij jazyk jest
 //! imjel i kotoruju by zamysl inacze trjeboval, potomu priczina stojit tu.
 //! Cjelj po glagoli dvizzenijego jest uzze vozmozzno vyrazitj dvoma sposoboma
-//! (§10.5). Togo razliczijego nje hranit ni odin zzivoj slavjanskij jazyk. I
+//! (§10.5). Togo rozliczijego nje hranit ni odin zzivoj slavjanskij jazyk. I
 //! vtoraja forma, pohozzaja na infinitiv i otlicznaja ot jego odnoj bukvoj, by
 //! dala protivopostavljenije, kotorogo by v rjeczi nje bylo slyszno.
 //!
@@ -236,7 +236,7 @@
 //!   `Lunt, OCS Grammar, §3. Shevelov, A Prehistory of Slavic, chs. 20–22.`
 //!
 //! - **Zakon otkrytyh slogov.** Odin abzac v §2 by pokazal polnoglasije, jery
-//!   i `*dl`/`*tl` kak odno razvitije, a oni jesut odno razvitije.
+//!   i `*dl`/`*tl` kak odno rozvitije, a oni jesut odno rozvitije.
 //!   `Schenker, The Dawn of Slavic, Yale, 1995, ch. 2. Meillet, Le slave commun, 2nd ed., 1934.`
 //!
 //! - **Primjery svjaznyh tekstov.** Grammatika imit paradigmy i nje imit

@@ -303,7 +303,7 @@ pub enum Part {
     Token(Token),
     /// Mjesto podstanovki `{imja}` dlja `t(key, values)`.
     Placeholder(&'static str),
-    /// Znak prjepinanijego, cifra ili nomjer razdjelogo `§`.
+    /// Znak prjepinanijego, cifra ili nomjer rozdjelogo `§`.
     Punct(&'static str),
     /// Skljejivajet sosjednije czasti bjez probjelogo.
     Glue,

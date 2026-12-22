@@ -237,7 +237,7 @@ pub struct WiktextractForm {
 /// etimony (i raznyje nomjera etimologiji), klassiczeskije etimony ili
 /// zasvjedjetjeljstvovannyje zaimstvovanija iz njeslavjanskih jazykov.
 /// Inoje napisanije, transliteracija ili povtornoje slovotvorjenije samo
-/// po sjebje nje razdjeljajet slova. Nomjer statji nje vhodit v kljucz.
+/// po sjebje nje rozdjeljajet slova. Nomjer statji nje vhodit v kljucz.
 pub type EntryKey = (String, String, String);
 
 /// Complete compiled Ruthenian (`qru`) dictionary entry.

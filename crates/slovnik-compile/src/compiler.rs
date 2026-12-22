@@ -115,9 +115,9 @@ const VERB_PREFIX_SPELLINGS: &[(&str, &str, &str)] = &[
     (
         "ru uk be bg cu sh orv",
         "раз рас разо роз рос розі розо",
-        "raz",
+        "roz",
     ),
-    ("pl cs sh", "roz roze raz ras", "raz"),
+    ("pl cs sh", "roz roze raz ras", "roz"),
     ("ru uk bg cu sh orv", "под подо підо під піді", "pod"),
     ("be", "пад пада", "pod"),
     ("pl cs sh", "pod pode", "pod"),
@@ -177,6 +177,52 @@ fn verb_prefixes(lang: &str) -> Vec<(&'static str, &'static str)> {
         .collect();
     out.sort_by_key(|(sp, _)| std::cmp::Reverse(sp.chars().count()));
     out
+}
+
+/// `raz-` as a prefix, written as the law `*orz-` -> `roz-` has it (§2.6). South
+/// Slavic, Church Slavonic, Russian and Belarusian spell it `раз-`, `рас-`;
+/// Ukrainian and West Slavic have `roz-` themselves, so their `raz` is a word.
+/// `ortho` is the word's own Ruthenian spelling; `is_tail` tells whether what
+/// follows is a word. Without that evidence the spelling decides
+/// ([`shows_orz_prefix`]).
+fn restore_orz_prefix(lang: &str, ortho: &str, is_tail: impl Fn(&str) -> bool) -> Option<String> {
+    if !matches!(lang, "ru" | "be" | "bg" | "cu" | "sh" | "orv") {
+        return None;
+    }
+    if let Some(tail) = ortho.strip_prefix("raz") {
+        return (is_tail(tail) || shows_orz_prefix(lang, ortho)).then(|| format!("roz{tail}"));
+    }
+    let tail = ortho.strip_prefix("ras")?;
+    // `ras-` is `raz-` before a voiceless consonant.
+    if tail.starts_with(['c', 'f', 'h', 'k', 'p', 's', 't'])
+        && (is_tail(tail) || shows_orz_prefix(lang, ortho))
+    {
+        return Some(format!("roz{tail}"));
+    }
+    // Serbo-Croatian and Belarusian write `raz-` + `s` with one `s`: `rasipati`.
+    let full = format!("s{tail}");
+    is_tail(&full).then(|| format!("roz{full}"))
+}
+
+/// Can `raz…`, `ras…` be nothing but the prefix? The other words that begin so
+/// are a closed set: the family of `*razъ` "once" (`razovyj`, `raznyj` and the
+/// compounds in `razno-`), `*raziti`, words in `raž-`, those of growth
+/// (`rastj-`, `*orst-`) and loans (`rasa`, `raspa`). None passes here.
+fn shows_orz_prefix(lang: &str, ortho: &str) -> bool {
+    let starts = |tail: &str, heads: &[&str]| heads.iter().any(|h| tail.starts_with(h));
+    if let Some(tail) = ortho.strip_prefix("raz") {
+        let tail = tail.trim_start_matches('\'');
+        // `um` is the one root of two letters that takes the prefix: `rozum`.
+        return (tail.len() >= 3 || tail == "um")
+            && !starts(tail, &["ov", "e", "i", "y"])
+            && (!tail.starts_with('a') || matches!(lang, "sh" | "be"))
+            && (!tail.starts_with('z') || tail.starts_with("zz"))
+            && (!tail.starts_with('n')
+                || starts(tail, &["nes", "nje", "nez", "nositj", "nosil", "nuzd"]));
+    }
+    ortho.strip_prefix("ras").is_some_and(|tail| {
+        tail.len() >= 3 && starts(tail, &["c", "f", "h", "k", "p", "s", "tjer", "to", "tv"])
+    })
 }
 
 /// Is this a Ruthenian infinitive (§7.3)? A fused `-czj` is not.
@@ -350,7 +396,7 @@ fn map_slavic_prefix_to_qru(lang: &str, raw: &str) -> String {
         "не" | "nie" => "nje".to_owned(),
         "при" | "przy" => "pri".to_owned(),
         "пред" | "перед" | "przed" => "pjerjed".to_owned(),
-        "раз" | "рас" | "роз" | "рос" => "raz".to_owned(),
+        "раз" | "рас" | "роз" | "рос" | "raz" | "ras" | "roz" => "roz".to_owned(),
         "из" | "ис" | "з" => "iz".to_owned(),
         "под" | "під" => "pod".to_owned(),
         "над" => "nad".to_owned(),
@@ -359,7 +405,11 @@ fn map_slavic_prefix_to_qru(lang: &str, raw: &str) -> String {
         "со" | "с" | "су" | "współ" => "so".to_owned(),
         "пра" | "pra" => "pra".to_owned(),
         "наи" | "най" | "naj" => "naj".to_owned(),
-        _ => slavic_ortho_to_ruthenian(lang, trimmed),
+        // A dictionary may mark the accent: Serbo-Croatian `ràz-`.
+        _ => match slavic_ortho_to_ruthenian(lang, trimmed) {
+            prefix if prefix == "raz" => "roz".to_owned(),
+            prefix => prefix,
+        },
     }
 }
 
@@ -1253,6 +1303,10 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
             }
 
             // Step C2: Layer 2 Morphological Segmentation against known Layer 1 root inventory
+            let ortho_candidate = restore_orz_prefix(lang, &ortho_candidate, |tail| {
+                segment_slavic_word(tail, &known_roots).is_some_and(|seg| seg.root.len() >= 3)
+            })
+            .unwrap_or(ortho_candidate);
             if !ortho_candidate.contains(' ')
                 && ortho_candidate.len() >= 4
                 // A fused infinitive hides its root: `sjeczj` is not `sjecz` + `j`.
@@ -1710,6 +1764,30 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
         }
     }
 
+    // 4b. A word without a known root still shows the prefix when what follows it
+    // is a word, or follows another prefix, in its own language: `raspredelitj`
+    // beside `opredelitj`, but no `-nyj` beside `raznyj`.
+    let mut spelled: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    for (lang, word) in slavic_to_qru.keys().chain(pending_lookup.keys()) {
+        spelled.entry(lang.clone()).or_default().extend([
+            slavic_ortho_to_ruthenian(lang, word),
+            lemma_ortho(lang, word, "verb"),
+        ]);
+    }
+    let own_prefix = |lang: &str, word: &str| -> Option<String> {
+        let words = spelled.get(lang)?;
+        let (first, rest) = word.split_once(' ').unwrap_or((word, ""));
+        let first = restore_orz_prefix(lang, first, |tail| {
+            tail.trim_end_matches('\'').len() >= 4
+                && (words.contains(tail)
+                    || verb_prefixes(lang).into_iter().any(|(spelling, qru)| {
+                        let spelling = slavic_ortho_to_ruthenian(lang, spelling);
+                        qru != "roz" && words.contains(&format!("{spelling}{tail}"))
+                    }))
+        })?;
+        Some(format!("{first} {rest}").trim_end().to_owned())
+    };
+
     // 5. Finalize Layer 5: Resolve ALL remaining Slavic lemmas with cognate alignment or ortho fallback
     for (idx, item) in pending_layer5.into_iter().enumerate() {
         let aligned_map = pending_cognates.remove(&idx).unwrap_or_default();
@@ -1720,6 +1798,13 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
             item.ortho,
             &aligned_map,
         );
+        // An aligned Ukrainian word is spelled as its Russian cognate.
+        let native = item.loan.is_none() && !item.raw_word.starts_with(char::is_uppercase);
+        let spelling = if was_aligned { "ru" } else { &item.lang };
+        let qru_w = native
+            .then(|| own_prefix(spelling, &qru_w))
+            .flatten()
+            .unwrap_or(qru_w);
         let (layer, conf) = if was_aligned {
             (Layer::Layer5FallbackAligned, Confidence::CognateAligned)
         } else {
@@ -2003,7 +2088,9 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
 
 #[cfg(test)]
 mod tests {
-    use super::{Layer, etymon_key, is_infinitive, join_prefixed_verb, verb_prefixes};
+    use super::{
+        Layer, etymon_key, is_infinitive, join_prefixed_verb, restore_orz_prefix, verb_prefixes,
+    };
 
     #[test]
     fn a_prefixed_verb_joins_the_root_of_its_base() {
@@ -2090,7 +2177,7 @@ mod tests {
             ("cs", "od", "ot"),
             ("ru", "от", "ot"),
             ("be", "па", "po"),
-            ("pl", "roz", "raz"),
+            ("pl", "roz", "roz"),
             ("uk", "з", "s"),
             ("ru", "с", "s"),
         ] {
@@ -2102,6 +2189,40 @@ mod tests {
         }
         assert!(is_infinitive("pjekti") && is_infinitive("uczitjsja"));
         assert!(!is_infinitive("dopeczj") && !is_infinitive("dom"));
+    }
+
+    #[test]
+    fn the_prefix_raz_is_written_by_its_law() {
+        let tails = ["djelitj", "skaz", "skazatj", "kol", "sypatj", "umno"];
+        let is_tail = |tail: &str| tails.contains(&tail);
+        for (lang, spelling, expected) in [
+            ("ru", "razdjelitj", Some("rozdjelitj")),
+            ("ru", "rasskaz", Some("rozskaz")),
+            ("ru", "raskol", Some("rozkol")),
+            ("sh", "rasypatj", Some("rozsypatj")),
+            ("ru", "razumno", Some("rozumno")),
+            // No other word is known, but the spelling can be nothing else.
+            ("ru", "razvitije", Some("rozvitije")),
+            ("sh", "razlika", Some("rozlika")),
+            ("ru", "raspra", Some("rozpra")),
+            ("ru", "rastvorimyj", Some("roztvorimyj")),
+            ("orv", "razum", Some("rozum")),
+            ("ru", "raz", None),
+            ("ru", "razovyj", None),
+            ("ru", "raznoobraznyj", None),
+            ("ru", "razitj", None),
+            ("ru", "rastjenije", None),
+            ("uk", "razom", None),
+            ("ru", "raznyj", None),
+            ("ru", "rasa", None),
+            ("pl", "razdjelitj", None),
+        ] {
+            assert_eq!(
+                restore_orz_prefix(lang, spelling, is_tail).as_deref(),
+                expected,
+                "{lang}: {spelling}"
+            );
+        }
     }
 
     #[test]

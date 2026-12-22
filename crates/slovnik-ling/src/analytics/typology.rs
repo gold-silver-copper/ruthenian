@@ -1,5 +1,5 @@
-//! Tipologiczeskoje sravnjenije jazykov, razmjery rusinskih paradigmov (§11) i
-//! razmjer avtomatogo, kotoryj po citatnoj formi oprjedjeljajet klass slovogo.
+//! Tipologiczeskoje sravnjenije jazykov, rozmjery rusinskih paradigmov (§11) i
+//! rozmjer avtomatogo, kotoryj po citatnoj formi oprjedjeljajet klass slovogo.
 use super::*;
 use ruthenian_core::{Case, Noun, Number};
 
@@ -21,17 +21,17 @@ pub struct LanguageProfile {
     /// Czislo jaczejkov paradigmy: padjezzi × czisla.
     pub noun_slots: usize,
 }
-/// Razmjer paradigmy odinogo rusinskogo suszczestvitjeljnogo.
+/// Rozmjer paradigmy odinogo rusinskogo suszczestvitjeljnogo.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct NounSize {
     /// Citatnaja forma.
     pub lemma: String,
-    /// §11 skladyvajet czisla razlicznyh formov v kazzdom czisli; vsjeh
-    /// razlicznyh formov vmjestje mozzet bytj nje tak mnogo.
+    /// §11 skladyvajet czisla rozlicznyh formov v kazzdom czisli; vsjeh
+    /// rozlicznyh formov vmjestje mozzet bytj nje tak mnogo.
     pub by_number: Vec<usize>,
     /// Summa po czislam, kak v §11.
     pub section_11_total: usize,
-    /// Czislo razlicznyh formov v vsjej paradigmi.
+    /// Czislo rozlicznyh formov v vsjej paradigmi.
     pub distinct_forms: usize,
     /// Dolja jaczejkov, kotoryje povtorjajut druguju formu.
     pub syncretism: f64,
@@ -41,7 +41,7 @@ pub struct NounSize {
 pub struct TypologyTable {
     /// Profili jazykov.
     pub languages: Vec<LanguageProfile>,
-    /// Razmjery czetyrjeh obrazjecovyh paradigmov: `dom`, `okno`, `zzena`, `noczj'`.
+    /// Rozmjery czetyrjeh obrazjecovyh paradigmov: `dom`, `okno`, `zzena`, `noczj'`.
     pub ruthenian_nouns: Vec<NounSize>,
 }
 
@@ -108,7 +108,7 @@ pub fn typology_profile() -> TypologyTable {
     }
 }
 
-/// Razmjer avtomatogo.
+/// Rozmjer avtomatogo.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct MachineSize {
     /// Czislo dostizzimyh sostojanijev, vkljuczaja vyhody.

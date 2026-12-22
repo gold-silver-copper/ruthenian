@@ -310,11 +310,11 @@ fn hidden_present_stems() {
 fn prefixed_roots() {
     for (prefix, root) in [
         ("na", "pitj"),
-        ("raz", "bitj"),
+        ("roz", "bitj"),
         ("pjerje", "grjetj"),
         ("pri", "plytj"),
         ("pro", "zzitj"),
-        ("pjerjeraz", "bitj"),
+        ("pjerjeroz", "bitj"),
     ] {
         for (person, number, form) in ruthenian_core::verb_paradigm(root) {
             assert_eq!(
@@ -343,7 +343,7 @@ fn passive_stems() {
     for (lemma, expected) in [
         ("otkrytj", "otkryt"),
         ("prinjatj", "prinjat"),
-        ("razbitj", "razbit"),
+        ("rozbitj", "rozbit"),
         ("ljubitj", "ljubljen"),
         ("vosstanovitj", "vosstanovljen"),
         ("objavitj", "objavljen"),

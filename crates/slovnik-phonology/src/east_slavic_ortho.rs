@@ -4,7 +4,7 @@
 //! Modulj dopolnjajet [`ruthenian_orthography`]: tam jest vzaimno odnoznacznyj pjerjevod russkoj
 //! kirilicy v rusinskoje pisjmo. Zdjesj sja czitajut ukrainskije bukvy (`г`/`ґ`, `и`, `і`, `ї`,
 //! `є`, `е`, `'`) i bjelorusskije bukvy (`і`, `ў`, `ё`, `э`, `е`, `'`; nje jest `щ`, `и`, `ъ`).
-//! Obratnoje cztjenije vybirajet samyj dolgij digraf. Razdjelitjelj sja stavit toljko tam, gdje
+//! Obratnoje cztjenije vybirajet samyj dolgij digraf. Rozdjelitjelj sja stavit toljko tam, gdje
 //! bjez jego cztjenije nje jest odnoznaczno.
 
 use serde::{Deserialize, Serialize};
@@ -22,7 +22,7 @@ pub struct RoundTripReport {
     /// Sovpadajet li obratnyj pjerjevod s ishodnoj strokoj; kazzdyj vid apostrofogo sja sczitajet
     /// kak `'`.
     pub exact: bool,
-    /// Opisanija razliczijev; spisok jest pust, jesli `exact` jest `true`.
+    /// Opisanija rozliczijev; spisok jest pust, jesli `exact` jest `true`.
     pub differences: Vec<String>,
 }
 
@@ -37,7 +37,7 @@ enum CharClass {
     ShortI,
     /// Mjagkij znak `ь`.
     SoftSign,
-    /// Apostrof: razdjelitjeljnyj znak kirilicy.
+    /// Apostrof: rozdjelitjeljnyj znak kirilicy.
     Apostrophe,
     /// Znak, kotoryj nje jest bukva alfavitogo.
     Neutral,
@@ -66,7 +66,7 @@ struct Codec {
     apostrophe_before: &'static [&'static str],
     /// Bukva, kotoraja pri pjerjevodi slivajetsja s drugoj bukvoj (naprimjer, `ґ` → `г`).
     lossy_merge: Option<(char, char, char, &'static str)>,
-    /// Jest li v alfaviti `ў`, razliczajemoje ot `у` czislom razdjelitjeljev.
+    /// Jest li v alfaviti `ў`, rozliczajemoje ot `у` czislom rozdjelitjeljev.
     has_short_u: bool,
 }
 
@@ -145,8 +145,8 @@ const UK_CODEC: Codec = Codec {
 
 /// Bjelorusskij alfavit i jego rusinskaja zapisj.
 ///
-/// `е` jest `je`, `ё` jest `jo`, `э` jest `e`. `ў` dajet `u`, kak i `у`; jih razliczajet
-/// razdjelitjelj.
+/// `е` jest `je`, `ё` jest `jo`, `э` jest `e`. `ў` dajet `u`, kak i `у`; jih rozliczajet
+/// rozdjelitjelj.
 const BE_LETTERS: &[CyrLetter] = &[
     letter('а', 'А', "a", CharClass::Vowel),
     letter('б', 'Б', "b", CharClass::Consonant),
@@ -206,7 +206,7 @@ fn is_apostrophe(c: char) -> bool {
     matches!(c, '\'' | '\u{2019}' | '\u{02BC}')
 }
 
-/// Sja naczinajet li stroka `hay` strokoj `needle`, bjez razliczijego zaglavnyh i strocznyh
+/// Sja naczinajet li stroka `hay` strokoj `needle`, bjez rozliczijego zaglavnyh i strocznyh
 /// bukvov `ASCII`. `needle` jest zapisana strocznymi bukvami.
 fn starts_with_ascii_fold(hay: &str, needle: &str) -> bool {
     let mut h = hay.chars();
@@ -238,7 +238,7 @@ fn push_cased(lat: &str, upper: bool, all_upper: bool, out: &mut String) {
     }
 }
 
-/// Razdjelitjelj pjerjed bjelorusskim `ў` po klassu prjedyduszczej bukvy.
+/// Rozdjelitjelj pjerjed bjelorusskim `ў` po klassu prjedyduszczej bukvy.
 fn short_u_prefix(prev: Option<CharClass>) -> &'static str {
     match prev {
         Some(CharClass::Vowel) => "",
@@ -262,7 +262,7 @@ impl Codec {
     }
 
     /// Provjerjajet, czitajet li obratnyj pjerjevod paru sosjednih bukvov vjerno bjez
-    /// razdjelitjeljego. Jesli nje, pjerjevod stavit `'` mjezzdu jima.
+    /// rozdjelitjeljego. Jesli nje, pjerjevod stavit `'` mjezzdu jima.
     fn reads_back_pair(
         &self,
         prev: &CyrLetter,
@@ -513,8 +513,8 @@ pub fn verify_uk_round_trip(uk: &str) -> RoundTripReport {
 
 /// Pjerjevodit bjelorusskij kiriliczeskij tjekst v rusinskije bukvy `ASCII`.
 ///
-/// `ў` po glasnom dajet `u`; pri sjem `у` po glasnom poluczajet razdjelitjelj `'`, cztoby
-/// `ruthenian_to_be` razliczal `ў` i `у`. `ў` v naczali slovogo, otdjeljno ili po soglasnom
+/// `ў` po glasnom dajet `u`; pri sjem `у` po glasnom poluczajet rozdjelitjelj `'`, cztoby
+/// `ruthenian_to_be` rozliczal `ў` i `у`. `ў` v naczali slovogo, otdjeljno ili po soglasnom
 /// dajet `'u`. Prjamo po `й`/`ь` on dajet `''u`: tam odin `'u` uzze otliczajet `йу`/`ьу` ot `ю`.
 /// Tak `ў` prohodit tuda i obratno odnoznaczno na 100 % v kazzdom polozzeniji, i toljko
 /// rusinskimi bukvami `ASCII`. `ш` + `ч` dajet `szcz` i obratno sja czitajet kak `шч`.

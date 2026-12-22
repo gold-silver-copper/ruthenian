@@ -37,7 +37,7 @@ pub struct Entry {
     pub depth: usize,
     /// Nomjer pjervoj stroki objavljenija v fajlje.
     pub line: usize,
-    /// Tjekst kommjentarija v razmjetkje `Markdown`, bjez znakov `///`.
+    /// Tjekst kommjentarija v rozmjetkje `Markdown`, bjez znakov `///`.
     pub doc: String,
     /// Tjekst objavljenija, kak on zapisan v kodje.
     pub code: String,
@@ -100,7 +100,7 @@ fn collect_sources(dir: &Path, out: &mut Vec<PathBuf>) -> io::Result<()> {
     Ok(())
 }
 
-/// Razbirajet odin fajl na kommjentarij modulja i objavljenija.
+/// Rozbirajet odin fajl na kommjentarij modulja i objavljenija.
 ///
 /// Objavljenijem sczitajetsja vsjo, nad czem stoit kommjentarij `///`; tjestovyj
 /// modulj (`#[cfg(test)]`) i vsjo poslje njego nje czitajetsja.

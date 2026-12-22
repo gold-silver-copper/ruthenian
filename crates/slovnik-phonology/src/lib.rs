@@ -28,7 +28,7 @@
 //! Sjej pakjet jest srjednaja stroka tablicy. **Fonologija sljedujet russkomu
 //! jazyku.** Iz sjega pravila jestje dva iskljuczeniji: **jatj** i **vtoraja
 //! palatalizacija**. Russkij jazyk jest utratil i to, i drugoje. Grammatika
-//! starocjerkovnoslavjanskogo tipa bjez jeju nje sposobna razliczatj vosjemj
+//! starocjerkovnoslavjanskogo tipa bjez jeju nje sposobna rozliczatj vosjemj
 //! padjezzov (§2.4, §3.1). Trjetoje otstupljenije jest additivnyj refljeks
 //! `*tj`, `*dj` (§2.6); ono jest prinjato radi prozracznosti korjenjego, a nje
 //! radi grammaticzeskoj katjegorijy.
@@ -91,7 +91,7 @@ pub use psl::{
     derive_psl_mechanical, normalize_psl, psl_overrides, psl_program, sound_law_label,
 };
 
-/// Skladyvajet razlozzenyje posljedovatjeljnosti `Unicode NFD` (osnovnaja bukva
+/// Skladyvajet rozlozzenyje posljedovatjeljnosti `Unicode NFD` (osnovnaja bukva
 /// i sostavnyje znaki) v slitnyje bukvy `NFC`. Pokryvajet znaki, nuzznyje dlja
 /// praslavjanskogo, latinskogo i grjeczeskogo jazykogo, dlja sanskritogo v zapisi
 /// `IAST` i dlja novyh jevropjejskih zaimstvovanijev. Funkcija nje zavisit ot
