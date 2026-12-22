@@ -328,6 +328,11 @@ pub struct GrammaticalHints {
     pub neuter: u32,
     pub animate: u32,
     pub inanimate: u32,
+    /// The noun has no singular in its own language: `ножницы`, `ворота`.
+    pub plural_only: u32,
+    /// The Ruthenian spelling of the stem that the genitive of a neuter in `-я` shows:
+    /// `имени`, `теляти` give `imjen`, `tjeljat`.
+    pub stem: Option<String>,
     /// The present softens the root (`писать`, `пишут`), or it does not.
     pub softened: u32,
     pub unsoftened: u32,
@@ -340,6 +345,8 @@ impl GrammaticalHints {
         self.neuter = self.neuter.saturating_add(other.neuter);
         self.animate = self.animate.saturating_add(other.animate);
         self.inanimate = self.inanimate.saturating_add(other.inanimate);
+        self.plural_only = self.plural_only.saturating_add(other.plural_only);
+        self.stem = self.stem.take().or_else(|| other.stem.clone());
         self.softened = self.softened.saturating_add(other.softened);
         self.unsoftened = self.unsoftened.saturating_add(other.unsoftened);
     }
@@ -360,6 +367,10 @@ impl GrammaticalHints {
 
     pub fn is_feminine(&self) -> bool {
         self.feminine > 0 && self.feminine > self.masculine && self.feminine >= self.neuter
+    }
+
+    pub fn is_neuter(&self) -> bool {
+        self.neuter > self.masculine && self.neuter > self.feminine
     }
 
     pub fn is_animate(&self) -> bool {
@@ -419,6 +430,28 @@ fn softens_in_present(entry: &RawEntry) -> Option<bool> {
             .is_some_and(|rest| own == format!("{rest}{soft}"))
     });
     Some(softened)
+}
+
+/// The stem behind a neuter in `*-ę`: `имя`, `имени`; `теля`, `теляти`; Polish `cielę`, `imię`.
+fn neuter_stem(entry: &RawEntry) -> Option<String> {
+    let spell = |form: &str| crate::ortho::slavic_ortho_to_ruthenian(&entry.lang_code, form);
+    let word = spell(&entry.word);
+    if entry.word.ends_with('ę') {
+        return Some(match word.strip_suffix("mja") {
+            Some(bare) => format!("{bare}mjen"),
+            None => format!("{word}t"),
+        });
+    }
+    let bare = word.strip_suffix('a')?;
+    let genitive = entry.forms.iter().find(|f| {
+        let has = |tag: &str| f.tags.iter().any(|t| t == tag);
+        has("genitive") && !has("plural")
+    })?;
+    let genitive = spell(genitive.form.split([' ', ',']).next()?);
+    let stem = genitive.strip_suffix('i')?;
+    let bare = bare.strip_suffix('j').unwrap_or(bare);
+    (stem.len() > bare.len() + 1 && stem.starts_with(bare) && stem.ends_with(['n', 't']))
+        .then(|| stem.to_owned())
 }
 
 /// Extract gender and animacy votes from a Wiktextract entry, weighted by source tier.
@@ -499,6 +532,18 @@ pub fn extract_grammatical_hints(entry: &RawEntry, weight: u32) -> GrammaticalHi
     }
     if saw_neut {
         hints.neuter = weight;
+        hints.stem = neuter_stem(entry);
+    }
+    if entry
+        .categories
+        .iter()
+        .any(|c| c.ends_with("pluralia tantum"))
+        || entry
+            .senses
+            .iter()
+            .any(|s| s.tags.iter().any(|t| t == "plural-only"))
+    {
+        hints.plural_only = weight;
     }
     if saw_anim {
         hints.animate = weight;

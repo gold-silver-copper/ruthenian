@@ -19,7 +19,7 @@ assert_eq!(noun("dom", Nominative, Dual),    "doma");     // two houses
 
 // Everything a shape cannot predict is in the lemma itself:
 assert_eq!(noun("Drug", Locative, Singular), "druzi");    // capital = animate
-assert_eq!(noun("noczj'", Genitive, Singular), "noczi");  // ' = not the predicted gender
+assert_eq!(noun("notczj'", Genitive, Singular), "notczi");  // ' = not the predicted gender
 assert_eq!(verb("pisatj'", First, Singular), "piszu");           // ' = class 6
 
 // Output is always lowercase; sentence capitalisation is the caller's business.
@@ -480,7 +480,7 @@ authority: Ruthenian is specified, not attested, and no corpus of it exists or
 ever will.
 
 the grammar's paradigm tables — `dom`, `konj`, `drug`, `okno`, `polje`,
-`zzena`, `zjemlja`, `noczj`, `kostj`, the adjective, the pronouns, the numerals,
+`zzena`, `zjemlja`, `notczj`, `kostj`, the adjective, the pronouns, the numerals,
 `bytj` and the verb tables — are extracted **once** into a committed corpus, and
 the conformance test asserts the engine against that file.
 
@@ -492,7 +492,7 @@ hand-transcribed half.
 
 Extraction is deliberately a separate step from assertion. Parsing the
 specification inside the test was tried and failed silently: a heading match
-found `noczj` in §3.2's declension summary rather than §3.6's paradigm and
+found `notczj` in §3.2's declension summary rather than §3.6's paradigm and
 compared `dom`'s forms against it while reporting a clean run. A committed
 artifact makes prose reformatting a reviewable diff instead of a test that
 quietly checks less, and a currency check fails when the two drift.

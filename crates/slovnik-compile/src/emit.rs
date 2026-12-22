@@ -526,7 +526,7 @@ fn reverse_rows(lexicon: &CompiledLexicon) -> Vec<ReverseRow<'_>> {
     let mut ranked: Vec<_> = lexicon
         .entries
         .values()
-        .filter(|e| e.provenance.layer <= Layer::Layer3LearnedLoan && !e.word.contains(' '))
+        .filter(|e| !e.word.contains(' '))
         .collect();
     ranked.sort_by_cached_key(|e| e.rank_key());
     let mut counts = BTreeMap::new();

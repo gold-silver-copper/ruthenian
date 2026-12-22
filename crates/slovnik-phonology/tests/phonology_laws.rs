@@ -102,7 +102,28 @@ fn psl_havlik_liquids_clusters_and_infinitives() {
     assert_eq!(derive_psl("*sъnъ").output, "son");
     assert_eq!(derive_psl("*dьnь").output, "djenj");
     assert_eq!(derive_psl("*otьcь").output, "otjec");
-    assert_eq!(derive_psl("*šьvьcь").output, "szvjec");
+    for (proto, word) in [
+        ("*šьvьcь", "szevjec"),
+        ("*pьsьcь", "pjesjec"),
+        ("*pьpьrь", "pjepjerj"),
+        ("*blъxa", "bloha"),
+        ("*slьza", "sljeza"),
+        ("*snъxa", "snoha"),
+        ("*sъlnьce", "solncje"),
+        ("*bratrьja", "bratrija"),
+        ("*sъsǫdъ", "sosud"),
+        ("*dъťerь", "dotczerj"),
+        ("*tьšča", "tjeszcza"),
+        ("*dъždžiti", "dozzdzzitj"),
+        ("*sъdorvъ", "zdorov"),
+        ("*kъde", "gdje"),
+        ("*bъčela", "pczela"),
+        ("*stъpica", "spica"),
+        ("*otъborъ", "otbor"),
+        ("*kъto", "kto"),
+    ] {
+        assert_eq!(derive_psl(proto).output, word, "{proto}");
+    }
     assert_eq!(derive_psl("*pěsъkъ").output, "pjesok");
     assert_eq!(derive_psl("*kъňiga").output, "kniga");
 
@@ -115,11 +136,11 @@ fn psl_havlik_liquids_clusters_and_infinitives() {
     assert_eq!(derive_psl("*zьrno").output, "zjerno");
     assert_eq!(derive_psl("*gъrdlo").output, "gorlo");
     assert_eq!(derive_psl("*žьltъ").output, "zzelt");
-    assert_eq!(derive_psl("*dъťi").output, "doczj");
+    assert_eq!(derive_psl("*dъťerь").output, "dotczerj");
     assert_eq!(derive_psl("*jьgo").output, "igo");
     assert_eq!(derive_psl("*obъjězdъ").output, "ob'jezd");
     assert_eq!(derive_psl("*polьdza").output, "poljza");
-    assert_eq!(derive_psl("*orǫžьje").output, "oruzzjje");
+    assert_eq!(derive_psl("*orǫžьje").output, "oruzzije");
     assert_eq!(derive_psl("*pľьvati").output, "pljevatj");
     // Word-final soft jer after hushing consonants preserves `-j` phonologically (§3.2/§3.6).
     assert_eq!(derive_psl("*mǫžь").output, "muzzj");
@@ -234,7 +255,7 @@ fn section_12_3_loans_latin_greek_sanskrit_modern() {
         (
             "universitas",
             Some("universitatis"),
-            "universitet",
+            "univjersitjet",
             LoanGender::Masculine,
             LoanDeclension::II,
         ),
@@ -255,7 +276,7 @@ fn section_12_3_loans_latin_greek_sanskrit_modern() {
         (
             "museum",
             None,
-            "muzeum",
+            "muzjej",
             LoanGender::Masculine,
             LoanDeclension::II,
         ),
@@ -276,7 +297,7 @@ fn section_12_3_loans_latin_greek_sanskrit_modern() {
     }
     // Sex-marked animate male name in `-a` takes capital + `'` (§12.3)
     let seneca = adapt_latin("Seneca", None, "noun masc");
-    assert_eq!(seneca.ruthenian, "Seneka'");
+    assert_eq!(seneca.ruthenian, "Sjenjeka'");
     assert_eq!(seneca.gender, Some(LoanGender::Masculine));
     assert_eq!(seneca.declension, Some(LoanDeclension::I));
 
@@ -602,11 +623,11 @@ fn law_1_nfd_nfc_equivalence_for_psl_and_loans() {
 fn law_2_word_final_soft_sign_preserved_after_hushing_consonants() {
     // §3.2/§3.6 feminine hushing i-stems keep word-final `-j` (matching RU ночь, мышь, печь, речь, рожь).
     let cases = [
-        ("*noťь", "noczj", "ночь"),
+        ("*noťь", "notczj", "ночь"),
         ("*nočь", "noczj", "ночь"),
         ("*myšь", "myszj", "мышь"),
-        ("*peťь", "pjeczj", "печь"),
-        ("*moťь", "moczj", "мочь"),
+        ("*peťь", "pjetczj", "печь"),
+        ("*moťь", "motczj", "мочь"),
         ("*vъšь", "voszj", "вошь"),
         ("*rъžь", "rozzj", "рожь"),
         ("*rěčь", "rjeczj", "речь"),
@@ -633,7 +654,7 @@ fn law_2_word_final_soft_sign_preserved_after_hushing_consonants() {
     // §3.8 rule 2a still forbids `j` after hushing consonants before vowels.
     assert_eq!(derive_psl("*žena").output, "zzena");
     assert_eq!(derive_psl("*čęstь").output, "czastj");
-    assert!(!validate_phonotactics("noczja").valid);
+    assert!(!validate_phonotactics("notczja").valid);
     assert!(!validate_phonotactics("myszje").valid);
 }
 
@@ -732,14 +753,14 @@ fn law_6_latin_accusative_oblique_forms_match_section_12_3() {
         (
             "universitātem",
             "universitas",
-            "universitet",
+            "univjersitjet",
             LoanGender::Masculine,
             LoanDeclension::II,
         ),
         (
             "universitatem",
             "universitas",
-            "universitet",
+            "univjersitjet",
             LoanGender::Masculine,
             LoanDeclension::II,
         ),
@@ -892,13 +913,13 @@ fn all_four_loan_adapters_emit_self_describing_citation_forms() {
         ),
         (
             adapt_latin("Seneca", None, "noun masc"),
-            "Seneka'",
+            "Sjenjeka'",
             LoanGender::Masculine,
             LoanDeclension::I,
         ),
         (
             adapt_latin("Ceres", None, "noun fem"),
-            "Ceresj'",
+            "Cjerjesj'",
             LoanGender::Feminine,
             LoanDeclension::III,
         ),
@@ -911,14 +932,14 @@ fn all_four_loan_adapters_emit_self_describing_citation_forms() {
         ),
         (
             adapt_greek("Artemis", "noun fem"),
-            "Artemisj'",
+            "Artjemisj'",
             LoanGender::Feminine,
             LoanDeclension::III,
         ),
         // Sanskrit
         (
             adapt_sanskrit("deva", "noun masc"),
-            "Deva'",
+            "Djeva'",
             LoanGender::Masculine,
             LoanDeclension::I,
         ),
@@ -1035,8 +1056,8 @@ fn every_psl_and_ocs_rule_gets_a_specific_sound_law_label_and_dead_arms_are_gone
     }
 
     assert_eq!(
-        sound_law_label("s_voicing_zdorov"),
-        "Ozvonczenije *s pjerjed zvonkim"
+        sound_law_label("onset_voicing"),
+        "Zvonkostj naczala slovogo"
     );
     // Rules of `grade`, which run before the Proto-Slavic program.
     for word in slovnik_phonology::grade_words("žek", slovnik_phonology::YatSource::Unknown) {
@@ -1256,7 +1277,7 @@ fn law_10_east_slavic_exhaustive_singles_and_pairs_round_trip() {
 fn law_11_ocs_doublet_idempotence_and_orthography() {
     let words = [
         "golova", "gorod", "moloko", "bjerjeg", "djerjevo", "svjetcza", "mjedzza", "odin",
-        "oljenj", "dom", "kniga", "voda", "polje", "ruka", "noczj", "ljes", "svjet", "vorota",
+        "oljenj", "dom", "kniga", "voda", "polje", "ruka", "notczj", "ljes", "svjet", "vorota",
         "zoloto", "poroh",
     ];
     for w in words {
@@ -1309,20 +1330,22 @@ fn initial_a_takes_prothetic_j_except_the_conjunction() {
     }
 }
 
-/// A tense jer stays after a word-initial cluster and falls elsewhere.
+/// A soft jer before `j` is `i` everywhere, so no word has `jj`.
 #[test]
-fn tense_jer_after_an_initial_cluster_is_i() {
+fn a_soft_jer_before_j_is_i() {
     for (proto, word) in [
         ("*smьjati", "smijatj"),
         ("*zmьja", "zmija"),
         ("*trьje", "trije"),
-        ("*kopьje", "kopjje"),
-        ("*ostrьje", "ostrjje"),
+        ("*kopьje", "kopije"),
+        ("*ostrьje", "ostrije"),
+        ("*sǫdьja", "sudija"),
+        ("*znanьje", "znanije"),
+        ("*pьjanъ", "pijan"),
+        ("*obъjězdъ", "ob'jezd"),
     ] {
         assert_eq!(slovnik_phonology::derive_psl(proto).output, word, "{proto}");
     }
-    let one = slovnik_phonology::derive_psl("*pьjanъ").output;
-    assert!(!one.contains('i'), "{one}");
 }
 
 /// Glagol iz slovarjego, kotoryj piszet liczno vrjemja, a nje infinitiv, imit rusinskij infinitiv.
@@ -1337,9 +1360,9 @@ fn a_foreign_citation_form_of_a_verb_becomes_an_infinitive() {
         ("mk", "бира", "biratj"),
         ("sk", "robiť", "robitj"),
         ("uk", "дивитися", "divitjsja"),
-        ("la", "gubernare", "gubernovatj"),
-        ("la", "guberno", "gubernovatj"),
-        ("la", "definire", "definovatj"),
+        ("la", "gubernare", "gubjernovatj"),
+        ("la", "guberno", "gubjernovatj"),
+        ("la", "definire", "djefinovatj"),
     ] {
         let form = slovnik_phonology::adopt(lang, word, None, None, "verb").map(|a| a.ruthenian);
         assert_eq!(form.as_deref(), Some(verb), "{lang}:{word}");

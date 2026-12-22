@@ -106,8 +106,8 @@
 //! ## Dvojstvjennoje czislo
 //!
 //! Tri raznyje formy, nikogda nje boljsze. I v sanskriti, i v
-//! starocjerkovnoslavjanskom jazyci — v jazyci s osmjju padjezzami i v jazyci s
-//! sjedmjju — padjezzi dvojstvjennogo czislogo sovpadajut v tje zze tri gruppy
+//! starocjerkovnoslavjanskom jazyci — v jazyci s osmiju padjezzami i v jazyci s
+//! sjedmiju — padjezzi dvojstvjennogo czislogo sovpadajut v tje zze tri gruppy
 //! v 99–100 %:
 //!
 //! | Gruppa | Padjezzi | Rusinskoje okonczanije (tvjerdyj muzzskoj rod) |
@@ -178,7 +178,7 @@
 //! | starocjerkovnoslavjanskij | 66 % (`noga` → `nozě`) |
 //! | **russkij** | **0 %** (`sobaka` → `sobake`) |
 //!
-//! Russkij jazyk jest ustranil ju polnostjju. Rusinskij jazyk ju
+//! Russkij jazyk jest ustranil ju polnostiju. Rusinskij jazyk ju
 //! sohranjajet: ona jest nasljedovana, ona jest pravilna, i ona hranit rozliczije
 //! padjezzov, kotoroje by bjez jeje stojalo toljko na glasnom.
 //!
@@ -219,7 +219,7 @@ pub(crate) enum Set {
     /// §3.5 — pjervoje sklonjenije, suszczestvitjeljnyje na `-a`: `zzena`,
     /// `kniga`, `zjemlja`, `nacija`, `sluga'`.
     I,
-    /// §3.6 — trjetoje sklonjenije, zzenskij rod na soglasnyj: `noczj'`,
+    /// §3.6 — trjetoje sklonjenije, zzenskij rod na soglasnyj: `notczj'`,
     /// `kostj'`.
     Iii,
 }
@@ -247,8 +247,13 @@ pub(crate) enum Set {
 /// assert_eq!(noun("Drug", Case::Locative, Number::Singular), "druzi");
 ///
 /// // §3.6, and the mark that makes it feminine rather than a soft masculine
-/// assert_eq!(noun("noczj'", Case::Instrumental, Number::Singular), "noczjju");
+/// assert_eq!(noun("notczj'", Case::Instrumental, Number::Singular), "notcziju");
 /// assert_eq!(noun("konj", Case::Instrumental, Number::Singular), "konjem");
+///
+/// // The mark on a vowel says masculine: the noun declines as `dom`.
+/// assert_eq!(noun("Batko'", Case::Nominative, Number::Singular), "batko");
+/// assert_eq!(noun("Batko'", Case::Accusative, Number::Singular), "batka");
+/// assert_eq!(noun("Batko'", Case::Nominative, Number::Plural), "batki");
 /// ```
 pub fn noun(word: &str, case: Case, number: Number) -> String {
     let Some(n) = Nominal::read(word) else {
@@ -261,9 +266,12 @@ pub fn noun(word: &str, case: Case, number: Number) -> String {
         (Declension::II, _) => Set::IiMasculine,
     };
     let case = resolve(set, case, number, n.animacy);
-    let Some((ending, palatal)) = ending(set, n.soft, n.bare_nom, case, number) else {
+    let Some((mut ending, palatal)) = ending(set, n.soft, n.bare_nom, case, number) else {
         return UNREADABLE.to_string();
     };
+    if n.vowel_nom && case == Case::Nominative && number == Number::Singular {
+        ending = if n.soft { soften("o") } else { "o".into() };
+    }
     join(&palatalize(&n.stem, palatal), &ending)
 }
 
@@ -667,15 +675,6 @@ crate::dsl::paradigm! {
     /// To govorit znak `'` (§2.1): `-a` prjedskazyvajet zzenskij rod, i
     /// suszczestvitjeljnoje muzzskogo rodogo na `-a` jest toczno tot sluczaj,
     /// dlja kotorogo znak jest. Oduszevljennoje slovo imit oba znaka: `Sluga'`.
-    ///
-    /// # Staryje raznosklonjajemyje slova na `-mja` (§3.9)
-    ///
-    /// §3.9 ustranjajet raznosklonjajemyje osnovy (`vrjemja`/`vrjemjeni`,
-    /// `imja`/`imjeni`, `djetja`). Potomu slova `vrjemja`, `imja`, `sjemja`,
-    /// `znamja`, `pljemja`, `Djetja` sklonjajut sja tu kak pravilnoje mjagkoje
-    /// pjervoje sklonjenije, toczno kak `zjemlja`: `vrjemja`, `vrjemjo`,
-    /// `vrjemju`, `vrjemjy`, `vrjemji`, `vrjemjej`; `imja`, `imjy`, `imji`,
-    /// `imjej`.
     pub const I = [
         //   singular        dual           plural
         nom: "a",            (Second "i"),  "y";
@@ -689,38 +688,38 @@ crate::dsl::paradigm! {
     ];
 
     /// §3.6 — trjetoje sklonjenije, nasljedovannoje praindojevropjejskoje
-    /// sklonjenije `i`-osnovov. `noczj'`, `kostj'`.
+    /// sklonjenije `i`-osnovov. `notczj'`, `kostj'`.
     ///
     /// Tu nje jest pary tvjerdogo i mjagkogo rjadogo: okonczanija jesut sobstvjennyje, i
     /// [`soften`] jih nikogda nje trogajet. Imjenitjeljnoje `-i` mnozzestvjennogo
     /// czislogo jest svoj glasnyj `i`-osnovy, a nje jatj, potomu ono nje
     /// vyzyvajet palatalizacijy — a `-i` dvojstvjennogo czislogo ju vyzyvajet.
     ///
-    /// # `noczj'` (`night`, osnova `nocz-`)
+    /// # `notczj'` (`night`, osnova `notcz-`)
     ///
     /// | Padjezz | Jedinstvjennoje | Dvojstvjennoje | Mnozzestvjennoje |
     /// |---|---|---|---|
-    /// | imjenitjeljnyj | `noczj` | `noczi` | `noczi` |
-    /// | zvatjeljnyj | `noczi` | `noczi` | `noczi` |
-    /// | vinitjeljnyj | `noczj` | `noczi` | `noczi` / `noczev` `¹` |
-    /// | roditjeljnyj | `noczi` | `noczu` | `noczev` |
-    /// | **otlozznyj** | `noczi` | `noczjma` | `noczam` |
-    /// | datjeljnyj | `noczi` | `noczjma` | `noczam` |
-    /// | tvoritjeljnyj | `noczjju` | `noczjma` | `noczami` |
-    /// | mjestnyj | `noczi` | `noczu` | `noczah` |
+    /// | imjenitjeljnyj | `notczj` | `notczi` | `notczi` |
+    /// | zvatjeljnyj | `notczi` | `notczi` | `notczi` |
+    /// | vinitjeljnyj | `notczj` | `notczi` | `notczi` / `notczev` `¹` |
+    /// | roditjeljnyj | `notczi` | `notczu` | `notczev` |
+    /// | **otlozznyj** | `notczi` | `notczjma` | `notczam` |
+    /// | datjeljnyj | `notczi` | `notczjma` | `notczam` |
+    /// | tvoritjeljnyj | `notcziju` | `notczjma` | `notczami` |
+    /// | mjestnyj | `notczi` | `notczu` | `notczah` |
     ///
     /// `¹` oduszevljennyje suszczestvitjeljnyje prinimajut tu formu v vinitjeljnom
     /// padjezzi (§3.7).
     ///
     /// Pjerjed glasnym `j` v okonczanijah jest **skoljzjaszczij zvuk**, potomu
     /// pravilo 2 iz §3.8 ubirajet jego poslje `cz`: mnozzestvjennoje czislo jest
-    /// `noczev`, `noczam`, `noczami`, `noczah`, a nje `*noczjev`, a roditjeljnyj
-    /// i mjestnyj dvojstvjennogo czislogo jest `noczu`. To jesut russkije `ночей`,
+    /// `notczev`, `notczam`, `notczami`, `notczah`, a nje `*notczjev`, a roditjeljnyj
+    /// i mjestnyj dvojstvjennogo czislogo jest `notczu`. To jesut russkije `ночей`,
     /// `ночам`, `ночами`, `ночах`, i ni odino iz tjem slovom nje imit `ь`. Tam,
     /// gdje `j` nje stojit pjerjed glasnym, ono jest **mjagkij znak** (pravilo 3
-    /// iz §3.8) i sja ostavajet: imjenitjeljnyj padjezz jest `noczj`,
-    /// tvoritjeljnoje jedinstvjennogo czislogo jest `noczjju`, kosvjennaja forma
-    /// dvojstvjennogo czislogo jest `noczjma`.
+    /// iz §3.8) i sja ostavajet: imjenitjeljnyj padjezz jest `notczj`,
+    /// tvoritjeljnoje jedinstvjennogo czislogo jest `notcziju`, kosvjennaja forma
+    /// dvojstvjennogo czislogo jest `notczjma`.
     ///
     /// Osnova, kotoraja nje jest sama palataljna, hranit vsje `j`: `kostj'`
     /// davajet `kostjev`, `kostjam`, `kostjami`, `kostjah`.
@@ -729,8 +728,7 @@ crate::dsl::paradigm! {
     /// jedinstvjennom czisli mnogije jego formy sovpadajut (`-i` v roditjeljnom,
     /// otlozznom, datjeljnom i mjestnom padjezzi) — v rusinskom jazyci tak zze,
     /// kak v russkom, ukrainskom i starocjerkovnoslavjanskom. Tvoritjeljnoje
-    /// `-jju` hranit mjagkij znak *i* prinimajet okonczanije, kak russkoje
-    /// `ночью`.
+    /// `-iju` jest `*-ьjǫ`, kak starocjerkovnoslavjanskoje `ноштиѭ`.
     pub const III = [
         //   singular        dual           plural
         nom: "j",            (Second "i"),  "i";
@@ -739,7 +737,7 @@ crate::dsl::paradigm! {
         gen: "i",            "ju",          "jev";
         abl: "i",            -,             -;
         dat: (Second "i"),   "jma",         "jam";
-        ins: "jju",          "jma",         "jami";
+        ins: "iju",          "jma",         "jami";
         loc: (Second "i"),   "ju",          "jah";
     ];
 }
@@ -1064,21 +1062,22 @@ mod tests {
     }
 
     #[test]
-    fn leveled_n_stems_decline_as_soft_declension_i() {
+    fn old_consonant_stems_have_one_stem_and_decline_by_rule() {
         use Case::*;
         use Number::*;
 
-        assert_eq!(noun("vrjemja", Nominative, Singular), "vrjemja");
-        assert_eq!(noun("vrjemja", Genitive, Singular), "vrjemjy");
-        assert_eq!(noun("vrjemja", Locative, Singular), "vrjemji");
-        assert_eq!(noun("vrjemja", Instrumental, Singular), "vrjemjej");
-        assert_eq!(noun("vrjemja", Nominative, Plural), "vrjemjy");
-        assert_eq!(noun("vrjemja", Genitive, Plural), "vrjemjev");
-
-        assert_eq!(noun("imja", Nominative, Singular), "imja");
-        assert_eq!(noun("imja", Genitive, Singular), "imjy");
-        assert_eq!(noun("imja", Dative, Singular), "imji");
-        assert_eq!(noun("imja", Instrumental, Singular), "imjej");
+        for (case, number, form) in [
+            (Nominative, Singular, "imjeno"),
+            (Genitive, Singular, "imjenogo"),
+            (Ablative, Singular, "imjena"),
+            (Locative, Singular, "imjeni"),
+            (Nominative, Plural, "imjena"),
+            (Genitive, Plural, "imjenov"),
+        ] {
+            assert_eq!(noun("imjeno", case, number), form);
+        }
+        assert_eq!(noun("matjerj'", Genitive, Singular), "matjeri");
+        assert_eq!(noun("sudja'", Accusative, Singular), "sudju");
     }
 
     #[test]
@@ -1104,11 +1103,12 @@ mod tests {
             "zzena",
             "zjemlja",
             "nacija",
-            "vrjemja",
-            "imja",
+            "vrjemjeno",
+            "Batko'",
+            "Guru'",
             "Sluga'",
             "djadja'",
-            "noczj'",
+            "notczj'",
             "kostj'",
         ] {
             let expected = lemma.trim_end_matches('\'').to_lowercase();

@@ -29,9 +29,9 @@ const DEFAULT: &[(&str, &str)] = &[
     ("zjemlja", "I soft"),
     ("nacija", "I soft, vowel-final stem: nacijy, naciji"),
     ("Sluga'", "masc in -a, animate"),
-    ("noczj'", "III feminine"),
-    ("universitet", "a Latin loan, masc II by its ending"),
-    ("muzeum", "a Latin loan keeping its -um"),
+    ("notczj'", "III feminine"),
+    ("univjersitjet", "a Latin loan, masc II by its ending"),
+    ("muzjej", "a Latin loan without its case ending"),
     ("nozz", "a hushing stem: rule 1 gives the plural nozzi"),
 ];
 

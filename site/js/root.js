@@ -71,7 +71,7 @@ export async function renderRootSpecial(container, ctx, param) {
     && !(row.line ? row.line.map(rootKey) : [...family]).includes(rootKey(e.word_family_root));
   const attesting = async (row) => {
     const { word } = row;
-    // The citation form of a noun (§2.1): `moczj'` keeps a mark, `mecz` drops its `-j`.
+    // The citation form of a noun (§2.1): `motczj'` keeps a mark, `mecz` drops its `-j`.
     const cited = [word];
     if (posKey(row.pos) === 'noun' && word.endsWith('j')) {
       cited.push(`${word}'`);

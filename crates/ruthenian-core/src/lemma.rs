@@ -22,7 +22,7 @@
 //! |---|---|---|
 //! | **I** | suszczestvitjeljnyje na `-a`, ljubogo rodogo | `zzena`, `zjemlja`, `sluga'` (muzzskoj rod) |
 //! | **II** | muzzskoj i srjednij rod | `dom`, `konj`, `okno`, `polje` |
-//! | **III** | zzenskij rod na soglasnyj | `noczj'`, `kostj'` |
+//! | **III** | zzenskij rod na soglasnyj | `notczj'`, `kostj'` |
 //!
 //! Kazzdoje sklonjenije imit **tvjerdyj** i **mjagkij** variant, i mjagkij nje
 //! jest vtoroj nabor okonczanijev. On jest **`j` + tvjerdoje okonczanije, i `o`
@@ -150,7 +150,7 @@ pub(crate) enum Declension {
     I,
     /// Muzzskoj i srjednij rod: `dom`, `konj`, `okno`, `polje`.
     II,
-    /// Zzenskij rod na soglasnyj: `noczj'`, `kostj'`.
+    /// Zzenskij rod na soglasnyj: `notczj'`, `kostj'`.
     III,
 }
 
@@ -209,6 +209,9 @@ pub(crate) struct Nominal {
     /// prinimajut mjagkije okonczanija vtorogo sklonjenijego (`taksijego`,
     /// `taksija`, `taksiju`).
     pub bare_nom: bool,
+    /// Slovo muzzskogo rodogo na `-o` ili `-je` so znakom: `Batko'`. Ono sja sklonjajet kak `dom`,
+    /// no hranit svoj glasnyj v imjenitjeljnom padjezzi jedinstvjennogo czislogo.
+    pub vowel_nom: bool,
     /// Slovo jest oduszevljeno togda i toljko togda, kogda pjervaja bukva citatnoj
     /// formy jest boljszaja (§3.7).
     pub animacy: Animacy,
@@ -240,9 +243,10 @@ impl Nominal {
     /// | `-j` **+ `'`** | **zzenskij** | III | — |
     /// | `-a` **+ `'`** | **muzzskoj** | I | tvjerdoje |
     /// | `-ja` **+ `'`** | **muzzskoj** | I | mjagkoje |
+    /// | `-o`, `-e`, `-i`, `-u` **+ `'`** | **muzzskoj** | II | kak bjez znakogo |
     /// | ljuboj drugoj soglasnyj | muzzskoj | II | tvjerdoje |
     ///
-    /// `konj` i `noczj'` jestje para, kotoraja djelajet znak citaty nudzznym: oba
+    /// `konj` i `notczj'` jestje para, kotoraja djelajet znak citaty nudzznym: oba
     /// slova sja konczajetje na `j`, i niczto drugoje nje rozliczajet mjagkogo
     /// slovogo muzzskogo rodogo iz sklonjenija II ot slova zzenskogo rodogo iz
     /// sklonjenija III. V drugih mjestah rjeszajet okonczanije: mjagkoje sklonjenije
@@ -253,10 +257,10 @@ impl Nominal {
     /// Odin znak jest dostatoczen, potomu czto kazzdaja dvusmysljennostj jest
     /// **dvoiczna** (§2.1). Slovo na `-j` jest muzzskogo ili zzenskogo rodogo,
     /// potomu czto ni odno slovo srjednogo rodogo sja nje konczajet na `j`. Slovo
-    /// na `-a` jest zzenskogo ili muzzskogo rodogo po toj zze priczini. Kdje
-    /// okonczanije prjedskazyvajet rod bjez iskljuczenijev — `-o`, `-je`, `-e`,
-    /// `-i`, `-u` jest vsjegda srjednij rod, soglasnyj kromje `j` jest vsjegda
-    /// muzzskoj — znak citaty nje imit zakonnogo upotrjebljenijego.
+    /// na glasnyj jest togo rodogo, kotoryj prjedskazyvajet okonczanije, ili
+    /// muzzskogo: `sluga'`, `Batko'`, `Guru'`. Znak vsjegda govorit odno i to zze:
+    /// **okonczanije prjedskazyvajet njevjernyj rod**. Po soglasnom kromje `j` on
+    /// nje imit zakonnogo upotrjebljenijego: tam rod jest vsjegda muzzskoj.
     ///
     /// **Zaimstvovanija na glasnyj (§12.3).** Slovo na `-o` (`mjetro`, `kino`)
     /// sja sklonjajet kak `okno` (`mjetrogo`, `mjetru`). Slovo na `-i`, `-u` ili
@@ -270,17 +274,12 @@ impl Nominal {
     /// `kengurujego`, `kenguruju`, `kengurujev`). Tak `j` rozdjeljajet dva
     /// glasnaja i nje davajet formov tipa `*kenguruu` ili `*taksii`.
     ///
-    /// **Staryje raznosklonjajemyje slova na `-mja` (§3.9).** §3.9 ustranjajet
-    /// raznosklonjajemyje slova (`vrjemja`/`vrjemjeni`, `imja`/`imjeni`, `djetja`,
-    /// `matj'`, `doczj'`, `putj`) bjez zakrytogo spisokogo iskljuczenijev:
-    /// rusinskij jazyk nje hranit osnov na `-en-` i `-er-`, a okonczanije `-mja`
-    /// samo po sjebje nje rozliczajet staryh srjednih slovov ot zzenskih slovov
-    /// tipa `epidemja`, `armja`. Potomu kazzdoje iz tjeh slovov sljedujet svojemu
-    /// okonczaniju po §3.2: `vrjemja`, `imja`, `sjemja`, `znamja`, `pljemja`,
-    /// `Djetja` konczajut sja na `-ja` i sklonjajut sja kak pravilnoje mjagkoje
-    /// pjervoje sklonjenije (`vrjemjy`, `vrjemji`, `vrjemjej`; `imjy`, `imji`,
-    /// `imjej`), `matj'` i `doczj'` kak trjetoje sklonjenije, a `putj` kak
-    /// mjagkij muzzskoj rod vtorogo sklonjenijego.
+    /// **Odina osnova (§3.9).** Imjenitjeljnyj padjezz, jegozze okonczanije prjedskazyvajet
+    /// njevjernyj rod, sja strojit snova iz osnovy roditjeljnogo padjezzogo: `*imę`, `*imene`
+    /// davajet `imjeno`; `*telę`, `*telęte` `tjeljato`; `*mati`, `*matere` `matjerj'`;
+    /// `*pustyni`, `*pustyňę` `pustynja`; `*kory`, `*korene` `korjenj`. Potomu osnova jest odina v
+    /// cjeloj paradigmi i v kazzdom proizvodnom slovi: `imjeno`, `imjena`, `imjenovatj`. Slovo,
+    /// jegozze rod okonczanije uzze pokazyvajet, sja nje mjenjajet: `slovo`, `njebo`.
     pub(crate) fn read(word: &str) -> Option<Self> {
         let parsed = ruthenian_orthography::Ruthenian::parse(word).ok()?;
         let marked = parsed.is_marked();
@@ -307,14 +306,20 @@ impl Nominal {
             // `sluga'`, `junosza'` — masculine in agreement, declension I in form (§3.5).
             (1, Gender::Masculine, Declension::I, false, false)
         } else if marked && lower.ends_with('j') {
-            // `noczj'` — feminine, declension III. The pair with `konj` is what
+            // `notczj'` — feminine, declension III. The pair with `konj` is what
             // makes the mark necessary: both end in `j` and nothing else tells
             // a soft masculine II from a feminine III.
             (1, Gender::Feminine, Declension::III, false, false)
+        } else if marked && lower.ends_with(['o', 'e', 'i', 'u']) {
+            // `Batko'`, `Guru'`: the vowel says neuter, the mark says masculine.
+            // The noun declines as a masculine and keeps its cited vowel.
+            let plain = Self::read(bare)?;
+            return Some(Self {
+                gender: Gender::Masculine,
+                vowel_nom: !plain.bare_nom,
+                ..plain
+            });
         } else if lower.ends_with("ja") {
-            // Regular soft declension I, including the old n-stem heteroclitics
-            // (`vrjemja`, `imja`, `sjemja`, `znamja`, `pljemja`, `Djetja`) leveled
-            // by §3.9.
             (2, Gender::Feminine, Declension::I, true, false)
         } else if lower.ends_with('a') {
             (1, Gender::Feminine, Declension::I, false, false)
@@ -356,6 +361,7 @@ impl Nominal {
             declension,
             soft,
             bare_nom,
+            vowel_nom: false,
             animacy,
         })
     }
@@ -409,11 +415,11 @@ mod tests {
 
     #[test]
     fn the_mark_overrides_what_the_ending_predicts() {
-        // `konj` against `noczj'` — the pair the mark exists for.
-        let nocz = read("noczj'");
-        assert_eq!(nocz.stem, "nocz");
-        assert_eq!(nocz.gender, Gender::Feminine);
-        assert_eq!(nocz.declension, Declension::III);
+        // `konj` against `notczj'` — the pair the mark exists for.
+        let notcz = read("notczj'");
+        assert_eq!(notcz.stem, "notcz");
+        assert_eq!(notcz.gender, Gender::Feminine);
+        assert_eq!(notcz.declension, Declension::III);
 
         // `sluga'` — masculine in agreement, declension I in form.
         let sluga = read("sluga'");
@@ -495,14 +501,26 @@ mod tests {
     }
 
     #[test]
-    fn leveled_n_stems_follow_soft_declension_i() {
-        for (lemma, stem) in [("vrjemja", "vrjem"), ("imja", "im"), ("Djetja", "djet")] {
+    fn a_neuter_shows_its_full_stem() {
+        for (lemma, stem) in [
+            ("vrjemjeno", "vrjemjen"),
+            ("imjeno", "imjen"),
+            ("Djetjato", "djetjat"),
+        ] {
             let n = read(lemma);
-            assert_eq!(n.stem, stem);
-            assert_eq!(n.gender, Gender::Feminine);
-            assert_eq!(n.declension, Declension::I);
-            assert!(n.soft);
-            assert!(!n.bare_nom);
+            assert_eq!((n.stem.as_str(), n.gender), (stem, Gender::Neuter));
+            assert!(!n.soft);
+        }
+    }
+
+    #[test]
+    fn the_mark_on_a_vowel_is_masculine() {
+        for lemma in ["Batko'", "Guru'", "atasze'"] {
+            let n = read(lemma);
+            assert_eq!(
+                (n.gender, n.declension),
+                (Gender::Masculine, Declension::II)
+            );
         }
     }
 

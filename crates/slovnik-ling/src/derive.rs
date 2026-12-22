@@ -1279,7 +1279,7 @@ mod tests {
         for (left, right, stem) in [
             ("nozz", "djel", "nozz"),
             ("dusz", "spasjenije", "dusz"),
-            ("noczj'", "ljeg", "nocz"),
+            ("notczj'", "ljeg", "notcz"),
             ("vracz", "djel", "vracz"),
             ("borszcz", "var", "borszcz"),
             ("myszj'", "lov", "mysz"),

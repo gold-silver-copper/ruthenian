@@ -28,7 +28,7 @@ failure names where to look rather than only what broke.
 | `zjemlja` | 3.5 | declension I, soft |
 | `nacija` | 3.5 | the **vowel-final** stem `naci-`, taking `zjemlja`'s endings unchanged; `ija`, `ijy` and `iji` are the sequences a contraction rule would silently eat |
 | `sluga'` | 3.5 | masculine in agreement, declension I in form — and its accusative is `slugu`, *not* the ablative |
-| `noczj'` | 3.6 | declension III, and the mark that separates it from a soft masculine II |
+| `notczj'` | 3.6 | declension III, and the mark that separates it from a soft masculine II |
 
 The specification's `= nom` and `= dat` shorthand is expanded, so the engine is
 asked all 24 questions rather than only the 15 with distinct answers. Syncretism

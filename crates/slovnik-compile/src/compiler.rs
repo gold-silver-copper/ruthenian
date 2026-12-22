@@ -21,9 +21,9 @@ use crate::model::{
     RankedSynonym, SourceTier, SupersetAudit,
 };
 use crate::ortho::{
-    apply_section_2_1_citation_form, cognate_aligned_fallback, consonants, lemma_ortho,
+    apply_section_2_1_citation_form, cognate_aligned_fallback, consonants, lemma_ortho, loan_shape,
     long_adjective_citation, normalize_lookup_key, restore_velar_infinitive, same_consonants,
-    sanitize_to_ruthenian_ascii, slavic_ortho_to_ruthenian,
+    same_loan_consonants, sanitize_to_ruthenian_ascii, slavic_ortho_to_ruthenian,
 };
 use crate::paradigm::generate_entry_forms;
 use crate::raw::{
@@ -933,6 +933,42 @@ fn merge_entry(existing: &mut CompiledEntry, entry: CompiledEntry) {
     existing.derived_words.extend(entry.derived_words);
 }
 
+/// One etymon gives one word. Entries of one donor word that differ only in the spelling habits of
+/// the borrowing languages join, and the East Slavic form stays: `film` joins `filjm`.
+fn join_one_etymon(
+    entries: &mut BTreeMap<EntryKey, CompiledEntry>,
+) -> BTreeMap<EntryKey, EntryKey> {
+    let mut groups: BTreeMap<(String, String, String), Vec<EntryKey>> = BTreeMap::new();
+    for key in entries.keys().filter(|key| key.2.contains(':')) {
+        groups
+            .entry((key.2.clone(), key.1.clone(), loan_shape(&key.0)))
+            .or_default()
+            .push(key.clone());
+    }
+    let mut aliases = BTreeMap::new();
+    for keys in groups.into_values().filter(|keys| keys.len() > 1) {
+        let east = |key: &EntryKey| {
+            let sources = entries.get(key).map(|e| &e.provenance.attested_sources);
+            ["ru", "uk", "be", "bg", "pl", "cs", "sh"]
+                .iter()
+                .position(|lang| sources.is_some_and(|s| s.contains_key(*lang)))
+                .unwrap_or(usize::MAX)
+        };
+        let Some(target) = keys.iter().min_by_key(|key| east(key)).cloned() else {
+            continue;
+        };
+        for key in keys.into_iter().filter(|key| *key != target) {
+            if let Some(extra) = entries.remove(&key)
+                && let Some(entry) = entries.get_mut(&target)
+            {
+                merge_entry(entry, extra);
+                aliases.insert(key, target.clone());
+            }
+        }
+    }
+    aliases
+}
+
 // An unknown origin never creates a homonym. Attach its attestations to the
 // best-supported known origin after citation spelling (including case) is fixed.
 fn resolve_unknown(
@@ -1302,9 +1338,12 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
             }
 
             // Step B: Layer 3 Learned Loan (§12.3 Latin / Ancient Greek / Sanskrit)
-            if let Some(cl_etym) = extract_classical_etymon(&raw) {
-                let (qru_w, etym_tag, steps) =
-                    adapt_classical_etymon(cl_etym.lang, &cl_etym.word, &pos, &layer0);
+            let loan = extract_classical_etymon(&raw)
+                .map(|etymon| adapt_classical_etymon(etymon.lang, &etymon.word, &pos, &layer0))
+                .filter(|(word, ..)| {
+                    same_loan_consonants(&lemma_ortho(lang, &raw_word, &pos), word)
+                });
+            if let Some((qru_w, etym_tag, steps)) = loan {
                 let (effective_layer, pair) = upsert_entry(
                     &mut entries,
                     qru_w.clone(),
@@ -2015,8 +2054,9 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
     }
     let mut entries = normalized_entries;
 
+    let joined = join_one_etymon(&mut entries);
     let aliases = resolve_unknown(&mut entries);
-    if !rename_map.is_empty() || !aliases.is_empty() {
+    if !rename_map.is_empty() || !joined.is_empty() || !aliases.is_empty() {
         // A pointer knows only a spelling: it means the strongest homonym, so a
         // renamed one takes it over only from weaker nouns that kept the name.
         let kept: BTreeMap<String, Layer> = {
@@ -2055,6 +2095,7 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
             if let Some(w) = rename_map.get(&k) {
                 k.0.clone_from(w);
             }
+            let k = joined.get(&k).cloned().unwrap_or(k);
             aliases.get(&k).cloned().unwrap_or(k)
         };
         for entry in entries.values_mut() {

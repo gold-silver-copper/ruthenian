@@ -26,7 +26,7 @@
 //! raznom czisli padjezzov davajetje odni i tje zze tri gruppy. V
 //! mnozzestvjennom czisli zvatjeljnyj obyczno sovpadajet s imjenitjeljnym.
 //! To tendencijy, a nje tri zakona bjez iskljuczenijev. Rusinskij jazyk
-//! djelajet jih pravilami; otdjeljnyje okonczanija vsjudu byli by novostjju.
+//! djelajet jih pravilami; otdjeljnyje okonczanija vsjudu byli by novostiju.
 //!
 //! Slavjanskij roditjeljnyj `-a` osnov na `o` jest staryj otlozznyj
 //! `*-ōd`. Roditjeljnyj `*-osyo` zziv v `togo`, `dobrogo`. Vozvraszczajem
@@ -770,7 +770,7 @@ pub const PARADIGMS: &[(&str, [usize; 3], usize, usize)] = &[
     ("dom", [7, 3, 5], 15, 12),
     ("okno", [6, 3, 5], 14, 10),
     ("zzena", [6, 3, 5], 14, 11),
-    ("noczj'", [3, 3, 5], 11, 9),
+    ("notczj'", [3, 3, 5], 11, 9),
 ];
 
 /// Tvjordaja osnova `dom-` (§13.3). Okonczanija v porjadoci [`Number::ALL`].

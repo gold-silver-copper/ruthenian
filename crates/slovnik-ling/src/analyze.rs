@@ -834,7 +834,7 @@ mod tests {
     fn nominal_inverse() {
         for l in [
             "dom", "Drug", "Konj", "otjec", "duh", "okno", "polje", "zzena", "ruka", "kniga",
-            "zjemlja", "Sluga'", "noczj'", "myszj'",
+            "zjemlja", "Sluga'", "notczj'", "myszj'",
         ] {
             check(paradigm(l, Pos::Noun));
         }

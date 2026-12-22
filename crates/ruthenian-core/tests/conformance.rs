@@ -380,8 +380,8 @@ fn listed_consonants() {
         assert_eq!(present_passive_participle(lemma), format!("{front}em"));
         assert_eq!(past_passive_participle(lemma), format!("{front}en"));
     }
-    assert_eq!(infinitive("noczj"), ruthenian_core::fallback::UNREADABLE);
-    assert_eq!(infinitive("moczj"), ruthenian_core::fallback::UNREADABLE);
+    assert_eq!(infinitive("notczj"), ruthenian_core::fallback::UNREADABLE);
+    assert_eq!(infinitive("motczj"), ruthenian_core::fallback::UNREADABLE);
     assert_eq!(
         l_participle("pomogti", Gender::Masculine, Singular),
         "pomogl"

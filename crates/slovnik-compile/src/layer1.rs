@@ -174,22 +174,59 @@ pub(crate) fn levelled_infinitive<'a>(
         .then(|| format!("{onset}i{coda}ati"))
 }
 
-/// The nominative of an n-stem or a v-stem takes the stem of its accusative, as
-/// in every living language: `*kory`, `*korenь` is `корень`, `*kry`, `*krъvь` is
-/// `кровь`. Where most of them moved the v-stem to `-a` it is `*-ъva`: `буква`.
-fn levelled_nominative(
+/// `*ě` i `*a` po `j` jesut odin zvuk, i rekonstrukcija jih nje rozliczajet. Jesli vsji vostocznyje
+/// slova imjut `я`, slovo jest na `*ja`: `*ěsnъ` → `jasn`, no `*ěsti` → `jesti`.
+fn initial_ja(psl: &str, words: &BTreeMap<String, Vec<(String, bool)>>) -> Option<String> {
+    let rest = psl.trim_start_matches('*').strip_prefix('ě')?;
+    let mut east = ["ru", "uk", "be"]
+        .iter()
+        .filter_map(|lang| words.get(*lang))
+        .flatten()
+        .peekable();
+    east.peek()?;
+    east.all(|(word, _)| word.to_lowercase().starts_with('я'))
+        .then(|| format!("ja{rest}"))
+}
+
+/// The form a noun is cited in is its inherited accusative (§3.9): `*korenь`, `*materь`,
+/// `*krъvь`, `*pustyňǫ` are `корень`, `матерь`, `кровь`, `пустыня`. In most nouns it is the
+/// nominative itself, or the nominative in `-a`. Where most living languages moved a v-stem to
+/// `-a` it is `*-ъva`: `буква`. A neuter in `*-ę` has no ending of its own in either case, so it
+/// takes the stem of its genitive: `*imene`, `*telęte` give `*imeno`, `*telęto`. Every noun has
+/// three numbers, so a neuter known only in the plural `-a` is cited in `-o`.
+fn cited_accusative(
     psl_norm: &str,
     forms: &[RawForm],
     reflexes: &BTreeMap<String, Vec<(String, bool)>>,
+    hints: &GrammaticalHints,
 ) -> Option<String> {
-    let has = |form: &RawForm, tag: &str| form.tags.iter().any(|t| t == tag);
-    let stem_class = |f: &RawForm| has(f, "class") && matches!(&*f.form, "n-stem" | "v-stem");
-    psl_norm.strip_suffix('y')?;
-    forms.iter().find(|f| stem_class(f))?;
-    let accusative = forms
-        .iter()
-        .find(|f| has(f, "accusative") && has(f, "singular"))?;
-    let accusative = normalize_psl(accusative.form.split([' ', ',']).next()?);
+    let singular = |case: &str| {
+        let form = forms.iter().find(|f| {
+            let has = |tag: &str| f.tags.iter().any(|t| t == tag);
+            has(case) && has("singular")
+        })?;
+        Some(normalize_psl(form.form.split([' ', ',']).next()?))
+    };
+    if let Some(bare) = psl_norm.strip_suffix('ę') {
+        let stem = singular("genitive")
+            .and_then(|g| g.strip_suffix('e').map(str::to_owned))
+            .unwrap_or_else(|| match bare.strip_suffix('m') {
+                Some(_) => format!("{bare}en"),
+                None => format!("{psl_norm}t"),
+            });
+        let ending = if hints.is_masculine() { 'ь' } else { 'o' };
+        return Some(format!("{stem}{ending}"));
+    }
+    if hints.is_neuter() {
+        return psl_norm.strip_suffix('a').map(|stem| format!("{stem}o"));
+    }
+    if !psl_norm.ends_with(['y', 'i']) {
+        return None;
+    }
+    let accusative = singular("accusative").filter(|a| !a.is_empty() && a != psl_norm)?;
+    if let Some(stem) = accusative.strip_suffix('ǫ') {
+        return Some(format!("{stem}a"));
+    }
     let Some(stem) = accusative.strip_suffix("ъvь") else {
         return Some(accusative);
     };
@@ -424,6 +461,7 @@ pub fn run_layer1(
             &mut words_by_lang,
         );
 
+        let psl_hints = extract_grammatical_hints(&raw, 1);
         let trace = match velar_infinitive(&raw, &psl_norm) {
             Some(infinitive) => {
                 let trace = derive_psl(&infinitive);
@@ -431,7 +469,13 @@ pub fn run_layer1(
                 trace
             }
             None => match levelled_infinitive(&psl_norm, &raw.forms)
-                .or_else(|| levelled_nominative(&psl_norm, &raw.forms, &words_by_lang))
+                .or_else(|| {
+                    let noun = pos == "noun";
+                    noun.then(|| {
+                        cited_accusative(&psl_norm, &raw.forms, &words_by_lang, &psl_hints)
+                    })?
+                })
+                .or_else(|| initial_ja(&psl_norm, &words_by_lang))
             {
                 Some(form) => derive_psl(&form),
                 None => derive_free_word(psl_raw, &pos),
@@ -445,7 +489,6 @@ pub fn run_layer1(
         } else {
             sanitize_to_ruthenian_ascii(qru_raw)
         };
-        let psl_hints = extract_grammatical_hints(&raw, 1);
 
         // What each living language should show, to pick its direct reflex.
         let ru_yat = project_trace_to_russian(&trace);
@@ -814,8 +857,17 @@ mod reflex_tests {
                 .map(|(l, w)| ((*l).to_owned(), vec![((*w).to_owned(), false)]))
                 .collect::<BTreeMap<_, _>>()
         };
+        let hints = |nominative: &str| GrammaticalHints {
+            neuter: u32::from(nominative.ends_with(['ę', 'a'])),
+            ..GrammaticalHints::default()
+        };
         let level = |nominative: &str, class: &str, accusative: &str, words: &[(&str, &str)]| {
-            levelled_nominative(nominative, &page(class, accusative), &living(words))
+            cited_accusative(
+                nominative,
+                &page(class, accusative),
+                &living(words),
+                &hints(nominative),
+            )
         };
         assert_eq!(
             level("kory", "n-stem", "kȍrenь", &[]).as_deref(),
@@ -831,6 +883,16 @@ mod reflex_tests {
             level("buky", "v-stem", "bùkъvь", &letter).as_deref(),
             Some("bukъva")
         );
+        // The accusative in `*-ǫ` is `-a`; a neuter in `*-ę` shows its stem in the genitive.
+        assert_eq!(
+            level("pustyni", "", "pustyňǫ", &[]).as_deref(),
+            Some("pustyňa")
+        );
+        assert_eq!(level("mati", "", "materь", &[]).as_deref(), Some("materь"));
+        assert_eq!(level("jьmę", "", "jьmę", &[]).as_deref(), Some("jьmeno"));
+        assert_eq!(level("telę", "", "telę", &[]).as_deref(), Some("telęto"));
+        assert_eq!(level("vorta", "", "vorta", &[]).as_deref(), Some("vorto"));
+        assert_eq!(level("slovo", "", "slovo", &[]), None);
         // A plural in `-y` is no such stem.
         assert_eq!(level("nъťьvy", "a-stem", "", &[]), None);
     }

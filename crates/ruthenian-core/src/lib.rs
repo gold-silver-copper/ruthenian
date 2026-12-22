@@ -23,7 +23,7 @@
 //! assert_eq!(noun("Drug", Case::Nominative, Number::Singular), "drug");
 //!
 //! // A word-final `'` marks a lemma that is not what its ending predicts.
-//! assert_eq!(noun("noczj'", Case::Genitive, Number::Singular), "noczi");
+//! assert_eq!(noun("notczj'", Case::Genitive, Number::Singular), "notczi");
 //! ```
 //!
 //! # Czto jest sjej pakjet
@@ -159,7 +159,7 @@
 //! | suszczestvitjeljnoje, sklonjenije II, muzzskoj rod (`dom`) | 7 | 3 | 5 | **15** |
 //! | suszczestvitjeljnoje, sklonjenije II, srjednij rod (`okno`) | 6 | 3 | 5 | **14** |
 //! | suszczestvitjeljnoje, sklonjenije I, zzenskij rod (`zzena`) | 6 | 3 | 5 | **14** |
-//! | suszczestvitjeljnoje, sklonjenije III (`noczj'`) | 3 | 3 | 5 | **11** |
+//! | suszczestvitjeljnoje, sklonjenije III (`notczj'`) | 3 | 3 | 5 | **11** |
 //! | prilagatjeljnoje, polnoje (`dobryj`) | — | — | — | **15** dlja trjeh rodov |
 //! | prilagatjeljnoje, kratkoje (`dobr`) | — | — | — | **16** dlja trjeh rodov |
 //! | glagol, odin vid (`czitatj`) | — | — | — | **8** njeproszedszih formov + **5** povjelitjeljnyh + **4** formy priczastija na `-l`; szestj osnovov priczastijev i djejepriczastijev; kazzdaja proszedszaja forma jest opisatjeljna |

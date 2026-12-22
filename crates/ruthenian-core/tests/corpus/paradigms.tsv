@@ -266,30 +266,30 @@ noun	sluga'	Ablative.Plural	slugam	3.5
 noun	sluga'	Dative.Plural	slugam	3.5
 noun	sluga'	Instrumental.Plural	slugami	3.5
 noun	sluga'	Locative.Plural	slugah	3.5
-noun	noczj'	Nominative.Singular	noczj	3.6
-noun	noczj'	Vocative.Singular	noczi	3.6
-noun	noczj'	Accusative.Singular	noczj	3.6
-noun	noczj'	Genitive.Singular	noczi	3.6
-noun	noczj'	Ablative.Singular	noczi	3.6
-noun	noczj'	Dative.Singular	noczi	3.6
-noun	noczj'	Instrumental.Singular	noczjju	3.6
-noun	noczj'	Locative.Singular	noczi	3.6
-noun	noczj'	Nominative.Dual	noczi	3.6
-noun	noczj'	Vocative.Dual	noczi	3.6
-noun	noczj'	Accusative.Dual	noczi	3.6
-noun	noczj'	Genitive.Dual	noczu	3.6
-noun	noczj'	Ablative.Dual	noczjma	3.6
-noun	noczj'	Dative.Dual	noczjma	3.6
-noun	noczj'	Instrumental.Dual	noczjma	3.6
-noun	noczj'	Locative.Dual	noczu	3.6
-noun	noczj'	Nominative.Plural	noczi	3.6
-noun	noczj'	Vocative.Plural	noczi	3.6
-noun	noczj'	Accusative.Plural	noczi	3.6
-noun	noczj'	Genitive.Plural	noczev	3.6
-noun	noczj'	Ablative.Plural	noczam	3.6
-noun	noczj'	Dative.Plural	noczam	3.6
-noun	noczj'	Instrumental.Plural	noczami	3.6
-noun	noczj'	Locative.Plural	noczah	3.6
+noun	notczj'	Nominative.Singular	notczj	3.6
+noun	notczj'	Vocative.Singular	notczi	3.6
+noun	notczj'	Accusative.Singular	notczj	3.6
+noun	notczj'	Genitive.Singular	notczi	3.6
+noun	notczj'	Ablative.Singular	notczi	3.6
+noun	notczj'	Dative.Singular	notczi	3.6
+noun	notczj'	Instrumental.Singular	notcziju	3.6
+noun	notczj'	Locative.Singular	notczi	3.6
+noun	notczj'	Nominative.Dual	notczi	3.6
+noun	notczj'	Vocative.Dual	notczi	3.6
+noun	notczj'	Accusative.Dual	notczi	3.6
+noun	notczj'	Genitive.Dual	notczu	3.6
+noun	notczj'	Ablative.Dual	notczjma	3.6
+noun	notczj'	Dative.Dual	notczjma	3.6
+noun	notczj'	Instrumental.Dual	notczjma	3.6
+noun	notczj'	Locative.Dual	notczu	3.6
+noun	notczj'	Nominative.Plural	notczi	3.6
+noun	notczj'	Vocative.Plural	notczi	3.6
+noun	notczj'	Accusative.Plural	notczi	3.6
+noun	notczj'	Genitive.Plural	notczev	3.6
+noun	notczj'	Ablative.Plural	notczam	3.6
+noun	notczj'	Dative.Plural	notczam	3.6
+noun	notczj'	Instrumental.Plural	notczami	3.6
+noun	notczj'	Locative.Plural	notczah	3.6
 noun	taksi	Nominative.Singular	taksi	12.3
 noun	taksi	Vocative.Singular	taksi	12.3
 noun	taksi	Accusative.Singular	taksi	12.3
@@ -749,7 +749,7 @@ numeral	132	Nominative	sto tridjesjat dva	6.3
 numeral	25	Genitive	dvadjesjat pjati	6.3
 numeral	132	Genitive	sto tridjesjat dvu	6.3
 numeral	2000	Instrumental	dvje tysjaczama	6.3
-numeral	2005	Instrumental	dvje tysjaczi pjatjju	6.3
+numeral	2005	Instrumental	dvje tysjaczi pjatiju	6.3
 numeral	2	Genitive	dvu	6.4
 numeral	2	Locative	dvu	6.4
 numeral	2	Dative	dvoma	6.4
@@ -765,7 +765,7 @@ numeral	4	Instrumental	czetyrjmi	6.4
 numeral	5	Genitive	pjati	6.4
 numeral	5	Dative	pjati	6.4
 numeral	5	Accusative	pjatj	6.4
-numeral	5	Instrumental	pjatjju	6.4
+numeral	5	Instrumental	pjatiju	6.4
 numeral	5	Locative	pjati	6.4
 numeral	1	Genitive	odinogo	6.4
 ordinal	0	Nominative.Singular.Masculine	noljevyj	6.5

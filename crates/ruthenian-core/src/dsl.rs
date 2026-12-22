@@ -4,7 +4,7 @@
 //! `SPE`, `A → B / C _ D`: `A` sja stanovit `B`, kogda `C` stojit pjerjed jim i
 //! `D` za jim. To jest obycznyj sposob pisatj takije pravila ot knigi
 //! `The Sound Pattern of English` (1968). Makrosy nizze pozvoljajut ishodnomu
-//! kodu `Rust` *bytj* toj zapisjju. Potomu pravilo sja czitajet tak, kak jego
+//! kodu `Rust` *bytj* toj zapisiju. Potomu pravilo sja czitajet tak, kak jego
 //! stavit §3.8, i dvuurovnjevyje orudija kompjutjernoj morfologijy (`lexc`,
 //! `twolc`) by uznali jego vid.
 //!

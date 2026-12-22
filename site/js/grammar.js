@@ -41,7 +41,7 @@ const PROBES = {
     title: () => t('article.live_paradigm'),
     btn: () => t('morph.build'),
     aria: () => t('morph.citation_aria'),
-    presets: ['dom', 'golova', "noczj'", 'Drug'],
+    presets: ['dom', 'golova', "notczj'", 'Drug'],
     run: (ctx, val, flash) => renderParadigmProbe(ctx, 'noun', val, flash),
   },
   verb: {

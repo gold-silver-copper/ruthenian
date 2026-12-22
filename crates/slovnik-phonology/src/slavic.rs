@@ -585,9 +585,34 @@ fn east_slavic_laws(lang: &str, latin: &str) -> String {
     sanitize_to_ruthenian_ascii(&laws(lang).apply(latin))
 }
 
+/// Dvojnoj soglasnyj jest toljko na granici czastjev slovogo: `vvjesti`, `dlinnyj`, `otdatj`.
+/// Ni odin prjefiks i ni odin sufiks nje dajet `cc`, `ff`, `gg`, `hh`, `kk`, `ll`, `mm`, `pp`
+/// ili `rr`, i takoj soglasnyj zajmatogo slovogo jest odin: `programma` → `programa`.
+fn single_consonants(word: &str) -> String {
+    let mut out = String::with_capacity(word.len());
+    for c in word.chars() {
+        // `ь` pjerjed `j` jest `i`, kak v nasljedovanyh slovah: `судья` → `sudija`.
+        if c == 'j'
+            && out.ends_with('j')
+            && !out
+                .trim_end_matches('j')
+                .ends_with(|p: char| "aeiouy'".contains(p.to_ascii_lowercase()))
+            && out.len() > 1
+        {
+            out.pop();
+            out.push('i');
+        }
+        let same = |p: char| p.eq_ignore_ascii_case(&c);
+        if !("cfghjklmpr".contains(c) && out.ends_with(same)) {
+            out.push(c);
+        }
+    }
+    out
+}
+
 /// Slovo ljubogo slavjanskogo jazyka v rusinskoj forme po zakonam togo jazyka.
 pub fn slavic_ortho_to_ruthenian(lang: &str, word: &str) -> String {
-    match lang {
+    single_consonants(&match lang {
         "ru" | "orv" => ru_to_ruthenian(word),
         "uk" | "be" => east_slavic_laws(lang, &east_slavic_letters(lang, word)),
         "pl" => sanitize_to_ruthenian_ascii(&laws(lang).apply(&letters(lang, word))),
@@ -596,7 +621,7 @@ pub fn slavic_ortho_to_ruthenian(lang: &str, word: &str) -> String {
         "sh" | "mk" => sanitize_to_ruthenian_ascii(&laws(lang).apply(&letters(lang, word))),
         "bg" => ru_to_ruthenian(&laws(lang).apply(&letters(lang, word))),
         _ => sanitize_to_ruthenian_ascii(word),
-    }
+    })
 }
 
 /// Imja djejstvija na `*-ьje` imit v kazzdom jazyci svoj konjec (cz. `-ní`, polj. `-nie`, sjerb.

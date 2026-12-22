@@ -43,7 +43,7 @@
 //!
 //! Pravilo 4 jest morfonologiczeskoje, a nje orfograficzeskoje, i pravilo 5
 //! tozze: ono mjenjajet soglasnyj, a nje toljko jego napisanije. No oba jestje
-//! polnostjju avtomaticzeskaja i prinadljezzajetje k drugim.
+//! polnostiju avtomaticzeskaja i prinadljezzajetje k drugim.
 //!
 //! V kodi pravilo 1 i pravilo 2 jestje spisok [`SEAM`], pravilo 4 jest
 //! [`FIRST_PALATALIZATION`], pravilo 5 jest [`SECOND_PALATALIZATION`]. Pravilo
@@ -72,7 +72,7 @@
 //! |---|---|---|---|
 //! | zvatjeljnyj padjezz ot `drug` | `druzzje` | `druzze` | `друже` |
 //! | tvoritjeljnyj padjezz ot `nozz` | `nozzjem` | `nozzom` | `ножом` |
-//! | mnozzestvjennoje czislo ot `noczj'` | `noczjev`, `noczjam` | `noczev`, `noczam` | `ночей`, `ночам` |
+//! | mnozzestvjennoje czislo ot `notczj'` | `notczjev`, `notczjam` | `notczev`, `notczam` | `ночей`, `ночам` |
 
 crate::dsl::letters! {
     /// Czeredovanija nastojaszczej osnovy (§7.11).
@@ -96,7 +96,7 @@ crate::dsl::letters! {
     /// hranit `p` — potomu to jest pravilo, kotoromu oni uzze jesut sljedovali,
     /// rozprostranjeno na drugije smycznyje.
     ///
-    /// Dva omografa, kotoraja jest sozdal polnostjju zamjenjajuszczij variant,
+    /// Dva omografa, kotoraja jest sozdal polnostiju zamjenjajuszczij variant,
     /// jestje isczezla. `voditj` i `vozitj` jestje oba davala `vozzu`, a `letjetj`
     /// (po vozduhu) jest sovpadal s `leczitj` (boljnogo) v `leczu`. Obje pari sja
     /// tu rozdjeljajetje, i imjenno potomu, czto `d` i `t` jestje smycznaja, a `z`
@@ -133,7 +133,7 @@ crate::dsl::letters! {
 
 /// Kotoruju palatalizaciju zapuskajet okonczanije (§2.4).
 ///
-/// Rusinskij jazyk hranit tri palatalizacijy. Russkij jest vtoruju polnostjju
+/// Rusinskij jazyk hranit tri palatalizacijy. Russkij jest vtoruju polnostiju
 /// vyrovnjal (0 %); ukrainskij ju hranit v 99 %, starocjerkovnoslavjanskij v
 /// 66 %. Ona nje jest ukraszenije: ona rozliczajet mjestnyj padjezz `druzi` ot
 /// zvatjeljna `druzze` v soglasnom, a `-i` protiv `-je` jih rozliczajet v
@@ -297,7 +297,7 @@ pub(crate) fn ends_with_hushing(stem: &str) -> bool {
 /// nastojaszczije okonczanija glagologo (`piszesz`, §7.3), sravnitjeljnuju
 /// stjepjenj (`dorozzejsz`, §4.3), mjagkije osnovy srjednogo rodogo na
 /// szipjaszczij (`czudoviszcze`, `czudoviszczego`, `czudoviszczem`, §3.4) i
-/// mnozzestvjennoje czislo trjetogo sklonjenijego (`noczev`, `noczam`, §3.6).
+/// mnozzestvjennoje czislo trjetogo sklonjenijego (`notczev`, `notczam`, §3.6).
 /// Tvjerdyje osnovy na szipjaszczij i na `c` prinimajut tvjerdyje okonczanija
 /// `-om` i `-ogo` (`nozzom`, `otjecogo`) bjez izmjenjenijego.
 ///
@@ -323,9 +323,7 @@ pub(crate) fn ends_with_hushing(stem: &str) -> bool {
 /// Jego jedinstvjennaja granica: ono sja primjenjajet k **naczaljnomu** `j`
 /// okonczanijego pjerjed glasnym, a nje k ljubomu `j` v okonczaniji. `j`,
 /// kotoryj nje stojit pjerjed glasnym, jest mjagkij znak pravilogo 3, a nje
-/// skoljzjaszczij zvuk. Potomu tvoritjeljnyj padjezz `-jju` iz §3.6 hranit oba
-/// znaka, a szirszeje pravilo by iz `noczjju` sdjelalo `noczju`.
-///
+/// skoljzjaszczij zvuk.
 /// ```
 /// use ruthenian_core::spelling::spell_ending;
 /// // rule 1
@@ -339,8 +337,6 @@ pub(crate) fn ends_with_hushing(stem: &str) -> bool {
 /// assert_eq!(spell_ending("nozz", "om"), "om");      // nozzom
 /// assert_eq!(spell_ending("otjec", "ogo"), "ogo");   // otjecogo
 /// assert_eq!(spell_ending("dom", "om"), "om");       // domom
-/// // and rule 2 does not touch a soft sign: §3.6 keeps both
-/// assert_eq!(spell_ending("nocz", "jju"), "jju");    // noczjju
 /// // rule 3b
 /// assert_eq!(spell_ending("czitaj", "jesz"), "esz");  // czitajesz
 /// ```
@@ -381,7 +377,7 @@ crate::dsl::rewrites! {
     ///
     /// `V` v pravili 2 rozliczajet skoljzjaszczij `j` ot mjagka znaka: `j`,
     /// kotoryj nje stojit pjerjed glasnym, jest mjagkij znak pravilogo 3 iz §3.8 i
-    /// sja ostavajet. Potomu sklonjenije III hranit `noczj`, `noczjju`, `noczjma`,
+    /// sja ostavajet. Potomu sklonjenije III hranit `notczj`, `notcziju`, `notczjma`,
     /// a `nozz` + `-je` tjerjajet svoj `j`.
     ///
     /// Pravilo 3b zakryvajet spisok: `j` v konjeci osnovy i `j` v naczali

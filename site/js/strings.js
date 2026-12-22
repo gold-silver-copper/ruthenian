@@ -22,7 +22,7 @@ export const ROUTES = {
   glavnaja: t('route.glavnaja'),
   slovo: t('route.slovo'),
   sub: {
-    statja: t('route.sub.statjja'),
+    statja: t('route.sub.statija'),
     paradigma: t('route.sub.paradigma'),
     zakon: t('route.sub.zakon'),
   },
