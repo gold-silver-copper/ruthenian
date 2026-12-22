@@ -985,6 +985,11 @@ pub fn derive_chain(root: &str, pos: Pos, steps: &[DeriveStep]) -> Vec<DerivedWo
     out
 }
 
+/// `cz`, `sz` i `zz` jesut odna bukva: `szidlo` nje jest `s-` i `zidlo`.
+fn cuts_letter(before: &str, after: &str) -> bool {
+    before.ends_with(['c', 's', 'z']) && after.starts_with('z') && !after.starts_with("zz")
+}
+
 /// Rozdjeljajet slovo na pristavku, korjenj i suffiks po spisku izvjestnyh korjenjev.
 ///
 /// Funkcija vybirajet najdlinnjejszuju pristavku, izze dajet rozbor. Potom ona
@@ -1014,6 +1019,9 @@ pub fn segment_slavic_word(word: &str, known_roots: &BTreeSet<String>) -> Option
     prefixes.push("");
     for p in prefixes {
         let rest = w.strip_prefix(p)?;
+        if cuts_letter(p, rest) {
+            continue;
+        }
         for (cut, _) in rest
             .char_indices()
             .skip(1)
@@ -1022,7 +1030,7 @@ pub fn segment_slavic_word(word: &str, known_roots: &BTreeSet<String>) -> Option
             let Some((base, suffix)) = rest.split_at_checked(cut) else {
                 continue;
             };
-            if base.is_empty() {
+            if base.is_empty() || cuts_letter(base, suffix) {
                 continue;
             }
             let mut roots = BTreeSet::from([base.to_owned()]);
@@ -1066,6 +1074,13 @@ pub fn segment_slavic_word(word: &str, known_roots: &BTreeSet<String>) -> Option
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn a_digraph_is_one_letter() {
+        let roots = BTreeSet::from(["zid".to_owned(), "zzid".to_owned()]);
+        assert!(segment_slavic_word("szidlo", &roots).is_none());
+        assert!(segment_slavic_word("rozzzidlo", &roots).is_none_or(|s| s.prefix == "roz"));
+    }
+
     #[test]
     fn formations() {
         for (root, pos, word) in [
@@ -1318,8 +1333,16 @@ mod tests {
                 .collect()
         };
         for (word, made, wrong) in [
-            ("statj", ["stavatj", "stanutj"], ["stok", "stitj", "stovatj"]),
-            ("pjetj", ["pjevatj", "pjenutj"], ["pyvatj", "pitj", "povatj"]),
+            (
+                "statj",
+                ["stavatj", "stanutj"],
+                ["stok", "stitj", "stovatj"],
+            ),
+            (
+                "pjetj",
+                ["pjevatj", "pjenutj"],
+                ["pyvatj", "pitj", "povatj"],
+            ),
             ("datj", ["davatj", "danutj"], ["dyvatj", "ditj", "dok"]),
         ] {
             let words = children(word);

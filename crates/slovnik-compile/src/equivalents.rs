@@ -679,7 +679,10 @@ fn inherit_doublet_senses(list: &[&CompiledEntry], definitions: &mut [Vec<Compil
             else {
                 continue;
             };
-            let key = (gloss_signature(&filtered.glosses), filtered.sections.clone());
+            let key = (
+                gloss_signature(&filtered.glosses),
+                filtered.sections.clone(),
+            );
             if seen_senses.insert(key) {
                 merged.push(filtered);
             }
@@ -957,7 +960,12 @@ mod tests {
         glava.provenance.source_etymon = Some("*golvà".to_owned());
         glava.provenance.doublet_of = Some("golova".to_owned());
 
-        let baszka = entry("baszka", Layer::Layer5FallbackOrtho, None, &[("ru", "башка")]);
+        let baszka = entry(
+            "baszka",
+            Layer::Layer5FallbackOrtho,
+            None,
+            &[("ru", "башка")],
+        );
 
         let entries: BTreeMap<(String, String), CompiledEntry> = [golova, glava, baszka]
             .into_iter()
@@ -1019,7 +1027,12 @@ mod tests {
         glava.provenance.source_etymon = Some("*golvà".to_owned());
         glava.provenance.doublet_of = Some("golova".to_owned());
 
-        let baszka = entry("baszka", Layer::Layer5FallbackOrtho, None, &[("ru", "башка")]);
+        let baszka = entry(
+            "baszka",
+            Layer::Layer5FallbackOrtho,
+            None,
+            &[("ru", "башка")],
+        );
         let rozdjel = entry(
             "rozdjel",
             Layer::Layer5FallbackOrtho,
@@ -1033,7 +1046,12 @@ mod tests {
             .collect();
 
         let mut ev = TranslationEvidence::default();
-        for (lang, word) in [("ru", "голова"), ("uk", "голова"), ("ru", "глава"), ("ru", "башка")] {
+        for (lang, word) in [
+            ("ru", "голова"),
+            ("uk", "голова"),
+            ("ru", "глава"),
+            ("ru", "башка"),
+        ] {
             ev.record("head", "noun", "part of the body", lang, word);
         }
         for (lang, word) in [("ru", "глава"), ("ru", "раздел")] {

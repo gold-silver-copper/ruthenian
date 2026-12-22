@@ -11,7 +11,7 @@ use std::path::Path;
 
 use rayon::prelude::*;
 use serde::Serialize;
-use slovnik_phonology::{adapt_greek, adapt_latin, adapt_modern_ipa, adapt_sanskrit, derive_psl};
+use slovnik_phonology::adopt;
 
 use crate::CompileError;
 use crate::compiler::CompiledLexicon;
@@ -588,26 +588,20 @@ fn adapted(layer0: &Layer0Index, lang: &str, form: &str, pos: &str) -> (String, 
             .map_or(form, String::as_str),
         _ => form,
     };
-    let loan = match lang {
-        PSL => {
-            let trace = derive_psl(&format!("*{form}"));
-            return (trace.output, Vec::new());
-        }
-        _ if lang.ends_with("-pro") => return (String::new(), Vec::new()),
-        "la" => adapt_latin(form, None, pos),
-        "grc" => adapt_greek(form, pos),
-        "sa" => adapt_sanskrit(form, pos),
-        _ if form.chars().any(|c| c > '\u{024F}') => return (String::new(), Vec::new()),
-        _ => adapt_modern_ipa("", form, pos),
+    if lang != PSL && lang.ends_with("-pro") {
+        return (String::new(), Vec::new());
+    }
+    let Some(loan) = adopt(lang, form, None, None, pos) else {
+        return (String::new(), Vec::new());
     };
+    if lang == PSL {
+        return (loan.ruthenian, Vec::new());
+    }
     let steps = loan
         .steps
         .iter()
         .map(|s| format!("{}: {} > {}", s.rule, s.before, s.after))
         .collect();
-    if loan.ruthenian.is_empty() {
-        return (String::new(), Vec::new());
-    }
     (sanitize_to_ruthenian_ascii(&loan.ruthenian), steps)
 }
 

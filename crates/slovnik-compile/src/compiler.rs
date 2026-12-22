@@ -6,15 +6,15 @@ use std::io::{BufRead, BufReader};
 
 use rayon::prelude::*;
 use ruthenian_core::spelling::join;
-use slovnik_ling::{EnQruLexicon, ParadigmTable, attach_prefix, compound, segment_slavic_word};
-use slovnik_phonology::{adapt_greek, adapt_latin, adapt_modern_ipa, adapt_sanskrit, syllabify};
+use slovnik_ling::{attach_prefix, compound, segment_slavic_word};
+use slovnik_phonology::{adapt_modern_ipa, adopt, syllabify};
 
 use crate::CompileError;
 use crate::etym::{
     AffixEtymon, ClassicalLang, extract_affix_etymon, extract_classical_etymon, extract_psl_etymon,
 };
 use crate::layer0::{Layer0Index, load_layer0};
-use crate::layer1::{CognateRow, CommutingSquareReport, Layer1Output, merge_senses, run_layer1};
+use crate::layer1::{Layer1Output, merge_senses, run_layer1};
 use crate::manifest::{ManifestReport, verify_manifest};
 use crate::model::{
     CompiledEntry, CompiledSense, Confidence, EnglishOrigin, EntryKey, Layer, Provenance,
@@ -25,7 +25,7 @@ use crate::ortho::{
     long_adjective_citation, normalize_lookup_key, restore_velar_infinitive, same_consonants,
     sanitize_to_ruthenian_ascii, slavic_ortho_to_ruthenian,
 };
-use crate::paradigm::{extract_wiktionary_noun_pcfp, generate_entry_forms};
+use crate::paradigm::generate_entry_forms;
 use crate::raw::{
     GrammaticalHints, RawEntry, canonical_pos, extract_best_ipa, extract_grammatical_hints,
     extract_sense_glosses, is_inflectional_form_of_entry, is_sense_inflectional_form_of,
@@ -47,18 +47,11 @@ pub struct CompiledLexicon {
     pub manifest: ManifestReport,
     pub entries: BTreeMap<EntryKey, CompiledEntry>,
     pub audit: SupersetAudit,
-    pub commuting_report: CommutingSquareReport,
-    pub cognate_rows: Vec<CognateRow>,
     pub layer0: Layer0Index,
-    /// Real Wiktionary 12-cell noun paradigms extracted per language (`ru`, `uk`, `pl`) for PCFP.
-    pub wiktionary_pcfp: BTreeMap<String, Vec<ParadigmTable>>,
     /// Concept -> Ruthenian entries sharing that English concept (for colexification & §12.4 showcase).
     pub concept_map: BTreeMap<String, BTreeSet<EntryKey>>,
     /// Derivational root -> set of derived `(word, pos)` for `word_families.json`.
     pub word_families: BTreeMap<String, BTreeSet<EntryKey>>,
-    /// Full §12.4-ranked `en -> qru` lexicon built from the compiled dictionary for
-    /// procedural Ruthenian translation of all definitions, concepts, and UI strings.
-    pub en_qru_lexicon: EnQruLexicon,
     /// `(English word, part of speech)` to the headword of its leading sense,
     /// from the translation evidence (see `equivalents`).
     pub english_headwords: BTreeMap<(String, String), String>,
@@ -97,8 +90,6 @@ const SLAVIC_DUMPS: &[(&str, &str)] = &[
     ("sh", "SerboCroatian.jsonl"),
     ("bg", "Bulgarian.jsonl"),
 ];
-
-const PCFP_MAX_PER_LANG: usize = 350;
 
 /// Every spelling of a verb prefix in the source languages, with its one
 /// Ruthenian form (§8.5): `(languages, spellings, prefix)`. Each language has
@@ -706,6 +697,11 @@ fn try_replay_derivation(
         }
     }
 
+    // West and South Slavic and Belarusian suffixes end in `-y`: the long form is `-yj` (§5).
+    if pos == "adj" && formed.ends_with(['y', 'i']) {
+        formed.push('j');
+    }
+
     let final_qru = sanitize_to_ruthenian_ascii(&formed);
     // A replay that could not resolve every stem (`voda` + ? for Russian `водолей`)
     // or that reproduces its own root has derived nothing: the word must not be
@@ -804,58 +800,28 @@ fn adapt_classical_etymon(
     layer0: &Layer0Index,
 ) -> (String, String, Vec<String>) {
     let key = normalize_lookup_key(cl.prefix(), etymon_word);
-    match cl {
-        ClassicalLang::Latin => {
-            let genitive = layer0.latin_genitives.get(&key).map(String::as_str);
-            let adapted = adapt_latin(etymon_word, genitive, pos);
-            let qru = sanitize_to_ruthenian_ascii(&adapted.ruthenian);
-            let mut steps = vec![format!(
-                "adapt_latin(§12.3 {}): {} (gen={}) -> {}",
-                adapted.rule_applied,
-                etymon_word,
-                genitive.unwrap_or("none"),
-                qru
-            )];
-            for s in adapted.steps {
-                steps.push(format!("{}: {} -> {}", s.rule, s.before, s.after));
-            }
-            (qru, format!("la:{etymon_word}"), steps)
-        }
-        ClassicalLang::Greek => {
-            let input = layer0
-                .greek_romanizations
-                .get(&key)
-                .map(String::as_str)
-                .unwrap_or(etymon_word);
-            let adapted = adapt_greek(input, pos);
-            let qru = sanitize_to_ruthenian_ascii(&adapted.ruthenian);
-            let mut steps = vec![format!(
-                "adapt_greek(§12.3 {}): {} -> {}",
-                adapted.rule_applied, etymon_word, qru
-            )];
-            for s in adapted.steps {
-                steps.push(format!("{}: {} -> {}", s.rule, s.before, s.after));
-            }
-            (qru, format!("grc:{etymon_word}"), steps)
-        }
-        ClassicalLang::Sanskrit => {
-            let input = layer0
-                .sanskrit_stems
-                .get(&key)
-                .map(String::as_str)
-                .unwrap_or(etymon_word);
-            let adapted = adapt_sanskrit(input, pos);
-            let qru = sanitize_to_ruthenian_ascii(&adapted.ruthenian);
-            let mut steps = vec![format!(
-                "adapt_sanskrit(§12.3 {}): {} -> {}",
-                adapted.rule_applied, etymon_word, qru
-            )];
-            for s in adapted.steps {
-                steps.push(format!("{}: {} -> {}", s.rule, s.before, s.after));
-            }
-            (qru, format!("sa:{etymon_word}"), steps)
-        }
+    let find = |index: &BTreeMap<String, String>| index.get(&key).cloned();
+    let (law, input, genitive) = match cl {
+        ClassicalLang::Latin => ("latin", None, find(&layer0.latin_genitives)),
+        ClassicalLang::Greek => ("greek", find(&layer0.greek_romanizations), None),
+        ClassicalLang::Sanskrit => ("sanskrit", find(&layer0.sanskrit_stems), None),
+    };
+    let input = input.as_deref().unwrap_or(etymon_word);
+    let adapted = adopt(cl.prefix(), input, genitive.as_deref(), None, pos);
+    let word = adapted.as_ref().map_or("", |a| a.ruthenian.as_str());
+    let qru = sanitize_to_ruthenian_ascii(word);
+    let genitive = match (cl, genitive) {
+        (ClassicalLang::Latin, form) => format!(" (gen={})", form.as_deref().unwrap_or("none")),
+        _ => String::new(),
+    };
+    let rule = adapted.as_ref().map_or("", |a| a.rule_applied.as_str());
+    let mut steps = vec![format!(
+        "adapt_{law}(§12.3 {rule}): {etymon_word}{genitive} -> {qru}"
+    )];
+    for s in adapted.into_iter().flat_map(|a| a.steps) {
+        steps.push(format!("{}: {} -> {}", s.rule, s.before, s.after));
     }
+    (qru, format!("{}:{etymon_word}", cl.prefix()), steps)
 }
 
 impl CompiledLexicon {
@@ -1099,13 +1065,10 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
         psl_etymon_index,
         velar_infinitives,
         mut known_roots,
-        commuting_report,
-        cognate_rows,
         mut grammatical_hints,
     } = run_layer1(&config.dumps_dir, &mut layer0, config.max_entries_per_lang)?;
 
     let mut audit = SupersetAudit::default();
-    let mut wiktionary_pcfp: BTreeMap<String, Vec<ParadigmTable>> = BTreeMap::new();
     let mut word_families: BTreeMap<String, BTreeSet<EntryKey>> = BTreeMap::new();
 
     // Seed Slavic -> Ruthenian index from Layer 1 descendants
@@ -1158,16 +1121,6 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
             if is_inflectional_form_of_entry(&raw) {
                 *audit.form_of_skipped.entry(lang.to_owned()).or_default() += 1;
                 continue;
-            }
-
-            // Collect real Wiktionary noun paradigms for PCFP station (RU/UK/PL)
-            if matches!(lang, "ru" | "uk" | "pl") {
-                let pcfp_list = wiktionary_pcfp.entry(lang.to_owned()).or_default();
-                if pcfp_list.len() < PCFP_MAX_PER_LANG
-                    && let Some(tbl) = extract_wiktionary_noun_pcfp(lang, &raw)
-                {
-                    pcfp_list.push(tbl);
-                }
             }
 
             let raw_word = raw.word.trim().to_owned();
@@ -1766,12 +1719,22 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
                                 entries.get(k).map_or(0, |e| e.gloss_support(&raw_word))
                             };
                             let best = candidates.iter().map(|k| support(k)).max().unwrap_or(0);
-                            matched_qru_keys.extend(
+                            let layer = |k: &EntryKey| entries.get(k).map(|e| e.provenance.layer);
+                            let first = candidates.iter().filter_map(|k| layer(k)).min();
+                            let (glossed, inherited): (Vec<_>, Vec<_>) = (
                                 candidates
-                                    .into_iter()
+                                    .iter()
                                     .filter(|k| best > 0 && support(k) == best)
-                                    .cloned(),
+                                    .collect(),
+                                candidates.iter().filter(|k| layer(k) == first).collect(),
                             );
+                            // No gloss decides: the one best sourced homonym takes the word.
+                            let chosen = if best > 0 || inherited.len() != 1 {
+                                glossed
+                            } else {
+                                inherited
+                            };
+                            matched_qru_keys.extend(chosen.into_iter().map(|k| (*k).clone()));
                         } else {
                             matched_qru_keys.extend(candidates.into_iter().cloned());
                         }
@@ -2219,7 +2182,6 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
     // 8. Build the §12.4-ranked `en -> qru` lexicon (for station and UI text)
     //    from the raw senses, then give every entry its syllables, paradigm and
     //    definitions. Each entry is enriched on its own, in parallel.
-    let en_qru_lexicon = crate::qru_site::build_en_qru_lexicon(&entries);
     // A headword is defined by its translation equivalents (see `equivalents`).
     let definitions = translation_evidence.define_all(&entries);
     let mut enriched_vec: Vec<(EntryKey, CompiledEntry)> = entries.into_iter().collect();
@@ -2247,13 +2209,9 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
         manifest,
         entries,
         audit,
-        commuting_report,
-        cognate_rows,
         layer0,
-        wiktionary_pcfp,
         concept_map,
         word_families,
-        en_qru_lexicon,
         english_headwords: definitions.english,
         withheld,
         core,

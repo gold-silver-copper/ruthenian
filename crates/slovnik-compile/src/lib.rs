@@ -5,7 +5,7 @@
 //! 1. Standard Wiktextract JSONL dump (`slovnik-qru.jsonl`, `lang_code: "qru"`, `lang: "Ruthenian"`),
 //! 2. Sharded static site search & entry detail JSON (`site-data/search/`, `site-data/entries/`),
 //! 3. `site-data/colophon.json` with verified SHA-256 manifest and checked superset proof,
-//! 4. All 11 precomputed computational linguistics station datasets (`site-data/stations/`).
+//! 4. Precomputed datasets of the pages (`site-data/stations/`).
 //!
 //! Zero timestamps, zero randomness, zero `HashMap`/`HashSet` iteration order,
 //! `#![forbid(unsafe_code)]`, and zero panics outside tests.
@@ -46,7 +46,7 @@ pub use compiler::{CompileConfig, CompiledLexicon, compile_lexicon};
 pub use emit::{emit_colophon, emit_jsonl, emit_search_and_entry_shards};
 pub use qru_site::emit_ui_qru_catalog;
 pub use roots::emit_roots;
-pub use stations::{emit_all_stations, emit_kornjeslov_basis_from_site_data};
+pub use stations::emit_all_stations;
 
 /// Structured error returned by compilation or emission stages.
 #[derive(Debug)]
@@ -402,18 +402,6 @@ mod tests {
         let graze = lookup("pasti", "verb", "*pasti#1");
         let fall = lookup("pasti", "verb", "*pasti#2");
         assert_ne!(graze.h, fall.h);
-        stations::emit_colexification(&work, &lex).unwrap();
-        let report: serde_json::Value =
-            serde_json::from_slice(&fs::read(work.join("colexification.json")).unwrap()).unwrap();
-        let rows = report["synonym_layer_showcase"].as_array().unwrap();
-        let row = rows.iter().find(|r| r["head"]["word"] == "padatj").unwrap();
-        assert_eq!(row["candidates"][0]["word"], "pasti");
-        assert_eq!(row["candidates"][0]["h"], fall.h.unwrap());
-        assert!(
-            !rows
-                .iter()
-                .any(|r| r["head"]["word"] == "pasti" && r["head"]["h"] == graze.h.unwrap())
-        );
         assert_eq!(
             (graze.hidden_stem, fall.hidden_stem),
             (Some('s'), Some('d'))
@@ -432,7 +420,7 @@ mod tests {
             ["write"]
         );
         assert_eq!(
-            lex.first("pisiare", "verb")
+            lex.first("pisiovatj", "verb")
                 .unwrap()
                 .provenance
                 .attested_sources["en"],
@@ -583,23 +571,14 @@ mod tests {
         assert!(slovnik_phonology::is_valid_ruthenian_ascii(&quasar.word));
         assert!(!quasar.word.contains('q'));
 
-        // 11. All 11 station JSON files + colophon + jsonl + search/entry manifests exist!
+        // 11. The station JSON files + colophon + jsonl + search/entry manifests exist!
         assert!(out_dir.join("slovnik-qru.jsonl").exists());
         assert!(out_dir.join("site-data/colophon.json").exists());
         assert!(out_dir.join("site-data/search/manifest.json").exists());
         assert!(out_dir.join("site-data/entries/manifest.json").exists());
         for station in [
             "site-data/stations/bible_parallel.json",
-            "site-data/stations/corpus_stats.json",
-            "site-data/stations/dialectometry.json",
-            "site-data/stations/colexification.json",
-            "site-data/stations/pcfp_comparison.json",
-            "site-data/stations/pie_roots.json",
-            "site-data/stations/typology.json",
             "site-data/stations/featured_entries.json",
-            "analysis/commuting_square.json",
-            "analysis/word_families.json",
-            "analysis/phoneme_census.json",
         ] {
             assert!(out_dir.join(station).exists(), "missing dataset {station}");
         }
@@ -1070,19 +1049,32 @@ mod tests {
                 if let Some(arr) = val.as_array() {
                     for item in arr {
                         if let Some(w) = item.get("w") {
-                            crate::qru_site::audit_pure_ruthenian_json_value(w, rel, &mut violations);
+                            crate::qru_site::audit_pure_ruthenian_json_value(
+                                w,
+                                rel,
+                                &mut violations,
+                            );
                         }
                         if let Some(l) = item.get("l") {
-                            crate::qru_site::audit_pure_ruthenian_json_value(l, rel, &mut violations);
+                            crate::qru_site::audit_pure_ruthenian_json_value(
+                                l,
+                                rel,
+                                &mut violations,
+                            );
                         }
                     }
                 }
                 continue;
             }
             // Root pages cite roots, kin and senses in their own languages.
-            if ["stations/etymons", "stations/doubts", "stations/core", "stations/langs"]
-                .iter()
-                .any(|station| rel.starts_with(station))
+            if [
+                "stations/etymons",
+                "stations/doubts",
+                "stations/core",
+                "stations/langs",
+            ]
+            .iter()
+            .any(|station| rel.starts_with(station))
             {
                 continue;
             }
@@ -1092,10 +1084,8 @@ mod tests {
                     if let Some(langs) = val.get(section).and_then(|v| v.as_object()) {
                         for entries in langs.values().filter_map(|v| v.as_object()) {
                             for target in entries.values() {
-                                let qru_val = target
-                                    .as_array()
-                                    .and_then(|a| a.first())
-                                    .unwrap_or(target);
+                                let qru_val =
+                                    target.as_array().and_then(|a| a.first()).unwrap_or(target);
                                 crate::qru_site::audit_pure_ruthenian_json_value(
                                     qru_val,
                                     rel,

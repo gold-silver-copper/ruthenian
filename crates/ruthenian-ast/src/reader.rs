@@ -11,8 +11,6 @@ pub struct ReaderVerse {
     pub clause: Clause<Lexeme>,
     /// Gotovyj tjekst v izbrannom stili i pisjmi.
     pub realized: RealizedText,
-    /// Zapisj udarjenijev.
-    pub scansion: String,
 }
 
 /// Pravilo grammatiki, kotoroje nahodit primjery v samom tjeksti.
@@ -109,12 +107,10 @@ fn build_work(
         .into_iter()
         .map(|(ref_label, clause)| {
             let realized = realize_clause(&clause, &DirectLexicon, cfg);
-            let sc = scansion_marks(&scansion(&realized));
             ReaderVerse {
                 ref_label: ref_label.into(),
                 clause,
                 realized,
-                scansion: sc,
             }
         })
         .collect();
@@ -502,7 +498,11 @@ fn john1_work(cfg: &RealizeConfig) -> ReaderWork {
     ];
 
     // `Svjet svjetit vo tmi` (euphony `v -> vo tmi`)
-    let mut j4 = verbal(Some(n("svjet")), Lexeme::verb("svjetitj"), TenseMood::Present);
+    let mut j4 = verbal(
+        Some(n("svjet")),
+        Lexeme::verb("svjetitj"),
+        TenseMood::Present,
+    );
     j4.args = vec![(Role::Location, Arg::Pp(pp(Prep::VIn, n("tma"))))];
 
     build_work(

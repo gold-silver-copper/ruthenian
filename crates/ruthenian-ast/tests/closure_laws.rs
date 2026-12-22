@@ -1,16 +1,46 @@
 use ruthenian_ast::*;
 use ruthenian_orthography::{Cyrillic, Ruthenian, to_cyrillic, to_latin};
-use slovnik_ling::{check_sentence, fix_sentence};
+use slovnik_ling::Lexicon;
+
+/// Slovarj iz slovov, kotoryje drjevo samo jest napisalo.
+fn lexicon(r: &RealizedText) -> Lexicon {
+    let mut out = Lexicon::new();
+    for t in &r.tokens {
+        out.entry(t.lemma.clone()).or_default().push(t.pos);
+    }
+    out
+}
+
+fn check_sentence(s: &str) -> slovnik_ling::SyntaxReport {
+    slovnik_ling::check_sentence(s, &known())
+}
+
+fn fix_sentence(s: &str) -> slovnik_ling::SyntaxFixReport {
+    slovnik_ling::fix_sentence(s, &known())
+}
+
+fn known() -> Lexicon {
+    use slovnik_ling::Pos::{Adjective, Noun, Verb};
+    [
+        ("dom", Noun),
+        ("kniga", Noun),
+        ("dobr", Adjective),
+        ("czitatj", Verb),
+    ]
+    .map(|(w, pos)| (w.to_owned(), vec![pos]))
+    .into()
+}
 
 fn assert_clean_and_idempotent(label: &str, r: &RealizedText) {
-    let report = check_sentence(&r.latin);
+    let words = lexicon(r);
+    let report = slovnik_ling::check_sentence(&r.latin, &words);
     assert!(
         report.issues.is_empty(),
         "[{label}] check_sentence failed for {:?}: {:?}",
         r.latin,
         report.issues
     );
-    let fixed = fix_sentence(&r.latin);
+    let fixed = slovnik_ling::fix_sentence(&r.latin, &words);
     assert!(
         !fixed.changed,
         "[{label}] fix_sentence mutated valid AST output {:?} -> {:?} ({:?})",
@@ -224,175 +254,6 @@ fn law_planted_error_negative_controls() {
     }
 }
 
-/// Meter optimization laws: optimality, monotonic sorting, cost agreement, token multiset
-/// preservation, exact factorial count, and full syntactic validity of every candidate.
-#[test]
-fn law_meter_optimality_and_syntax_preservation() {
-    let cfg = RealizeConfig::default();
-    let mut clause = Clause::new(Predicate::Verbal {
-        verb: Lexeme::verb("czitatj"),
-        tense: TenseMood::Present,
-        voice: Voice::Active,
-        reflexive: false,
-    });
-    clause.subject = Some(Np::noun(Lexeme::noun("Drug")));
-    clause.args.push((
-        Role::IndirectObject,
-        Arg::CliticPron {
-            person: Person::First,
-            number: Number::Singular,
-            gender: Gender::Masculine,
-        },
-    ));
-    clause.args.push((
-        Role::DirectObject,
-        Arg::Np(Np::noun(Lexeme::noun("kniga")).with_adj(Lexeme::adj("nov"))),
-    ));
-    clause.args.push((
-        Role::Location,
-        Arg::Pp(Pp {
-            prep: Prep::VIn,
-            object: Np::noun(Lexeme::noun("dom")),
-        }),
-    ));
-
-    let base = realize_clause(&clause, &DirectLexicon, &cfg);
-    let mut base_words: Vec<String> = base
-        .latin
-        .split_whitespace()
-        .map(|w| w.to_ascii_lowercase())
-        .collect();
-    base_words.sort();
-
-    let expected_perms = (1..=clause.slots().len().min(6)).product::<usize>();
-
-    for foot in [
-        Foot::Iamb,
-        Foot::Trochee,
-        Foot::Dactyl,
-        Foot::Amphibrach,
-        Foot::Anapest,
-    ] {
-        let spec = MeterSpec {
-            foot,
-            feet: 4,
-            rhyme_tail: Some("omu".into()),
-        };
-        let res = optimize_meter(&clause, &DirectLexicon, &cfg, &spec);
-        assert_eq!(res.permutations_evaluated, expected_perms);
-        assert!(!res.candidates.is_empty());
-        assert_eq!(res.best, res.candidates[0]);
-        assert_eq!(res.best.cost, meter_cost(&res.best.realized, &spec));
-        assert_eq!(
-            res.best.scansion,
-            scansion_marks(&scansion(&res.best.realized))
-        );
-
-        for pair in res.candidates.windows(2) {
-            assert!(
-                (pair[0].cost, &pair[0].realized.surface)
-                    <= (pair[1].cost, &pair[1].realized.surface),
-                "candidates not sorted for {foot:?}"
-            );
-        }
-
-        for (i, cand) in res.candidates.iter().enumerate() {
-            assert_eq!(cand.cost, meter_cost(&cand.realized, &spec));
-            assert_clean_and_idempotent(&format!("meter_{foot:?}_cand_{i}"), &cand.realized);
-            let mut words: Vec<String> = cand
-                .realized
-                .latin
-                .split_whitespace()
-                .map(|w| w.to_ascii_lowercase())
-                .collect();
-            words.sort();
-            assert_eq!(
-                words, base_words,
-                "meter permutation changed token multiset for {foot:?} cand {i}"
-            );
-        }
-    }
-}
-
-/// Optics / witness laws: completeness of empty query, monotone intersection of filters,
-/// uniqueness of ast_path within a clause, and semantic invariance under clause reordering.
-#[test]
-fn law_optics_witness_invariants() {
-    use std::collections::BTreeSet;
-    let cfg = RealizeConfig::default();
-
-    let mut c1 = Clause::new(Predicate::Verbal {
-        verb: Lexeme::verb("czitatj"),
-        tense: TenseMood::Perfect,
-        voice: Voice::Active,
-        reflexive: false,
-    });
-    c1.subject = Some(Np::noun(Lexeme::noun("Drug")).with_det(Det::This));
-    c1.args.push((
-        Role::DirectObject,
-        Arg::Np(Np::noun(Lexeme::noun("kniga")).with_adj(Lexeme::adj("dobr"))),
-    ));
-    c1.args.push((
-        Role::Location,
-        Arg::Pp(Pp {
-            prep: Prep::VIn,
-            object: Np::noun(Lexeme::noun("dom")),
-        }),
-    ));
-
-    let mut c2 = c1.clone();
-    c2.order = ClauseOrder::Topicalized(Role::Location);
-
-    let r1 = realize_clause(&c1, &DirectLexicon, &cfg);
-    let r2 = realize_clause(&c2, &DirectLexicon, &cfg);
-
-    let all1 = find_witnesses(std::slice::from_ref(&r1), &TokenQuery::default());
-    assert_eq!(all1.len(), r1.tokens.len());
-
-    // Unique ast_path per token within a clause.
-    let paths1: BTreeSet<_> = all1.iter().map(|w| w.ast_path.as_str()).collect();
-    assert_eq!(paths1.len(), all1.len(), "duplicate ast_path in {all1:?}");
-
-    // Filter conjunction law: find(case & pos) == find(case) ∩ find(pos).
-    let q_case = TokenQuery {
-        case: Some(Case::Locative),
-        ..Default::default()
-    };
-    let q_pos = TokenQuery {
-        pos: Some(Pos::Noun),
-        ..Default::default()
-    };
-    let q_both = TokenQuery {
-        case: Some(Case::Locative),
-        pos: Some(Pos::Noun),
-        ..Default::default()
-    };
-    let w_case: BTreeSet<_> = find_witnesses(std::slice::from_ref(&r1), &q_case)
-        .into_iter()
-        .map(|w| w.ast_path)
-        .collect();
-    let w_pos: BTreeSet<_> = find_witnesses(std::slice::from_ref(&r1), &q_pos)
-        .into_iter()
-        .map(|w| w.ast_path)
-        .collect();
-    let w_both: BTreeSet<_> = find_witnesses(std::slice::from_ref(&r1), &q_both)
-        .into_iter()
-        .map(|w| w.ast_path)
-        .collect();
-    let expected_inter: BTreeSet<_> = w_case.intersection(&w_pos).cloned().collect();
-    assert_eq!(w_both, expected_inter);
-    assert!(!w_both.is_empty());
-
-    // Clause reordering preserves the set of (ast_path, lemma, case, number, role) witnesses.
-    let sig = |r: &RealizedText| -> BTreeSet<_> {
-        find_witnesses(std::slice::from_ref(r), &TokenQuery::default())
-            .into_iter()
-            .map(|w| (w.ast_path, w.lemma, w.case, w.number, w.role))
-            .collect()
-    };
-    assert_eq!(sig(&r1), sig(&r2));
-}
-
 /// Complex AST feature closure: passive voice, reflexives + clitics, copular predicates
 /// (Adj/Np/Pp), imperatives, vocatives, genitive/PP NP modifiers, pronouns, possessives,
 /// and multi-sentence documents.
@@ -503,7 +364,7 @@ fn law_complex_clause_features_closure() {
         }
     }
 
-    // 5. Possessive determiners, genitive modifiers, PP modifiers, vocative, and Document
+    // 5. Possessive determiners, genitive modifiers, PP modifiers and the vocative
     let mut c_rich = Clause::new(Predicate::Verbal {
         verb: Lexeme::verb("vidjetj"),
         tense: TenseMood::Present,
@@ -533,36 +394,13 @@ fn law_complex_clause_features_closure() {
     ));
     let r_rich = realize_clause(&c_rich, &DirectLexicon, &plain);
     assert_clean_and_idempotent("rich_poss_gen_pp_voc", &r_rich);
-
-    let doc = Document {
-        sentences: vec![
-            Sentence {
-                clauses: vec![c_rich],
-                punctuation: Punctuation::Exclamation,
-            },
-            Sentence {
-                clauses: vec![Clause::new(Predicate::Copular {
-                    tense: TenseMood::Present,
-                    complement: CopulaComp::Adj(AdjMod {
-                        lemma: Lexeme::adj("nov"),
-                        style: AdjStyle::Short,
-                    }),
-                })],
-                punctuation: Punctuation::Period,
-            },
-        ],
-    };
-    let rendered = realize_document(&doc, &DirectLexicon, &plain);
-    assert!(rendered.latin.contains('!'));
-    assert!(rendered.latin.ends_with('.'));
-    assert!(!rendered.tokens.is_empty());
 }
 
 /// Prose-complete AST laws: phonological euphony, participial NP modifiers, aspectual future,
 /// relative clauses (`izze` / `kotoryj`), subordinate clauses (`czto`/`da`/`ibo`/`jesli` + 2P clitics),
-/// stanza meter/rhyme optimization, and full closed-loop verification of every Hramatyka & Biblija verse.
+/// full closed-loop verification of every Hramatyka & Biblija verse.
 #[test]
-fn law_prose_primitives_stanza_and_reader_closure() {
+fn law_prose_primitives_and_reader_closure() {
     let plain = RealizeConfig::default();
     let liturgical = RealizeConfig {
         register: Register::Liturgical,
@@ -698,102 +536,4 @@ fn law_prose_primitives_stanza_and_reader_closure() {
             }
         }
     }
-
-    // 6. Stanza meter & rhyme optimizer across all RhymeScheme variants
-    let genesis_clauses: Vec<Clause<Lexeme>> = build_reader_works(&plain)
-        .into_iter()
-        .find(|w| w.id == "biblija_in_1")
-        .unwrap()
-        .verses
-        .into_iter()
-        .map(|v| v.clause)
-        .collect();
-    for rhyme in [
-        RhymeScheme::None,
-        RhymeScheme::Couplet,
-        RhymeScheme::Alternate,
-        RhymeScheme::Enclosed,
-    ] {
-        let spec = StanzaSpec {
-            foot: Foot::Iamb,
-            feet: 4,
-            rhyme,
-            rhyme_len: 2,
-        };
-        let res = optimize_stanza(&genesis_clauses, &DirectLexicon, &plain, &spec);
-        assert_eq!(res.lines.len(), genesis_clauses.len());
-        for (i, line) in res.lines.iter().enumerate() {
-            assert_clean_and_idempotent(&format!("stanza_{rhyme:?}_line_{i}"), &line.realized);
-        }
-    }
-}
-
-/// Paninian Kornjeslov laws: all 8 axes and >=60 diagnostic roots derive non-empty legal
-/// Ruthenian words, exact Cyrillic round-trips, inflections, derivatives, and counterfactual
-/// ablation produces verified alternate roots and derivative trees.
-#[test]
-fn law_kornjeslov_diagnostic_basis_and_ablation() {
-    use std::collections::BTreeSet;
-    let ks = build_kornjeslov_showcase();
-    assert_eq!(ks.axes.len(), 8);
-    assert!(ks.entries.len() >= 60);
-
-    let axis_ids: BTreeSet<&str> = ks.axes.iter().map(|a| a.id.as_str()).collect();
-    let mut seen_ids = BTreeSet::new();
-    for entry in &ks.entries {
-        assert!(seen_ids.insert(entry.id.as_str()), "duplicate root id {}", entry.id);
-        assert!(axis_ids.contains(entry.axis.as_str()), "unknown axis {}", entry.axis);
-        assert!(!entry.ruthenian.is_empty(), "empty output for {}", entry.id);
-        let bare = entry.ruthenian.trim_end_matches('\'');
-        let parsed = Ruthenian::parse(bare)
-            .unwrap_or_else(|e| panic!("invalid Ruthenian {} ({}): {e:?}", entry.id, entry.ruthenian));
-        assert_eq!(to_cyrillic(&parsed).as_str(), entry.cyrillic.as_str());
-        assert!(!entry.inflections.is_empty(), "no inflections for {}", entry.id);
-        assert!(!entry.derivatives.is_empty(), "no derivatives for {}", entry.id);
-        for d in &entry.derivatives {
-            let db = d.word.trim_end_matches('\'');
-            assert!(
-                Ruthenian::parse(db).is_ok(),
-                "invalid derivative {} for {}",
-                d.word,
-                entry.id
-            );
-        }
-    }
-
-    // Verify Option A yat (*ě -> je), velar -kti/-gti, Sanskrit darma/Deva', and real Wiktionary uk вовк.
-    let by_id = |id: &str| ks.entries.iter().find(|e| e.id == id).unwrap();
-    assert_eq!(by_id("yat_lis").ruthenian, "ljes");
-    assert_eq!(by_id("yat_svit").ruthenian, "svjet");
-    assert_eq!(by_id("yat_vira").ruthenian, "vjera");
-    assert_eq!(by_id("yat_rika").ruthenian, "rjeka");
-    assert_eq!(by_id("yat_snig").ruthenian, "snjeg");
-    assert_eq!(by_id("nj_cvit").ruthenian, "cvjet");
-    assert_eq!(by_id("add_pjeczj").ruthenian, "pjekti");
-    assert_eq!(by_id("morph_moczj").ruthenian, "mogti");
-    assert_eq!(by_id("sa_dharma").ruthenian, "darma");
-    assert_eq!(by_id("sa_deva").ruthenian, "Deva'");
-    assert!(
-        by_id("nj_volk")
-            .sisters
-            .iter()
-            .any(|s| s.lang == "uk" && s.form == "вовк"),
-        "expected attested Wiktionary uk вовк"
-    );
-
-    // Counterfactual ablation: skipping `yat_to_je` on `*lěsъ` previews Ukrainian `lis` (not `ljes`),
-    // and skipping `yat_to_je` on `*svěťa` previews `svitcza` (with zero override in baseline).
-    let ljes = ablate_kornjeslov_root("yat_lis", &["yat_to_je".into()]).unwrap();
-    assert_eq!(ljes.baseline, "ljes");
-    assert_eq!(ljes.ablated, "lis");
-    assert!(ljes.changed);
-    assert!(!ljes.derivatives.is_empty());
-
-    let sv = ablate_kornjeslov_root("yat_svjetcza", &["yat_to_je".into()]).unwrap();
-    assert_eq!(sv.baseline, "svjetcza");
-    assert_eq!(sv.ablated, "svitcza");
-    assert!(sv.changed);
-
-    // Non-PSL loan root is not ablatable via PSL ablation.
-    assert!(ablate_kornjeslov_root("cls_natio", &[]).is_none());
 }

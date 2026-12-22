@@ -3,7 +3,7 @@
 import { articleHash, articleLabel } from './data.js';
 import { gramLabel, renderArticle, wikilinkText, WORD } from './article.js';
 import { loadGrammar, renderDoc } from './grammar.js';
-import { syntaxIssueText } from './special.js';
+import { syntax, syntaxIssueText } from './special.js';
 import { appendixHash, specialHash, t } from './strings.js';
 
 function link(ctx, word, h) {
@@ -37,33 +37,6 @@ async function readings(ctx, surface) {
     Number(!a.senses?.length) - Number(!b.senses?.length));
 }
 
-async function descendants(ctx, root, word, pos) {
-  const [roots, family] = await Promise.all([
-    ctx.data.loadStation('pie_roots').catch(() => []),
-    ['noun', 'verb', 'adj', 'adjective'].includes(pos)
-      ? ctx.wasm.call('generate_word_family', { root: word, pos: pos === 'adj' ? 'adjective' : pos }).catch(() => []) : [],
-  ]);
-  const words = new Set([word]);
-  for (const row of roots) {
-    if (row.pie_root === root || row.pbs_forms.includes(root)) {
-      for (const child of row.ruthenian_descendants) words.add(child);
-    }
-  }
-  const derived = family.slice(0, 12).map(d => `${link(ctx, d.word)} <span class="dim">${ctx.esc(d.rule)}</span>`);
-  return `<p>${ctx.esc(t('appendix.cmp.col_descendants'))}: ${[...words].map(w => link(ctx, w)).join(' · ')}</p>` +
-    (derived.length ? `<p>${ctx.esc(t('article.related_heading'))}: ${derived.join(' · ')}</p>` : '');
-}
-
-async function comparisons(ctx, word) {
-  const { esc } = ctx;
-  const [dial, roots] = await Promise.all(['dialectometry', 'pie_roots'].map(k => ctx.data.loadStation(k)));
-  const rows = dial.sample_cognate_rows.filter(r => r.forms[dial.languages[0]] === word);
-  const family = roots.filter(r => r.ruthenian_descendants.includes(word));
-  return rows.map(r => `<p>${link(ctx, r.psl)}</p><div class="scroll-x"><table class="wikitable"><thead><tr>${Object.keys(r.forms).map(l => `<th>${esc(l)}</th>`).join('')}</tr></thead><tbody><tr>${Object.values(r.forms).map(w => `<td>${esc(w)}</td>`).join('')}</tr></tbody></table></div>`).join('') +
-    family.map(r => `<details><summary>${esc(r.pie_root)}</summary>${r.ruthenian_descendants.map(w => link(ctx,w)).join(' · ')}</details>`).join('') +
-    `<a href="${appendixHash('sravnjenije')}">${esc(t('route.appendix.sravnjenije'))}</a>`;
-}
-
 export async function renderQuery(host, ctx, raw, sub, h) {
   const { esc, wasm, data } = ctx;
   let word = raw.trim().replace(/[’ʼ]/g, "'");
@@ -85,7 +58,7 @@ export async function renderQuery(host, ctx, raw, sub, h) {
         { label: t('rail.syntax'), hash: specialHash('sintaksis', word), active: false },
       ]);
     }
-    const { tokens, issues } = await wasm.call('syntax_check', { sentence: word });
+    const { tokens, issues } = await syntax(ctx, 'syntax_check', word);
     host.innerHTML = `<h1 class="article-title"><span>${tokens.map(w => link(ctx,w)).join(' ')}</span></h1>
       <div class="${issues.length ? 'err-box' : 'said-box'}">${issues.length ? issues.map(i => `<div>✗ <b>${esc(tokens[i.index])}</b>: ${esc(syntaxIssueText(i.code))}</div>`).join('') : esc(t('syntax.ok'))}</div>
       <p><a class="btn" href="${specialHash('sintaksis',word)}">${esc(t('rail.syntax'))}</a></p>`;
@@ -113,9 +86,9 @@ export async function renderQuery(host, ctx, raw, sub, h) {
   }
   await renderArticle(host, ctx, word, sub, h);
   if (intro) host.insertAdjacentHTML('afterbegin', intro);
-  for (const box of host.querySelectorAll('[data-corpus], [data-compare]')) {
+  for (const box of host.querySelectorAll('[data-corpus]')) {
     box.addEventListener('toggle', async () => {
-      const html = box.dataset.compare ? comparisons(ctx, box.dataset.compare) : examples(ctx, box.dataset.corpus);
+      const html = examples(ctx, box.dataset.corpus);
       box.insertAdjacentHTML('beforeend', `<div class="box-body">${await html.catch(() => esc(t('err.load_prefix')))}</div>`);
     }, { once: true });
   }
@@ -135,20 +108,6 @@ async function examples(ctx, form) {
   for (const pair of indexed) {
     if (Array.isArray(pair)) add(pair[1], pair[0]);
   }
-  if (hits.size < 6) {
-    const [parallel, corpus] = await Promise.all(['bible_parallel', 'corpus_stats'].map(k => ctx.data.loadStation(k).catch(() => null)));
-    for (const passage of parallel?.passages || []) {
-      for (const v of passage.verses) {
-        const reference = `${passage.reference} · ${t('appendix.bible.col_verse')} ${v.verse}`;
-        add(v.ruthenian_from_ru, reference);
-        add(v.ruthenian_from_uk, reference);
-      }
-    }
-    for (const text of corpus?.kwic_corpus_verses || []) {
-      if (hits.size >= 6) break;
-      add(text);
-    }
-  }
   return hits.size ? [...hits.values()].join('') : `<p class="dim">${ctx.esc(t('appendix.bible.kwic_empty'))}</p>`;
 }
 
@@ -156,7 +115,6 @@ async function explain(ctx, button) {
   const { esc } = ctx;
   const { law, cell, category, features } = button.dataset;
   const section = button.closest('[data-word]');
-  if (button.dataset.root) return descendants(ctx, button.dataset.root, section.dataset.word, section.dataset.pos);
   const grammar = await loadGrammar();
   function rule(file, name) {
     const mod = grammar.find(m => m.file === `${file}.rs`);
@@ -210,7 +168,7 @@ export async function inspectClick(event, ctx) {
     return;
   }
   if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-  const control = event.target.closest('a.wikilink, [data-cell], [data-law], [data-category], [data-root]');
+  const control = event.target.closest('a.wikilink, [data-cell], [data-law], [data-category]');
   if (!control || (control.hash && !control.hash.startsWith(articleHash('')))) return;
   if (control.matches('.wikilink') && control.closest('.portal-box, .wiki-toc, .catlinks, .wikitable:not(.paradigm)')) return;
   event.preventDefault();

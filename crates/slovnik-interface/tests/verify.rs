@@ -4,10 +4,10 @@ use std::path::{Path, PathBuf};
 
 use ruthenian_orthography::Ruthenian;
 use slovnik_interface::{
-    DECLARED_TOKENS, Source, all_lemmas, build_ui_qru_catalog, generate_strings,
+    DECLARED_TOKENS, LemmaPos, Source, all_lemmas, build_ui_qru_catalog, generate_strings,
     render_strings_json,
 };
-use slovnik_ling::check_sentence;
+use slovnik_ling::{Lexicon, Pos, check_sentence};
 use slovnik_phonology::{derive_psl, generate_ocs_doublet};
 
 fn repo_root() -> PathBuf {
@@ -216,10 +216,6 @@ fn every_phrase_passes_syntax_checker() {
     //    before a noun, or `po` + `dative plural` soft noun `slojem` vs `syntax.rs` analyzer).
     let uncovered: BTreeMap<&str, &str> = BTreeMap::from([
         (
-            "home.welcome",
-            "adverbial_before_infinitive: Dobro pozzalovatj",
-        ),
-        (
             "syntax.issue.order",
             "cited_clitics_in_list: li, by, ..., sja",
         ),
@@ -227,24 +223,18 @@ fn every_phrase_passes_syntax_checker() {
             "home.tools_morph_desc",
             "indeclinable_token_after_prep: v VASM",
         ),
-        (
-            "morph.err_build",
-            "indeclinable_token_after_prep: dlja {val}",
-        ),
-        (
-            "phon.ortho_bad_hush",
-            "substantivized_adj_after_prep: po szipjaszczih",
-        ),
-        (
-            "topbar.search_aria",
-            "oblique_plural_adj_after_prep: syntax.rs::Word::modifier checks only direct-case endings on non-kernel adjectives",
-        ),
-        (
-            "ui.conf.CognateAligned",
-            "oblique_plural_adj_after_prep: syntax.rs::Word::modifier checks only direct-case endings on non-kernel adjectives",
-        ),
     ]);
 
+    let mut lexicon = Lexicon::new();
+    for lemma in all_lemmas() {
+        let pos = match lemma.spec.pos {
+            LemmaPos::Noun => Pos::Noun,
+            LemmaPos::Adjective => Pos::Adjective,
+            LemmaPos::Verb => Pos::Verb,
+            LemmaPos::Invariable => Pos::Adverb,
+        };
+        lexicon.entry(lemma.citation).or_default().push(pos);
+    }
     let tokens: BTreeSet<&str> = DECLARED_TOKENS.iter().copied().collect();
     let mut unexpected = Vec::new();
     let mut stale_allowlist = Vec::new();
@@ -280,7 +270,7 @@ fn every_phrase_passes_syntax_checker() {
             }
         }
 
-        let report = check_sentence(&cleaned);
+        let report = check_sentence(&cleaned, &lexicon);
         if report.issues.is_empty() {
             if let Some(reason) = uncovered.get(key.as_str()) {
                 stale_allowlist.push(format!("{key} ({reason}) now passes cleanly"));
@@ -581,10 +571,6 @@ fn site_files_contain_no_unconverted_interface_literals() {
         "nearest",
         "focus",
         "Arrow",
-        "ArrowLeft",
-        "watching",
-        "touchstart",
-        "touchend",
         "summary",
         "ArrowDown",
         "ArrowUp",
@@ -600,12 +586,9 @@ fn site_files_contain_no_unconverted_interface_literals() {
         "ocs_doublet",
         "adapt_loan",
         "run_rule_playground",
-        "generate_word_family",
         "derive_root",
         "derive_children",
         "grade_words",
-        "generate_sentence",
-        "clitic_place",
         "mt_transduce",
         "derive_psl_ablate",
         "mt_lexicon",
@@ -633,18 +616,12 @@ fn site_files_contain_no_unconverted_interface_literals() {
         "l_participle",
         "imperative",
         "ending",
-        "a.wikilink, [data-cell], [data-law], [data-category], [data-root]",
+        "a.wikilink, [data-cell], [data-law], [data-category]",
         "aria-expanded",
         "aside",
         "inspection",
         // DOM / CSS / JS / Web API tokens
-        ":focus-within",
-        "--keyboard",
-        "--available",
-        "--word-size",
         "scroll",
-        "focusin",
-        "focusout",
         "utf-8",
         "en-US",
         "string",
@@ -802,13 +779,8 @@ fn site_files_contain_no_unconverted_interface_literals() {
         "macro",
         "impl",
         "featured_entries",
-        "typology",
         "bible_parallel",
-        "corpus_stats",
-        "dialectometry",
-        "pie_roots",
         "colexification",
-        "pcfp_comparison",
         "Layer",
         "Layer1OcsDoublet",
         "Layer2",
@@ -840,9 +812,7 @@ fn site_files_contain_no_unconverted_interface_literals() {
         "fonologija",
         "sintaksis",
         "grammatika",
-        "tipologija",
         "biblija",
-        "sravnjenije",
         "kolofon",
         "Spjecialjnoje:",
         "Prilozzjenije:",
@@ -855,13 +825,9 @@ fn site_files_contain_no_unconverted_interface_literals() {
         "derivation",
         "syntax",
         "corpus",
-        "semantics",
         "colophon",
         "infotheory",
         // Station JSON backward-compat key fallbacks in appendix.js
-        "Ukrainskij",
-        "Poljskij",
-        "Starocjerkovnoslavjanskij",
         // Explicit linguistic playground preset inputs in special.js & appendix.js
         "pjekti",
         "dom",
@@ -916,6 +882,14 @@ fn site_files_contain_no_unconverted_interface_literals() {
         "dobrjejszij brata",
         // Loanword & sound-law rule playground presets in grammar.js & special.js
         "natio",
+        "Zeitgeist",
+        "noun fem inan",
+        "przyjaźń",
+        "budoucnost",
+        "(jest (korjenj star) (istocznik (kogo (mn (slovo nov)))))\n\
+         (rjecz (hranitj drjevo smysl) (davatj grammatika (mn forma)))\n\
+         (jesli (kakov smysl njejasjen) (! (pokazyvatj (mn variant))))\n\
+         (byl (czitatj (zz ja) (knjiga (izze (byl (davatj ty izze))))))",
         "systema",
         "philosophia",
         "logos",
@@ -927,18 +901,14 @@ fn site_files_contain_no_unconverted_interface_literals() {
         "shift: k => g",
         "kolo ruka",
         "syntax_fix",
-        "realize_ast",
-        "optimize_meter",
-        "ast_showcase",
+        "syntax_lemmas",
+        "adverb",
+        "write",
         "ast_reader",
-        "optimize_stanza",
         "orv",
         "zle",
         "ort",
         "kornjeslov",
-        "kornjeslov_showcase",
-        "kornjeslov_ablate",
-        "kornjeslov_basis",
         // Root page: stages, outcomes and its data file.
         "sla-pro",
         "ine-bsl-pro",
@@ -956,44 +926,16 @@ fn site_files_contain_no_unconverted_interface_literals() {
         "root.outcome.",
         "[data-depth]",
         "[data-open]",
-        "slovnik.kornjeslov.verdicts.v1",
-        "kornjeslov-decisions.md",
-        "kornjeslov-decisions.json",
-        "text/markdown;charset=utf-8",
-        "application/json",
-        "download",
         "all",
-        "empirical",
         "keep",
-        "rethink",
         "change",
-        "ks-changed",
         "json",
         "div",
         "button",
-        "article[data-root-id]",
-        "button[data-ks-axis]",
-        "button[data-ks-skip]",
-        "button[data-ks-reset]",
-        "button[data-ks-tree]",
-        "button[data-ks-verdict]",
-        "input[data-ks-note]",
         "Plain",
         "Liturgical",
         "Latin",
         "Cyrillic",
-        "Iamb",
-        "Trochee",
-        "Dactyl",
-        "Amphibrach",
-        "Anapest",
-        "None",
-        "Couplet",
-        "Alternate",
-        "Enclosed",
-        "AABB",
-        "ABAB",
-        "ABBA",
     ]
     .into_iter()
     .collect();
@@ -1007,7 +949,6 @@ fn site_files_contain_no_unconverted_interface_literals() {
         "site/js/data.js",
         "site/js/grammar.js",
         "site/js/inspect.js",
-        "site/js/kornjeslov.js",
         "site/js/root.js",
         "site/js/special.js",
         "site/js/strings.js",

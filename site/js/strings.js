@@ -36,15 +36,12 @@ export const ROUTES = {
     sklonjenije: t('route.special.sklonjenije'),
     fonologija: t('route.special.fonologija'),
     sintaksis: t('route.special.sintaksis'),
-    kornjeslov: t('route.special.kornjeslov'),
     korjenj: t('route.special.korjenj'),
     jadro: t('route.special.jadro'),
   },
   appendix: {
     grammatika: t('route.appendix.grammatika'),
-    tipologija: t('route.appendix.tipologija'),
     biblija: t('route.appendix.biblija'),
-    sravnjenije: t('route.appendix.sravnjenije'),
     kolofon: t('route.appendix.kolofon'),
   },
 };
@@ -55,7 +52,6 @@ const SPECIAL_BY_SEGMENT = new Map([
   [ROUTES.special.sklonjenije, 'sklonjenije'],
   [ROUTES.special.fonologija, 'fonologija'],
   [ROUTES.special.sintaksis, 'sintaksis'],
-  [ROUTES.special.kornjeslov, 'kornjeslov'],
   [ROUTES.special.korjenj, 'korjenj'],
   [ROUTES.special.jadro, 'jadro'],
   ['Sluczajnaja', 'random'],
@@ -63,9 +59,7 @@ const SPECIAL_BY_SEGMENT = new Map([
 
 const APPENDIX_BY_SEGMENT = new Map([
   [ROUTES.appendix.grammatika, 'grammatika'],
-  [ROUTES.appendix.tipologija, 'tipologija'],
   [ROUTES.appendix.biblija, 'biblija'],
-  [ROUTES.appendix.sravnjenije, 'sravnjenije'],
   [ROUTES.appendix.kolofon, 'kolofon'],
 ]);
 

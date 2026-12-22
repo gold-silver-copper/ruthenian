@@ -58,18 +58,16 @@ pub mod loans;
 /// Knizznyj dubljet: starocjerkovnoslavjanskaja forma rusinskogo slovogo po
 /// pravilu (§2.6a).
 pub mod ocs_doublet;
-/// Sovrjemjennaja fonologija: slogi, fonotaktika, statistika fonjemov i
-/// vydumanyje slova (§2).
+/// Sovrjemjennaja fonologija: slogi i fonotaktika (§2).
 pub mod phonetics;
-/// Zzivaja pisocznica: poljzovatjelj piszet sobstvjennyje zvukovyje zakony i vidit sljed
-/// vyvodogo.
-pub mod playground;
 /// Vyvod rusinskoj formy iz praslavjanskoj po zvukovym zakonam (§2.6).
 pub mod psl;
+/// Kak slova drugih slavjanskih jazykov vhodjat v rusinskij jazyk.
+pub mod slavic;
 
 pub use commuting::{
     levenshtein_chars, normalize_cyrillic_for_compare, project_to_polish_approx,
-    project_to_russian, project_to_ukrainian, project_trace_to_russian, project_trace_to_ukrainian,
+    project_to_russian, project_trace_to_russian, project_trace_to_ukrainian,
 };
 pub use east_slavic_ortho::{
     RoundTripReport, be_to_ruthenian, ruthenian_to_be, ruthenian_to_uk, uk_to_ruthenian,
@@ -77,18 +75,14 @@ pub use east_slavic_ortho::{
 };
 pub use grade::{GradeWord, YatSource, grade_words, yat_source};
 pub use loans::{
-    LoanAdaptation, LoanDeclension, LoanGender, adapt_greek, adapt_latin, adapt_modern_ipa,
-    adapt_sanskrit,
+    LoanAdaptation, LoanDeclension, LoanGender, adapt_german, adapt_greek, adapt_latin,
+    adapt_modern_ipa, adapt_sanskrit, adopt,
 };
 pub use ocs_doublet::{DoubletResult, generate_ocs_doublet, is_eligible_for_ocs_doublet};
-pub use phonetics::{
-    NonceWord, PhonemeStats, PhonotacticReport, generate_nonce_words, phoneme_stats, syllabify,
-    validate_phonotactics,
-};
-pub use playground::{PlaygroundOutput, PlaygroundWordResult, run_custom_rules};
+pub use phonetics::{PhonotacticReport, syllabify, validate_phonotactics};
 pub use psl::{
-    DerivationStep, DerivationTrace, derive_psl, derive_psl_ablate,
-    normalize_psl, psl_program, sound_law_label,
+    DerivationStep, DerivationTrace, derive_psl, derive_psl_ablate, normalize_psl, psl_program,
+    sound_law_label,
 };
 
 /// Skladyvajet rozlozzenyje posljedovatjeljnosti `Unicode NFD` (osnovnaja bukva

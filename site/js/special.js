@@ -4,7 +4,6 @@
 
 import { buildLiveParadigmHtml, gramLabel, LAYER_RANK, layerBadgeClass, renderAblationStrip, wikilinkText } from './article.js';
 import { articleHash, articleLabel } from './data.js';
-import { renderKornjeslovSpecial } from './kornjeslov.js';
 import { renderCore } from './etymon.js';
 import { renderRootSpecial } from './root.js';
 import { specialHash, specialKey, t } from './strings.js';
@@ -47,13 +46,12 @@ function validateRuthenianAscii(text) {
 }
 
 export async function renderSpecial(container, ctx, tool, param) {
-  const activeKey = ['poisk', 'sklonjenije', 'fonologija', 'sintaksis', 'kornjeslov', 'korjenj', 'jadro'].includes(tool)
+  const activeKey = ['poisk', 'sklonjenije', 'fonologija', 'sintaksis', 'korjenj', 'jadro'].includes(tool)
     ? tool
     : specialKey(tool);
 
   ctx.setTabs?.([
     { label: t('route.special.poisk'), hash: specialHash('poisk'), active: activeKey === 'poisk' },
-    { label: t('route.special.kornjeslov'), hash: specialHash('kornjeslov'), active: activeKey === 'kornjeslov' },
     { label: t('route.special.korjenj'), hash: specialHash('korjenj'), active: activeKey === 'korjenj' },
     { label: t('route.special.jadro'), hash: specialHash('jadro'), active: activeKey === 'jadro' },
     { label: t('route.special.sklonjenije'), hash: specialHash('sklonjenije'), active: activeKey === 'sklonjenije' },
@@ -63,8 +61,6 @@ export async function renderSpecial(container, ctx, tool, param) {
 
   if (activeKey === 'poisk') {
     await renderSearchSpecial(container, ctx, param);
-  } else if (activeKey === 'kornjeslov') {
-    await renderKornjeslovSpecial(container, ctx, param);
   } else if (activeKey === 'korjenj') {
     await renderRootSpecial(container, ctx, param);
   } else if (activeKey === 'jadro') {
@@ -293,13 +289,32 @@ async function renderPhonologySpecial(container, ctx, param) {
     { lang: 'la', lemma: 'natio' },
     { lang: 'grc', lemma: 'logos' },
     { lang: 'sa', lemma: 'yoga' },
+    { lang: 'de', lemma: 'Zeitgeist' },
+    { lang: 'pl', lemma: 'przyjaźń', pos: 'noun fem inan' },
+    { lang: 'cs', lemma: 'budoucnost', pos: 'noun fem inan' },
   ];
-  const defaultRuleText = 'R1: g => h\nR2: o => a / _l';
-  const defaultRuleWords = 'golova gorod moloko';
+  const loanLangs = ['la', 'grc', 'sa', 'de', 'en', 'pl', 'cs', 'sk', 'uk', 'be', 'ru', 'bg', 'mk', 'sh', 'cu', 'sla-pro'];
 
   container.innerHTML = `
     <h1 class="article-title"><span>${esc(t('route.title.fonologija'))}</span><span class="layer-tag">§2 · VASM</span></h1>
     <div class="article-sub">${esc(t('phon.sub'))}</div>
+
+    <h2 class="wiki-h2">${esc(t('phon.adopt_heading'))}</h2>
+    <div class="chips" id="ph-loan-pre">${loanPresets.map((p, i) => `<button type="button" data-idx="${i}">${esc(p.lemma)}</button>`).join('')}</div>
+    <div class="form-row">
+      <select id="ph-loan-lang" aria-label="${esc(t('appendix.typo.col_lang'))}">${loanLangs.map((l) => `<option value="${l}">${esc(t(`ui.lang.${l}`))}</option>`).join('')}</select>
+      <select id="ph-loan-pos" aria-label="${esc(t('common.pos'))}">
+        <option value="noun">${esc(t('gram.pos.Noun'))}</option>
+        <option value="noun fem inan">— ${esc(t('gram.gender.Feminine'))}</option>
+        <option value="noun masc">— ${esc(t('gram.gender.Masculine'))}, ${esc(t('gram.anim.Animate'))}</option>
+        <option value="noun fem">— ${esc(t('gram.gender.Feminine'))}, ${esc(t('gram.anim.Animate'))}</option>
+        <option value="adj">${esc(t('gram.pos.Adjective'))}</option>
+        <option value="verb">${esc(t('gram.pos.Verb'))}</option>
+      </select>
+      <input id="ph-loan-in" type="text" value="${esc(loanPresets[0].lemma)}" aria-label="${esc(t('morph.citation_aria'))}" />
+      <button type="button" class="btn" id="ph-loan-go">${esc(t('phon.derive_btn'))}</button>
+    </div>
+    <div id="ph-loan-out"></div>
 
     <h2 class="wiki-h2">${esc(t('phon.psl_heading'))}</h2>
     <div class="chips" id="ph-psl-pre">${pslPresets.map((p, i) => `<button type="button" data-idx="${i}">${esc(p.label)}</button>`).join('')}</div>
@@ -317,36 +332,7 @@ async function renderPhonologySpecial(container, ctx, param) {
     </div>
     <div id="ph-ort-out"></div>
 
-    <details class="wiki-box">
-      <summary>${esc(t('ui.layer.Layer3LearnedLoan'))}</summary>
-      <div class="box-body">
-        <div class="chips" id="ph-loan-pre">${loanPresets.map((p, i) => `<button type="button" data-idx="${i}">${esc(p.lemma)}</button>`).join('')}</div>
-        <div class="form-row">
-          <select id="ph-loan-lang" aria-label="${esc(t('appendix.typo.col_lang'))}">
-            <option value="la">${esc(t('ui.lang.la'))}</option>
-            <option value="grc">${esc(t('ui.lang.grc'))}</option>
-            <option value="sa">${esc(t('ui.lang.sa'))}</option>
-          </select>
-          <input id="ph-loan-in" type="text" value="${esc(loanPresets[0].lemma)}" aria-label="${esc(t('morph.citation_aria'))}" />
-          <button type="button" class="btn" id="ph-loan-go">${esc(t('phon.derive_btn'))}</button>
-        </div>
-        <div id="ph-loan-out"></div>
-      </div>
-    </details>
 
-    <details class="wiki-box">
-      <summary>${esc(t('article.sound_laws_link'))}</summary>
-      <div class="box-body">
-        <div class="form-row">
-          <textarea id="ph-rule-txt" rows="2" aria-label="${esc(t('article.sound_laws_link'))}">${esc(defaultRuleText)}</textarea>
-        </div>
-        <div class="form-row">
-          <input id="ph-rule-words" type="text" value="${esc(defaultRuleWords)}" style="flex:1;min-width:200px" aria-label="${esc(t('common.word'))}" />
-          <button type="button" class="btn" id="ph-rule-go">${esc(t('phon.check_btn'))}</button>
-        </div>
-        <div id="ph-rule-out"></div>
-      </div>
-    </details>
   `;
 
   const pslIn = container.querySelector('#ph-psl-in');
@@ -432,6 +418,7 @@ async function renderPhonologySpecial(container, ctx, param) {
 
   const loanLang = container.querySelector('#ph-loan-lang');
   const loanIn = container.querySelector('#ph-loan-in');
+  const loanPos = container.querySelector('#ph-loan-pos');
   const loanOut = container.querySelector('#ph-loan-out');
   async function runLoan() {
     const lemma = loanIn.value.trim();
@@ -440,12 +427,12 @@ async function renderPhonologySpecial(container, ctx, param) {
       const res = await ctx.wasm.call('adapt_loan', {
         source_lang: loanLang.value,
         lemma,
-        pos: 'noun',
+        pos: loanPos.value,
       });
       const ad = res.adaptation || {};
       const outW = res.paradigm?.lemma || ad.ruthenian || '—';
       const paraHtml = res.paradigm
-        ? await buildLiveParadigmHtml(ctx, 'noun', res.paradigm.lemma, { table: res.paradigm, flash: true })
+        ? await buildLiveParadigmHtml(ctx, loanPos.value.split(' ')[0], res.paradigm.lemma, { table: res.paradigm, flash: true })
         : '';
       const steps = (ad.steps || []).map((st) => `${st.rule}: ${st.before} → ${st.after}`);
       const meta = [ad.gender && fmtFeature(ad.gender), ad.declension].filter(Boolean).join(' · ');
@@ -466,41 +453,32 @@ async function renderPhonologySpecial(container, ctx, param) {
       const p = loanPresets[Number(i)];
       loanLang.value = p.lang;
       loanIn.value = p.lemma;
+      loanPos.value = p.pos || 'noun';
       runLoan();
     }
   };
   loanLang.onchange = runLoan;
+  loanPos.onchange = runLoan;
   container.querySelector('#ph-loan-go').onclick = runLoan;
   await runLoan();
+}
 
-  const ruleTxt = container.querySelector('#ph-rule-txt');
-  const ruleWords = container.querySelector('#ph-rule-words');
-  const ruleOut = container.querySelector('#ph-rule-out');
-  async function runRules() {
-    const words = ruleWords.value.trim().split(/[\s,]+/).filter(Boolean);
-    if (!words.length) { ruleOut.innerHTML = ''; return; }
-    try {
-      const res = await ctx.wasm.call('run_rule_playground', {
-        rules_text: ruleTxt.value,
-        words,
-      });
-      const rows = res.results || [];
-      ruleOut.innerHTML = `<div class="scroll-x"><table class="wikitable">
-        <thead><tr><th>${esc(t('common.word'))}</th><th>→</th><th>${esc(t('article.tab_law'))}</th></tr></thead>
-        <tbody>${rows.map((r) => `
-          <tr>
-            <td class="mono">${esc(r.input)}</td>
-            <td class="mono"><a class="wikilink" href="${articleHash(r.output)}"><b>${esc(r.output)}</b></a></td>
-            <td class="dim mono">${esc((r.steps || []).map((st) => `${st.rule}: ${st.before} → ${st.after}`).join(' · ') || '—')}</td>
-          </tr>`).join('')}
-        </tbody>
-      </table></div>`;
-    } catch (err) {
-      ruleOut.innerHTML = `<div class="err-box">${esc(err?.message || t('phon.psl_err'))}</div>`;
-    }
-  }
-  container.querySelector('#ph-rule-go').onclick = runRules;
-  await runRules();
+const LEXICON_POS = { noun: 'noun', name: 'noun', adj: 'adjective', verb: 'verb', adv: 'adverb' };
+
+// The checker proposes every lemma a form could have; the dictionary keeps the real ones.
+// Of homographs only the best attested layer counts: `gotov` is an adjective, not the derived noun.
+export async function syntax(ctx, op, sentence) {
+  const wanted = Object.keys(await ctx.wasm.call('syntax_lemmas', { sentence }));
+  const lexicon = {};
+  await Promise.all(wanted.map(async (word) => {
+    const entries = await ctx.data.loadEntry(word).catch(() => []);
+    const rank = (e) => LAYER_RANK[e.provenance?.layer_short] ?? 50;
+    const open = entries.filter((e) => LEXICON_POS[e.pos]);
+    const best = Math.min(...open.map(rank));
+    const pos = open.filter((e) => e.pos === 'adv' || rank(e) === best).map((e) => LEXICON_POS[e.pos]);
+    if (pos.length) lexicon[word] = pos;
+  }));
+  return ctx.wasm.call(op, { sentence, lexicon });
 }
 
 async function renderSyntaxSpecial(container, ctx, param) {
@@ -515,10 +493,10 @@ async function renderSyntaxSpecial(container, ctx, param) {
     '*dva doma jesut',
     'dobrjejszij brata',
   ];
-  const cliticPresets = [
-    { clause: 'V naczali sotvoril Bog njebo i zjemlju.', clitics: 'li by mi' },
-    { clause: 'ta dobraja knizi jestje', clitics: 'li by mi' },
-  ];
+  const treePreset = `(jest (korjenj star) (istocznik (kogo (mn (slovo nov)))))
+(rjecz (hranitj drjevo smysl) (davatj grammatika (mn forma)))
+(jesli (kakov smysl njejasjen) (! (pokazyvatj (mn variant))))
+(byl (czitatj (zz ja) (knjiga (izze (byl (davatj ty izze))))))`;
   const mtPresets = [
     { lang: 'ru', text: 'город и человек в доме' },
     { lang: 'uk', text: 'місто і людина в домі' },
@@ -542,25 +520,11 @@ async function renderSyntaxSpecial(container, ctx, param) {
     </div>
     <div id="sx-out"></div>
 
-    <h2 class="wiki-h2">${esc(t('syntax.input_aria'))}</h2>
+    <h2 class="wiki-h2">${esc(t('syntax.tree_heading'))} (AST)</h2>
     <div class="form-row">
-      <button type="button" class="btn" id="sx-gen-go">${esc(t('route.special.random'))}</button>
-      <span class="dim mono" id="sx-gen-seed"></span>
+      <textarea id="sx-tree" rows="7" spellcheck="false" aria-label="${esc(t('syntax.tree_heading'))}">${esc(treePreset)}</textarea>
     </div>
-    <div id="sx-gen-out"></div>
-
-    <details class="wiki-box">
-      <summary>${esc(t('morph.pron.clitic'))}</summary>
-      <div class="box-body">
-        <div class="chips" id="sx-cl-pre">${cliticPresets.map((p, i) => `<button type="button" data-idx="${i}">${esc(p.clitics)}</button>`).join('')}</div>
-        <div class="form-row">
-          <input id="sx-cl-clause" type="text" value="${esc(cliticPresets[0].clause)}" style="flex:1;min-width:180px" aria-label="${esc(t('syntax.input_aria'))}" />
-          <input id="sx-cl-clitics" type="text" value="${esc(cliticPresets[0].clitics)}" style="min-width:120px" aria-label="${esc(t('morph.pron.clitic'))}" />
-          <button type="button" class="btn" id="sx-cl-go">${esc(t('morph.build'))}</button>
-        </div>
-        <div id="sx-cl-out"></div>
-      </div>
-    </details>
+    <div id="sx-tree-out"></div>
 
     <details class="wiki-box">
       <summary>${esc(t('ui.lang.ru'))} · ${esc(t('ui.lang.uk'))} · ${esc(t('ui.lang.be'))} → ${esc(t('ui.lang.qru'))}</summary>
@@ -581,32 +545,6 @@ async function renderSyntaxSpecial(container, ctx, param) {
       </div>
     </details>
 
-    <details class="wiki-box" id="sx-ast-box">
-      <summary>${esc(t('rail.grammar'))} · ${esc(t('rail.syntax'))} (AST)</summary>
-      <div class="box-body">
-        <div class="chips" id="sx-ast-pre"></div>
-        <div class="form-row">
-          <select id="sx-ast-reg" style="max-width:100%" aria-label="${esc(t('article.tab_law'))}">
-            <option value="Plain">${esc(t('ui.layer.Layer1ProtoSlavic'))}</option>
-            <option value="Liturgical">${esc(t('ui.layer.Layer1OcsDoublet'))}</option>
-          </select>
-          <select id="sx-ast-scr" style="max-width:100%" aria-label="${esc(t('appendix.typo.col_lang'))}">
-            <option value="Latin">${esc(t('ui.lang.qru'))} (ASCII)</option>
-            <option value="Cyrillic">${esc(t('ui.lang.cu'))}</option>
-          </select>
-          <select id="sx-ast-foot" aria-label="${esc(t('appendix.typo.col_stress'))}">
-            <option value="">—</option>
-            <option value="Iamb">˘ /</option>
-            <option value="Trochee">/ ˘</option>
-            <option value="Dactyl">/ ˘ ˘</option>
-            <option value="Amphibrach">˘ / ˘</option>
-            <option value="Anapest">˘ ˘ /</option>
-          </select>
-        </div>
-        <div id="sx-ast-out"></div>
-      </div>
-    </details>
-
     <details class="wiki-box" id="sx-reader-box" open>
       <summary>${esc(t('rail.grammar'))} · ${esc(t('rail.bible_corpus'))} (AST)</summary>
       <div class="box-body">
@@ -620,20 +558,6 @@ async function renderSyntaxSpecial(container, ctx, param) {
             <option value="Latin">${esc(t('ui.lang.qru'))} (ASCII)</option>
             <option value="Cyrillic">${esc(t('ui.lang.cu'))}</option>
           </select>
-          <select id="sx-rd-foot" aria-label="${esc(t('appendix.typo.col_stress'))}">
-            <option value="">—</option>
-            <option value="Iamb">˘ /</option>
-            <option value="Trochee">/ ˘</option>
-            <option value="Dactyl">/ ˘ ˘</option>
-            <option value="Amphibrach">˘ / ˘</option>
-            <option value="Anapest">˘ ˘ /</option>
-          </select>
-          <select id="sx-rd-rhyme" aria-label="${esc(t('appendix.typo.col_stress'))}">
-            <option value="None">—</option>
-            <option value="Couplet">AABB</option>
-            <option value="Alternate">ABAB</option>
-            <option value="Enclosed">ABBA</option>
-          </select>
         </div>
         <div id="sx-rd-out"></div>
       </div>
@@ -646,7 +570,7 @@ async function renderSyntaxSpecial(container, ctx, param) {
     const clean = sxIn.value.trim().replace(/^\*+/, '').trim();
     if (!clean) { sxOut.innerHTML = ''; return; }
     try {
-      const res = await ctx.wasm.call('syntax_check', { sentence: clean });
+      const res = await syntax(ctx, 'syntax_check', clean);
       const issues = res.issues || [];
       const tokens = res.tokens || [];
       const bad = new Set(issues.map((it) => it.index));
@@ -660,7 +584,7 @@ async function renderSyntaxSpecial(container, ctx, param) {
         return;
       }
       const fix = msgs.length
-        ? await ctx.wasm.call('syntax_fix', { sentence: clean }).catch(() => null)
+        ? await syntax(ctx, 'syntax_fix', clean).catch(() => null)
         : null;
       const fixHtml = fix?.changed ? `
         <div class="said-box">
@@ -691,74 +615,18 @@ async function renderSyntaxSpecial(container, ctx, param) {
   container.querySelector('#sx-go').onclick = runSyntax;
   await runSyntax();
 
-  let genSeed = 1;
-  const genSeedEl = container.querySelector('#sx-gen-seed');
-  const genOut = container.querySelector('#sx-gen-out');
-  async function runGen() {
+  const treeIn = container.querySelector('#sx-tree');
+  const treeOut = container.querySelector('#sx-tree-out');
+  async function runTree() {
     try {
-      const res = await ctx.wasm.call('generate_sentence', { seed: genSeed });
-      const tokens = res.tokens || [];
-      const morphemes = res.morphemes || [];
-      const glosses = res.glosses || [];
-      const sentence = tokens.join(' ');
-      genSeedEl.textContent = `#${genSeed}`;
-      genOut.innerHTML = `
-        <div class="said-box">${tokens.map((tk) => `<a class="wikilink" href="${articleHash(tk)}">${esc(tk)}</a>`).join(' ')} <button type="button" class="mini-btn speak-btn" data-speak="${esc(sentence)}" aria-pressed="false" aria-label="${esc(sentence)}">♪</button></div>
-        <div class="scroll-x"><table class="wikitable">
-          <tbody>
-            <tr><th>${esc(t('common.word'))}</th>${tokens.map((tk) => `<td><a class="wikilink" href="${articleHash(tk)}"><b>${esc(tk)}</b></a></td>`).join('')}</tr>
-            <tr><th>${esc(t('morph.col_stem'))}</th>${morphemes.map((m) => `<td class="mono">${esc(m)}</td>`).join('')}</tr>
-            <tr><th>${esc(t('common.meaning'))}</th>${glosses.map((g) => `<td class="dim mono">${esc(g)}</td>`).join('')}</tr>
-          </tbody>
-        </table></div>
-        ${res.syntax_tree ? `<pre class="gram-code">${esc(res.syntax_tree)}</pre>` : ''}`;
-    } catch {
-      genOut.innerHTML = `<div class="err-box">${esc(t('syntax.err'))}</div>`;
+      const lines = await ctx.wasm.call('write', { source: treeIn.value });
+      treeOut.innerHTML = `<div class="said-box">${lines.map((l) => `<div>${wikilinkText(l, esc)}</div>`).join('')}</div>`;
+    } catch (err) {
+      treeOut.innerHTML = `<div class="err-box">${esc(err?.message || err)}</div>`;
     }
   }
-  container.querySelector('#sx-gen-go').onclick = () => {
-    genSeed += 1;
-    runGen();
-  };
-  await runGen();
-
-  const clClause = container.querySelector('#sx-cl-clause');
-  const clClitics = container.querySelector('#sx-cl-clitics');
-  const clOut = container.querySelector('#sx-cl-out');
-  async function runClitic() {
-    const clause = clClause.value.trim().split(/\s+/).filter(Boolean);
-    const clitics = clClitics.value.trim().split(/\s+/).filter(Boolean);
-    if (!clause.length && !clitics.length) { clOut.innerHTML = ''; return; }
-    try {
-      const res = await ctx.wasm.call('clitic_place', { clause, clitics });
-      const placed = res.tokens || [];
-      const pos = Number(res.position ?? -1);
-      const clen = (res.cluster || []).length;
-      const issues = res.issues || [];
-      const line = placed.map((tk, i) => {
-        const isCl = i >= pos && i < pos + clen;
-        const label = isCl ? `<b class="gold">${esc(tk)}</b>` : esc(tk);
-        return `<a class="wikilink" href="${articleHash(tk)}">${label}</a>`;
-      }).join(' ');
-      const placedText = placed.join(' ');
-      clOut.innerHTML = `
-        <div class="said-box">${line || '—'}${placedText ? ` <button type="button" class="mini-btn speak-btn" data-speak="${esc(placedText)}" aria-pressed="false" aria-label="${esc(placedText)}">♪</button>` : ''}</div>
-        ${issues.length ? `<div class="err-box">${issues.map((it) => `<div>✗ <b>${esc(placed[it.index] || '')}</b>: ${esc(syntaxIssueText(it.code))}</div>`).join('')}</div>` : ''}`;
-    } catch {
-      clOut.innerHTML = `<div class="err-box">${esc(t('syntax.err'))}</div>`;
-    }
-  }
-  container.querySelector('#sx-cl-pre').onclick = (e) => {
-    const i = e.target.dataset?.idx;
-    if (i !== undefined) {
-      const p = cliticPresets[Number(i)];
-      clClause.value = p.clause;
-      clClitics.value = p.clitics;
-      runClitic();
-    }
-  };
-  container.querySelector('#sx-cl-go').onclick = runClitic;
-  await runClitic();
+  treeIn.oninput = runTree;
+  await runTree();
 
   let mtLexiconPromise = null;
   const loadMtLexicon = () => {
@@ -817,88 +685,9 @@ async function renderSyntaxSpecial(container, ctx, param) {
   container.querySelector('#sx-mt-go').onclick = runMt;
   await runMt();
 
-  const astPre = container.querySelector('#sx-ast-pre');
-  const astReg = container.querySelector('#sx-ast-reg');
-  const astScr = container.querySelector('#sx-ast-scr');
-  const astFoot = container.querySelector('#sx-ast-foot');
-  const astOut = container.querySelector('#sx-ast-out');
-  const astItems = await ctx.wasm.call('ast_showcase', {}).catch(() => []);
-  let astIdx = 0;
-  astPre.innerHTML = astItems.map((it, i) => `<button type="button" data-idx="${i}">${esc(it.title_qru)}</button>`).join('');
-  async function runAst() {
-    const item = astItems[astIdx];
-    if (!item) { astOut.innerHTML = ''; return; }
-    const register = astReg.value;
-    const script = astScr.value;
-    const foot = astFoot.value;
-    try {
-      let realized;
-      let scansion = '';
-      let meterHtml = '';
-      let ok = true;
-      if (foot) {
-        const m = await ctx.wasm.call('optimize_meter', { clause: item.clause, foot, feet: 6, register, script });
-        realized = m.best.realized;
-        scansion = m.best.scansion;
-        meterHtml = `<div class="scroll-x"><table class="wikitable">
-          <thead><tr><th>#</th><th>${esc(t('appendix.typo.col_stress'))}</th><th>${esc(t('ui.lang.qru'))}</th></tr></thead>
-          <tbody>${(m.candidates || []).slice(0, 4).map((c) => `
-            <tr>
-              <td class="mono">${c.cost}</td>
-              <td class="mono gold">${esc(c.scansion)}</td>
-              <td>${script === 'Cyrillic' ? esc(c.realized.surface) : wikilinkText(c.realized.latin, esc)}</td>
-            </tr>`).join('')}
-          </tbody>
-        </table></div>`;
-      } else {
-        const r = await ctx.wasm.call('realize_ast', { clause: item.clause, register, script });
-        realized = r.realized;
-        scansion = r.scansion || '';
-        ok = !(r.check?.issues?.length);
-      }
-      const lineHtml = script === 'Cyrillic'
-        ? `<b>${esc(realized.surface)}</b> <span class="dim">(${wikilinkText(realized.latin, esc)})</span>`
-        : wikilinkText(realized.latin, esc);
-      const tokens = realized.tokens || [];
-      const witnesses = item.witnesses || [];
-      astOut.innerHTML = `
-        <div class="said-box">
-          <div>${lineHtml} <button type="button" class="mini-btn speak-btn" data-speak="${esc(realized.latin)}" aria-pressed="false" aria-label="${esc(realized.latin)}">♪</button> ${ok ? '<span class="gold">✓</span>' : ''}</div>
-          ${scansion ? `<div class="dim mono" style="overflow-wrap:anywhere">${esc(scansion)}</div>` : ''}
-        </div>
-        ${meterHtml}
-        <div class="scroll-x"><table class="wikitable">
-          <thead><tr><th>${esc(t('common.word'))}</th><th>${esc(t('appendix.col.col_lemmas'))}</th><th>${esc(t('article.col_case'))}</th><th>${esc(t('morph.col_stem'))}</th></tr></thead>
-          <tbody>${tokens.map((tk) => {
-            const feats = [tk.pos, tk.case, tk.number, tk.gender, tk.person].filter(Boolean).map(fmtFeature).join(' · ');
-            const syl = (tk.syllables || []).map((s, si) => (si === tk.stress_syllable && !tk.is_clitic ? `<b>${esc(s)}</b>` : esc(s))).join('·');
-            return `<tr>
-              <td><a class="wikilink" href="${articleHash(tk.surface)}"><b>${esc(tk.surface)}</b></a></td>
-              <td><a class="wikilink" href="${articleHash(tk.lemma)}">${esc(tk.lemma)}</a></td>
-              <td class="dim">${esc(feats)}</td>
-              <td class="mono">${syl || '—'}</td>
-            </tr>`;
-          }).join('')}</tbody>
-        </table></div>
-        ${witnesses.length ? `<div class="said-box dim" style="overflow-wrap:anywhere">${witnesses.map((w) => `<code>${esc(w.ast_path)}</code> → <b>${esc(w.surface)}</b> (${esc([w.case, w.number].filter(Boolean).map(fmtFeature).join(' · '))})`).join(' · ')}</div>` : ''}`;
-    } catch {
-      astOut.innerHTML = `<div class="err-box">${esc(t('syntax.err'))}</div>`;
-    }
-  }
-  astPre.onclick = (e) => {
-    const i = e.target.dataset?.idx;
-    if (i !== undefined) { astIdx = Number(i); runAst(); }
-  };
-  astReg.onchange = runAst;
-  astScr.onchange = runAst;
-  astFoot.onchange = runAst;
-  await runAst();
-
   const rdWorks = container.querySelector('#sx-rd-works');
   const rdReg = container.querySelector('#sx-rd-reg');
   const rdScr = container.querySelector('#sx-rd-scr');
-  const rdFoot = container.querySelector('#sx-rd-foot');
-  const rdRhyme = container.querySelector('#sx-rd-rhyme');
   const rdOut = container.querySelector('#sx-rd-out');
   let rdIdx = 0;
   let rdRuleIdx = -1;
@@ -907,34 +696,13 @@ async function renderSyntaxSpecial(container, ctx, param) {
   async function runReader() {
     const register = rdReg.value;
     const script = rdScr.value;
-    const foot = rdFoot.value;
-    const rhyme = rdRhyme.value;
     try {
       const works = await ctx.wasm.call('ast_reader', { register, script });
       if (!Array.isArray(works) || !works.length) { rdOut.innerHTML = ''; return; }
       if (rdIdx >= works.length) rdIdx = 0;
       rdWorks.innerHTML = works.map((w, i) => `<button type="button" data-idx="${i}" data-on="${i === rdIdx ? 1 : 0}">${esc(w.title_qru)}</button>`).join('');
       const work = works[rdIdx];
-      let verses = work.verses || [];
-      let stanzaMeta = '';
-      if (foot && verses.length) {
-        const st = await ctx.wasm.call('optimize_stanza', {
-          clauses: verses.map((v) => v.clause),
-          foot,
-          feet: 5,
-          rhyme,
-          register,
-          script,
-        });
-        verses = (st.lines || []).map((ln, i) => ({
-          ref_label: verses[i]?.ref_label || String(i + 1),
-          clause: verses[i]?.clause,
-          realized: ln.realized,
-          scansion: ln.scansion,
-        }));
-        stanzaMeta = `<div class="dim mono">${esc(t('appendix.typo.col_stress'))}: ${st.total_cost}${st.total_rhyme_pairs ? ` · ${st.matched_rhyme_pairs}/${st.total_rhyme_pairs}` : ''}</div>`;
-      }
-
+      const verses = work.verses || [];
       const rules = work.rules || [];
       if (rdRuleIdx >= rules.length) rdRuleIdx = -1;
       const activeRule = rdRuleIdx >= 0 ? rules[rdRuleIdx] : null;
@@ -976,14 +744,12 @@ async function renderSyntaxSpecial(container, ctx, param) {
 
       rdOut.innerHTML = `
         <div class="dim" style="margin:6px 0">${esc(work.subtitle_qru)}</div>
-        ${stanzaMeta}
         <div class="said-box" style="display:flex;flex-direction:column;gap:8px">
           ${verses.map((v, vi) => `
             <div style="overflow-wrap:anywhere">
               <span class="mono dim">${esc(v.ref_label)}</span>
               ${renderVerseTokens(v, vi)}
               <button type="button" class="mini-btn speak-btn" data-speak="${esc(v.realized.latin)}" aria-pressed="false" aria-label="${esc(v.realized.latin)}">♪</button>
-              ${foot ? `<div class="mono dim" style="font-size:0.85em">${esc(v.scansion)}</div>` : ''}
             </div>`).join('')}
         </div>
         ${glossHtml}
@@ -1017,7 +783,5 @@ async function renderSyntaxSpecial(container, ctx, param) {
   };
   rdReg.onchange = runReader;
   rdScr.onchange = runReader;
-  rdFoot.onchange = runReader;
-  rdRhyme.onchange = runReader;
   await runReader();
 }

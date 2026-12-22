@@ -18,19 +18,16 @@ use std::env;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use slovnik_compile::{
-    CompileConfig, CompileError, emit_kornjeslov_basis_from_site_data, emit_roots, guess, origin, run_full_build,
-};
+use slovnik_compile::{CompileConfig, CompileError, emit_roots, guess, origin, run_full_build};
 
 fn print_usage() {
     eprintln!(
-        "Usage: slovnik-compile --dumps-dir <dir> --bibles-dir <dir> --out-dir <dir> [--verify-manifest] [--max-entries-per-lang N]\n       slovnik-compile --emit-kornjeslov-basis <site-data-dir>\n       slovnik-compile --dumps-dir <dir> --emit-roots <site-data-dir>\n       slovnik-compile --dumps-dir <dir> --emit-origins <file.jsonl>"
+        "Usage: slovnik-compile --dumps-dir <dir> --bibles-dir <dir> --out-dir <dir> [--verify-manifest] [--max-entries-per-lang N]\n       slovnik-compile --dumps-dir <dir> --emit-roots <site-data-dir>\n       slovnik-compile --dumps-dir <dir> --emit-origins <file.jsonl>"
     );
 }
 
 enum CliAction {
     Full(CompileConfig),
-    BasisOnly(PathBuf),
     RootsOnly { dumps: PathBuf, site_data: PathBuf },
     Origins { dumps: PathBuf, out: PathBuf },
     Answers { dumps: PathBuf, out: PathBuf },
@@ -40,7 +37,6 @@ fn parse_args() -> Result<CliAction, CompileError> {
     let mut dumps_dir: Option<PathBuf> = None;
     let mut bibles_dir: Option<PathBuf> = None;
     let mut out_dir: Option<PathBuf> = None;
-    let mut basis_dir: Option<PathBuf> = None;
     let mut roots_dir: Option<PathBuf> = None;
     let mut origins_out: Option<PathBuf> = None;
     let mut answers_out: Option<PathBuf> = None;
@@ -50,14 +46,6 @@ fn parse_args() -> Result<CliAction, CompileError> {
     let mut args = env::args().skip(1);
     while let Some(arg) = args.next() {
         match arg.as_str() {
-            "--emit-kornjeslov-basis" => {
-                let val = args.next().ok_or_else(|| {
-                    CompileError::CliUsage(
-                        "--emit-kornjeslov-basis requires a path argument".to_owned(),
-                    )
-                })?;
-                basis_dir = Some(PathBuf::from(val));
-            }
             "--emit-roots" => {
                 let val = args.next().ok_or_else(|| {
                     CompileError::CliUsage("--emit-roots requires a path argument".to_owned())
@@ -116,10 +104,6 @@ fn parse_args() -> Result<CliAction, CompileError> {
                 return Err(CompileError::CliUsage(format!("unknown argument: {other}")));
             }
         }
-    }
-
-    if let Some(dir) = basis_dir {
-        return Ok(CliAction::BasisOnly(dir));
     }
 
     let dumps_dir = dumps_dir
@@ -182,9 +166,7 @@ fn main() -> ExitCode {
             }
         }
         CliAction::Origins { dumps, out } => {
-            match origin::Graph::load(&dumps)
-                .and_then(|graph| origin::emit_origins(&graph, &out))
-            {
+            match origin::Graph::load(&dumps).and_then(|graph| origin::emit_origins(&graph, &out)) {
                 Ok(summary) => {
                     println!("slovnik-compile origins complete: {summary}");
                     ExitCode::SUCCESS
@@ -198,19 +180,6 @@ fn main() -> ExitCode {
         CliAction::RootsOnly { dumps, site_data } => match emit_roots(&dumps, &site_data) {
             Ok(summary) => {
                 println!("slovnik-compile roots complete: {summary}");
-                ExitCode::SUCCESS
-            }
-            Err(e) => {
-                eprintln!("error: {e}");
-                ExitCode::FAILURE
-            }
-        },
-        CliAction::BasisOnly(site_data_dir) => match emit_kornjeslov_basis_from_site_data(&site_data_dir) {
-            Ok(roots) => {
-                println!(
-                    "slovnik-compile kornjeslov_basis complete: {roots} irreducible roots written to {}/stations/kornjeslov_basis.json",
-                    site_data_dir.display()
-                );
                 ExitCode::SUCCESS
             }
             Err(e) => {

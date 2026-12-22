@@ -5,7 +5,7 @@
 
 import { buildLiveParadigmHtml, gramLabel, LAYER_RANK } from './article.js';
 import { articleHash } from './data.js';
-import { syntaxIssueText } from './special.js';
+import { syntax, syntaxIssueText } from './special.js';
 import { appendixHash, t } from './strings.js';
 
 const KIND_KEYS = [
@@ -209,7 +209,7 @@ const PROBES = {
       const { esc } = ctx;
       const clean = val.replace(/^\*+/, '').trim();
       if (!clean) return '';
-      const res = await ctx.wasm.call('syntax_check', { sentence: clean });
+      const res = await syntax(ctx, 'syntax_check', clean);
       const issues = res.issues || [];
       const tokens = res.tokens || [];
       const bad = new Set(issues.map((it) => it.index));

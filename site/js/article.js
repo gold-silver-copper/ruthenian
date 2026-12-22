@@ -307,8 +307,8 @@ export async function renderArticle(container, ctx, rawWord, subTab = ROUTES.sub
             ${p.tier_qru ? ` · <span class="dim">${esc(p.tier_qru)}</span>` : ''}
             ${p.confidence_qru ? ` · <span class="dim">${esc(p.confidence_qru)}</span>` : ''}.
             ${p.source_etymon ? ` ${esc(t('article.etym_root'))} ${proto ? `<a class="wikilink" href="${articleHash(proto)}">${esc(p.source_etymon)}</a>` : `<code>${esc(p.source_etymon)}</code>`}.` : ''}
-            ${p.pie_root ? ` ${esc(t('article.etym_pie'))} <button type="button" data-root="${esc(p.pie_root)}">${esc(p.pie_root)}</button>.` : ''}
-            ${p.pbs_etymon ? ` ${esc(t('article.etym_pbs'))} <button type="button" data-root="${esc(p.pbs_etymon)}">${esc(p.pbs_etymon)}</button>.` : ''}
+            ${p.pie_root ? ` ${esc(t('article.etym_pie'))} <b>${esc(p.pie_root)}</b>.` : ''}
+            ${p.pbs_etymon ? ` ${esc(t('article.etym_pbs'))} <b>${esc(p.pbs_etymon)}</b>.` : ''}
             ${p.ocs_doublet ? ` ${esc(t('article.etym_ocs'))} <a class="wikilink" href="${articleHash(p.ocs_doublet)}">${esc(p.ocs_doublet)}</a>.` : ''}
             ${p.doublet_of ? ` ${esc(t('article.etym_doublet_of'))} <a class="wikilink" href="${articleHash(p.doublet_of)}">${esc(p.doublet_of)}</a>.` : ''}
           </p>
@@ -373,7 +373,6 @@ export async function renderArticle(container, ctx, rawWord, subTab = ROUTES.sub
     ` : ''}
     ${sectionsHtml.join('<div class="rope" aria-hidden="true">─•─•─•─•─╬─•─•─•─•─</div>')}
     ${!ctx.nested && showAll ? `
-      <details class="wiki-box" data-compare="${esc(word)}"><summary>${esc(t('rail.roots_dialects'))}</summary></details>
       <details class="wiki-box" data-corpus="${esc(ctx.surface || word)}"><summary>${esc(t('rail.bible_corpus'))}</summary></details>
     ` : ''}
     ${ctx.nested ? '' : `

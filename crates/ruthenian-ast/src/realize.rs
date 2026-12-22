@@ -1010,17 +1010,15 @@ impl Plan {
         if !self.cluster.is_empty() {
             let words: Vec<_> = tokens.iter().map(|t| t.token.surface.as_str()).collect();
             let clitics: Vec<_> = self.cluster.iter().map(|t| t.surface.as_str()).collect();
-            let verbal: Vec<usize> = tokens
-                .iter()
-                .enumerate()
-                .filter(|(_, t)| {
-                    ["predicate.verb", "predicate.tense"]
-                        .iter()
-                        .any(|p| t.token.ast_path.ends_with(p))
-                })
-                .map(|(i, _)| i)
-                .collect();
-            let placement = slovnik_ling::place_clitics_in(&words, &verbal, &clitics);
+            // Drjevo uzze znajet svoji slova: `pij` jest glagol, a nje prilagatjeljnoje.
+            let mut lexicon = slovnik_ling::Lexicon::new();
+            for t in &tokens {
+                lexicon
+                    .entry(t.token.lemma.clone())
+                    .or_default()
+                    .push(t.token.pos);
+            }
+            let placement = slovnik_ling::place_clitics(&words, &lexicon, &clitics);
             let mut cluster = self.cluster.clone();
             cluster.sort_by_key(|t| {
                 placement
@@ -1115,23 +1113,6 @@ pub fn realize_sentence<L, R: ResolveLexeme<L>>(
     text.surface.push(mark);
     text
 }
-/// Sojedinjajet prjedlozzenija v tjekst.
-pub fn realize_document<L, R: ResolveLexeme<L>>(
-    d: &Document<L>,
-    lex: &R,
-    cfg: &RealizeConfig,
-) -> RealizedText {
-    let mut text = RealizedText::default();
-    for (i, s) in d.sentences.iter().enumerate() {
-        text.append(
-            realize_sentence(s, lex, cfg),
-            " ",
-            &format!("sentences[{i}]."),
-        );
-    }
-    text
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

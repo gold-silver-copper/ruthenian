@@ -142,7 +142,7 @@ pub struct MorphAnalysis {
 }
 impl MorphAnalysis {
     /// Rozbor bjez priznakov.
-    fn new(lemma: &str, pos: Pos, form: &str) -> Self {
+    pub(crate) fn new(lemma: &str, pos: Pos, form: &str) -> Self {
         Self {
             lemma: lemma.into(),
             pos,
@@ -986,7 +986,15 @@ mod tests {
         }
         require("hotisz", "hotjetj", Pos::Verb, "present");
         for inf in [
-            "idti", "jesti", "njesti", "vjesti", "vjezti", "mogti", "pomogti", "pjekti", "tjekti",
+            "idti",
+            "jesti",
+            "njesti",
+            "vjesti",
+            "vjezti",
+            "mogti",
+            "pomogti",
+            "pjekti",
+            "tjekti",
             "bjerjegti",
         ] {
             require(inf, inf, Pos::Verb, "infinitive");

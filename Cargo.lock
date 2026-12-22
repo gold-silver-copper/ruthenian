@@ -78,34 +78,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0e9c71c2167ca323c882b99918929403426e2373ea17242ff5653e0d5e1058be"
 
 [[package]]
-name = "flexion"
-version = "0.2.0"
-source = "git+https://github.com/gold-silver-copper/flexion.git?rev=c8d1a9fd2c4e98ea97741828f130bf76111549b6#c8d1a9fd2c4e98ea97741828f130bf76111549b6"
-dependencies = [
- "flexion-macros",
- "serde",
- "sound-law",
- "sound-law-macros",
- "unicode-normalization",
-]
-
-[[package]]
-name = "flexion-learn"
-version = "0.2.0"
-source = "git+https://github.com/gold-silver-copper/flexion.git?rev=c8d1a9fd2c4e98ea97741828f130bf76111549b6#c8d1a9fd2c4e98ea97741828f130bf76111549b6"
-dependencies = [
- "flexion",
- "serde",
- "sound-law",
- "unicode-normalization",
-]
-
-[[package]]
-name = "flexion-macros"
-version = "0.1.0"
-source = "git+https://github.com/gold-silver-copper/flexion.git?rev=c8d1a9fd2c4e98ea97741828f130bf76111549b6#c8d1a9fd2c4e98ea97741828f130bf76111549b6"
-
-[[package]]
 name = "generic-array"
 version = "0.14.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -273,17 +245,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "slovnik-flexion-eval"
-version = "0.1.0"
-dependencies = [
- "flexion",
- "flexion-learn",
- "ruthenian-core",
- "serde",
- "serde_json",
-]
-
-[[package]]
 name = "slovnik-interface"
 version = "0.1.0"
 dependencies = [
@@ -333,17 +294,6 @@ dependencies = [
 name = "sound-law"
 version = "0.1.0"
 source = "git+https://github.com/gold-silver-copper/flexion.git?rev=c8d1a9fd2c4e98ea97741828f130bf76111549b6#c8d1a9fd2c4e98ea97741828f130bf76111549b6"
-dependencies = [
- "serde",
-]
-
-[[package]]
-name = "sound-law-macros"
-version = "0.1.0"
-source = "git+https://github.com/gold-silver-copper/flexion.git?rev=c8d1a9fd2c4e98ea97741828f130bf76111549b6#c8d1a9fd2c4e98ea97741828f130bf76111549b6"
-dependencies = [
- "sound-law",
-]
 
 [[package]]
 name = "syn"
