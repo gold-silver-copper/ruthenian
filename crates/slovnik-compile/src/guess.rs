@@ -118,8 +118,8 @@ impl Tally {
 enum Clue {
     /// Pravilo slovotvorenijego, obszczij smysl i dolgota osnovy.
     Formation(usize, Option<bool>, Option<usize>),
-    /// Sestrinskoje slovo: tocznoje napisanije, smysl, klas, dolgota, prajazyk.
-    Sister(bool, bool, bool, usize, bool),
+    /// Sestrinskoje slovo: razlicije zapisi, smysl, klas, dolgota, prajazyk.
+    Sister(usize, bool, bool, usize, bool),
     /// Mjezzdunarodnoje slovo: razlicije kostjaka, jego dolgota, bukva v bukvu.
     Loan(usize, usize, bool),
 }
@@ -730,13 +730,14 @@ impl<'g> Guesser<'g> {
             if b == i || other.lang == word.lang {
                 continue;
             }
-            let exact = other.spelled == word.spelled;
+            // Odin kostjak jeszcze nje jest odno slovo: `kapatj`, `kopatj`.
+            let apart = distance(&other.spelled, &word.spelled).min(3);
             let sense = !word.senses.is_disjoint(&other.senses);
-            if !exact && !sense {
+            if apart > 0 && !sense {
                 continue;
             }
             let clue = Clue::Sister(
-                exact,
+                apart,
                 sense,
                 other.pos == word.pos,
                 word.bones.len().min(5),
