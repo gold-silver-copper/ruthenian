@@ -208,7 +208,19 @@ pub fn long_adjective_citation(word: &str, pos: &str, provenance: &Provenance) -
 /// - a verb in a vowel and `-itj`: the `j` of the stem is heard, `svoj` gives `prisvojitj`.
 pub fn lawful_spelling(word: String, pos: &str, real_y: bool) -> String {
     const VOWELS: [char; 6] = ['a', 'e', 'i', 'o', 'u', 'y'];
-    let mut word = word;
+    // No word begins with `y`: `йети` is `jeti`, Ukrainian `индик` is `indik`.
+    let mut word = match word.strip_prefix(['y', 'Y']) {
+        Some(rest) if rest.starts_with(VOWELS) => {
+            format!("{}{rest}", if word.starts_with('Y') { "J" } else { "j" })
+        }
+        Some(rest) if rest.len() > 1 && !word.starts_with("yj") => {
+            format!("{}{rest}", if word.starts_with('Y') { "I" } else { "i" })
+        }
+        _ => word,
+    };
+    // `c` is hard or soft by its place, and `e` after it is `je` as after every consonant but a
+    // hush: Polish `proces` is `procjes`, like `cjelj` and `cjentr`.
+    word = word.replace("ce", "cje").replace("Ce", "Cje");
     if !real_y {
         for (from, to) in [
             ("yzm", "izm"),
@@ -281,8 +293,8 @@ pub fn participle_with_one_n(
     let participle = if let Some(theme) = low.strip_suffix("an") {
         verb(&format!("{theme}atj"))
     } else {
-        let root = low.strip_suffix("jen").or(low.strip_suffix("en"))?;
-        // `-jen-` softens the consonant of the verb: `ljubljen` from `ljubitj`.
+        // `-jen-` softens the consonant of the verb: `ljubljen` from `ljubitj`. The `j` may be
+        // the verb's own: `rozdvojen` from `rozdvojitj`.
         let softened = [
             ("bl", "b"),
             ("pl", "p"),
@@ -290,20 +302,23 @@ pub fn participle_with_one_n(
             ("ml", "m"),
             ("fl", "f"),
             ("szcz", "st"),
+            ("szcz", "t"),
             ("zzd", "d"),
             ("zz", "d"),
             ("zz", "z"),
             ("sz", "s"),
             ("cz", "t"),
             ("tcz", "t"),
-            ("szcz", "t"),
         ];
-        let plain = softened
-            .iter()
-            .filter_map(|(soft, hard)| Some(format!("{}{hard}", root.strip_suffix(soft)?)));
-        std::iter::once(root.to_owned())
-            .chain(plain)
-            .any(|root| verb(&format!("{root}itj")) || verb(&format!("{root}jetj")))
+        let roots = [low.strip_suffix("jen"), low.strip_suffix("en")];
+        roots.into_iter().flatten().any(|root| {
+            let plain = softened
+                .iter()
+                .filter_map(|(soft, hard)| Some(format!("{}{hard}", root.strip_suffix(soft)?)));
+            std::iter::once(root.to_owned())
+                .chain(plain)
+                .any(|root| verb(&format!("{root}itj")) || verb(&format!("{root}jetj")))
+        })
     };
     participle.then(|| format!("{}{tail}", stem.strip_suffix('n').unwrap_or(stem)))
 }
@@ -569,6 +584,9 @@ mod tests {
     fn a_source_spelling_does_not_outlive_its_language() {
         for (real_y, pos, word, lawful) in [
             (false, "adj", "studjentskyj", "studjentskij"),
+            (true, "noun", "proces", "procjes"),
+            (true, "noun", "indjeks", "indjeks"),
+            (true, "noun", "yndik", "indik"),
             (false, "noun", "absolutyzm", "absolutizm"),
             (false, "adj", "statystycznyj", "statisticznyj"),
             (false, "adj", "stycznyj", "stycznyj"),
@@ -590,6 +608,7 @@ mod tests {
             "ljubitj",
             "povysitj",
             "koritj",
+            "rozdvojitj",
         ];
         for (word, one) in [
             ("njeozzidannyj", Some("njeozzidanyj")),
@@ -597,6 +616,7 @@ mod tests {
             ("rozdjeljennyj", Some("rozdjeljenyj")),
             ("ljubljennyj", Some("ljubljenyj")),
             ("povyszenno", Some("povyszeno")),
+            ("rozdvojennyj", Some("rozdvojenyj")),
             ("vojennyj", None),
             ("strannyj", None),
             ("korjennyj", None),

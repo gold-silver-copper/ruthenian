@@ -264,13 +264,12 @@ fn lawful_prefix(
     source: &str,
     spelled: &str,
     built: &BTreeMap<(String, String), Vec<EntryKey>>,
-    respelled: &BTreeMap<(String, String), Vec<usize>>,
 ) -> Option<String> {
     if source.contains([' ', '-']) {
         return None;
     }
     let key = |rest: &str| (lang.to_owned(), rest.to_owned());
-    let is_word = |rest: &str| built.contains_key(&key(rest)) || respelled.contains_key(&key(rest));
+    let is_word = |rest: &str| built.contains_key(&key(rest));
     let nominal = NOUN_PREFIX_SPELLINGS
         .iter()
         .filter(|(langs, ..)| langs.split(' ').any(|l| l == lang))
@@ -375,9 +374,17 @@ fn lawful_h(
     lang: &str,
     source: &str,
     spelled: &str,
+    donor: Option<&str>,
     built: &BTreeMap<(String, String), Vec<EntryKey>>,
 ) -> Option<String> {
     let rest = spelled.strip_prefix('g')?;
+    // The donor of the word itself speaks first: `габитус` from `habitus`.
+    if let Some((from @ ("la" | "grc"), form)) = donor.and_then(|donor| donor.split_once(':'))
+        && let Some(loan) = adopt(from, form, None, None, "noun")
+    {
+        let breathes = loan.ruthenian.to_lowercase().starts_with('h');
+        return breathes.then(|| format!("h{rest}"));
+    }
     let near = relatives(lang, source, 5, built, |_| true);
     let classical =
         |(_, _, etymon): &EntryKey| ["grc:", "la:"].iter().any(|donor| etymon.contains(donor));
@@ -739,26 +746,46 @@ fn never_had_jer(lang: &str, attested: &str, suffix: &str) -> bool {
     stem.strip_suffix(sonorants).is_some_and(closed) || soft_sign()
 }
 
+/// Whether an etymology `ru:word (base+-suffix)` adds the adjective suffix `-н-` to a base that is
+/// no verb: `здоровый+-енный`, `намерение+-ный`.
+fn adjective_of_a_noun(etymon: &str) -> bool {
+    let Some((base, suffix)) = etymon
+        .split_once('(')
+        .and_then(|(_, parts)| parts.trim_end_matches(')').split_once("+-"))
+    else {
+        return false;
+    };
+    let accent = |c: &char| !matches!(c, '\u{0300}' | '\u{0301}');
+    let plain: String = base.chars().filter(accent).collect();
+    let verb = ["ть", "ти", "ться", "ць", "ć", "t", "ti"]
+        .iter()
+        .any(|end| plain.ends_with(end));
+    !verb && suffix.contains(['н', 'n'])
+}
+
+/// Whether the attested word shows a glide right before the suffix: `партийный`, `соловейко`,
+/// but `безлюдный`. Only the last such place counts: `hiszpański` has an `is` that is no seam.
+fn shows_glide(lang: &str, attested: &str, suffix: &str) -> bool {
+    let vowels = ['a', 'e', 'i', 'o', 'u', 'y'];
+    let word = slavic_ortho_to_ruthenian(lang, attested).to_lowercase();
+    let head = suffix.get(..2).unwrap_or(suffix);
+    let seam = word
+        .rfind(head)
+        .or_else(|| word.rfind(head.get(..1).unwrap_or(head)));
+    let before = seam.and_then(|at| word.get(..at)).unwrap_or("");
+    let glide = before.strip_suffix('j');
+    before.ends_with('i') || glide.is_some_and(|open| open.ends_with(vowels))
+}
+
 /// The stem of a noun in `-ija`, `-ije` before a consonant. The glide stays only where the
 /// attested word has it: `партийный`, `австрийка`, but `безлюдный`, `эстонка`.
 fn without_glide<'a>(lang: &str, attested: &str, stem: &'a str, suffix: &str) -> &'a str {
     let vowels = ['a', 'e', 'i', 'o', 'u', 'y'];
-    let Some(short) = stem.strip_suffix("ij").filter(|s| s.contains(vowels)) else {
-        return stem;
-    };
-    let Some(next) = suffix
-        .chars()
-        .next()
-        .filter(|c| !vowels.contains(c) && *c != 'j')
-    else {
-        return stem;
-    };
-    let word = slavic_ortho_to_ruthenian(lang, attested);
-    let shown = word.match_indices(['i', 'j']).any(|(at, _)| {
-        let (head, tail) = word.split_at(at);
-        tail[1..].starts_with(next) && (tail.starts_with('i') || head.ends_with(vowels))
-    });
-    if shown { stem } else { short }
+    let consonant = !suffix.starts_with(vowels) && !suffix.starts_with('j');
+    match stem.strip_suffix("ij").filter(|s| s.contains(vowels)) {
+        Some(short) if consonant && !shows_glide(lang, attested, suffix) => short,
+        _ => stem,
+    }
 }
 
 /// Whether the attested word is its base with the last vowel, and then the suffix.
@@ -838,9 +865,16 @@ fn try_replay_derivation(
         }
         if part.ends_with('-') && !part.starts_with('-') {
             let spelling = normalize_lookup_key(lang, part.trim_end_matches('-'));
-            let verbal = verb_prefixes(lang)
-                .into_iter()
-                .find(|(sp, _)| pos == "verb" && *sp == spelling);
+            let verbal = verb_prefixes(lang).into_iter().find(|(sp, qru)| {
+                // A noun shows it too, where the prefix ends in a consonant (`всполох`) or
+                // Belarusian writes its `о` as `а` (`пагляд`). `пра-` is also a prefix of its own
+                // (`прадзед`).
+                let open = qru.ends_with(['a', 'e', 'i', 'o', 'u', 'y']);
+                let long = sp.chars().count() >= 2
+                    && !qru.ends_with(['s', 'v'])
+                    && (!open || lang == "be" && *sp != "пра");
+                *sp == spelling && (pos == "verb" || long)
+            });
             prefixes.push(verbal.map_or_else(
                 || map_slavic_prefix_to_qru(lang, part),
                 |(_, qru)| qru.to_owned(),
@@ -932,7 +966,14 @@ fn try_replay_derivation(
         let base_stem = verb_stem
             .or_else(|| uninflected.then_some(formed.as_str()))
             .or_else(|| formed.strip_suffix("yj"))
-            .or_else(|| formed.strip_suffix("ij"))
+            .or_else(|| {
+                // `solovij` is no adjective: the word before `-ko` still shows its glide.
+                let glide = suffixes.first().is_some_and(|suffix| {
+                    !suffix.starts_with(['a', 'e', 'i', 'o', 'u', 'y'])
+                        && shows_glide(lang, attested, suffix)
+                });
+                formed.strip_suffix("ij").filter(|_| !glide)
+            })
             // After a vowel `j` is a consonant of the stem (`zmija`, `zmij-ka`);
             // after a consonant it only marks softness.
             .or_else(|| {
@@ -2368,7 +2409,7 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
         let source = normalize_lookup_key(&item.lang, &item.raw_word);
         let qru_w = native
             .then(|| {
-                lawful_prefix(&item.lang, &source, &qru_w, &slavic_to_qru, &pending_lookup)
+                lawful_prefix(&item.lang, &source, &qru_w, &slavic_to_qru)
                     .or_else(|| own_prefix(spelling, &qru_w))
             })
             .flatten()
@@ -2377,7 +2418,14 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
             .then(|| lawful_orz_root(&item.lang, &source, &qru_w, &slavic_to_qru))
             .flatten()
             .unwrap_or(qru_w);
-        let qru_w = lawful_h(&item.lang, &source, &qru_w, &slavic_to_qru).unwrap_or(qru_w);
+        let qru_w = lawful_h(
+            &item.lang,
+            &source,
+            &qru_w,
+            item.loan.as_deref(),
+            &slavic_to_qru,
+        )
+        .unwrap_or(qru_w);
         let qru_w = single_s(qru_w);
         let (layer, conf) = if was_aligned {
             (Layer::Layer5FallbackAligned, Confidence::CognateAligned)
@@ -2467,9 +2515,25 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
             || ["ru", "uk"]
                 .iter()
                 .any(|lang| entry.provenance.attested_sources.contains_key(*lang));
-        let new_word = lawful_spelling(new_word, &pos, real_y);
+        // A suffix (`-ывать`) is no beginning of a word.
+        let sources = entry.provenance.attested_sources.values().flatten();
+        let affix = sources.into_iter().any(|word| word.starts_with('-'));
+        let new_word = if affix {
+            new_word
+        } else {
+            lawful_spelling(new_word, &pos, real_y)
+        };
         let new_word = match entry.provenance.layer {
             Layer::Layer1ProtoSlavic => new_word,
+            // `-енный`, `-ный` after an adjective or a noun make no participle: `здоровенный`.
+            _ if entry
+                .provenance
+                .source_etymon
+                .as_deref()
+                .is_some_and(adjective_of_a_noun) =>
+            {
+                new_word
+            }
             _ => participle_with_one_n(
                 &new_word,
                 |verb| verbs.contains(verb),
@@ -2841,7 +2905,6 @@ mod tests {
         ] {
             built.insert(("ru".to_owned(), source.to_owned()), key(word));
         }
-        let respelled = std::collections::BTreeMap::new();
         for (source, spelled, lawful) in [
             ("исчерпывать", "isczerpyvatj", Some("izczerpyvatj")),
             ("беспорядок", "bjesporjadok", Some("bjezporjadok")),
@@ -2851,7 +2914,7 @@ mod tests {
             ("история", "istorija", None),
             ("расовый", "rasovyj", None),
         ] {
-            let found = super::lawful_prefix("ru", source, spelled, &built, &respelled);
+            let found = super::lawful_prefix("ru", source, spelled, &built);
             assert_eq!(found.as_deref(), lawful, "{source}");
         }
     }
