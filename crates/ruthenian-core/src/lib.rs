@@ -188,7 +188,7 @@
 //! §10.1a); vozvratnoje `sja` kak svobodnaja klitika (§5.2); vid, s dvoma
 //! hranimymi klasoma (§7.2, §7.2a); opisatjeljnyje proszedszije formy (§7.1);
 //! jedinstvjennyj pluskvamperfekt (§7.7); povjelitjeljnoje naklonjenije
-//! trjetogo licogo (§7.10); sjedmj slovarnyh istocznikov s urovnjami (§12.1);
+//! trjetjego licogo (§7.10); sjedmj slovarnyh istocznikov s urovnjami (§12.1);
 //! i sposob vosstanovljenijego s oporoj na russkij jazyk (§12.2).
 //!
 //! **Zakryto dlja vosstanovljenijego.** Srjednij zalog: on jest utratjen v
@@ -231,7 +231,7 @@
 //!   mjesto v prjedlozzeniji.
 //!
 //! - **Uslovija palatalizacij.** §2.4 davajet vyvody, no nje davajet uslovijev,
-//!   otnositjeljnoj hronologijy i pricziny, po kotoroj vtoraja i trjetja
+//!   otnositjeljnoj hronologijy i pricziny, po kotoroj vtoraja i trjetjaja
 //!   palatalizacija davajetje tje zze soglasnyje.
 //!   `Lunt, OCS Grammar, §3. Shevelov, A Prehistory of Slavic, chs. 20–22.`
 //!
@@ -281,7 +281,7 @@ pub mod verb;
 pub use adjective::{Adjective, adjective, comparative, short_adjective, superlative};
 pub use grammar::{Animacy, Case, Gender, Number, Person};
 pub use noun::{Noun, Reading, noun};
-pub use numeral::{numeral, ordinal};
+pub use numeral::{is_ordinal, numeral, ordinal};
 pub use pronoun::{
     clitic_pronoun, clitic_reflexive, possessive, pronominal, pronoun, pronoun_paradigm, reflexive,
     reflexive_possessive, relative, short_possessive, short_reflexive_possessive, that, this, what,

@@ -207,7 +207,7 @@ use crate::spelling::{Palatal, join, palatalize};
 
 /// Kotoryj iz czetyrjem naborom okonczanijev prinimajet citatnaja forma.
 ///
-/// Vtoroje sklonjenije rozliczajet rod, a pjervoje i trjetoje jego nje
+/// Vtoroje sklonjenije rozliczajet rod, a pjervoje i trjetjeje jego nje
 /// rozliczajetje. Potomu to pjerjeczisljenije jest sklonjenije i toljko to
 /// rozliczije rodogo, kotoroje jest vazzno.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -219,7 +219,7 @@ pub(crate) enum Set {
     /// §3.5 — pjervoje sklonjenije, suszczestvitjeljnyje na `-a`: `zzena`,
     /// `kniga`, `zjemlja`, `nacija`, `sluga'`.
     I,
-    /// §3.6 — trjetoje sklonjenije, zzenskij rod na soglasnyj: `notczj'`,
+    /// §3.6 — trjetjeje sklonjenije, zzenskij rod na soglasnyj: `notczj'`,
     /// `kostj'`.
     Iii,
 }
@@ -687,7 +687,7 @@ crate::dsl::paradigm! {
         loc: (Second "i"),   "u",           "ah";
     ];
 
-    /// §3.6 — trjetoje sklonjenije, nasljedovannoje praindojevropjejskoje
+    /// §3.6 — trjetjeje sklonjenije, nasljedovannoje praindojevropjejskoje
     /// sklonjenije `i`-osnovov. `notczj'`, `kostj'`.
     ///
     /// Tu nje jest pary tvjerdogo i mjagkogo rjadogo: okonczanija jesut sobstvjennyje, i

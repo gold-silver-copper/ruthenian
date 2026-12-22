@@ -497,6 +497,24 @@ fn keeps_infinitive_stem(lang: &str, attested: &str, verb: &str, suffix: &str) -
         })
 }
 
+/// Whether the attested word shows that no jer stood between the last two consonants of its
+/// stem: `рейнский` from `Рейн` has none, `деревенский` and `равенство` have one.
+fn never_had_jer(lang: &str, attested: &str, suffix: &str) -> bool {
+    let Some(suffix) = ["sk", "stv"].into_iter().find(|s| suffix.starts_with(s)) else {
+        return false;
+    };
+    let word = slavic_ortho_to_ruthenian(lang, attested);
+    let Some((stem, _)) = word.rsplit_once(suffix) else {
+        return false;
+    };
+    let stem = stem
+        .strip_suffix("ij")
+        .unwrap_or(stem)
+        .trim_end_matches('j');
+    stem.strip_suffix('n')
+        .is_some_and(|head| !head.is_empty() && !head.ends_with(['a', 'e', 'i', 'o', 'u', 'y']))
+}
+
 /// Whether the attested word is its base with the last vowel, and then the suffix.
 fn keeps_final_vowel(lang: &str, attested: &str, base: &str, suffix: &str) -> bool {
     let key = |word: &str| normalize_lookup_key(lang, word.trim_matches('-'));
@@ -676,10 +694,12 @@ fn try_replay_derivation(
         let mut s = base_stem;
         for suf in &suffixes {
             // The spelling laws hold at this seam too: `stoj` + `janije` is `stojanije`.
-            s = join(
-                &ruthenian_orthography::before_front_jer(before_suffix(&s, suf), suf),
-                suf,
-            );
+            let stem = before_suffix(&s, suf);
+            s = if never_had_jer(lang, attested, suf) {
+                join(stem, suf)
+            } else {
+                join(&ruthenian_orthography::before_front_jer(stem, suf), suf)
+            };
         }
         steps.push(format!("suffix(§8): +{} -> {s}", suffixes.join("+")));
         formed = s;
@@ -2457,6 +2477,21 @@ mod tests {
             } else {
                 assert_eq!(got.unwrap().0, expected, "{word}");
             }
+        }
+    }
+
+    #[test]
+    fn a_loan_shows_that_its_stem_never_had_a_jer() {
+        for (lang, word, suffix, never) in [
+            ("ru", "рейнский", "skyj", true),
+            ("pl", "alwernijski", "skyj", true),
+            ("ru", "деревенский", "skyj", false),
+            ("ru", "равенство", "stvo", false),
+            ("pl", "Dębiński", "skyj", false),
+            ("cs", "vojenský", "skyj", false),
+            ("ru", "сильный", "nyj", false),
+        ] {
+            assert_eq!(super::never_had_jer(lang, word, suffix), never, "{word}");
         }
     }
 

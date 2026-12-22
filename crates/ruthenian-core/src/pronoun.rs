@@ -18,9 +18,9 @@
 //! | **2 lico** | `ty` | `va` | `vy` |
 //! | **3 lico** | `on` / `ono` / `ona` po rodu | `ona` | `oni` |
 //!
-//! **Rod niczego nje mjenjajet kromje trjetogo licogo jedinstvjennogo czislogo.**
+//! **Rod niczego nje mjenjajet kromje trjetjego licogo jedinstvjennogo czislogo.**
 //! Sje jest svojstvo jazykogo, a nje njedostatok: pjervoje i vtoroje lico nje
-//! imitje rodogo, i trjetoje lico v dvojstvjennom i mnozzestvjennom czisli (§5.1)
+//! imitje rodogo, i trjetjeje lico v dvojstvjennom i mnozzestvjennom czisli (§5.1)
 //! takzze jego nje imit.
 //!
 //! # Bjez pristavki `n-` po prjedlogi
@@ -107,7 +107,7 @@ use crate::grammar::{Animacy, Case, Gender, Number, Person};
 /// `vje` (`we two`) i `va` (`you two`) jestje starocjerkovnoslavjanskaja formi
 /// dvojstvjennogo czislogo, vosstanovljeni.
 ///
-/// Trjetoje lico:
+/// Trjetjeje lico:
 ///
 /// | | muzz. jed. | srjedn. jed. | zzen. jed. | dvojstvjennoje | mnozzestvjennoje |
 /// |---|---|---|---|---|---|
@@ -119,7 +119,7 @@ use crate::grammar::{Animacy, Case, Gender, Number, Person};
 /// | tvoritjeljnyj | `jim` | `jim` | `jeju` | `jima` | `jimi` |
 /// | mjestnyj | `jem` | `jem` | `jej` | `jeju` | `jih` |
 ///
-/// Trjetoje lico imit rod toljko v jedinstvjennom czisli. Dlja pjervogo i vtorogo
+/// Trjetjeje lico imit rod toljko v jedinstvjennom czisli. Dlja pjervogo i vtorogo
 /// licogo rod niczego nje mjenjajet. Pristavki `n-` po prjedlogi nje jest:
 /// `u jego`, `s jim`, `k jej`, `o jih`.
 ///
@@ -796,7 +796,7 @@ const RELATIVE_BASES: [[&str; Gender::ALL.len()]; Number::ALL.len()] =
 /// ograniczitjeljnyh prjedlozzenijev i `kotoryj` (obycznoje prilagatjeljnoje) dlja
 /// njeograniczitjeljnyh.
 ///
-/// Sje jest mjestoimjenije trjetogo licogo i njeizmjennoje `-zze`: `izze`,
+/// Sje jest mjestoimjenije trjetjego licogo i njeizmjennoje `-zze`: `izze`,
 /// `jegozze`, `jemuzze`. Ono sja soglasujet v rodi i v czisli s slovom, k
 /// kotoromu sja otnosit, a padjezz jemu dajet jego sobstvjennoje prjedlozzenije:
 ///
@@ -817,7 +817,7 @@ const RELATIVE_BASES: [[&str; Gender::ALL.len()]; Number::ALL.len()] =
 /// | mnozzestvjennoje | `izze` | `jazze` | `jazze` |
 ///
 /// Zvatjeljnyj padjezz jest ravnyj imjenitjeljnomu. V kosvjennyh padjezzah
-/// k formi trjetogo licogo (§5.1) sja pribavljajet `-zze`.
+/// k formi trjetjego licogo (§5.1) sja pribavljajet `-zze`.
 ///
 /// ```
 /// use ruthenian_core::{relative, Case, Gender, Number};
@@ -840,7 +840,7 @@ pub fn relative(case: Case, number: Number, gender: Gender) -> String {
 
 /// Osnova pritjazzatjeljnogo prilagatjeljnogo dlja licogo i czislogo vladjeljca
 /// (§5.3), ili `None`, jesli mjestoimjenije jest njeizmjenjajemyj roditjeljnyj
-/// padjezz iz §5.1 (dvojstvjennoje czislo `naju`, `vaju` i cjeloje trjetoje lico).
+/// padjezz iz §5.1 (dvojstvjennoje czislo `naju`, `vaju` i cjeloje trjetjeje lico).
 fn possessive_stem(person: Person, number: Number) -> Option<&'static str> {
     match (person, number) {
         (Person::First, Number::Singular) => Some("moj"),
@@ -857,7 +857,7 @@ fn possessive_stem(person: Person, number: Number) -> Option<&'static str> {
 /// |---|---|---|---|
 /// | 1 lico | `moj` | `naju` | `nasz` |
 /// | 2 lico | `tvoj` | `vaju` | `vasz` |
-/// | trjetoje lico | `jego` / `jeje` | `jeju` | `jih` |
+/// | trjetjeje lico | `jego` / `jeje` | `jeju` | `jih` |
 /// | vozvratnoje | [`reflexive_possessive`] (`svoj`), dlja kazzdogo licogo | | |
 ///
 /// Osnovy `moj`, `tvoj`, `nasz`, `vasz` jesut prilagatjeljnyje i sklonjajut sja
@@ -868,7 +868,7 @@ fn possessive_stem(person: Person, number: Number) -> Option<&'static str> {
 /// (`naszij`, `naszim`, `naszije`, `naszih`). Kazzdaja jaczejka, kotoroj §5.3
 /// nje nazyvajet otdjeljno, sja vyvodit po pravilu prilagatjeljnogo (§4.2).
 ///
-/// **Trjetoje lico nje imit pritjazzatjeljnogo prilagatjeljnogo.** Vmjesto jego
+/// **Trjetjeje lico nje imit pritjazzatjeljnogo prilagatjeljnogo.** Vmjesto jego
 /// stojit njeizmjenjajemyj roditjeljnyj padjezz licznogo mjestoimjenijego iz
 /// [`pronoun`] (§5.1): `jego`, `jeje`, `jeju`, `jih`. Dvojstvjennoje czislo
 /// pjervogo i vtorogo licogo (`naju`, `vaju`) jest takzze roditjeljnyj padjezz
@@ -924,7 +924,7 @@ pub fn possessive(
 /// Pritjazzatjeljnoje mjestoimjenije, **kratkaja forma** (§5.3, §4.1).
 ///
 /// Sklonjajet osnovy `moj`, `tvoj`, `nasz`, `vasz` czerjez
-/// [`crate::short_adjective`]. Dvojstvjennoje czislo (`naju`, `vaju`) i trjetoje
+/// [`crate::short_adjective`]. Dvojstvjennoje czislo (`naju`, `vaju`) i trjetjeje
 /// lico (`jego`, `jeje`, `jeju`, `jih`) jesut njeizmjenjajemyj roditjeljnyj
 /// padjezz iz [`pronoun`], toczno kak v [`possessive`].
 ///

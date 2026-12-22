@@ -129,7 +129,7 @@
 //! |---|---|---|---|---|---|---|
 //! | **pjervaja** | pjerjednymi glasnymi, `j` | `cz` | `zz` | `sz` | **`cz`** | zvatjeljnyj padjezz na `-je`, nastojaszczaja osnova, sravnitjeljnaja stjepjenj |
 //! | **vtoraja** | `-i` iz jatja | `c` | `z` | `s` | — | mjestnyj padjezz jedinstvjennogo czislogo, datjeljnyj padjezz jedinstvjennogo czislogo zzenskogo rodogo, dvojstvjennoje czislo |
-//! | **trjetja** | za `i`, `j`, `r` | `c` | `z` | `s` | — | njekotoryje slovoobrazovatjeljnyje suffiksy |
+//! | **trjetjaja** | za `i`, `j`, `r` | `c` | `z` | `s` | — | njekotoryje slovoobrazovatjeljnyje suffiksy |
 //!
 //! Russkij jazyk jest polnostiju ustranil vtoruju (0 %); ukrainskij sohranjajet jeje
 //! v 99 %, a starocjerkovnoslavjanskij v 66 %. Rusinskij jazyk sohranjajet tri.

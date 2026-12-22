@@ -413,6 +413,7 @@ impl Ruthenian {
 /// use ruthenian_orthography::before_front_jer;
 /// assert_eq!(before_front_jer("vjesn", "nyj"), "vjesjen");
 /// assert_eq!(before_front_jer("vojn", "nyj"), "vojen");
+/// assert_eq!(before_front_jer("rovn", "stvo"), "rovjen");
 /// assert_eq!(before_front_jer("djel", "nyj"), "djelj");
 /// assert_eq!(before_front_jer("sjel", "sk"), "sjelj");
 /// assert_eq!(before_front_jer("pal", "ka"), "pal");
@@ -426,10 +427,11 @@ pub fn before_front_jer(stem: &str, suffix: &str) -> String {
     if front && stem.ends_with('l') {
         return format!("{stem}j");
     }
-    // `*-Cьn-` + `*-ьn-`: the second jer falls and the first stays (`*vojьnьnъ`).
+    // `*-Cьn-` + `*-ьn-`, `*-ьsk-`, `*-ьstv-`: the second jer falls and the first stays
+    // (`*vojьnьnъ`, `*orvьnьstvo`). Before `*-ьcь` the cases disagree.
     let Some(head) = stem.strip_suffix('n').filter(|head| {
         front
-            && suffix.starts_with('n')
+            && !suffix.starts_with('c')
             && !head.is_empty()
             && !head.ends_with(['a', 'e', 'i', 'o', 'u', 'y', 'n'])
     }) else {

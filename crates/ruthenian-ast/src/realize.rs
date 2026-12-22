@@ -599,8 +599,13 @@ impl<R> Render<'_, R> {
             }
         }
         // Cjela gruppa sja soglasujet v oprjedjeljennosti (§10.2): odina polna forma trjebuje drugih.
+        // Porjadkovoje czislitjeljnoje vybirajet odinu izvjestnuju vjeszczj, kak prjevoshodnaja stjepjenj.
         let long = np.definite
             || np.det.is_some()
+            || np
+                .adjs
+                .iter()
+                .any(|m| m.style == AdjStyle::Auto && r::is_ordinal(&self.word(&m.lemma).lemma))
             || np
                 .adjs
                 .iter()
@@ -1310,7 +1315,9 @@ mod tests {
         let form = |n: &Np<Lexeme>| realize_np(n, Case::Nominative, &DirectLexicon, &cfg()).latin;
         assert_eq!(form(&n), "dobra kniga");
         assert_eq!(form(&n.clone().definite()), "dobraja kniga");
-        assert_eq!(form(&n.with_det(Det::That)), "ta dobraja kniga");
+        assert_eq!(form(&n.clone().with_det(Det::That)), "ta dobraja kniga");
+        let pjerv = Lexeme::adj("pjerv");
+        assert_eq!(form(&n.with_adj(pjerv)), "dobraja pjervaja kniga");
     }
     #[test]
     fn dual_and_coordination() {

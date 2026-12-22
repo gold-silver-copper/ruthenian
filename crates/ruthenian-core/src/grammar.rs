@@ -85,7 +85,7 @@ pub enum Person {
     First,
     /// Vtoroje lico: tot, komu govorjat.
     Second,
-    /// Trjetoje lico: tot ili to, o kom ili o czem govorjat.
+    /// Trjetjeje lico: tot ili to, o kom ili o czem govorjat.
     Third,
 }
 

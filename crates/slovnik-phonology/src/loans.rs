@@ -645,7 +645,7 @@ fn latin_program() -> &'static Program<'static> {
 /// | `-ia` | `-ija` | zzenskij, I | `historia` → `historija` |
 ///
 /// Kod znajet jeszcze tri sluczaja: `-sio`, `-xio` → `-sija`, `-ksija` (zzenskij, I); drugoje
-/// slovo trjetogo sklonjenijego dajet kosvjennuju osnovu iz roditjeljna padjezza na `-is`;
+/// slovo trjetjego sklonjenijego dajet kosvjennuju osnovu iz roditjeljna padjezza na `-is`;
 /// kazzdoje drugoje slovo ostavajet prjamaja osnova.
 ///
 /// Osnova jest latinskaja **kosvjennaja** osnova, a nje imjenitjeljnyj padjezz: `natio` sja
@@ -1662,7 +1662,7 @@ fn international_adjective(sp: &str) -> Option<(&str, &'static str)> {
 /// | `-tion` (francuzskoje, anglijskoje) | `-cija` | `station` → `stacija`, `nation` → `nacija` |
 /// | `-ing` | `-ing`, muzzskoj | `marketing` → `markjeting` |
 ///
-/// Trjetaja stroka jest glavnaja: v rusinskom jazyci **nje jest njesklonjajemyh slovov**. Russkij
+/// Trjetjaja stroka jest glavnaja: v rusinskom jazyci **nje jest njesklonjajemyh slovov**. Russkij
 /// jazyk ostavljajet 1 193 zaimstvovanija bjez sklonjenijego; rusinskij jazyk sklonjajet
 /// kazzdoje. Sje jest uporjadoczenije *dobavljenijem*: zaimstvovanije sja stanovit svoje slovo,
 /// a nje stoit v karantini.

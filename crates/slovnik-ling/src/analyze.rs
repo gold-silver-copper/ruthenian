@@ -430,7 +430,7 @@ type Index = BTreeMap<String, Vec<MorphAnalysis>>;
 /// `li` (vopros i para `li…li`, vybor), `by` (uslovnoje naklonjenije), `zze`
 /// (usiljenije), `nje` (otricanije, proklitika pri glagoli), `ni` (usiljennoje
 /// otricanije), `-to` (oprjedjeljennostj), `vot` (ukazanije) i czasticy
-/// trjetogo licogo povjelitjeljnogo naklonjenijego: `pustj`, `nehaj`, `da`
+/// trjetjego licogo povjelitjeljnogo naklonjenijego: `pustj`, `nehaj`, `da`
 /// (§7.10).
 ///
 /// # Glagoly

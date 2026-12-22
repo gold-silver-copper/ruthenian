@@ -448,7 +448,7 @@ fn third_declension(nom: &str, case: Case) -> String {
 /// **Osnova prilagatjeljnogo** dlja porjadkovogo czislitjeljnogo (§6.5).
 ///
 /// Porjadkovyje czislitjeljnyje jesut prilagatjeljnyje, polnyje ili kratkije:
-/// `pjervyj, vtoryj, trjetyj, czetvjertyj, pjatyj, szestyj, sjedmyj, osmyj, djevjatyj, djesjatyj`;
+/// `pjervyj, vtoryj, trjetjyj, czetvjertyj, pjatyj, szestyj, sjedmyj, osmyj, djevjatyj, djesjatyj`;
 /// `sotyj`, `tysjacznyj`.
 ///
 /// Toljko posljednoje slovo dajet osnovu dlja [`crate::adjective`] ili
@@ -466,6 +466,7 @@ fn third_declension(nom: &str, case: Case) -> String {
 ///
 /// assert_eq!(ordinal(1), "pjerv");
 /// assert_eq!(ordinal(2), "vtor");
+/// assert_eq!(ordinal(3), "trjetj");
 /// assert_eq!(ordinal(5), "pjat");
 /// assert_eq!(ordinal(21), "dvadjesjat pjerv");
 /// assert_eq!(ordinal(100), "sot");
@@ -480,8 +481,26 @@ pub fn ordinal(value: u64) -> String {
     compose(value, Form::Ordinal)
 }
 
+/// Jest li `stem` osnova porjadkovogo czislitjeljnogo iz odinogo slovogo? Otvjet sja vyczisljajet
+/// iz [`ordinal`]: spisokogo slovov njet.
+///
+/// ```
+/// use ruthenian_core::is_ordinal;
+/// assert!(is_ordinal("pjerv") && is_ordinal("trjetj") && is_ordinal("sot"));
+/// assert!(!is_ordinal("dobr") && !is_ordinal("dvadjesjat pjerv"));
+/// ```
+pub fn is_ordinal(stem: &str) -> bool {
+    let hundreds = (1..10).map(|n| n * 100);
+    let scales = [1_000, 1_000_000, 1_000_000_000];
+    let mut values = (0..20)
+        .chain((20..100).step_by(10))
+        .chain(hundreds)
+        .chain(scales);
+    values.any(|value| ordinal(value) == stem)
+}
+
 /// Suppljetivnyje osnovy pjervyh czetyrjeh porjadkovyh czislitjeljnyh (§6.5).
-const ORDINAL_UNITS: [&str; 4] = ["pjerv", "vtor", "trjet", "czetvjert"];
+const ORDINAL_UNITS: [&str; 4] = ["pjerv", "vtor", "trjetj", "czetvjert"];
 
 /// Porjadkovaja osnova posljednogo slovogo do tysjaczi (§6.5).
 fn ordinal_stem(word: &str) -> String {
