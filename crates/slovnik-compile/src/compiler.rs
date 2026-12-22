@@ -66,6 +66,8 @@ pub struct CompiledLexicon {
     pub withheld: Vec<crate::families::WithheldWord>,
     /// Ponjatija jadra so slovami.
     pub core: crate::core::Core,
+    /// `*moťi` -> `mogti`: infinitivy, ktoryje skryvajut velarnyj soglasnyj.
+    pub velar_infinitives: BTreeMap<String, String>,
     /// Istoczniki etimologijev, iz ktoryh vzjaty korni.
     pub graph: std::sync::Arc<crate::origin::Graph>,
 }
@@ -2236,6 +2238,7 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
     )?;
 
     Ok(CompiledLexicon {
+        velar_infinitives,
         manifest,
         entries,
         audit,
