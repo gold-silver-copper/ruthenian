@@ -770,7 +770,7 @@ pub const PARADIGMS: &[(&str, [usize; 3], usize, usize)] = &[
     ("dom", [7, 3, 5], 15, 12),
     ("okno", [6, 3, 5], 14, 10),
     ("zzena", [6, 3, 5], 14, 11),
-    ("noczj'", [3, 3, 5], 11, 9),
+    ("notczj'", [3, 3, 5], 11, 9),
 ];
 
 /// Tvjordaja osnova `dom-` (§13.3). Okonczanija v porjadoci [`Number::ALL`].

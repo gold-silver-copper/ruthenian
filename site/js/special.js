@@ -134,7 +134,7 @@ async function renderMorphologySpecial(container, ctx, param) {
   const { esc } = ctx;
   // Linguistic playground preset inputs (not interface prose).
   const presets = {
-    noun: ['dom', 'Drug', 'drug', "noczj'", 'noczj', "sluga'", 'zzena', 'okno', 'polje', 'konj', 'golova'],
+    noun: ['dom', 'Drug', 'drug', "notczj'", 'notczj', "sluga'", 'zzena', 'okno', 'polje', 'konj', 'golova'],
     adj: ['dobryj', 'novyj', 'svjetlyj', 'sladkij'],
     verb: ["pisatj'", 'czitatj', 'govoritj', 'vidjetj', 'njesti', 'mogti', 'idti', 'jesti', 'bytj'],
     pronoun: ['personal', 'clitic', 'reflexive', 'this', 'that', 'moj', 'tvoj', 'svoj', 'nasz', 'vasz', 'who', 'what', 'whose', 'which', 'what_kind', 'relative'],
@@ -274,7 +274,7 @@ async function renderPhonologySpecial(container, ctx, param) {
     { label: 'svjet', psl: '*světъ' },
     { label: 'svjetcza', psl: '*svěťa' },
     { label: 'mjedzza', psl: '*medja' },
-    { label: 'noczj', psl: '*noťь' },
+    { label: 'notczj', psl: '*noťь' },
     { label: 'moloko', psl: '*melko' },
   ];
   const ortPresets = [

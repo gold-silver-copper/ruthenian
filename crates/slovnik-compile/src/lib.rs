@@ -420,8 +420,7 @@ mod tests {
             ["write"]
         );
         assert_eq!(
-            lex.first("pisiovatj", "verb")
-                .unwrap()
+            lookup("pisatj", "verb", "de:pissen")
                 .provenance
                 .attested_sources["en"],
             ["urinate"]
@@ -523,13 +522,13 @@ mod tests {
         assert_eq!(nacija.provenance.layer, Layer::Layer3LearnedLoan);
 
         let univ = lex
-            .first("universitet", "noun")
-            .expect("Latin universitas -> universitet must exist");
+            .first("univjersitjet", "noun")
+            .expect("Latin universitas -> univjersitjet must exist");
         assert_eq!(univ.provenance.layer, Layer::Layer3LearnedLoan);
 
         let museum = lex
-            .first("muzeum", "noun")
-            .expect("Latin museum -> muzeum must exist");
+            .first("muzjej", "noun")
+            .expect("Latin museum -> muzjej must exist");
         assert_eq!(museum.provenance.layer, Layer::Layer3LearnedLoan);
 
         let philo = lex
@@ -885,8 +884,8 @@ mod tests {
             "hard masculine hushing nozz must inflect ins sg as nozzom"
         );
 
-        // 2. Feminine i-stems take `'` citation mark (`*noťь` -> `notczj'` or `noczj'`, `*myšь` -> `Myszj'`, `*kostь` -> `kostj'`)
-        let nocz = lex
+        // 2. Feminine i-stems take `'` citation mark (`*noťь` -> `notczj'` or `notczj'`, `*myšь` -> `Myszj'`, `*kostь` -> `kostj'`)
+        let notcz = lex
             .entries
             .values()
             .find(|e| {
@@ -897,16 +896,17 @@ mod tests {
             })
             .expect("feminine i-stem *noťь/ночь must exist");
         assert!(
-            nocz.word.ends_with("czj'"),
+            notcz.word.ends_with("czj'"),
             "feminine i-stem *noťь must end in `czj'`, got {:?}",
-            nocz.word
+            notcz.word
         );
         assert!(
-            nocz.forms
+            notcz
+                .forms
                 .iter()
                 .any(|f| f.form.ends_with("czi") && f.tags == vec!["genitive", "singular"]),
             "Declension III {} must inflect gen sg as -czi",
-            nocz.word
+            notcz.word
         );
 
         let mysz = lex
@@ -966,8 +966,8 @@ mod tests {
             "borszcz"
         );
         assert_eq!(
-            crate::ortho::apply_section_2_1_citation_form("noczj", "noun", &fem_inan),
-            "noczj'"
+            crate::ortho::apply_section_2_1_citation_form("notczj", "noun", &fem_inan),
+            "notczj'"
         );
         assert_eq!(
             crate::ortho::apply_section_2_1_citation_form("myszj", "noun", &fem_inan),

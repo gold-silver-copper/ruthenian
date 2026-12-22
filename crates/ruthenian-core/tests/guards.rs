@@ -217,7 +217,7 @@ fn paradigm_is_form() {
         "taksi",
         "zzena",
         "nacija",
-        "noczj'",
+        "notczj'",
     ] {
         let n = Noun::new(lemma);
         let table = n.paradigm();
@@ -308,10 +308,10 @@ fn paradigm_totality() {
         "kniga",
         "zjemlja",
         "nacija",
-        "vrjemja",
-        "imja",
+        "vrjemjeno",
+        "imjeno",
         "Sluga'", // I
-        "noczj'",
+        "notczj'",
         "kostj'",
         "Myszj'", // III — the last animate, on a hushing stem
     ];

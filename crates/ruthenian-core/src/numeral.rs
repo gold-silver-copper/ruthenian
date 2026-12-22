@@ -431,7 +431,7 @@ fn plural_numeral(nom: &str, stem: &str, case: Case, animacy: Animacy) -> String
 /// Sklonjenije III na sobstvjennoj osnovi czislitjeljnogo (§6.4, §3.6).
 ///
 /// `pjatj` i boljsze sja sklonjajut kak suszczestvitjeljnyje **sklonjenijego III**
-/// (`noczj`): `pjatj`, `pjati`, `pjati`, `pjatj`, `pjatjju`, `pjati`. Sje jest
+/// (`notczj`): `pjatj`, `pjati`, `pjati`, `pjatj`, `pjatjju`, `pjati`. Sje jest
 /// unasljedovano: boljszije czislitjeljnyje jesut byli suszczestvitjeljnyje
 /// zzenskogo rodogo s osnovoj na `i` v starocjerkovnoslavjanskom jazyci, i oni
 /// sja jeszcze tak sklonjajut.

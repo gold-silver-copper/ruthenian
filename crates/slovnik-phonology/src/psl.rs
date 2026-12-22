@@ -11,16 +11,16 @@
 //! | | praslavjanskij | rusinskij | starocjerkovnoslavjanskij | primjer |
 //! |---|---|---|---|---|
 //! | polnoglasije `*TorT`, `*TolT`, `*TerT` | `*golvà`, `*gordъ`, `*melkò` | `-oro-`, `-olo-`, `-jerje-` | `-ra-`, `-la-`, `-rje-` | `golova`, `gorod`, `moloko`, `bjerjeg` |
-//! | `*tj`, `*dj` (vnutri slovogo) | `*medja`, `*světja` | `tcz`, `dzz` | `szt` (`szcz` v §2.6a), `zzd` | `mjedzza`, `svjetcza` |
+//! | `*tj`, `*dj`, `*kt` pjerjed pjerjednim glasnym | `*medja`, `*světja` | `tcz`, `dzz` | `szt` (`szcz` v §2.6a), `zzd` | `mjedzza`, `svjetcza` |
 //! | soczetanija `*stj`/`*skj`, `*zdj`/`*zgj` | `*pustja`, `*dъzdjь` | `szcz`, `zzdzz` | `szt`, `zzd` | `puszcza`, `dozzdzzj` |
-//! | konczenyje `*-ktь`/`*-tjь` | `*noťь`, `*peťь` | `-czj` | `szt` | `noczj`, `pjeczj` (imja) |
 //! | zadnjejazycznyje infinitivy `*-kti`/`*-gti` | `*pekti`, `*mogti` | `-kti`, `-gti` | `-szt` | `pjekti`, `mogti`, `tjekti` |
 //! | nosovyje glasnyje `*ǫ`, `*ę` | `*rǫka`, `*pętь` | `u`, `ja` | `ǫ`, `ę` | `ruka`, `pjatj` |
 //! | `*dl`, `*tl` | `*mydlo` | uproszczeno v `l` | uproszczeno | `mylo` |
 //! | naczaljnoje `*je-`, `*o-` | `*edinъ`, `*elenь` | `o-` | `je-` | `odin`, `oljenj` |
+//! | slabyj jer po szumnom i `r l m n v` | `*blъxa`, `*slьza` | `o`, `je` | padajet | `bloha`, `sljeza` |
 //! | **jatj `*ě` (v korjenjah)** | `*lěsъ`, `*světъ`, `*věra`, `*květъ` | **`je`** (v imjennyh okonczanijah `-i`, §3.2) | `ě` | `ljes`, `svjet`, `vjera`, `cvjet` (`domi`, `ruci`) |
 //!
-//! **Granicy additivnogo refljeksogo `*tj`/`*dj`.** Vnutri slovogo pjerjed glasnym
+//! **Granicy additivnogo refljeksogo `*tj`/`*dj`.** Vsjudu, takzze na konjeci slovogo,
 //! `*tj` dajet `tcz` i `*dj` dajet `dzz`: smycznyje `t` i `d` sja sohranjajetje
 //! pjerjed szipjaszczim, cztoby korjenj ostaval sja vidimym (`*medja` → `mjedzza`,
 //! `*světja` → `svjetcza` bjez iskljuczenijego). Sje jest otstupljenije ot pravila
@@ -33,8 +33,7 @@
 //!   ustanovlenyje zaglavnyje slova slovarjego. Sinhronnaja jotacija osnovy
 //!   glagologo (§7.11) jest otdjeljnoje pravilo slovoizmjenjenijego: tam mutacija
 //!   djejstvujet na posljednyj soglasnyj osnovy (`st` → `stcz`, `sk` → `skcz`).
-//! - **Konczenyje `*-ktь`, `*-tjь`, `*-ťь`** dajut prostoje `-czj` (`*noťь` →
-//!   `noczj`, `*peťь` → `pjeczj`, `*moťь` → `moczj`, §3.6), a **zadnjejazycznyje
+//! - **Zadnjejazycznyje
 //!   infinitivy `*-kti`, `*-gti`** hranjat svoj soglasnyj osnovy pjerjed `-ti`
 //!   (`*pekti` → `pjekti`, `*mogti` → `mogti`, `*tekti` → `tjekti`, `*bergti` →
 //!   `bjerjegti`, kak v ukrainskom jazyci `пекти`, `могти`), cztoby citatnaja
@@ -156,8 +155,10 @@ pub fn sound_law_label(rule: &str) -> &'static str {
         "Uproszczenije *dl, *tl"
     } else if starts(&["gv_front", "kv_front"]) {
         "Vtoraja palatalizacija"
-    } else if starts(&["s_voicing"]) {
-        "Ozvonczenije *s pjerjed zvonkim"
+    } else if starts(&["jer_"]) {
+        "Jer ostavajet v pjervom slogi"
+    } else if starts(&["onset_"]) {
+        "Zvonkostj naczala slovogo"
     } else if starts(&["labial_j", "sonorant_j", "fricative_j", "soft_son"]) {
         "Smjagczenije pjerjed j"
     } else if starts(&["dz_to_z"]) {
@@ -364,7 +365,7 @@ pub fn normalize_psl(proto: &str) -> String {
 ///      slova slovarjego; oni sja otliczajut ot sinhronnoj jotacijy glagoljnoj
 ///      osnovy (§7.11), kotoraja djejstvujet na posljednyj soglasnyj osnovy.
 ///    - `final_kt_tj_jer`: `*-ktь`, `*-tjь`, `*-ťь` v konjeci slovogo → `-czj`
-///      (`*noťь` → `noczj`, `*peťь` → `pjeczj`, `*moťь` → `moczj`, §3.6).
+///      (`*noťь` → `notczj`, `*peťь` → `pjetczj`, `*moťь` → `motczj`, §3.6).
 ///      Zadnjejazycznyje infinitivy `*-kti`, `*-gti` ostajut sja `-kti`, `-gti`
 ///      (`*pekti` → `pjekti`, `*mogti` → `mogti`, `*tekti` → `tjekti`, §7.3).
 ///    - `additive_tj`, `additive_dj`, `kt_front`: **additivnyj refljeks** vnutri
@@ -421,6 +422,11 @@ pub fn normalize_psl(proto: &str) -> String {
 ///     slovogo jest slab. Siljnyj `ъ` → `o`, siljnyj `ь` → `e` (`*sъnъ` → `son`,
 ///     `*dьnь` → `djenj`). Slabyj `ъ` isczezajet; toljko pjerjed `j` + glasnyj
 ///     on dajet rozdjelitjelj `'` (`*obъjězdъ` → `ob'jezd`).
+///     Slabyj jer ostavajet, gdje bjez jego naczalo slogogo nje sja vygovarivajet (`jer_*`):
+///     pjerjed slogom siljnogo jerogo (`*pьpьrь` → `pjepjerj`), po szumnom i `r l m n v`
+///     (`*blъxa` → `bloha`, `*snъxa` → `snoha`), mjezzdu dvoma zvukami odinogo mjestogo
+///     (`*sъsǫdъ` → `sosud`, `*dъťerь` → `dotczerj`), pjerjed dvojnym szipjaszczim
+///     (`*tьšča` → `tjeszcza`). Cjena: `*šьvьcь` → `szevjec`.
 /// 12. **Infinitiv** (`infinitive_ti`, §7.3): `-ti` po glasnom → `-tj`
 ///     (`*viděti` → `vidjetj`, `*znati` → `znatj`); po soglasnom `-ti` sja nje
 ///     mjenjajet (`*nesti` → `njesti`, `*pekti` → `pjekti`, `*mogti` → `mogti`).
@@ -436,16 +442,17 @@ pub fn normalize_psl(proto: &str) -> String {
 ///     `jesti`, `*ěda` → `jeda`, kak `*jěxati` → `jehatj`. Bjez togo zakona
 ///     prisutstvije `j` by zavisilo ot napisanija rjekonstrukcijy, a `isti` by
 ///     sovpadalo s `idti` v vsjeh licznyh formah (`idu`).
-/// 14. **Ozvonczenije `s`** (`s_voicing_zdorov`): po padjeniji jerogo `s` pjerjed
-///     zvonkim szumnym soglasnym dajet `z`. Pravilo jest zapisano toljko dlja
-///     odinogo korjenjego: `*sъdorvъ` → `zdorov`.
+/// 14. **Naczalo slovogo** (`onset_*`): pjervyj szumnyj soglasnyj imjet zvonkostj
+///     sljedujuszczego (`*sъdorvъ` → `zdorov`, `*kъde` → `gdje`, `*bъčela` → `pczela`), i
+///     `st` pjerjed `p`, `k` tjerjajet `t` (`*stъpica` → `spica`). Vnutri slovogo osnova
+///     hranit svoj zvuk: `*otъborъ` → `otbor`.
 /// 15. **Slabyj mjagkij jer `ᵽ`** (`weak_soft_jer_*`):
 ///     - pjerjed `j` + glasnyj mjagkostj sja hranit (`*orǫžьje` → `oruzzjje`,
 ///       `*kopьje` → `kopjje`);
 ///     - po glasnom, po `c` i po `j` jer isczezajet i mjagkij znak nje
 ///       ostavljajet;
 ///     - v konjeci slovogo po soglasnom, kotoryj nosit mjagkij znak, on dajet `j`
-///       (`*pętь` → `pjatj`, `*dьnь` → `djenj`, `*noťь`/`*nočь` → `noczj`,
+///       (`*pętь` → `pjatj`, `*dьnь` → `djenj`, `*noťь`/`*nočь` → `notczj`,
 ///       `*myšь` → `myszj`; §3.2, §3.6);
 ///     - v sjerjedini slovogo po szipjaszczom soglasnom on isczezajet (§3.8,
 ///       pravilo 2a: po szipjaszczom `j` nje stojajet);
@@ -515,6 +522,13 @@ pub const PSL_LAWS: RuleSet<'static> = sound_laws! {
             "ľ", "ň", "ř", "ś"
         ];
         VOICED_OBST = ["b", "d", "g", "z", "ž", "đ", "Ž"];
+        VOICELESS = ["p", "t", "k", "s", "c", "x", "č", "š", "ŝ", "ć"];
+        OBST = [
+            "p", "b", "t", "d", "k", "g", "s", "z", "c", "x",
+            "č", "š", "ž", "ŝ", "ć", "đ", "Ž"
+        ];
+        SONORANT = ["l", "r", "m", "n", "v", "ľ", "ř", "ň"];
+        WEAK = ["ᵂ", "ᵽ"];
         SOFT_KEEP_BEFORE = ["k", "g", "b", "m", "n", "p", "s", "t", "v", "z", "c", "č", "š", "ž"];
         PALATALIZABLE_C = ["p", "b", "t", "d", "k", "g", "f", "v", "s", "z", "x", "m", "n", "l", "r"];
         PALATALIZABLE_OR_HUSH = [
@@ -532,6 +546,14 @@ pub const PSL_LAWS: RuleSet<'static> = sound_laws! {
             "per" => "pere", "vъ" => "vo", "vъn" => "vo", "sъ" => "so",
             "obъ" => "obo", "otъ" => "oto", "podъ" => "podo", "nadъ" => "nado", "izъ" => "izo",
             "ob(o)" => "obo", "niz(o)" => "nizo", "vъz(o)" => "vozo"
+        ];
+        STAY = ["ᵂ" => "Ъ", "ᵽ" => "Ь"];
+        VOICE = [
+            "p" => "b", "t" => "d", "k" => "g", "s" => "z", "c" => "c", "x" => "x",
+            "č" => "č", "š" => "ž", "ŝ" => "ŝ", "ć" => "ć"
+        ];
+        UNVOICE = [
+            "b" => "p", "d" => "t", "g" => "k", "z" => "s", "ž" => "š", "đ" => "ć", "Ž" => "ŝ"
         ];
         SOFT_BASE = [
             "ľ" => "l",
@@ -592,10 +614,7 @@ pub const PSL_LAWS: RuleSet<'static> = sound_laws! {
         // 3. Consonant-cluster iotation (before *tj/*dj); velar infinitives *-kti/*-gti stay -kti/-gti (§7.3)
         cluster_stj: "{[stj|skj|sť|šč]}" => "ŝ";
         cluster_zdj: "{[zdj|zgj|zď|ždž]}" => "Ž";
-        // Word-final *ktь / *ťь / *ťi (*noťь -> noczj, *peťь -> pjeczj, *dъťi -> doczj, §3.6);
-        // velar infinitives *-kti / *-gti preserve their consonant before -ti (*pekti -> pjekti, *mogti -> mogti, §7.3).
-        final_kt_tj_jer: "{[kt|ť|tj]}" => "č" / "" _ "ь$";
-        final_kt_tj_i: "ťi" => "čᵽ" / "" _ "$";
+        // Velar infinitives *-kti / *-gti keep their consonant before -ti (*pekti -> pjekti, §7.3).
         additive_tj: "{[tj|ť]}" => "ć";
         additive_dj: "{[dj|ď]}" => "đ";
         kt_front: "kt" => "ć" / "" _ "{V_FRONT}" unless "" _ "i$";
@@ -648,6 +667,16 @@ pub const PSL_LAWS: RuleSet<'static> = sound_laws! {
 
         // 11. Havlík's Law (right-to-left iterative strong/weak jer classification)
         havlik[rtl, iterative]: "{j:JER}" => "{j|HAVLIK[n]}" / "" _ "{gap:NON_V*}{n:NEXT_SYL?}";
+        // A weak jer stays where its fall would leave an onset that cannot be spoken:
+        // before the syllable of a strong jer (*pьsьcь -> pjesjec, *pьpьrь -> pjepjerj),
+        jer_before_strong: "{j:WEAK}" => "{j|STAY}" / "^{C_NO_J*}" _ "{C_NO_J*}{[Ъ|Ь]}";
+        // after an obstruent and a sonorant (*blъxa -> bloha, *slьza -> sljeza, *snъxa -> snoha),
+        jer_after_sonorant: "{j:WEAK}" => "{j|STAY}" / "{OBST}{SONORANT}" _ "{C_NO_J}";
+        // between two sounds of one place (*sъsǫdъ -> sosud, *dъťerь -> dotczerj),
+        jer_in_sibilants: "{j:WEAK}" => "{j|STAY}" / "^{[s|z]}" _ "{[s|z]}";
+        jer_in_dentals: "{j:WEAK}" => "{j|STAY}" / "^{[t|d]}" _ "{[t|d|ć|đ]}";
+        // and before a double hush (*tьšča -> tjeszcza, *dъždžiti -> dozzdzzitj).
+        jer_before_double_hush: "{j:WEAK}" => "{j|STAY}" / "^{C_NO_J}" _ "{[ŝ|Ž]}";
         strong_hard_jer: "Ъ" => "o";
         strong_soft_jer: "Ь" => "e";
         // Weak hard jer before j + vowel survives as Ruthenian hard-sign separator `'` (*obъjězdъ -> ob'jezd)
@@ -662,9 +691,6 @@ pub const PSL_LAWS: RuleSet<'static> = sound_laws! {
         prothetic_j_yat: "ě" => "jě" / "^" _ "";
         yat_to_je: "ě" => "e";
 
-        // 14. Post-jer voicing assimilation on s + voiced obstruent (e.g. *sъdorvъ -> zdorov)
-        s_voicing_zdorov: "s" => "z" / "^" _ "dorov";
-
         // 15. Resolve weak soft jer ᵽ
         // Keep softness before j + vowel first (*orǫžьje -> oruzzjje, *kopьje -> kopjje, *sъčęstьje -> szczęstjje)
         weak_soft_jer_before_j: "ᵽ" => "j" / "{C_NO_J}" _ "j";
@@ -672,7 +698,7 @@ pub const PSL_LAWS: RuleSet<'static> = sound_laws! {
         weak_soft_jer_after_v: "ᵽ" => "" / "{V_PLAIN}" _ "";
         weak_soft_jer_after_c_j: "ᵽ" => "" / "{[c|j]}" _ "";
         // Word-final soft sign after palatalizable or hushing consonants
-        // (*pętь -> pjatj, *dьnь -> djenj, *noťь/*nočь -> noczj, *myšь -> myszj, §3.2/§3.6)
+        // (*pętь -> pjatj, *dьnь -> djenj, *noťь/*nočь -> notczj, *myšь -> myszj, §3.2/§3.6)
         weak_soft_jer_final: "ᵽ" => "j" / "{PALATALIZABLE_OR_HUSH}" _ "$";
         // Drop medial weak soft jers after hushing consonants (§3.8 rule 2a: no j before V/C)
         weak_soft_jer_after_hush_medial: "ᵽ" => "" / "{HUSH}" _ "";
@@ -680,6 +706,12 @@ pub const PSL_LAWS: RuleSet<'static> = sound_laws! {
         weak_soft_jer_medial_l: "ᵽ" => "j" / "{[l|ľ]}" _ "{SOFT_KEEP_BEFORE}";
         // Drop remaining medial weak soft jers (*bьrati -> bratj, *sьrdьce -> sjerdcje, *sъlnьce -> solncje)
         weak_soft_jer_medial_drop: "ᵽ" => "";
+
+        // An initial obstruent takes the voice of the next one (*sъdorvъ -> zdorov, *kъde -> gdje,
+        // *bъčela -> pczela); inside a word the stem keeps its sound (*otъborъ -> otbor).
+        onset_voicing: "{c:VOICELESS}" => "{c|VOICE}" / "^" _ "{VOICED_OBST}";
+        onset_devoicing: "{c:VOICED_OBST}" => "{c|UNVOICE}" / "^" _ "{VOICELESS}";
+        onset_stop_drop: "st" => "s" / "^" _ "{[p|k]}";
 
         // 16. Resolve precomposed soft sonorants (ľ, ň, ř, ś)
         soft_son_before_front: "{s:SOFT_SON}" => "{s|SOFT_BASE}" / "" _ "{[e|i|Ä]}";

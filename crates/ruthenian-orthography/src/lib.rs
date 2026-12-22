@@ -103,7 +103,7 @@ pub struct Cyrillic(String);
 /// | | prjedskazano | s znakom |
 /// |---|---|---|
 /// | glagol na `-atj` | klas 1 — `czitatj` → `czitaj-` | klas 6 — `pisatj'` → `pisz-` |
-/// | suszczestvitjeljnoje na `-j` | muzzskoj rod — `konj` | zzenskij rod — `noczj'` |
+/// | suszczestvitjeljnoje na `-j` | muzzskoj rod — `konj` | zzenskij rod — `notczj'` |
 /// | suszczestvitjeljnoje na `-a` | zzenskij rod — `zzena` | muzzskoj rod — `sluga'` |
 ///
 /// Odin znak hvatajet, jako vsjakaja dvusmysljennostj jest **dvojiczna** i
@@ -364,7 +364,7 @@ impl Ruthenian {
     /// jeje okonczanije**. Kakoje svojstvo to jest, zavisit ot czasti rjeczi, a
     /// vyzyvajuszczij kod uzze znajet jeje: dlja glagologo na `-atj` to jest klas
     /// 6, a nje 1 (`pisatj'`); dlja suszczestvitjeljnogo na `-j` zzenskij rod, a
-    /// nje muzzskoj (`noczj'`); dlja suszczestvitjeljnogo na `-a` muzzskoj rod,
+    /// nje muzzskoj (`notczj'`); dlja suszczestvitjeljnogo na `-a` muzzskoj rod,
     /// a nje zzenskij (`sluga'`).
     ///
     /// Tot pakjet soobszczajet o znaci; tolkovatj jego jest djelo morfologijy.
@@ -372,7 +372,7 @@ impl Ruthenian {
     /// ```
     /// use ruthenian_orthography::Ruthenian;
     /// assert!(Ruthenian::parse("pisatj'").unwrap().is_marked());
-    /// assert!(Ruthenian::parse("noczj'").unwrap().is_marked());
+    /// assert!(Ruthenian::parse("notczj'").unwrap().is_marked());
     /// assert!(!Ruthenian::parse("czitatj").unwrap().is_marked());
     /// // A word-internal separator is not a mark.
     /// assert!(!Ruthenian::parse("pod'jezd").unwrap().is_marked());

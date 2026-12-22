@@ -136,7 +136,7 @@ fn paradigms_cover_their_axes() {
     for (lemma, gender, declension, stem) in [
         ("Sluga'", "Masculine", "I", "slug"),
         ("Polje", "Neuter", "II", "pol"),
-        ("Noczj'", "Feminine", "III", "nocz"),
+        ("Notczj'", "Feminine", "III", "notcz"),
         ("Czudoviszcze", "Neuter", "II", "czudoviszcz"),
     ] {
         let data = call("inflect_noun", json!({"lemma":lemma}));

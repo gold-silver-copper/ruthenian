@@ -288,7 +288,7 @@ strings! {
     "example.golova" => [Cit(Golova)];
     "example.svjetcza" => [Cit(Svjetcza)];
     "example.drug" => [Cit(Drug)];
-    "example.noczj" => [Cit(Noczj)];
+    "example.notczj" => [Cit(Notczj)];
     "example.ljes" => [Cit(Lis)];
     "example.nacija" => [Cit(Nacija)];
     "site.brand" => [np_n(Slovnik, Nominative, Singular, Ca)];

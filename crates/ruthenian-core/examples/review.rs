@@ -96,16 +96,16 @@ fn nouns() {
             &["slugu", "sluzi"],
         ),
         (
-            "noczj'",
+            "notczj'",
             "declension III. The instrumental keeps the soft sign and takes the ending; the plural drops the softness marker after cz",
-            &["noczjju", "noczev", "noczam"],
+            &["notczjju", "notczev", "notczam"],
         ),
         (
-            "universitet",
+            "univjersitjet",
             "a Latin loan: masculine II by its ending, whatever universitas was",
             &[],
         ),
-        ("muzeum", "a Latin loan keeping its -um", &[]),
+        ("muzjej", "a Latin loan without its case ending", &[]),
     ];
     for (lemma, note, diag) in sample {
         table("§3 Nouns", lemma, note);

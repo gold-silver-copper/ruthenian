@@ -377,7 +377,7 @@ pub fn syllabify(qru: &str) -> Vec<String> {
 ///
 /// 1. Toljko rusinskije bukvy `ASCII`: nje `q`, `w`, `x`.
 /// 2. `j` nje stoit mjezzdu szipjaszczim i glasnym (§2.2; §3.8, pravilo 2). `jjj` nje jest
-///    dopustimo; `jj` jest dopustimo kak mjagkij znak i glasnyj s `j` (`noczjju`, `bjeljje`).
+///    dopustimo; `jj` jest dopustimo kak mjagkij znak i glasnyj s `j` (`notczjju`, `bjeljje`).
 /// 3. Tri odinakovyje bukvy podrjad nje jesut dopustimy.
 /// 4. Kazzdyj slog stoit v prjedjelah `CCCVCC` (§2.5). Slovo imit glasnyj; iskljuczenije jesut
 ///    toljko prjedlogi `v`, `s`, `k`.
@@ -403,7 +403,7 @@ pub fn validate_phonotactics(qru: &str) -> PhonotacticReport {
     let lower = trimmed.trim_end_matches('\'').to_ascii_lowercase();
 
     // 2. No `j` after hushing consonant before a vowel (§2.2, §3.8 rule 2) and no `jj`
-    //    except morphological soft-sign + iotated vowel (`noczjju`, `bjeljje`).
+    //    except morphological soft-sign + iotated vowel (`notczjju`, `bjeljje`).
     for hush in ["szcz", "cz", "zz", "sz"] {
         for v in ['a', 'e', 'i', 'o', 'u', 'y'] {
             let illegal = format!("{hush}j{v}");

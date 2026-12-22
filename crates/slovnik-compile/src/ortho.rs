@@ -8,6 +8,70 @@ pub use slovnik_phonology::slavic::*;
 use crate::model::Provenance;
 use crate::raw::GrammaticalHints;
 
+/// Give a noun an ending that says its gender (§3.2, §3.9). A plural without a singular gets one,
+/// a neuter takes `-o`, `-je` on its full stem, a feminine takes `-a`, and a masculine on a vowel
+/// keeps it and takes the mark `'`.
+fn cited_in_its_gender(word: &str, hints: &GrammaticalHints) -> String {
+    let hushing = |stem: &str| ["cz", "sz", "zz"].iter().any(|h| stem.ends_with(h));
+    let marked = word.ends_with('\'');
+    let Some(last) = word.chars().last().filter(|_| !marked) else {
+        return word.to_owned();
+    };
+    let stem = &word[..word.len() - last.len_utf8()];
+    // `-i` after a velar or a hushing consonant is `-y` (§3.8).
+    let hard = last == 'y' || last == 'i' && (hushing(stem) || stem.ends_with(['k', 'g', 'h']));
+    let plural = hints.plural_only > 0 && matches!(last, 'y' | 'i');
+    if hints.is_neuter() && last == 'a' {
+        let bare = stem.strip_suffix('j').unwrap_or(stem);
+        return match &hints.stem {
+            Some(full) if full.starts_with(bare) => format!("{full}o"),
+            _ if word.ends_with("mja") => format!("{stem}eno"),
+            _ if stem.ends_with('j') || hushing(stem) => format!("{stem}e"),
+            _ => format!("{stem}o"),
+        };
+    }
+    if hints.is_feminine() && matches!(last, 'e' | 'i' | 'y' | 'o') {
+        return match last {
+            'i' if plural && !hard => format!("{stem}j'"),
+            'e' if stem.ends_with('i') => format!("{stem}ja"),
+            'i' if !hard && !stem.ends_with('j') => format!("{stem}ja"),
+            _ => format!("{stem}a"),
+        };
+    }
+    if hints.is_masculine() {
+        return match last {
+            // The plural hides the vowel of `-ok`, `-jec`, and one stem shows it: `вершки`, `отцы`.
+            'y' | 'i' if plural && hard => {
+                let inner = &stem[..stem.len() - 1];
+                let vowelless =
+                    inner.ends_with(|c: char| !"aeiouy'".contains(c.to_ascii_lowercase()));
+                match stem.chars().last() {
+                    Some('k') if vowelless => {
+                        format!("{}ok", inner.strip_suffix('j').unwrap_or(inner))
+                    }
+                    Some('c') if vowelless && !hushing(stem) => format!("{inner}jec"),
+                    _ => stem.to_owned(),
+                }
+            }
+            'i' if plural => format!("{}j", stem.strip_suffix('j').unwrap_or(stem)),
+            // A noun that is an adjective: Polish `starszy`, Serbo-Croatian `korejski`. After a
+            // velar only the suffix `-sk-` shows one: `Helsinki` is no adjective.
+            'y' | 'i'
+                if hard
+                    && (hushing(stem)
+                        || !stem.ends_with(['k', 'g', 'h'])
+                        || stem.ends_with("sk")
+                        || stem.ends_with("ck")) =>
+            {
+                format!("{word}j")
+            }
+            'a' | 'o' | 'e' | 'i' | 'u' => format!("{word}'"),
+            _ => word.to_owned(),
+        };
+    }
+    word.to_owned()
+}
+
 /// Apply §2.1 & §3.2–§3.7 citation-form normalization to a noun
 /// using gender and animacy evidence from Wiktionary:
 /// 1. Masculine hushing nouns (`czj`, `szj`, `zzj`, `szczj`): strip word-final `-j`
@@ -35,7 +99,7 @@ pub fn apply_section_2_1_citation_form(word: &str, pos: &str, hints: &Grammatica
         return word.to_owned();
     }
 
-    let mut form = word.to_owned();
+    let mut form = cited_in_its_gender(word, hints);
 
     // 1. Masculine hushing nouns drop word-final `-j` (`muzzj` -> `muzz`, `nozzj` -> `nozz`).
     if hints.is_masculine() {
@@ -213,6 +277,42 @@ pub fn consonants(word: &str) -> String {
         .replace('h', "g")
 }
 
+/// Can the adapted classical etymon stand for the word? It must show every consonant of the word:
+/// `грамота` is not `γράμμα`, `климат` is not `κλίμα`, and each keeps its own stem. The
+/// regular choices of the borrowing languages are one sound here: `θ` is `f` or `t`, `s` is
+/// `s` or `z`, `κ` is `k` or `c`, `β` is `b` or `v`, `au` is `av`, and an initial `h` may fall.
+pub fn same_loan_consonants(a: &str, b: &str) -> bool {
+    loan_consonants(a) == loan_consonants(b)
+}
+
+fn loan_consonants(word: &str) -> String {
+    let word = word
+        .to_ascii_lowercase()
+        .replace("au", "av")
+        .replace("eu", "ev");
+    let mut out: Vec<char> = consonants(&word)
+        .trim_start_matches('g')
+        .chars()
+        .map(|c| match c {
+            'f' => 't',
+            'z' | 'S' => 's',
+            'c' => 'k',
+            'b' => 'v',
+            _ => c,
+        })
+        .collect();
+    out.dedup();
+    out.into_iter().collect()
+}
+
+/// What stays of a loan when the spelling habits of its borrowers are folded: `film` and `filjm`,
+/// `bejzbol` and `bejsbol` have one shape.
+pub fn loan_shape(word: &str) -> String {
+    let vowels = word.to_ascii_lowercase().replace('y', "i");
+    let vowels: String = vowels.chars().filter(|c| "aeiou".contains(*c)).collect();
+    format!("{}/{vowels}", loan_consonants(word))
+}
+
 /// Layer 5 cognate-aligned fallback: a lemma that aligns with a cognate through
 /// an English translation takes its evidence from both spellings:
 /// 1. Yat (`*ě`: RU `е` vs UK `і`) is `je` in roots (§2.6), so the Russian
@@ -276,7 +376,31 @@ fn is_yat_pair(ru_qru: &str, uk_qru: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{same_consonants, slavic_ortho_to_ruthenian};
+    use super::{loan_shape, same_consonants, same_loan_consonants, slavic_ortho_to_ruthenian};
+
+    #[test]
+    fn borrowers_spell_one_loan_in_one_shape() {
+        assert_eq!(loan_shape("film"), loan_shape("filjm"));
+        assert_eq!(loan_shape("bjejzbol"), loan_shape("bjejsbol"));
+        assert_ne!(loan_shape("rolj'"), loan_shape("rolja"));
+        assert_ne!(loan_shape("bar"), loan_shape("bor"));
+    }
+
+    #[test]
+    fn an_etymon_shows_every_consonant_of_its_loan() {
+        for (word, etymon, same) in [
+            ("cjentr", "cjentr", true),
+            ("avtor", "autor", true),
+            ("filosofija", "filozofija", true),
+            ("istorija", "historija", true),
+            ("biblija", "vivlija", true),
+            ("gramota", "grama", false),
+            ("klimat", "klima", false),
+            ("kuharj", "kok", false),
+        ] {
+            assert_eq!(same_loan_consonants(word, etymon), same, "{word}");
+        }
+    }
 
     #[test]
     fn fused_velar_infinitives_take_the_consonant_of_their_forms() {
@@ -307,6 +431,43 @@ mod tests {
         }
         assert!(same_consonants("pjeczj", "pjekti"));
         assert!(!same_consonants("pjetj", "pjekti"));
+    }
+
+    #[test]
+    fn the_ending_of_a_noun_says_its_gender() {
+        use crate::raw::GrammaticalHints;
+        let cite = |word: &str, gender: char, plural_only: u32, stem: Option<&str>| {
+            let hints = GrammaticalHints {
+                masculine: u32::from(gender == 'm'),
+                feminine: u32::from(gender == 'f'),
+                neuter: u32::from(gender == 'n'),
+                plural_only,
+                stem: stem.map(str::to_owned),
+                ..GrammaticalHints::default()
+            };
+            super::apply_section_2_1_citation_form(word, "noun", &hints)
+        };
+        for (word, gender, plural, stem, cited) in [
+            ("znamja", 'n', 0, Some("znamjen"), "znamjeno"),
+            ("znamja", 'n', 0, None, "znamjeno"),
+            ("vorota", 'n', 1, None, "voroto"),
+            ("kamjenja", 'n', 0, None, "kamjenje"),
+            ("vogliszcza", 'n', 1, None, "vogliszcze"),
+            ("nozznicy", 'f', 1, None, "nozznica"),
+            ("sani", 'f', 1, None, "sanj'"),
+            ("tjeljepatie", 'f', 0, None, "tjeljepatija"),
+            ("aorte", 'f', 0, None, "aorta"),
+            ("czasy", 'm', 1, None, "czas"),
+            ("vjerszky", 'm', 1, None, "vjerszok"),
+            ("hjelsinki", 'm', 0, None, "hjelsinki'"),
+            ("vojevoda", 'm', 0, None, "vojevoda'"),
+            ("batko", 'm', 0, None, "batko'"),
+            ("starszi", 'm', 0, None, "starszij"),
+            ("slovo", 'n', 0, None, "slovo"),
+            ("notczj", 'f', 0, None, "notczj'"),
+        ] {
+            assert_eq!(cite(word, gender, plural, stem), cited, "{word}");
+        }
     }
 
     #[test]

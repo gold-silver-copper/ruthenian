@@ -309,7 +309,7 @@ define_lemmas! {
     Cjerkovj: Noun = psl("*cьrkъvь") => Marked;
     Lis: Noun = psl("*lěsъ");
     Drug: Noun = psl("*drugъ") => Animate;
-    Noczj: Noun = psl("*noťь") => Marked;
+    Notczj: Noun = psl("*noťь") => Marked;
     Svjetcza: Noun = psl("*svěťa");
     Muzzj: Noun = psl("*mǫžь");
     Zzena: Noun = psl("*žena");

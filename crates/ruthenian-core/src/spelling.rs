@@ -72,7 +72,7 @@
 //! |---|---|---|---|
 //! | zvatjeljnyj padjezz ot `drug` | `druzzje` | `druzze` | `друже` |
 //! | tvoritjeljnyj padjezz ot `nozz` | `nozzjem` | `nozzom` | `ножом` |
-//! | mnozzestvjennoje czislo ot `noczj'` | `noczjev`, `noczjam` | `noczev`, `noczam` | `ночей`, `ночам` |
+//! | mnozzestvjennoje czislo ot `notczj'` | `notczjev`, `notczjam` | `notczev`, `notczam` | `ночей`, `ночам` |
 
 crate::dsl::letters! {
     /// Czeredovanija nastojaszczej osnovy (§7.11).
@@ -297,7 +297,7 @@ pub(crate) fn ends_with_hushing(stem: &str) -> bool {
 /// nastojaszczije okonczanija glagologo (`piszesz`, §7.3), sravnitjeljnuju
 /// stjepjenj (`dorozzejsz`, §4.3), mjagkije osnovy srjednogo rodogo na
 /// szipjaszczij (`czudoviszcze`, `czudoviszczego`, `czudoviszczem`, §3.4) i
-/// mnozzestvjennoje czislo trjetogo sklonjenijego (`noczev`, `noczam`, §3.6).
+/// mnozzestvjennoje czislo trjetogo sklonjenijego (`notczev`, `notczam`, §3.6).
 /// Tvjerdyje osnovy na szipjaszczij i na `c` prinimajut tvjerdyje okonczanija
 /// `-om` i `-ogo` (`nozzom`, `otjecogo`) bjez izmjenjenijego.
 ///
@@ -324,7 +324,7 @@ pub(crate) fn ends_with_hushing(stem: &str) -> bool {
 /// okonczanijego pjerjed glasnym, a nje k ljubomu `j` v okonczaniji. `j`,
 /// kotoryj nje stojit pjerjed glasnym, jest mjagkij znak pravilogo 3, a nje
 /// skoljzjaszczij zvuk. Potomu tvoritjeljnyj padjezz `-jju` iz §3.6 hranit oba
-/// znaka, a szirszeje pravilo by iz `noczjju` sdjelalo `noczju`.
+/// znaka, a szirszeje pravilo by iz `notczjju` sdjelalo `notczju`.
 ///
 /// ```
 /// use ruthenian_core::spelling::spell_ending;
@@ -340,7 +340,7 @@ pub(crate) fn ends_with_hushing(stem: &str) -> bool {
 /// assert_eq!(spell_ending("otjec", "ogo"), "ogo");   // otjecogo
 /// assert_eq!(spell_ending("dom", "om"), "om");       // domom
 /// // and rule 2 does not touch a soft sign: §3.6 keeps both
-/// assert_eq!(spell_ending("nocz", "jju"), "jju");    // noczjju
+/// assert_eq!(spell_ending("notcz", "jju"), "jju");    // notczjju
 /// // rule 3b
 /// assert_eq!(spell_ending("czitaj", "jesz"), "esz");  // czitajesz
 /// ```
@@ -381,7 +381,7 @@ crate::dsl::rewrites! {
     ///
     /// `V` v pravili 2 rozliczajet skoljzjaszczij `j` ot mjagka znaka: `j`,
     /// kotoryj nje stojit pjerjed glasnym, jest mjagkij znak pravilogo 3 iz §3.8 i
-    /// sja ostavajet. Potomu sklonjenije III hranit `noczj`, `noczjju`, `noczjma`,
+    /// sja ostavajet. Potomu sklonjenije III hranit `notczj`, `notczjju`, `notczjma`,
     /// a `nozz` + `-je` tjerjajet svoj `j`.
     ///
     /// Pravilo 3b zakryvajet spisok: `j` v konjeci osnovy i `j` v naczali

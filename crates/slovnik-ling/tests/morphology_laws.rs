@@ -21,7 +21,7 @@ fn law_noun_paradigm_round_trip() {
         // Declension II neuter (hard, soft, hushing, -ije)
         "okno", "polje", "morje", "srdcje", "slovo",
         // Declension III (feminine marked `'`, hushing marked `'`, -ostj`)
-        "kostj'", "noczj'", "myszj'", "radostj'",
+        "kostj'", "notczj'", "myszj'", "radostj'",
     ];
 
     let mut failures = Vec::new();

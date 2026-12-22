@@ -623,9 +623,9 @@ fn mark_is_carried_and_declared() {
     assert!(Ruthenian::parse("pisatj''").is_err());
 
     // A noun carries it in the same position and the crate treats it the same.
-    let noun = Ruthenian::parse("noczj'").unwrap();
+    let noun = Ruthenian::parse("notczj'").unwrap();
     assert!(noun.is_marked());
-    assert_eq!(noun.word(), "noczj");
+    assert_eq!(noun.word(), "notczj");
 
     // Capitalisation is untouched by the mark: it is the animacy marker (§3.7)
     // and rides the case layer, not the separator.
