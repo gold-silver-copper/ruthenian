@@ -391,6 +391,7 @@ fn render_np(np: Np) -> Vec<String> {
 
     let ast_np = ruthenian_ast::Np {
         det: np.det,
+        definite: false,
         numeral: np.numeral,
         adjs: np
             .adjs

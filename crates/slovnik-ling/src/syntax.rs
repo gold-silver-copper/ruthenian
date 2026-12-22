@@ -724,6 +724,8 @@ fn check_clause(
     let mut coord_all_sg = true;
     let mut expect_conj = false;
     let mut saw_conj = false;
+    // Po `ili`, `a`, `no` glagol sja soglasujet s blizzajszim podljezzaszczim.
+    let mut nearest = false;
     let mut previous = None;
     let mut start = 0;
     let mut cases: &[Case] = &[];
@@ -739,7 +741,12 @@ fn check_clause(
             start = i + 1;
             continue;
         }
-        if expect_conj && cases.is_empty() && mods.is_empty() && w.text == "i" {
+        if expect_conj
+            && cases.is_empty()
+            && mods.is_empty()
+            && matches!(w.text, "i" | "ili" | "a" | "no")
+        {
+            nearest = w.text != "i";
             expect_conj = false;
             saw_conj = true;
             start = i + 1;
@@ -859,7 +866,12 @@ fn check_clause(
                 .collect();
             if saw_conj {
                 saw_conj = false;
-                if !found.is_empty() {
+                if !found.is_empty() && nearest {
+                    coord_count = 1;
+                    coord_all_sg = found.iter().all(|&(_, n)| n == Singular);
+                    subjects = found;
+                    expect_conj = true;
+                } else if !found.is_empty() {
                     coord_count += 1;
                     let rhs_sg = found.iter().all(|&(_, n)| n == Singular);
                     coord_all_sg = coord_all_sg && rhs_sg;
@@ -1780,6 +1792,20 @@ mod tests {
     fn case_insensitive_government() {
         for p in ["iz", "s", "pjerjed", "u", "k", "po", "v", "pri"] {
             assert_eq!(governed_cases(&p.to_uppercase()), governed_cases(p));
+        }
+    }
+    #[test]
+    fn a_choice_agrees_with_its_nearest_member() {
+        for good in [
+            "dom ili kniga jest",
+            "knigi ili dom jest",
+            "dom ili knigi jesut",
+            "dom i kniga jestje",
+        ] {
+            assert_eq!(check_sentence(good).issues, vec![], "{good}");
+        }
+        for bad in ["dom ili kniga jestje", "knigi ili dom jesut"] {
+            assert!(!check_sentence(bad).issues.is_empty(), "{bad}");
         }
     }
     #[test]

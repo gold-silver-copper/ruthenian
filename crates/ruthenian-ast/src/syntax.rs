@@ -38,7 +38,19 @@ define_preps! {
     Nad => ("nad", Instrumental), Mjezzdu => ("mjezzdu", Instrumental), Pjerjed => ("pjerjed", Instrumental),
     VIn => ("v", Locative), NaOn => ("na", Locative), O => ("o", Locative), Pri => ("pri", Locative), PoAfter => ("po", Locative),
 }
-/// Soczinitjeljnyj sojuz.
+/// Svjazj dvoh grupp v odinom padjezzi.
+///
+/// Soczinitjeljnyj sojuz, `jako` i prilozzenije strojat jeje odinako: sljedujuszczaja gruppa
+/// stoit v tom zze padjezzi, czto pjervaja. Svjazi sja otliczajut toljko slovom i
+/// soglasovanijem glagola:
+///
+/// | Svjazj | Glagol sja soglasujet |
+/// |---|---|
+/// | `i` | so vsjem vmjestje: `dom i kniga ljezzajetje` |
+/// | `ili`, `a`, `no` | s blizzajszim: `dom ili kniga ljezzajet` |
+/// | `jako`, prilozzenije | s pjervoj gruppoj: `knigi jako dar ljezzajut` |
+///
+/// Zapjataja bjerjet smysl sljedujuszczego sojuzogo: `dom, sad ili kniga ljezzajet`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Copy)]
 pub enum Conj {
     /// `i`.
@@ -51,16 +63,25 @@ pub enum Conj {
     No,
     /// Bjez sojuzogo, toljko zapjataja.
     Zapjataja,
+    /// `jako`: `rozumjej izobrjetjenije jako poisk`.
+    Jako,
+    /// Prilozzenije bjez slova: `papka ~/x`.
+    Prilozzenije,
 }
 impl Conj {
-    /// Forma sojuzogo; pusta, kogda gruppy djelit toljko zapjataja.
+    /// Vybirajet li svjazj odinu gruppu iz njeskoljkih.
+    pub const fn alternative(self) -> bool {
+        matches!(self, Self::Ili | Self::A | Self::No)
+    }
+    /// Forma sojuzogo; pusta, kogda gruppy djelit toljko zapjataja ili nicz.
     pub const fn word(self) -> &'static str {
         match self {
             Self::I => "i",
             Self::A => "a",
             Self::Ili => "ili",
             Self::No => "no",
-            Self::Zapjataja => "",
+            Self::Jako => "jako",
+            Self::Zapjataja | Self::Prilozzenije => "",
         }
     }
 }
@@ -254,6 +275,8 @@ pub enum Head<L> {
         #[serde(with = "feature")]
         animacy: Animacy,
     },
+    /// Bukvaljnyj tjekst: putj, komanda, imja. On sja nje sklonjajet i nje pjerjepisyvajet.
+    Literal(String),
 }
 /// Czislo bjez osobogo ukazanija.
 fn singular() -> Number {
@@ -266,6 +289,10 @@ pub struct Np<L> {
     /// Oprjedjelitjelj.
     #[serde(default)]
     pub det: Option<Det>,
+    /// Izvjestnaja gruppa bjez oprjedjelitjelja: `dobryj dom`, a nje `dobr dom`.
+    /// Oprjedjelitjelj uzze znaczit to zze.
+    #[serde(default)]
+    pub definite: bool,
     /// Czislitjeljnoje.
     #[serde(default)]
     pub numeral: Option<NumSpec>,
@@ -399,6 +426,10 @@ pub enum Arg<L> {
     },
     /// Narjeczije.
     Adverb(L),
+    /// Prjedlozzenije na mjestji dopolnjenijego, obyczno infinitiv so svojimi dopolnjenijami:
+    /// `mogu pisatj knigu`. Bjez podczinitjeljnogo sojuzogo jego klitiki idut ko glavnomu
+    /// glagolu: `ja sja mogu uczitj`.
+    Clause(Box<Clause<L>>),
 }
 /// Czastj prjedlozzenijego.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Copy)]
@@ -487,6 +518,7 @@ impl<L> Np<L> {
             head,
             number: singular(),
             det: None,
+            definite: false,
             numeral: None,
             adjs: vec![],
             participles: vec![],
@@ -511,6 +543,11 @@ impl<L> Np<L> {
     /// Zadajet oprjedjelitjelj.
     pub fn with_det(mut self, d: Det) -> Self {
         self.det = Some(d);
+        self
+    }
+    /// Stavit gruppu v oprjedjeljennuju formu.
+    pub fn definite(mut self) -> Self {
+        self.definite = true;
         self
     }
     /// Dobavljajet prilagatjeljnoje.
@@ -551,8 +588,12 @@ impl<L> Np<L> {
         self
     }
     /// Sojedinjajet gruppy sojuzom `i`.
-    pub fn and(mut self, np: Self) -> Self {
-        self.coord.push((Conj::I, np));
+    pub fn and(self, np: Self) -> Self {
+        self.link(Conj::I, np)
+    }
+    /// Dobavljajet gruppu s dannoj svjazju.
+    pub fn link(mut self, conj: Conj, np: Self) -> Self {
+        self.coord.push((conj, np));
         self
     }
 }
@@ -589,6 +630,26 @@ impl<L> Clause<L> {
             .chain([Slot::Predicate])
             .chain((0..self.args.len()).map(Slot::Arg))
             .collect()
+    }
+    /// Vsje czasti v porjadoci, kotoryj nazyvajet [`Clause::order`].
+    pub fn ordered_slots(&self) -> Vec<Slot> {
+        let mut order = self.slots();
+        match &self.order {
+            ClauseOrder::Default | ClauseOrder::Topicalized(Role::Subject) => {}
+            ClauseOrder::Topicalized(r) => order.sort_by_key(|s| {
+                !matches!(s, Slot::Arg(i) if self.args.get(*i).is_some_and(|(role, _)| role == r))
+            }),
+            ClauseOrder::Explicit(slots) => {
+                let mut normalized = Vec::new();
+                for s in slots.iter().chain(&order) {
+                    if order.contains(s) && !normalized.contains(s) {
+                        normalized.push(*s);
+                    }
+                }
+                order = normalized;
+            }
+        }
+        order
     }
 }
 /// Upravljenije czislitjeljnogo v prjamyh padjezzah.

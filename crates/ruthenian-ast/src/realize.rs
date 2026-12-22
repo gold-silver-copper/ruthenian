@@ -155,7 +155,10 @@ impl RealizedText {
     }
     /// Piszet slova v obojih pisjmjenah s zapjatymi na granicah pridatocznyh.
     fn project_emitted(mut items: Vec<Emitted>, cfg: &RealizeConfig) -> Self {
-        if let Some(first) = items.first_mut().filter(|_| cfg.capitalize) {
+        if let Some(first) = items
+            .first_mut()
+            .filter(|e| cfg.capitalize && e.token.pos != Pos::Other)
+        {
             capitalize(&mut first.token.surface)
         }
         let mut latin = String::new();
@@ -173,8 +176,10 @@ impl RealizedText {
             }
             latin.push_str(&item.token.surface);
             match Ruthenian::parse(&item.token.surface) {
-                Ok(w) => cyrillic.push_str(to_cyrillic(&w).as_str()),
-                Err(_) => cyrillic.push_str(&item.token.surface),
+                Ok(w) if item.token.pos != Pos::Other => {
+                    cyrillic.push_str(to_cyrillic(&w).as_str());
+                }
+                _ => cyrillic.push_str(&item.token.surface),
             }
             prev_comma_after = item.comma_after;
         }
@@ -225,6 +230,15 @@ impl Agreement {
             } else {
                 Number::Plural
             },
+        }
+    }
+    /// Soglasovanije po svjazi s drugoj gruppoj. `verb_first` znaczit, czto glagol stoit
+    /// pjerjed podljezzaszczim i blizzajszaja jest pjervaja gruppa.
+    fn link(self, conj: Conj, rhs: Self, verb_first: bool) -> Self {
+        match conj {
+            Conj::I | Conj::Zapjataja => self.combine(rhs),
+            Conj::Ili | Conj::A | Conj::No if !verb_first => rhs,
+            Conj::Ili | Conj::A | Conj::No | Conj::Jako | Conj::Prilozzenije => self,
         }
     }
     /// Sklonjajet prilagatjeljnoje.
@@ -319,6 +333,8 @@ struct Render<'a, R> {
     lex: &'a R,
     /// Stilj.
     register: Register,
+    /// Glagol stoit pjerjed podljezzaszczim.
+    verb_first: bool,
 }
 impl<R> Render<'_, R> {
     /// Vybirajet dubljet do sklonjenija ili sprjazzenija.
@@ -422,7 +438,7 @@ impl<R> Render<'_, R> {
             script: Script::Latin,
             capitalize: false,
         };
-        let plan = Plan::build(&rc.clause, self.lex, &cfg, subj_override, lead);
+        let plan = Plan::build(&rc.clause, self.lex, &cfg, subj_override, lead, false);
         let mut embedded = plan.realize_emitted(&rc.clause.slots());
         let prefix = format!("{path}.rel_clause.");
         for e in &mut embedded {
@@ -490,6 +506,7 @@ impl<R> Render<'_, R> {
                     animacy: *animacy,
                 }
             }
+            Head::Literal(s) => Head::Literal(s.clone()),
         };
         let mut c = case;
         if let Some(NumSpec::Words(v) | NumSpec::Digits(v)) = np.numeral {
@@ -535,7 +552,7 @@ impl<R> Render<'_, R> {
         }
         for (i, m) in np.adjs.iter().enumerate() {
             let w = self.word(&m.lemma);
-            let style = if m.style == AdjStyle::Auto && np.det.is_some() {
+            let style = if m.style == AdjStyle::Auto && (np.definite || np.det.is_some()) {
                 AdjStyle::Long
             } else {
                 m.style
@@ -599,6 +616,7 @@ impl<R> Render<'_, R> {
                 &hp,
                 role,
             ),
+            Head::Literal(s) => RealizedToken::new(s.as_str(), &s, Pos::Other, &hp, role),
         };
         out.push(t.nominal(f, c).into());
         if let Some(g) = &np.genitive_mod {
@@ -620,12 +638,22 @@ impl<R> Render<'_, R> {
             let p = format!("{path}.coord[{i}]");
             let s = conj.word();
             let start = out.len();
-            if *conj != Conj::Zapjataja {
+            if !s.is_empty() {
                 out.push(
                     RealizedToken::new(s, s, Pos::Conjunction, &format!("{p}.0"), role).into(),
                 );
             }
-            f = f.combine(self.np(other, case, &format!("{p}.1"), role, out));
+            // Zapjataja bjerjet smysl sljedujuszczego sojuzogo.
+            let meaning = np
+                .coord
+                .iter()
+                .skip(i)
+                .map(|(next, _)| *next)
+                .find(|next| *next != Conj::Zapjataja)
+                .filter(|next| *conj != Conj::Zapjataja || next.alternative())
+                .unwrap_or(Conj::I);
+            let other = self.np(other, case, &format!("{p}.1"), role, out);
+            f = f.link(meaning, other, self.verb_first);
             if let Some(first) = out.get_mut(start).filter(|_| *conj == Conj::Zapjataja) {
                 first.comma_before = true;
             }
@@ -803,11 +831,21 @@ pub(crate) struct Plan {
     vocative: Vec<Emitted>,
     /// Pridatocznyje prjedlozzenija.
     subordinate: Vec<RealizedText>,
+    /// Ta zze rjecz, kogda glagol stoit pjerjed podljezzaszczim, jesli to mjenjajet
+    /// soglasovanije: `ljezzajet dom ili knigi`, no `dom ili knigi ljezzajut`.
+    verb_first: Option<Box<Self>>,
 }
 impl Plan {
     /// Sklonjajet slova odin raz dlja vsjeh porjadkov.
     pub(crate) fn new<L, R: ResolveLexeme<L>>(c: &Clause<L>, lex: &R, cfg: &RealizeConfig) -> Self {
-        Self::build(c, lex, cfg, None, vec![])
+        let mut plan = Self::build(c, lex, cfg, None, vec![], false);
+        if c.subject
+            .as_ref()
+            .is_some_and(|np| np.coord.iter().any(|(conj, _)| conj.alternative()))
+        {
+            plan.verb_first = Some(Box::new(Self::build(c, lex, cfg, None, vec![], true)));
+        }
+        plan
     }
     /// Sklonjajet slova s vozmozznoj zamjenoj podljezzaszczego i naczaljnyh slovov.
     fn build<L, R: ResolveLexeme<L>>(
@@ -816,10 +854,12 @@ impl Plan {
         cfg: &RealizeConfig,
         subj_override: Option<Agreement>,
         mut lead: Vec<Emitted>,
+        verb_first: bool,
     ) -> Self {
         let render = Render {
             lex,
             register: cfg.register,
+            verb_first,
         };
         if let Some(sub) = c.subordinator {
             let s = sub.word();
@@ -887,6 +927,32 @@ impl Plan {
                     let s = render.word(id).lemma;
                     out.push(RealizedToken::new(&s, &s, Pos::Adverb, &path, role).into());
                 }
+                Arg::Clause(inner) => {
+                    let mut embedded = Self::new(inner.as_ref(), lex, cfg);
+                    let subordinate = inner.subordinator.is_some();
+                    if !subordinate {
+                        for clitic in embedded.cluster.drain(..) {
+                            // Dva `sja` sja slivajut v odino: `boju sja uczitj`.
+                            if !plan.cluster.iter().any(|t| t.surface == clitic.surface) {
+                                plan.cluster.push(clitic);
+                            }
+                        }
+                    }
+                    out = embedded.realize_emitted(&inner.ordered_slots());
+                    for e in &mut out {
+                        e.token.ast_path.insert_str(0, &format!("{path}."));
+                    }
+                    if subordinate {
+                        if let Some(first) = out.first_mut() {
+                            first.comma_before = true;
+                        }
+                        if let Some(last) = out.last_mut() {
+                            last.comma_after = true;
+                        }
+                    }
+                    plan.vocative.append(&mut embedded.vocative);
+                    plan.subordinate.append(&mut embedded.subordinate);
+                }
                 Arg::CliticPron {
                     person,
                     number,
@@ -921,6 +987,14 @@ impl Plan {
     }
     /// Sobirajet slova s klitikami na vtorom mjesti.
     fn realize_emitted(&self, order: &[Slot]) -> Vec<Emitted> {
+        let place = |slot| order.iter().position(|s| *s == slot);
+        if let Some(plan) = self
+            .verb_first
+            .as_ref()
+            .filter(|_| place(Slot::Predicate) < place(Slot::Subject))
+        {
+            return plan.realize_emitted(order);
+        }
         let mut tokens = self.lead.clone();
         for slot in order {
             let group = match slot {
@@ -940,10 +1014,9 @@ impl Plan {
                 .iter()
                 .enumerate()
                 .filter(|(_, t)| {
-                    matches!(
-                        t.token.ast_path.as_str(),
-                        "predicate.verb" | "predicate.tense"
-                    )
+                    ["predicate.verb", "predicate.tense"]
+                        .iter()
+                        .any(|p| t.token.ast_path.ends_with(p))
                 })
                 .map(|(i, _)| i)
                 .collect();
@@ -997,6 +1070,7 @@ pub fn realize_np<L, R: ResolveLexeme<L>>(
     Render {
         lex,
         register: cfg.register,
+        verb_first: false,
     }
     .np(np, case, "np", None, &mut out);
     RealizedText::project_emitted(out, cfg)
@@ -1007,24 +1081,7 @@ pub fn realize_clause<L, R: ResolveLexeme<L>>(
     lex: &R,
     cfg: &RealizeConfig,
 ) -> RealizedText {
-    let mut order = clause.slots();
-    match &clause.order {
-        ClauseOrder::Default => {}
-        ClauseOrder::Topicalized(r) => {
-            if *r != Role::Subject {
-                order.sort_by_key(|s|!matches!(s,Slot::Arg(i) if clause.args.get(*i).is_some_and(|(role,_)|role==r)));
-            }
-        }
-        ClauseOrder::Explicit(slots) => {
-            let mut normalized = Vec::new();
-            for s in slots.iter().chain(&order) {
-                if order.contains(s) && !normalized.contains(s) {
-                    normalized.push(*s);
-                }
-            }
-            order = normalized;
-        }
-    }
+    let order = clause.ordered_slots();
     Plan::new(clause, lex, cfg).realize(&order, cfg)
 }
 /// Sojedinjajet czasti zapjatoj i stavit konjecznyj znak.
@@ -1119,6 +1176,7 @@ mod tests {
         let n = noun("kniga").with_adj(Lexeme::adj("dobr"));
         let form = |n: &Np<Lexeme>| realize_np(n, Case::Nominative, &DirectLexicon, &cfg()).latin;
         assert_eq!(form(&n), "dobra kniga");
+        assert_eq!(form(&n.clone().definite()), "dobraja kniga");
         assert_eq!(form(&n.with_det(Det::That)), "ta dobraja kniga");
     }
     #[test]
@@ -1130,6 +1188,93 @@ mod tests {
         assert_eq!(text(&c), "dom i gorod jestje");
         c.subject = Some(noun("dom").and(noun("gorod")).and(noun("kniga")));
         assert!(text(&c).ends_with("jesut"));
+    }
+    fn infinitive(s: &str, args: Vec<(Role, Arg<Lexeme>)>, reflexive: bool) -> Arg<Lexeme> {
+        let mut c = Clause::new(Predicate::Verbal {
+            verb: Lexeme::verb(s),
+            tense: TenseMood::Infinitive,
+            voice: Voice::Active,
+            reflexive,
+        });
+        c.args = args;
+        Arg::Clause(Box::new(c))
+    }
+    #[test]
+    fn the_link_decides_the_agreement() {
+        let books = || noun("kniga").with_number(Number::Plural);
+        for (conj, singular, plural) in [
+            (Conj::I, "dom i kniga ljezzajetje", "dom i knigi ljezzajut"),
+            (
+                Conj::Ili,
+                "dom ili kniga ljezzajet",
+                "dom ili knigi ljezzajut",
+            ),
+            (Conj::A, "dom a kniga ljezzajet", "dom a knigi ljezzajut"),
+            (Conj::No, "dom no kniga ljezzajet", "dom no knigi ljezzajut"),
+            (
+                Conj::Jako,
+                "dom jako kniga ljezzajet",
+                "dom jako knigi ljezzajet",
+            ),
+        ] {
+            let mut c = clause("ljezzatj", TenseMood::Present);
+            c.subject = Some(noun("dom").link(conj, noun("kniga")));
+            assert_eq!(text(&c), singular);
+            c.subject = Some(noun("dom").link(conj, books()));
+            assert_eq!(text(&c), plural);
+        }
+        // Blizzajszaja jest ta, kotoraja stoit rjadom s glagolom.
+        let mut c = clause("ljezzatj", TenseMood::Present);
+        c.subject = Some(noun("dom").link(Conj::Ili, books()));
+        c.order = ClauseOrder::Explicit(vec![Slot::Predicate]);
+        assert_eq!(text(&c), "ljezzajet dom ili knigi");
+        c.order = ClauseOrder::Default;
+        c.subject = Some(
+            noun("dom")
+                .link(Conj::Zapjataja, noun("gorod"))
+                .link(Conj::Ili, noun("kniga")),
+        );
+        assert_eq!(text(&c), "dom, gorod ili kniga ljezzajet");
+    }
+    #[test]
+    fn links_keep_the_case_and_literals_stay_untouched() {
+        let mut c = clause("vidjetj", TenseMood::Present);
+        c.args.push((
+            Role::DirectObject,
+            Arg::Np(noun("kniga").link(Conj::Jako, noun("rjeka"))),
+        ));
+        assert_eq!(text(&c), "on vidit knigu jako rjeku");
+        let path = Np::new(Head::Literal("git".into()));
+        let r = realize_np(
+            &noun("kniga").link(Conj::Prilozzenije, path),
+            Case::Genitive,
+            &DirectLexicon,
+            &cfg(),
+        );
+        assert_eq!(
+            (r.latin.as_str(), r.cyrillic.as_str()),
+            ("knigi git", "книги git")
+        );
+    }
+    #[test]
+    fn an_infinitive_keeps_its_object_and_raises_its_clitics() {
+        let mut c = clause("mogti", TenseMood::Present);
+        c.args = vec![(
+            Role::DirectObject,
+            infinitive(
+                "pisatj'",
+                vec![mi(), (Role::DirectObject, Arg::Np(noun("kniga")))],
+                false,
+            ),
+        )];
+        assert_eq!(text(&c), "on mi mozzet pisatj knigu");
+        c.args = vec![(Role::DirectObject, infinitive("uczitj", vec![], true))];
+        assert_eq!(text(&c), "on sja mozzet uczitj");
+        // Odino `sja` dlja dvoh glagolov.
+        if let Predicate::Verbal { reflexive, .. } = &mut c.predicate {
+            *reflexive = true;
+        }
+        assert_eq!(text(&c), "on sja mozzet uczitj");
     }
     #[test]
     fn the_clitic_follows_an_imperative_that_looks_like_an_adjective() {
