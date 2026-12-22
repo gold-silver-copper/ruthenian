@@ -598,17 +598,19 @@ fn agrees(w: &Word<'_>, head: &MorphAnalysis, long: bool) -> bool {
         return true;
     }
     w.forms.iter().any(|m| {
-        m.case == Some(c)
-            && m.number == Some(n)
-            && m.gender == Some(g)
-            && m.animacy.is_none_or(|v| v == a)
-            && ((m.pos == Pos::Adjective
-                && if long {
-                    matches!(m.form.as_str(), "long" | "comparative" | "superlative")
-                } else {
-                    m.form == "short"
-                })
-                || participle(m))
+        // Golaja osnova priczastijego jest jego kratkaja forma i nje imit svojego padjezzogo.
+        (participle(m) && m.case.is_none() && !long)
+            || m.case == Some(c)
+                && m.number == Some(n)
+                && m.gender == Some(g)
+                && m.animacy.is_none_or(|v| v == a)
+                && ((m.pos == Pos::Adjective
+                    && if long {
+                        matches!(m.form.as_str(), "long" | "comparative" | "superlative")
+                    } else {
+                        m.form == "short"
+                    })
+                    || participle(m))
     })
 }
 

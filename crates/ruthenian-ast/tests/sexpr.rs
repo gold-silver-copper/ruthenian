@@ -79,7 +79,7 @@ fn a_tree_becomes_a_sentence() {
             "Otdjeljaj smysl ot formy, mjehanizm ot politiki.",
         ),
         (
-            "(rjecz (! (kakov igriv (^ (v slovo)))) (! (_kakov strog (^ (v zakon)))))",
+            "(rjecz (! (kakov _ty igriv (^ (v slovo)))) (! (_kakov _ty strog (^ (v zakon)))))",
             "V slovi budj igriv, v zakoni strog.",
         ),
         // Cjela gruppa jest ili polna, ili kratka.
