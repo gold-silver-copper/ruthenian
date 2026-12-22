@@ -215,9 +215,9 @@ export async function renderCore(container, ctx, param) {
   container.innerHTML = `
     <h1 class="article-title"><span>${esc(t('core.title'))}</span><span class="layer-tag">${fmtNum(core.concepts.length)}</span></h1>
     <div class="form-row"><input id="core-filter" type="text" style="flex:1;min-width:200px" placeholder="${esc(t('search.placeholder'))}" aria-label="${esc(t('search.placeholder'))}"></div>
-    <ol class="def-list" id="core-list">${core.concepts.map((c, i) => `<li id="core-${i + 1}" data-text="${esc(`${c.e} ${c.w.map((w) => w[0]).join(' ')}`.toLowerCase())}"${i + 1 === chosen ? ' class="gold"' : ''}>
+    <ol class="def-list" id="core-list">${core.concepts.map((c, i) => `<li id="core-${i + 1}" data-text="${esc(`${c.e} ${(c.a || []).join(' ')} ${c.w.map((w) => w[0]).join(' ')}`.toLowerCase())}"${i + 1 === chosen ? ' class="gold"' : ''}>
       ${c.w.map(([w, h, n], at) => `<a class="wikilink" href="${articleHash(w, h)}">${at ? esc(articleLabel(w, h)) : `<b>${esc(articleLabel(w, h))}</b>`}</a> <span class="dim">${n}</span>`).join(', ')}
-      <span class="dim" lang="en">${esc(c.e)}${c.g ? `: ${esc(c.g)}` : ''}</span></li>`).join('')}</ol>
+      <span class="dim" lang="en">${esc(c.e)}${c.g ? `: ${esc(c.g)}` : ''}${c.a ? ` · ${esc(c.a.join(', '))}` : ''}</span></li>`).join('')}</ol>
     ${core.text.length ? `<h2 class="wiki-h2">${esc(t('core.text'))} (${core.covered}%)</h2>
       ${core.text.map((v) => `<p><span class="dim">${esc(v.r)}</span> ${esc(v.t)}</p>`).join('')}` : ''}`;
   const input = container.querySelector('#core-filter');
