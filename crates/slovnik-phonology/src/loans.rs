@@ -768,6 +768,16 @@ pub fn adapt_latin(lemma: &str, genitive: Option<&str>, pos: &str) -> LoanAdapta
         } else {
             (phono.clone(), "Latin direct stem")
         }
+    } else if let Some(stem) = phono
+        .strip_suffix("is")
+        .filter(|s| pos.starts_with("adj") && s.contains(['a', 'e', 'i', 'o', 'u']))
+    {
+        steps.push(DerivationStep {
+            rule: "latin_is_drop".to_owned(),
+            before: phono.clone(),
+            after: stem.to_owned(),
+        });
+        (stem.to_owned(), "Latin adjective -is -> -0")
     } else {
         (phono.clone(), "Latin direct stem")
     };
@@ -1424,6 +1434,21 @@ pub fn adapt_german(lemma: &str, pos: &str) -> LoanAdaptation {
     }
 }
 
+/// Anglijskoje njemoje `-e` po glasnom i odinom soglasnom toljko mjenjajet cztjenije: `database` →
+/// `databas`, `interface` → `interfas`. `-ge` ostavajet, bo tam `e` oznaczajet zvuk `g`.
+fn drop_silent_e(word: &str) -> Option<String> {
+    let stem = word.strip_suffix('e')?;
+    let mut end = stem.chars().rev();
+    let (last, before) = (end.next()?, end.next()?);
+    if !"aeiou".contains(before) || "aeioug".contains(last) {
+        return None;
+    }
+    Some(match stem.strip_suffix('c') {
+        Some(stem) => format!("{stem}s"),
+        None => stem.to_owned(),
+    })
+}
+
 /// Odin vhod dlja slova iz ljubogo jazyka: kod jazyka vybirajet jego zakony.
 ///
 /// Slavjanskije jazyki prohodjat czerjez [`crate::slavic`], praslavjanskij czerjez
@@ -1464,7 +1489,22 @@ pub fn adopt(
             crate::slavic::steps(lang, word),
         ),
         _ if ipa.is_none() && word.chars().any(|c| c > '\u{024F}') => return None,
-        _ => adapt_modern_ipa(ipa.unwrap_or_default(), word, pos),
+        _ => {
+            match drop_silent_e(word).filter(|_| lang == "en" && ipa.is_none() && base != "verb") {
+                Some(spoken) => {
+                    let mut loan = adapt_modern_ipa("", &spoken, pos);
+                    word.clone_into(&mut loan.source);
+                    let step = DerivationStep {
+                        rule: "en_silent_e".to_owned(),
+                        before: word.to_owned(),
+                        after: spoken,
+                    };
+                    loan.steps.insert(0, step);
+                    loan
+                }
+                None => adapt_modern_ipa(ipa.unwrap_or_default(), word, pos),
+            }
+        }
     };
     (!adapted.ruthenian.is_empty()).then_some(adapted)
 }
@@ -1741,7 +1781,27 @@ pub fn adapt_modern_ipa(ipa: &str, spelling: &str, pos: &str) -> LoanAdaptation 
 
 #[cfg(test)]
 mod tests {
-    use super::{adapt_greek, adapt_latin, adapt_modern_ipa};
+    use super::{adapt_greek, adapt_latin, adapt_modern_ipa, adopt};
+
+    #[test]
+    fn citation_endings_do_not_enter_the_stem() {
+        for (lang, word, pos, expected) in [
+            ("la", "fortis", "adj", "fort"),
+            ("la", "verus", "adj", "ver"),
+            ("la", "bis", "adj", "bis"),
+            ("la", "basis", "noun", "bazis"),
+            ("en", "database", "noun", "databas"),
+            ("en", "interface", "noun", "intjerfas"),
+            ("en", "table", "noun", "tablje"),
+            ("it", "base", "noun", "basje"),
+        ] {
+            let loan = adopt(lang, word, None, None, pos).unwrap();
+            assert_eq!(
+                (loan.ruthenian.as_str(), loan.source.as_str()),
+                (expected, word)
+            );
+        }
+    }
 
     /// `rh` jest odna bukva `ῥ`; `r` pjerjed `χ` jest drugoje, i jego `h` ostavajet.
     #[test]

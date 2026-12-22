@@ -367,6 +367,14 @@ fn adjective(node: &Sexpr) -> Read<AdjMod<Lexeme>> {
         (_, Some(("naj", rest))) => (word("naj", rest)?, AdjStyle::Superlative),
         _ => return Err(format!("`{node}` nje jest prilagatjeljnoje")),
     };
+    // Okonczanije stroit drjevo; `gluboka` by dala `glubokaoj`.
+    if lemma.ends_with(['a', 'e', 'i', 'o', 'u', 'y'])
+        || ["yj", "ij"].iter().any(|end| lemma.ends_with(end))
+    {
+        return Err(format!(
+            "`{lemma}`: piszi osnovu prilagatjeljnogo bjez okonczanijego"
+        ));
+    }
     Ok(AdjMod {
         lemma: Lexeme::adj(lemma),
         style,
