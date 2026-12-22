@@ -88,10 +88,10 @@ use std::collections::BTreeMap;
 /// oszibka: kod toljko prinimajet kazzdyj jego vozmozznyj rozbor.
 pub type Lexicon = BTreeMap<String, Vec<Pos>>;
 
-/// Padjezzi, jihzze trjebujet prjedlog (§9.2).
+/// Padjezzi, izze trjebujet prjedlog (§9.2).
 ///
 /// Upravljenije jest slovarno, no nabor prjedlogov jest zakryt, potomu tu jest
-/// polnyj spisok. Otlozznyj padjezz prinimajet smysly istocznikogo, jihzze russkij
+/// polnyj spisok. Otlozznyj padjezz prinimajet smysly istocznikogo, izze russkij
 /// jazyk vyrazzajet roditjeljnym padjezzom. Potomu jest sistema jasnjejsza, a
 /// nje slozznjejsza.
 ///
@@ -193,7 +193,7 @@ pub struct SyntaxFixReport {
     pub changed: bool,
     /// Vsje zamjeny, takzze pri pjerjestanovci klitikov.
     pub edits: Vec<SyntaxEdit>,
-    /// Oszibki, jihzze [`check_sentence`] nahodit v novom tjeksti.
+    /// Oszibki, jazze [`check_sentence`] nahodit v novom tjeksti.
     pub remaining_issues: Vec<SyntaxIssue>,
 }
 
@@ -832,7 +832,7 @@ fn check_predicate(
 ///   padjezzogo: `dobrjejszij brata`. Takoje prilagatjeljnoje nje jest
 ///   oprjedjelitjelj sljedujuszczogo slovogo.
 /// - **Upravljenije (§9.2).** Po prjedlozi glavnoje slovo gruppy jest v odinom
-///   iz padjezzom, jihzze trjebujet prjedlog (`government`). Prjedlog bjez
+///   iz padjezzom, izze trjebujet prjedlog (`government`). Prjedlog bjez
 ///   gruppy dajet `Missing prepositional object`.
 /// - **Dvojstvjennoje czislo (§6.1).** `dva` i `oba` trjebujetje
 ///   dvojstvjennogo suszczestvitjeljnogo (`dual`).

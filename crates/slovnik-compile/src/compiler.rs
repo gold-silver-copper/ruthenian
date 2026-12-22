@@ -286,13 +286,18 @@ fn lawful_prefix(
     let vowels = ['a', 'e', 'i', 'o', 'u', 'y'];
     prefixes.iter().rev().find_map(|(spelling, qru)| {
         let (length, own) = (spelling.chars().count(), own(spelling));
-        if length < 2 || own == *qru || own.ends_with(vowels) {
+        // Polish and Ukrainian `z-` before a voiced sound is `s-` too: `zgadywać`, `zgadnąć`.
+        let voiced = own == "z" && *qru == "s";
+        if length < 2 && !voiced || own == *qru || own.ends_with(vowels) {
             return None;
         }
         // `z` is written `s` only before a voiceless sound: `расовый` has no prefix.
         let rest = spelled.strip_prefix(&own)?;
         let voiceless = ['c', 'f', 'h', 'k', 'p', 's', 't'];
         if own.ends_with('s') && qru.ends_with('z') && !rest.starts_with(voiceless) {
+            return None;
+        }
+        if voiced && rest.starts_with(['a', 'e', 'i', 'o', 'u', 'y', 'j', 'z']) {
             return None;
         }
         let near = relatives(lang, source, length + 3, built, |_| true);
@@ -309,8 +314,14 @@ fn lawful_prefix(
                 split.is_some_and(|(found, _)| found == spelling) && built.contains_key(&key(tail));
             // A prefix of four letters shows itself: `предварительный`. A loan has a vowel of its
             // own after the same letters: `предикат`, `предатор`.
-            let itself = length >= 4 && tail.chars().count() >= 4 && !rest.starts_with(['a', 'i']);
+            // So does `od-`, `від-` before a consonant: no root begins so.
+            let itself = length >= 4 && tail.chars().count() >= 4 && !rest.starts_with(['a', 'i'])
+                || ["od", "vid"].contains(&own.as_str())
+                    && tail.chars().count() >= 3
+                    && !rest.starts_with(['a', 'e', 'i', 'o', 'u', 'y', 'j']);
             (far.is_empty() || has(&far)) && (word_after || itself)
+        } else if voiced {
+            near.iter().all(|word| word.to_lowercase().starts_with(qru))
         } else {
             has(&near)
         };
@@ -471,6 +482,15 @@ fn verb_fits(lang: &str, raw: &str, qru: &str) -> bool {
             .to_owned()
     };
     let (mut own, qru) = (plain(&lemma_ortho(lang, raw, "verb")), plain(qru));
+    // Ukrainian `у` is `ы` in the root of `забувати`, and its own in `відчувати`.
+    if lang == "uk"
+        && let Some(stem) = own.strip_suffix("ovatj")
+        && let Some(end) = ["yvatj", "uvatj"]
+            .into_iter()
+            .find(|end| qru.ends_with(end))
+    {
+        own = format!("{stem}{end}");
+    }
     // `ov` stands for the `ев` of `воевать` (`vojovatj`): the present, not the vowel, tells.
     if qru.ends_with("ovatj") {
         own = crate::ortho::verbal_ova(&own);
@@ -590,6 +610,10 @@ fn join_prefixed_verb(
             })?;
             Some((qru, rest, verb, root))
         })?;
+    // Ukrainian `пробувати`, `пробую` is not `про` + `бувати`.
+    if lang == "uk" && own.contains("ovatj") && !verb.contains("ovatj") {
+        return None;
+    }
     let mut word = attach_prefix(qru_prefix, &verb);
     if own.ends_with("sja") && !word.ends_with("sja") {
         word = format!("{}sja", word.trim_end_matches('\''));
@@ -671,8 +695,10 @@ fn map_slavic_suffix_to_qru(lang: &str, raw: &str) -> String {
         "ать" | "ати" | "ać" | "аць" | "at" | "ati" => "atj".to_owned(),
         "нуть" | "нути" | "nąć" | "нуць" | "nout" | "nuti" => "nutj".to_owned(),
         "ывать" => "yvatj".to_owned(),
+        // One soft ending: `analogicznie` is `analogicznje`.
+        "ie" if lang == "pl" => "je".to_owned(),
         _ => {
-            let suffix = slavic_ortho_to_ruthenian(lang, trimmed);
+            let suffix = crate::ortho::with_ok(slavic_ortho_to_ruthenian(lang, trimmed));
             // Ukrainian, Belarusian and Polish write the `i` of these suffixes as `y`.
             match suffix.strip_prefix('y') {
                 Some(rest) if ["cz", "k", "st", "zm"].iter().any(|s| rest.starts_with(s)) => {
@@ -829,7 +855,7 @@ fn keeps_final_vowel(lang: &str, attested: &str, base: &str, suffix: &str) -> bo
 /// `gorzel` is `gorj-elj`, `dogonić` makes `dogonj-atj`. There `o` is `e` (`konj-evyj`), but not
 /// the jer of `-ok`, nor the `-ova-` of a verb, which shows its present (`-uj-`). A labial takes
 /// `l` before `-atj` (`dostavljatj`).
-fn after_soft(lang: &str, attested: &str, stem: &str, suffix: &str) -> Option<String> {
+fn after_soft(lang: &str, attested: &str, base: &str, stem: &str, suffix: &str) -> Option<String> {
     let last = stem
         .chars()
         .next_back()
@@ -846,8 +872,23 @@ fn after_soft(lang: &str, attested: &str, stem: &str, suffix: &str) -> Option<St
         .or_else(|| word.rfind(&head.replacen(['a', 'o'], "e", 1)))?;
     let before = word.get(..seam)?;
     let shows = |sign: &str| before.strip_suffix(sign).is_some_and(|w| w.ends_with(last));
-    // Before a vowel Polish `i` only marks softness.
-    if !shows("j") && !shows("lj") && !(lang == "pl" && shows("i")) {
+    // Before a vowel Polish `i` only marks softness. Its `l` is soft where the base is: `stalowy`
+    // from `stal`, but `opalowy` from `opal`.
+    let soft_l = last == 'l'
+        && ["litj", "lj", "lj'", "lja", "lje"]
+            .iter()
+            .any(|end| base.ends_with(end))
+        && lang == "pl"
+        && head.chars().next().is_some_and(|vowel| {
+            let vowels = match vowel {
+                'o' => ['o', 'ó'],
+                'u' => ['u', 'ą'],
+                vowel => [vowel, 'ę'],
+            };
+            let at = |l: char| vowels.iter().any(|v| attested.contains(&format!("{l}{v}")));
+            at('l') && !at('ł')
+        });
+    if !shows("j") && !shows("lj") && !(lang == "pl" && shows("i")) && !soft_l {
         return None;
     }
     if let Some(rest) = suffix.strip_prefix('o')
@@ -863,6 +904,27 @@ fn after_soft(lang: &str, attested: &str, stem: &str, suffix: &str) -> Option<St
         "j"
     };
     Some(format!("{glide}{suffix}"))
+}
+
+/// The stem without its last vowel, where the suffix begins with one and the attested word has
+/// none there: `skutkować` from `skutek`, `замковый` from `замок`.
+fn without_jer(lang: &str, attested: &str, stem: &str, suffix: &str) -> Option<String> {
+    let vowels = ['a', 'e', 'i', 'o', 'u', 'y'];
+    let head = suffix.chars().next().filter(|c| vowels.contains(c))?;
+    let last = stem
+        .chars()
+        .next_back()
+        .filter(|c| *c != 'j' && !vowels.contains(c))?;
+    let body = stem.strip_suffix(last)?;
+    let onset = body
+        .strip_suffix("je")
+        .or_else(|| body.strip_suffix('o'))
+        .filter(|onset| onset.contains(vowels))?;
+    let before = onset.chars().next_back().filter(|c| !vowels.contains(c))?;
+    let word = slavic_ortho_to_ruthenian(lang, attested).to_lowercase();
+    let shows = |glide: &str| word.contains(&format!("{before}{last}{glide}{head}"));
+    let soft = head == 'o' && word.contains(&format!("{before}{last}je"));
+    (shows("") || shows("j") || soft).then(|| format!("{onset}{last}"))
 }
 
 /// The suffix that `suffix` stands for after the verb `base`. `-ova-` makes a
@@ -909,6 +971,7 @@ fn try_replay_derivation(
     let mut stems: Vec<(String, String)> = Vec::new(); // (qru_root, raw_part)
     let mut first_stem_is_verb: Option<bool> = None;
     let mut numeral_base: Option<String> = None;
+    let mut numeral_link: Option<String> = None;
 
     let mut linked = false;
     for part in &affix.parts {
@@ -969,6 +1032,13 @@ fn try_replay_derivation(
                         return None;
                     }
                 }
+                // From five on a numeral joins in its genitive: `pjatiljetnij`.
+                if stems.is_empty() && root_pos == "num" {
+                    numeral_link = qru_root
+                        .strip_suffix('j')
+                        .filter(|base| base.ends_with(['t', 'm']))
+                        .map(|base| format!("{base}i"));
+                }
                 stems.push((qru_root.clone(), part.clone()));
                 continue;
             }
@@ -995,7 +1065,7 @@ fn try_replay_derivation(
     let mut formed = if stems.len() >= 2 && matches!(affix.kind, "compound" | "af" | "ety_af") {
         let mut acc = primary_root.clone();
         for (idx, (rhs, _)) in stems.iter().enumerate().skip(1) {
-            acc = match &numeral_base {
+            acc = match numeral_base.as_ref().or(numeral_link.as_ref()) {
                 // `trizub`: no linking vowel after `tri`.
                 Some(base) if idx == 1 => format!("{base}{}", rhs.to_lowercase()),
                 _ => compound(&acc, rhs),
@@ -1069,8 +1139,14 @@ fn try_replay_derivation(
             *first = after_verb(&formed, first).to_owned();
         }
         let mut s = base_stem;
+        // A jer before a full vowel falls: `skutok`, but `skutkovatj`; `orjel`, but `orljevicz`.
+        if let Some(first) = suffixes.first()
+            && let Some(short) = without_jer(lang, attested, &s, first)
+        {
+            s = short;
+        }
         if let Some(first) = suffixes.first_mut()
-            && let Some(soft) = after_soft(lang, attested, &s, first)
+            && let Some(soft) = after_soft(lang, attested, &formed, &s, first)
         {
             *first = soft;
         }
@@ -1743,8 +1819,27 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
             if lang == "uk" && raw.forms.iter().any(|f| has_stressed_uva(&f.form)) {
                 ortho_candidate = first_ova(ortho_candidate);
             }
+            if crate::raw::has_vowel_before_a(&raw)
+                && let Some(stem) = ortho_candidate.strip_suffix("ja")
+                && !stem.ends_with(['a', 'e', 'i', 'o', 'u', 'y'])
+            {
+                ortho_candidate = format!("{stem}ija");
+            }
+            if crate::raw::is_labial_iterative(&raw)
+                && let Some(stem) = ortho_candidate.strip_suffix("jatj")
+            {
+                ortho_candidate = format!("{stem}ljatj");
+            }
             if pos == "verb" {
                 ortho_candidate = restored(&ortho_candidate);
+                if crate::raw::keeps_uva(&raw) && loan_source(&raw).is_none() {
+                    for (end, own) in [("ovatj", "uvatj"), ("ovatjsja", "uvatjsja")] {
+                        if let Some(stem) = ortho_candidate.strip_suffix(end) {
+                            ortho_candidate = format!("{stem}{own}");
+                            break;
+                        }
+                    }
+                }
                 if crate::raw::contracts_to_uj(&raw) {
                     ortho_candidate = crate::ortho::verbal_ova(&ortho_candidate);
                     contracted_verbs.insert(ortho_candidate.clone());
@@ -1963,7 +2058,11 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
                 .filter(|(word, ..)| {
                     pos != "verb"
                         || !is_infinitive(&ortho_candidate)
-                        || (is_infinitive(word) && verb_fits(lang, &raw_word, word))
+                        || (is_infinitive(word)
+                            && verb_fits(lang, &raw_word, word)
+                            && (lang != "uk"
+                                || !ortho_candidate.contains("ovatj")
+                                || word.contains("ovatj")))
                 })
                 .or_else(|| {
                     if pos != "verb" || loan_source(&raw).is_some() {
@@ -2610,7 +2709,9 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
     let heirs = inherited_marks(entries.keys(), &grammatical_hints);
     let words = |kind: &str| -> BTreeSet<String> {
         let of_kind = entries.keys().filter(|(_, pos, _)| pos == kind);
-        of_kind.map(|(word, ..)| word.to_lowercase()).collect()
+        of_kind
+            .map(|(word, ..)| crate::ortho::loan_au(word.to_lowercase()))
+            .collect()
     };
     let (verbs, nouns) = (words("verb"), words("noun"));
     for (key, mut entry) in entries {
@@ -3135,6 +3236,17 @@ mod tests {
             ),
             ("pl", "łososiowy", "łosoś", "lososj", "-owy", "lososjevyj"),
             ("pl", "domowy", "dom", "dom", "-owy", "domovyj"),
+            (
+                "pl",
+                "przynaglać",
+                "przynaglić",
+                "prinaglitj",
+                "-ać",
+                "prinagljatj",
+            ),
+            ("pl", "skutkować", "skutek", "skutok", "-ować", "skutkovatj"),
+            ("pl", "Orlewicz", "orzeł", "orjel", "-ewicz", "orljevicz"),
+            ("ru", "воробушек", "вороб", "vorob", "-ушек", "vorobuszok"),
             (
                 "pl",
                 "zamierzony",

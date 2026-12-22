@@ -30,9 +30,8 @@
 //! - **Soczetanija `*stj`, `*skj`, `*sť`, `*šč` → `szcz` i `*zdj`, `*zgj`, `*zď`,
 //!   `*ždž` → `zzdzz`** stojajut pjerjed `*tj`/`*dj`, ibo tje gruppy jesut slili
 //!   sja jeszcze v obszczeslavjanskom i vostocznoslavjanskom jazyci i dajut
-//!   ustanovlenyje zaglavnyje slova slovarjego. Sinhronnaja jotacija osnovy
-//!   glagologo (§7.11) jest otdjeljnoje pravilo slovoizmjenjenijego: tam mutacija
-//!   djejstvujet na posljednyj soglasnyj osnovy (`st` → `stcz`, `sk` → `skcz`).
+//!   ustanovlenyje zaglavnyje slova slovarjego. Jotacija osnovy
+//!   glagologo (§7.11) jest tot zze zakon: `propustitj` → `propuszczu`.
 //! - **Zadnjejazycznyje
 //!   infinitivy `*-kti`, `*-gti`** hranjat svoj soglasnyj osnovy pjerjed `-ti`
 //!   (`*pekti` → `pjekti`, `*mogti` → `mogti`, `*tekti` → `tjekti`, `*bergti` →

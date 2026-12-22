@@ -264,7 +264,12 @@ fn pronouns() {
             &[
                 cell(&who(case), &["koga"]),
                 what(case),
-                relative(case, Number::Singular, Gender::Masculine),
+                relative(
+                    case,
+                    Number::Singular,
+                    Gender::Masculine,
+                    ruthenian_core::Animacy::Animate,
+                ),
             ],
         );
     }

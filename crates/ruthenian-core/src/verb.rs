@@ -128,10 +128,8 @@
 //! jest vzryvnyj, a `z` szczeljevyj, i nynje ona davajetje `vodzzu` i `vozzu`. Tak
 //! zze `letjetj'` jest sovpadalo s `leczitj` v `leczu`, a nynje davajet `letczu`.
 //!
-//! Dva pravili isczezajetje s tjem. `st` → `szcz` i `sk` → `szcz` jestje byla
-//! osoba sluczaja dlja gruppov soglasnyh. Obszczeje pravilo sja primjenjajet k
-//! posljednomu soglasnomu gruppy, a `t` i `k` jestje oba vzryvna; poetomu
-//! `krjestitj` → `krjestcz-` i `iskatj'` → `iskcz-` nje trjebujut osobyh pravilov.
+//! Gruppy `st`, `sk` i `zd` jesut dala `*šč` i `*ždž` uzze v praslavjanskom jazyci, i jih
+//! pravila stojat pjervy: `krjestitj` → `krjeszcz-`, `iskatj'` → `iszcz-`, `jezditj` → `jezzdzz-`.
 //!
 //! Ni odin rjezuljtat nje trjebujet rozdjelitjeljego `'`: `tcz`, `dzz`, `kcz` i
 //! `gzz` jesut odnoznaczny pri zzadnom cztjeniji.
@@ -281,7 +279,7 @@ use crate::spelling::{Palatal, ends_with_hushing, join, mutate_present_stem, pal
 /// |---|---|---|---|---|
 /// | 1 | osnova jest sohranjena, po glasnom prisojedinjajet sja `-j-` | `-ti`, `-atj`, `-jetj`, `-ytj`, odnoslozznyje `-itj` | pjervoje | `czitatj` → `czitaj-`, `mytj` → `myj-`, `pitj` → `pij-`, `pjekti` → `pjek-`, `mogti` → `mog-` |
 /// | 2 | `ova` → `uj` | `-ovatj` | pjervoje | `njegodovatj` → `njegoduj-` |
-/// | 3 | tjematiczeskij glasnyj otpadajet | `-nutj` | pjervoje | `dvinutj` → `dvin-` |
+/// | 3 | tjematiczeskij glasnyj otpadajet | `-nutj`; `-jerjetj` s znakom citaty | pjervoje | `dvinutj` → `dvin-`, `tjerjetj'` → `tjer-` |
 /// | 4 | tjematiczeskij glasnyj otpadajet, pjervoje lico jedinstvjennogo czislogo mutirujet | mnogoslozznyje `-itj` | vtoroje | `govoritj` → `govor-` |
 /// | 5 | tjematiczeskij glasnyj otpadajet | `-jetj` s znakom citaty; `-atj` s znakom citaty po szipjaszczom i po `oj` | vtoroje | `vidjetj'` → `vid-`, `djerzzatj'` → `djerzz-` |
 /// | 6 | tjematiczeskij glasnyj otpadajet, osnova mutirujet | `-atj` s znakom citaty | pjervoje | `pisatj'` → `pisz-` |
@@ -297,7 +295,7 @@ pub(crate) enum Class {
     One,
     /// `ova` → `uj`: `njegodovatj` → `njegoduj-`.
     Two,
-    /// Tjematiczeskij glasnyj otpadajet: `dvinutj` → `dvin-`.
+    /// Tjematiczeskij glasnyj otpadajet: `dvinutj` → `dvin-`, `tjerjetj'` → `tjer-`.
     Three,
     /// Tjematiczeskij glasnyj otpadajet, pjervoje lico jedinstvjennogo czislogo
     /// mutirujet: `govoritj` → `govor-`.
@@ -649,8 +647,13 @@ impl Verb {
         } else if infinitive.ends_with('i') {
             if mono { Class::One } else { Class::Four }
         } else if infinitive.ends_with(['e']) {
-            // `-jetj` as `-atj`: the vowel stays, and the mark says that it drops.
-            if marked { Class::Five } else { Class::One }
+            // `-jetj` as `-atj`: the vowel stays, and the mark says that it drops. In `*ter-ti` it
+            // is the vowel of pleophony, and the root keeps its own: `tjerjetj'`, `tjeru`.
+            match marked {
+                false => Class::One,
+                true if infinitive.ends_with("erje") => Class::Three,
+                true => Class::Five,
+            }
         } else if infinitive.ends_with('y') {
             Class::One
         } else if infinitive.ends_with('a') {
@@ -673,7 +676,10 @@ impl Verb {
                 .strip_suffix("je")
                 .unwrap_or(&stem[..stem.len() - 1])
                 .to_string(),
-            Class::Three | Class::Four => stem[..stem.len() - 1].to_string(),
+            Class::Three | Class::Four => stem
+                .strip_suffix("je")
+                .unwrap_or(&stem[..stem.len() - 1])
+                .to_string(),
             Class::Six => mutate_present_stem(&stem[..stem.len() - 1]),
         };
         Some(Self {
@@ -1378,7 +1384,8 @@ pub fn present_passive_participle<'a>(word: impl Into<VerbLemma<'a>>) -> String 
 /// | inacze | `-n` | infinitivnaja osnova | tjematiczeskij glasnyj jest tam i nosit jega |
 ///
 /// V klasah 4 i 5 gubnyj soglasnyj pjerjed `-jen` poluczajet `lj` (§7.11):
-/// `ljubljen`, `objavljen`. Inyje soglasnyje nje mutirujut: `vidjen`.
+/// `ljubljen`, `objavljen`. V klasi 4 mutirujet kazzdyj soglasnyj, kak v imjeni djejstvija
+/// (`propuszczenije`): `propuszczen`, `zamorozzen`. V klasi 5 `je` jest staryj jat: `vidjen`.
 /// Pristavka nje davajet korjenju tjematiczeskogo glasnogo: `otkryt`, `prinjat`.
 ///
 /// **`n` jest odino, nje udvojeno.** Russkij jazyk piszet `-nnyj` v polnoj formi
@@ -1419,10 +1426,11 @@ pub fn present_passive_participle<'a>(word: impl Into<VerbLemma<'a>>) -> String 
 pub fn past_passive_participle<'a>(word: impl Into<VerbLemma<'a>>) -> String {
     present_or_passive(word, |v| match v.class {
         Class::Five if v.infinitive.ends_with('a') => join(&v.infinitive, "n"),
-        Class::Four | Class::Five if v.present.ends_with(['p', 'b', 'm', 'v']) => {
+        Class::Four => join(&mutate_present_stem(&v.present), "jen"),
+        Class::Five if v.present.ends_with(['p', 'b', 'm', 'v']) => {
             join(&mutate_present_stem(&v.present), "jen")
         }
-        Class::Four | Class::Five => v.join_present("jen"),
+        Class::Five => v.join_present("jen"),
         Class::One if !v.infinitive.ends_with(['a', 'e', 'i', 'o', 'u', 'y']) => {
             v.join_present("jen")
         }

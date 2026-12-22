@@ -117,7 +117,9 @@ pub fn euphonic_preposition(
     let c1 = bytes.get(1).copied();
     let c2 = bytes.get(2).copied();
     let starts_cluster = |a: u8, b: u8| {
-        matches!(c0, Some(x) if x == a || x == b) && c1.is_some_and(is_consonant_byte)
+        // `j` jest mjagkostj, a nje soglasnyj: `v fjenotip`.
+        matches!(c0, Some(x) if x == a || x == b)
+            && c1.is_some_and(|b| b != b'j' && is_consonant_byte(b))
     };
     let heavy_prefix = |list: &[&str]| list.iter().any(|p| low.starts_with(p));
     match prep {
@@ -314,7 +316,7 @@ impl Agreement {
             PronKind::That => r::that(c, n, g, a),
             PronKind::Who => r::who(c),
             PronKind::What => r::what(c),
-            PronKind::Relative => r::relative(c, n, g),
+            PronKind::Relative => r::relative(c, n, g, a),
             PronKind::Reflexive => r::reflexive(c),
         }
     }
@@ -456,7 +458,10 @@ impl<R> Render<'_, R> {
             rel_case = Case::Genitive;
         }
         let (pron_surf, pron_lemma) = match rc.pron {
-            RelPron::Izze => (r::relative(rel_case, antecedent.n, antecedent.g), "izze"),
+            RelPron::Izze => (
+                r::relative(rel_case, antecedent.n, antecedent.g, antecedent.a),
+                "izze",
+            ),
             RelPron::Kotoryj => (
                 r::which(rel_case, antecedent.n, antecedent.g, antecedent.a),
                 "kotoryj",

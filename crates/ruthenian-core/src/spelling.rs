@@ -118,11 +118,12 @@ crate::dsl::letters! {
     /// poetomu jego tu nje jest. V `lovitj` soglasnyj `v` poluczajet obszczeje
     /// pravilo gubnyh: `lov` → `lovlj`, a nje `lu`.
     ///
-    /// Pravilo `st` → `szcz` i pravilo `sk` → `szcz` iz §7.11 jestje
-    /// **ustranjeni**: obszczeje pravilo sja primjenjajet k posljednomu soglasnomu
-    /// gruppy, a oba jestje smycznaja, potomu `krjest` → `krjestcz` i `isk` →
-    /// `iskcz` nje trjebujetje svojih pravilov.
+    /// Gruppy `st`, `sk` i `zd` jesut pjervyje v tablici: `*stj` i `*skj` jesut dala `*šč`, a
+    /// `*zdj` `*ždž` uzze v praslavjanskom jazyci, i potomu zakon jest odin s zvukovym zakonom slovarjego:
+    /// `krjest` → `krjeszcz`, `isk` → `iszcz`.
     pub const MUTATIONS = [
+        // `*stj`, `*skj`, `*zdj` — already `*šč`, `*ždž` in Proto-Slavic
+        st => szcz, sk => szcz, zd => zzdzz,
         // stops — additive
         t => tcz, d => dzz, k => kcz, g => gzz,
         p => plj, b => blj, v => vlj, m => mlj,
@@ -223,7 +224,8 @@ pub fn palatalize(stem: &str, which: Palatal) -> String {
 /// // A stop is kept, so the root stays visible.
 /// assert_eq!(mutate_present_stem("vid"), "vidzz");   // vidjetj' -> vidzzu
 /// assert_eq!(mutate_present_stem("let"), "letcz");   // letjetj' -> letczu
-/// assert_eq!(mutate_present_stem("isk"), "iskcz");   // iskatj' -> iskczu
+/// assert_eq!(mutate_present_stem("isk"), "iszcz");   // iskatj' -> iszczu
+/// assert_eq!(mutate_present_stem("jezd"), "jezzdzz"); // jezditj -> jezzdzzu
 /// assert_eq!(mutate_present_stem("ljub"), "ljublj"); // ljubitj -> ljublju
 ///
 /// // A fricative merges with its reflex: [s] + [sz] is no Slavic sound.

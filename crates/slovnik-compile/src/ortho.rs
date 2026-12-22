@@ -219,6 +219,10 @@ pub fn lawful_spelling(word: String, pos: &str, real_y: bool) -> String {
         }
         _ => word,
     };
+    word = hard_latin_l(loan_au(word));
+    if pos == "noun" {
+        word = with_ok(word);
+    }
     // `c` is hard or soft by its place, and `e` after it is `je` as after every consonant but a
     // hush: Polish `proces` is `procjes`, like `cjelj` and `cjentr`.
     word = word.replace("ce", "cje").replace("Ce", "Cje");
@@ -430,6 +434,46 @@ pub fn same_consonants(a: &str, b: &str) -> bool {
             .is_some_and(|c| "aeiouy".contains(c.to_ascii_lowercase()))
     };
     consonants(a) == consonants(b) && vowel_initial(a) == vowel_initial(b)
+}
+
+/// No Slavic word begins with `a`, and no `β` stands before a voiceless sound: `автор` has the `au`
+/// of its donor. `Авраам` can have a `β`.
+pub fn loan_au(word: String) -> String {
+    for (read, own) in [("av", "au"), ("Av", "Au")] {
+        if let Some(rest) = word.strip_prefix(read)
+            && rest.starts_with(['c', 'f', 'h', 'k', 'p', 's', 't'])
+        {
+            return format!("{own}{rest}");
+        }
+    }
+    word
+}
+
+/// Latin `l` is hard before the `a` of `-lat-` and `-ular-`, as in `kompilacija` and `ablativ`:
+/// Russian writes `ля` there for want of a sign.
+fn hard_latin_l(word: String) -> String {
+    [
+        ("ljacij", "lacij"),
+        ("ljator", "lator"),
+        ("ljativ", "lativ"),
+        ("uljarn", "ularn"),
+    ]
+    .into_iter()
+    .fold(word, |word, (read, own)| word.replace(read, own))
+}
+
+/// The suffix `-ok` after a hushing sound: Russian writes `ек` without stress (`цветочек`) and
+/// `ок` with it (`петушок`).
+pub fn with_ok(word: String) -> String {
+    let hush = ["cz", "sz"].into_iter().find(|hush| {
+        word.strip_suffix("ek")
+            .and_then(|stem| stem.strip_suffix(hush))
+            .is_some_and(|stem| stem.ends_with(['a', 'e', 'i', 'o', 'u', 'y']))
+    });
+    match word.strip_suffix("ek").filter(|_| hush.is_some()) {
+        Some(stem) => format!("{stem}ok"),
+        None => word,
+    }
 }
 
 /// A verb with a present in `-uj-` is cited with `-ova-`, which shows it, after a soft sound too:
@@ -874,5 +918,22 @@ mod tests {
         }
         assert_eq!(super::verbal_ova("zzvatj"), "zzovatj");
         assert_eq!(super::verbal_ova("vojovatj"), "vojovatj");
+    }
+
+    #[test]
+    fn a_loan_keeps_au_and_a_diminutive_has_ok() {
+        for (word, lawful) in [
+            ("avtor", "autor"),
+            ("Avraam", "Avraam"),
+            ("izoljacija", "izolacija"),
+            ("kompiljator", "kompilator"),
+            ("cvjetoczek", "cvjetoczok"),
+            ("czek", "czek"),
+        ] {
+            assert_eq!(
+                super::lawful_spelling(word.to_owned(), "noun", true),
+                lawful
+            );
+        }
     }
 }

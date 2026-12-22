@@ -218,7 +218,12 @@ fn conformance() {
             "what" => what(case_of(features)),
             "relative" => {
                 let f: Vec<&str> = features.split('.').collect();
-                relative(case_of(f[0]), number_of(f[1]), gender_of(f[2]))
+                relative(
+                    case_of(f[0]),
+                    number_of(f[1]),
+                    gender_of(f[2]),
+                    Animacy::Animate,
+                )
             }
             "reflexive" => reflexive(case_of(features)),
             "clitic_reflexive" => clitic_reflexive(case_of(features)),
@@ -332,6 +337,7 @@ fn labial_mutation() {
         ("lovitj", "lovlju"),
         ("vosstanovitj", "vosstanovlju"),
         ("njegodovatj", "njegoduju"),
+        ("tjerjetj'", "tjeru"),
     ] {
         assert_eq!(verb(lemma, Person::First, Number::Singular), expected);
     }
@@ -347,6 +353,9 @@ fn passive_stems() {
         ("ljubitj", "ljubljen"),
         ("vosstanovitj", "vosstanovljen"),
         ("objavitj", "objavljen"),
+        ("propustitj", "propuszczen"),
+        ("zamorozitj", "zamorozzen"),
+        ("rozbuditj", "rozbudzzen"),
         ("kupitj", "kupljen"),
         ("kormitj", "kormljen"),
         ("vidjetj'", "vidjen"),

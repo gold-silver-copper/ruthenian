@@ -128,9 +128,21 @@ fn main() {
     t.block("czto", &what, ["что", "что", "чего", "чему", "чем", "чём"]);
 
     println!("\nizzje — Russian иже (a relic; the modern word is который)");
-    t.row("nom", &relative(Case::Nominative, sg, m), "иже");
-    t.row("gen", &relative(Case::Genitive, sg, m), "егоже");
-    t.row("dat", &relative(Case::Dative, sg, m), "емуже");
+    t.row(
+        "nom",
+        &relative(Case::Nominative, sg, m, ruthenian_core::Animacy::Animate),
+        "иже",
+    );
+    t.row(
+        "gen",
+        &relative(Case::Genitive, sg, m, ruthenian_core::Animacy::Animate),
+        "егоже",
+    );
+    t.row(
+        "dat",
+        &relative(Case::Dative, sg, m, ruthenian_core::Animacy::Animate),
+        "емуже",
+    );
 
     println!("\nthe soft nouns, which meet the same seam");
     t.block(

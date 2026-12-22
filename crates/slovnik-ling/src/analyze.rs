@@ -211,7 +211,7 @@ impl MorphAnalysis {
             "clitic_reflexive" => clitic_reflexive(c?),
             "who" => format!("{}{}", w.strip_suffix("kto")?, who(c?)),
             "what" => format!("{}{}", w.strip_suffix("czto")?, what(c?)),
-            "relative" => relative(c?, n?, g?),
+            "relative" => relative(c?, n?, g?, a?),
             "that" => that(c?, n?, g?, a?),
             "this" => this(c?, n?, g?, a?),
             "pronominal"
@@ -471,7 +471,12 @@ static CLOSED: LazyLock<Index> = LazyLock::new(|| {
                     gender: Some(g),
                     ..MorphAnalysis::new("izze", Pos::Pronoun, "relative")
                 };
-                add(base.clone());
+                for a in Animacy::ALL {
+                    add(MorphAnalysis {
+                        animacy: Some(a),
+                        ..base.clone()
+                    });
+                }
                 for p in Person::ALL {
                     for f in ["personal", "clitic"] {
                         add(MorphAnalysis {
@@ -647,7 +652,7 @@ static RULES: LazyLock<(Index, usize)> = LazyLock::new(|| {
 
 // A cardinal spells out base-1000 digits with explicit descending scale
 // markers. Reconstruct the value first, then check every agreement cell.
-/// Znaczenija, jihzze mogit imjetj sostavnoje koliczestvjennoje czislitjeljnoje.
+/// Znaczenija, jazze mogit imjetj sostavnoje koliczestvjennoje czislitjeljnoje.
 ///
 /// Takoje czislitjeljnoje piszet cifry po osnovaniju 1000 i javnyje nazvanija
 /// stupjenjev v ubyvajuszczom porjadoci (§6.3). Kod snaczala vosstanavlivajet
@@ -733,7 +738,7 @@ fn matches_rules(s: &str, mut visit: impl FnMut(&str, &MorphAnalysis)) {
 /// 5. Polnoje prilagatjeljnoje kod rozbirajet jeszcze raz: jego osnova mogit
 ///    bytj stjepjenj sravnjenijego ili priczastije. Dva szva sja rozbirajetje
 ///    njezavisimo.
-/// 6. Ostajet toljko rozbor, jegazze [`MorphAnalysis::inflect`] prjevraszczajet
+/// 6. Ostajet toljko rozbor, izze [`MorphAnalysis::inflect`] prjevraszczajet
 ///    v tu zze formu. Tak prjamaja funkcija provjerjajet oba szva i kazzduju
 ///    zamjenu pod suffiksom.
 /// 7. Porjadok: snaczala ljeksjemy iz `known_lemmas`, potom citatnyje formy
