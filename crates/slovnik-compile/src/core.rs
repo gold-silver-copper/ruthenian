@@ -24,7 +24,7 @@ use crate::CompileError;
 use crate::equivalents::TranslationEvidence;
 use crate::families::Etymology;
 use crate::model::{CompiledEntry, EntryKey};
-use crate::origin::{DUMPS, Kind, SLAVIC};
+use crate::origin::{DUMPS, Kind, PSL, PathStep, Rel, SLAVIC};
 use crate::ortho::normalize_lookup_key;
 
 /// Skoljko ponjatij jest jadro.
@@ -171,6 +171,8 @@ impl Texts {
 pub struct CoreConcept {
     pub english: String,
     pub label: String,
+    /// Drugije anglijskije imena togo zze glavnogo slovogo: `tongue` pri `language`.
+    pub also: Vec<String>,
     pub pos: String,
     /// Slova ot najlucszje zasvjedjetjeljstvovanogo i czislo jih jazykov.
     pub words: Vec<(EntryKey, u32)>,
@@ -197,6 +199,15 @@ struct Candidate {
     steps: usize,
     family: usize,
     texts: f64,
+}
+
+/// Skoljko raz slovo bylo postrojeno posle praslavjanskogo. `*velikъ` jest iz
+/// `*velь`, no `velik` nasljedovan cjelym i dlja nas jest prostoje slovo.
+fn built(path: &[PathStep]) -> usize {
+    path.iter()
+        .take_while(|s| s.lang != PSL)
+        .filter(|s| s.rel == Rel::Built)
+        .count()
 }
 
 /// Czastica, sojuz, prjedlog, mjestoimjenije: gramatika, a nje slovarj.
@@ -319,10 +330,9 @@ pub fn build(
             let (head, _) = words.first()?;
             let origins = &entries.get(*head)?.origin.as_ref()?.origins;
             // Slozzenoje slovo stoit dalje na kazzduju lisznjuju czastj.
-            let steps = origins.first().map_or(usize::from(u8::MAX), |o| {
-                let built = |s: &&crate::origin::PathStep| s.rel == crate::origin::Rel::Built;
-                o.path.iter().filter(built).count() + origins.len() - 1
-            });
+            let steps = origins
+                .first()
+                .map_or(usize::from(u8::MAX), |o| built(&o.path) + origins.len() - 1);
             let family = origins
                 .first()
                 .and_then(|o| families.get(o.root.as_str()))
@@ -340,6 +350,7 @@ pub fn build(
                 concept: CoreConcept {
                     english: english.to_owned(),
                     label: label.to_owned(),
+                    also: Vec::new(),
                     pos: pos.to_owned(),
                     words: words.into_iter().map(|(k, n)| (k.clone(), n)).collect(),
                 },
@@ -391,9 +402,9 @@ pub fn build(
         })
     });
 
-    let mut heads: BTreeSet<EntryKey> = BTreeSet::new();
+    let mut heads: BTreeMap<EntryKey, usize> = BTreeMap::new();
     let mut names: BTreeSet<(String, String)> = BTreeSet::new();
-    let mut concepts = Vec::new();
+    let mut concepts: Vec<CoreConcept> = Vec::new();
     for (_, i) in order {
         let Some(c) = candidates.get_mut(i) else {
             continue;
@@ -402,10 +413,15 @@ pub fn build(
             continue;
         };
         let name = (c.concept.english.to_lowercase(), c.concept.pos.clone());
-        if heads.contains(head) || names.contains(&name) {
+        if names.contains(&name) {
             continue;
         }
-        heads.insert(head.clone());
+        if let Some(first) = heads.get(head).and_then(|&at| concepts.get_mut(at)) {
+            first.also.push(c.concept.english.clone());
+            names.insert(name);
+            continue;
+        }
+        heads.insert(head.clone(), concepts.len());
         names.insert(name);
         concepts.push(c.concept.clone());
         if concepts.len() == SIZE {
@@ -494,6 +510,9 @@ struct Row<'a> {
     e: &'a str,
     #[serde(skip_serializing_if = "str::is_empty")]
     g: &'a str,
+    /// Drugije ponjatija s tjem zze glavnym slovom.
+    #[serde(skip_serializing_if = "<[String]>::is_empty")]
+    a: &'a [String],
 }
 
 #[derive(Serialize)]
@@ -521,6 +540,7 @@ pub fn emit_core(
             p: &c.pos,
             e: &c.english,
             g: &c.label,
+            a: &c.also,
         })
         .collect();
     let station = Station {
@@ -536,4 +556,34 @@ pub fn emit_core(
         covered: core.covered,
     };
     crate::emit::write_json_compact(&site_data.join("stations").join("core.json"), &station)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_word_inherited_whole_is_simple() {
+        let step = |rel, lang: &str| PathStep {
+            rel,
+            lang: lang.to_owned(),
+            form: "x".to_owned(),
+            affixes: Vec::new(),
+        };
+        // великий < *velikъ < *velь
+        let big = [
+            step(Rel::Variant, "ru"),
+            step(Rel::Inherited, PSL),
+            step(Rel::Built, PSL),
+        ];
+        assert_eq!(built(&big), 0);
+        // задымление < задымить < дым < *dymъ
+        let smoke = [
+            step(Rel::Variant, "ru"),
+            step(Rel::Built, "ru"),
+            step(Rel::Built, "ru"),
+            step(Rel::Inherited, PSL),
+        ];
+        assert_eq!(built(&smoke), 2);
+    }
 }
