@@ -1,4 +1,4 @@
-//! Ostorozznyj prjeobrazovatjelj iz russka i ukrainska pisjma v rusinskoje;
+//! Ostorozznyj prjeobrazovatjelj iz russkoga i ukrainska pisjma v rusinskoje;
 //! smotrit vpjerjed na odino slovo. Sczitajet toljko kirilliczeskije slova;
 //! promjezzutoki kopirujet, kromje promjezzutokogo vnutri slitoj prjevoshodnoj
 //! stjepjeni. Upravljenije pjerjehodit czerjez promjezzutok, toljko jesli v jem

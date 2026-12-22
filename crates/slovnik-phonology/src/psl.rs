@@ -195,7 +195,7 @@ pub fn sound_law_label(rule: &str) -> &'static str {
     }
 }
 
-/// Polnyj sljed vyvodogo rusinskoj formy iz praslavjanska etimona.
+/// Polnyj sljed vyvodogo rusinskoj formy iz praslavjanskoga etimona.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DerivationTrace {
     /// Etimon, kak on jest dan.
@@ -777,7 +777,7 @@ pub fn psl_program() -> &'static Program<'static> {
     })
 }
 
-/// Czistit stroku do rusinska alfavita `ASCII`: ubirajet vsje znaki vni
+/// Czistit stroku do rusinskoga alfavita `ASCII`: ubirajet vsje znaki vni
 /// alfavitogo, zamjenjajet `q` → `k`, `w` → `v`, `x` → `ks`, svodit povtornyje
 /// rozdjelitjeli `'` v odin i ubirajet rozdjelitjelj v naczali stroki. Sama
 /// funkcija rozdjelitjelj `'` nje vstavljajet: on jest toljko tam, gdje jega
@@ -922,7 +922,7 @@ fn step_program_with_yat_fork(
     }
 }
 
-/// Vyvodit formu iz praslavjanska etimona bjez vybranyh zvukovyh zakonov.
+/// Vyvodit formu iz praslavjanskoga etimona bjez vybranyh zvukovyh zakonov.
 /// `skip_laws` dajet nazvanija pravilov ili grupp po [`sound_law_label`].
 /// Pustoj spisok dajet [`derive_psl`] so vsjemi zakonami; inacze
 /// ostaljnyje pravila rabotajut po porjadoku.
@@ -933,7 +933,7 @@ pub fn derive_psl_ablate(proto: &str, skip_laws: &[String]) -> DerivationTrace {
     step_program_with_yat_fork(psl_program(), proto, skip_laws)
 }
 
-/// Vyvodit rusinskuju formu iz praslavjanska etimona po zakonom §2.6. Funkcija
+/// Vyvodit rusinskuju formu iz praslavjanskoga etimona po zakonom §2.6. Funkcija
 /// prohodit pravila `Program::rules()` po odinomu i tak dajet polnyj sljed.
 /// Iskljuczenijev njet.
 pub fn derive_psl(proto: &str) -> DerivationTrace {

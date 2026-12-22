@@ -1,6 +1,6 @@
 //! # §12 Slovarj: istoczniki i zaimstvovanije
 //!
-//! Sjej modulj prinimajet slovo iz latinska jazyka, iz grjeczeska jazyka, iz sanskrita ili iz
+//! Sjej modulj prinimajet slovo iz latinskoga jazyka, iz grjeczeskoga jazyka, iz sanskrita ili iz
 //! nova jazyka i vozvraszczajet rusinskoje slovo v bukvah `ASCII`. On takzze davajet rod,
 //! sklonjenije i vyvod po szagom; kazzdyj szag jest odino pravilo pakjetogo `sound-law`.
 //!
@@ -12,7 +12,7 @@
 //!
 //! ## §12.1 Poczemu slovarj imjejet mnogo istocznikov
 //!
-//! Rusinskije slova prihodjat iz russka, ukrainska i bjelorusska jazyka, a takzze iz poljska,
+//! Rusinskije slova prihodjat iz russkoga, ukrainska i bjelorusska jazyka, a takzze iz poljska,
 //! czeszska, sjerbohorvatska i starocjerkovnoslavjanska jazyka. K sjemu sja dobavljajet sistema
 //! zaimstvovanijego po pravilom. Sje nje jest eklektika: **odin russkij jazyk nje dajet togo
 //! jazykogo, kotoryj opisyvajet grammatika.**
@@ -657,7 +657,7 @@ fn latin_program() -> &'static Program<'static> {
 /// | `-ia` | `-ija` | zzenskij, I | `historia` → `historija` |
 ///
 /// Kod znajet jeszcze tri sluczaja: `-sio`, `-xio` → `-sija`, `-ksija` (zzenskij, I); drugoje
-/// slovo trjetjego sklonjenijego dajet kosvjennuju osnovu iz roditjeljna padjezza na `-is`;
+/// slovo trjetjego sklonjenijego dajet kosvjennuju osnovu iz roditjeljnoga padjezza na `-is`;
 /// kazzdoje drugoje slovo ostavajet prjamaja osnova.
 ///
 /// Osnova jest latinskaja **kosvjennaja** osnova, a nje imjenitjeljnyj padjezz: `natio` sja
@@ -1317,7 +1317,7 @@ fn strip_ipa_suprasegmentals(ipa: &str) -> String {
 /// 7. czistka pisjmogo: `j` mjezzdu szipjaszczim i glasnym sja ubirajet (§3.8, pravilo 2),
 ///    udvojenyj soglasnyj sja piszet odin raz.
 ///
-/// Novyj sloj, v otliczije ot knizzna sloja, piszet `je`.
+/// Novyj sloj, v otliczije ot knizznoga sloja, piszet `je`.
 const MODERN_IPA_LAWS: RuleSet<'static> = sound_laws! {
     classes {
         C_DBL = ["p", "b", "t", "d", "k", "g", "f", "v", "s", "z", "m", "n", "l", "r"];

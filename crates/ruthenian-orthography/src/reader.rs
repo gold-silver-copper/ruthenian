@@ -3,7 +3,7 @@
 //! Tot modulj jest jedinstvjennyj istocznik pravdy o tom, kak rusinskaja stroka
 //! sja *czitajet*. Pisatjelj jest opredjeljen czerjez jega: pisatjelj stavit
 //! rozdjelitjelj toczno tam, kdje tot czitatjelj nje vosstanovil by vhod iz
-//! sobstvjenna vyhoda pisatjeljego. Potomu obratimostj sljedujet iz sama
+//! sobstvjennoga vyhoda pisatjeljego. Potomu obratimostj sljedujet iz sama
 //! postrojenija, a nje iz poczinki sluczajev po mjeri togo, kak oni sja nahodjat.
 //!
 //! Czitatjelj ispolnjajet tri pravila iz §2.1 i §2.2:

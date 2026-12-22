@@ -490,7 +490,7 @@ pub fn pronoun_paradigm(person: Person, number: Number, gender: Gender) -> Vec<(
 ///
 /// `sjej` sja sklonjajet takzze, na osnovi `sj-`: `sjego`, `sjemu`, `sjim`,
 /// `sjem`, `sji`, `sjih`, `sjimi`. Osnova jest njeizmjenna v cjeloj paradigmi, kak
-/// §2.5 trjebujet ot kazzda slova. Russkij jazyk piszet tam `с-` v `сим` i `сии`,
+/// §2.5 trjebujet ot kazzdoga slova. Russkij jazyk piszet tam `с-` v `сим` i `сии`,
 /// no sje by ukorotilo osnovu, kotoruju sjej jazyk hranit cjeloj.
 ///
 /// Imjenitjeljnyj padjezz mnozzestvjennogo czislogo jest `tje`:
@@ -899,7 +899,7 @@ fn possessive_stem(person: Person, number: Number) -> Option<&'static str> {
 /// assert_eq!(possessive(First, Singular, M, Case::Nominative, Singular, N, In), "mojeje");
 /// assert_eq!(possessive(First, Singular, M, Case::Nominative, Singular, F, In), "mojaja");
 /// assert_eq!(possessive(First, Singular, M, Case::Genitive, Singular, M, In), "mojego");
-/// assert_eq!(possessive(First, Singular, M, Case::Ablative, Singular, M, In), "moja");
+/// assert_eq!(possessive(First, Singular, M, Case::Ablative, Singular, M, In), "mojega");
 /// assert_eq!(possessive(First, Singular, M, Case::Dative, Singular, M, In), "mojemu");
 /// assert_eq!(possessive(First, Singular, M, Case::Instrumental, Singular, M, In), "mojym");
 /// assert_eq!(possessive(First, Singular, M, Case::Locative, Singular, M, In), "mojem");
@@ -991,7 +991,7 @@ pub fn short_possessive(
 /// assert_eq!(reflexive_possessive(Case::Genitive, Singular, M, In), "svojego");
 /// assert_eq!(reflexive_possessive(Case::Locative, Singular, N, In), "svojem");
 /// assert_eq!(reflexive_possessive(Case::Genitive, Singular, F, In), "svojej");
-/// assert_eq!(reflexive_possessive(Case::Accusative, Singular, M, Animacy::Animate), "svoja");
+/// assert_eq!(reflexive_possessive(Case::Accusative, Singular, M, Animacy::Animate), "svojega");
 /// ```
 pub fn reflexive_possessive(
     case: Case,
@@ -1043,9 +1043,9 @@ pub fn short_reflexive_possessive(
 /// use Number::Singular;
 ///
 /// assert_eq!(whose(Case::Nominative, Singular, M, In), "czijyj");
-/// assert_eq!(whose(Case::Accusative, Singular, M, Animacy::Animate), "czija");
+/// assert_eq!(whose(Case::Accusative, Singular, M, Animacy::Animate), "czijega");
 /// assert_eq!(whose(Case::Genitive, Singular, M, In), "czijego");
-/// assert_eq!(whose(Case::Ablative, Singular, M, In), "czija");
+/// assert_eq!(whose(Case::Ablative, Singular, M, In), "czijega");
 /// assert_eq!(whose(Case::Dative, Singular, M, In), "czijemu");
 /// assert_eq!(whose(Case::Instrumental, Singular, M, In), "czijym");
 /// assert_eq!(whose(Case::Locative, Singular, M, In), "czijem");
@@ -1079,9 +1079,9 @@ pub fn whose(case: Case, number: Number, gender: Gender, animacy: Animacy) -> St
 /// use Number::Singular;
 ///
 /// assert_eq!(which(Case::Nominative, Singular, M, In), "kotoryj");
-/// assert_eq!(which(Case::Accusative, Singular, M, Animacy::Animate), "kotora");
+/// assert_eq!(which(Case::Accusative, Singular, M, Animacy::Animate), "kotoroga");
 /// assert_eq!(which(Case::Genitive, Singular, M, In), "kotorogo");
-/// assert_eq!(which(Case::Ablative, Singular, M, In), "kotora");
+/// assert_eq!(which(Case::Ablative, Singular, M, In), "kotoroga");
 /// assert_eq!(which(Case::Dative, Singular, M, In), "kotoromu");
 /// assert_eq!(which(Case::Instrumental, Singular, M, In), "kotorym");
 /// assert_eq!(which(Case::Locative, Singular, M, In), "kotorom");
@@ -1109,9 +1109,9 @@ pub fn which(case: Case, number: Number, gender: Gender, animacy: Animacy) -> St
 /// use Number::{Plural, Singular};
 ///
 /// assert_eq!(what_kind(Case::Nominative, Singular, M, In), "jakyj");
-/// assert_eq!(what_kind(Case::Accusative, Singular, M, Animacy::Animate), "jaka");
+/// assert_eq!(what_kind(Case::Accusative, Singular, M, Animacy::Animate), "jakoga");
 /// assert_eq!(what_kind(Case::Genitive, Singular, M, In), "jakogo");
-/// assert_eq!(what_kind(Case::Ablative, Singular, M, In), "jaka");
+/// assert_eq!(what_kind(Case::Ablative, Singular, M, In), "jakoga");
 /// assert_eq!(what_kind(Case::Dative, Singular, M, In), "jakomu");
 /// assert_eq!(what_kind(Case::Instrumental, Singular, M, In), "jakim");
 /// assert_eq!(what_kind(Case::Locative, Singular, M, In), "jakom");

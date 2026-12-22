@@ -179,8 +179,8 @@
 //! ## Rjeszeno i zakryto (§13)
 //!
 //! **Rjeszeno.** Aorist i imperfekt, ustranjeny (§7.1). Czto znaczit
-//! *konsjervativnyj* (§1: grammatika iz starocjerkovnoslavjanska jazyka,
-//! fonologija iz russka, slovarj vostocznoslavjanskij s knizznym
+//! *konsjervativnyj* (§1: grammatika iz starocjerkovnoslavjanskoga jazyka,
+//! fonologija iz russkoga, slovarj vostocznoslavjanskij s knizznym
 //! starocjerkovnoslavjanskim slojem); zvukovyje sootvjetstvija (§2.6) i
 //! produktivnyj knizznyj sloj (§2.6a); bjeglyj glasnyj, ustranjen (§3.9);
 //! vinitjeljnyj padjezz oduszevljennyh slovov (§3.7); prilagatjeljnoje v

@@ -71,7 +71,7 @@ pub struct DoubletResult {
     /// ishodnoje slovo, zapisanoje malymi bukvami.
     pub learned: String,
     /// Istina, jesli slovo podhodit: hotja by odino pravilo jest srabotalo, i
-    /// rjezuljtat otliczajet sja ot ishodna slova.
+    /// rjezuljtat otliczajet sja ot ishodnoga slova.
     pub eligible: bool,
     /// Nazvanija sootvjetstvijev §2.6, kotoryje jesut srabotali, bjez povtorov.
     /// Orfograficzeskaja czistka v sjej spisok nje popadajet.
@@ -107,7 +107,7 @@ pub struct DoubletResult {
 ///    `gra-`: `gorozzanin` → `grazzdanin`. V takom slovi stojajet `zz`, a nje `dzz`,
 ///    poetomu obszczeje pravilo jego nje vidit.
 /// 4. **Naczaljnoje `o-` iz `*je-`** (`init_*`) → `je-`. Po formi slovogo njeljzja
-///    otliczitj `o-` iz `*je-` ot iskonna `o-` (`okno`, `ogonj`), poetomu korjenjy
+///    otliczitj `o-` iz `*je-` ot iskonnoga `o-` (`okno`, `ogonj`), poetomu korjenjy
 ///    jesut pjerjeczisljeny: `odin`, `oljen-`, `ozjer-`, `osjen-`, `osjet-`.
 ///    Cjeloje slovo `odin` dajet polnuju formu prilagatjeljnogo `jedinyj`;
 ///    v naczali dlinnogo slovogo `odin-` dajet `jedin-`.
@@ -196,7 +196,7 @@ pub fn is_eligible_for_ocs_doublet(qru: &str) -> bool {
 /// Slovo sja privodit k malym bukvam. Pravila sja primjenjajut po odinomu, v
 /// porjadku [`OCS_DOUBLET_LAWS`], i kazzdoje srabotavszeje pravilo dajet odin
 /// szag sljedogo. Slovo podhodit, jesli hotja by odino pravilo jest srabotalo i
-/// rjezuljtat otliczajet sja ot ishodna slova.
+/// rjezuljtat otliczajet sja ot ishodnoga slova.
 pub fn generate_ocs_doublet(qru: &str) -> DoubletResult {
     let trimmed = qru.trim();
     let lower = trimmed.to_ascii_lowercase();

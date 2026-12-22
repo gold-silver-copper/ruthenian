@@ -132,7 +132,7 @@ const DEVERBAL: &[NounSuffix] = &[
         animacy: DerivedAnimacy::Inanimate,
     },
 ];
-/// Suffiksy, izze strojat suszczestvitjeljnoje ot suszczestvitjeljna ili
+/// Suffiksy, izze strojat suszczestvitjeljnoje ot suszczestvitjeljnoga ili
 /// prilagatjeljna (§8.2).
 ///
 /// | Suffiks | Smysl | Rod, sklonjenije | Primjer |
@@ -328,7 +328,7 @@ pub struct DerivedWord {
     pub gloss: String,
     /// Affiks s divisom: `po-`, `-nije`, `-ov-`.
     pub rule: String,
-    /// Czislo szagov ot ishodna slova. Tu ono vsjegda jest `1`.
+    /// Czislo szagov ot ishodnoga slova. Tu ono vsjegda jest `1`.
     pub step: usize,
     /// Ishodnoje slovo, toczno jako na vhodi.
     pub source: String,
@@ -499,7 +499,7 @@ pub fn compound(left: &str, right: &str) -> String {
 ///   Tak dva glasnaja nje stojajetje rjadom;
 /// - glagol na `-nutj` tjerjajet `nu` (`dvignutj` → `dvigivatj`), a pjerjed
 ///   `-nije` on imjejet `t` svojego priczastijego: `dvignutije`;
-/// - `-nije` ot mnogoslozzna glagola na `-itj` prinimajet jotaciju nastojaszczej
+/// - `-nije` ot mnogoslozznoga glagola na `-itj` prinimajet jotaciju nastojaszczej
 ///   osnovy (§7.11) i `je`: `rjeszitj` → `rjeszenije`;
 /// - pri ostaljnyh suffiksah ostajet proszedszaja osnova: `czita-nije`,
 ///   `czita-tjelj`, `my-lo`.

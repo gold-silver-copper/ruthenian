@@ -137,7 +137,7 @@ crate::dsl::letters! {
 /// Rusinskij jazyk hranit tri palatalizacijy. Russkij jest vtoruju polnostiju
 /// vyrovnjal (0 %); ukrainskij ju hranit v 99 %, starocjerkovnoslavjanskij v
 /// 66 %. Ona nje jest ukraszenije: ona rozliczajet mjestnyj padjezz `druzi` ot
-/// zvatjeljna `druzze` v soglasnom, a `-i` protiv `-je` jih rozliczajet v
+/// zvatjeljnoga `druzze` v soglasnom, a `-i` protiv `-je` jih rozliczajet v
 /// glasnom. Morfonologija, pjerjenjesena iz russkoj realizacijy, jeje nje imjejet,
 /// i togda kazzdaja osnova na zadnjejazycznyj soglasnyj jest tiho oszibocna v
 /// dvu jaczejku.
@@ -377,7 +377,7 @@ crate::dsl::rewrites! {
     /// para nje jest vzaimodjejstvovala, poka mjagkije okonczanija nje jesut
     /// poluczili `y`.
     ///
-    /// `V` v pravili 2 rozliczajet skoljzjaszczij `j` ot mjagka znaka: `j`,
+    /// `V` v pravili 2 rozliczajet skoljzjaszczij `j` ot mjagkoga znaka: `j`,
     /// kotoryj nje stojit pjerjed glasnym, jest mjagkij znak pravilogo 3 iz §3.8 i
     /// sja ostavajet. Potomu sklonjenije III hranit `notczj`, `notcziju`, `notczjma`,
     /// a `nozz` + `-je` tjerjajet svoj `j`.
