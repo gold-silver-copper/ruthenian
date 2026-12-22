@@ -48,7 +48,7 @@ define_preps! {
 /// |---|---|
 /// | `i` | so vsjem vmjestje: `dom i kniga ljezzajetje` |
 /// | `ili`, `a`, `no` | s blizzajszim: `dom ili kniga ljezzajet` |
-/// | `jako`, prilozzenije | s pjervoj gruppoj: `knigi jako dar ljezzajut` |
+/// | `jako`, `a nje`, prilozzenije, dvojetoczije | s pjervoj gruppoj: `knigi jako dar ljezzajut` |
 ///
 /// Zapjataja bjerjet smysl sljedujuszczego sojuzogo: `dom, sad ili kniga ljezzajet`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Copy)]
@@ -67,6 +67,10 @@ pub enum Conj {
     Jako,
     /// Prilozzenije bjez slova: `papka ~/x`.
     Prilozzenije,
+    /// `a nje`: `zakon, a nje spisok`.
+    ANje,
+    /// Dvojetoczije pjerjed ob'jasnjenijem: `dva sczeta: znanije i dolg`.
+    Dvojetoczije,
 }
 impl Conj {
     /// Vybirajet li svjazj odinu gruppu iz njeskoljkih.
@@ -81,7 +85,8 @@ impl Conj {
             Self::Ili => "ili",
             Self::No => "no",
             Self::Jako => "jako",
-            Self::Zapjataja | Self::Prilozzenije => "",
+            Self::ANje => "a nje",
+            Self::Zapjataja | Self::Prilozzenije | Self::Dvojetoczije => "",
         }
     }
 }
@@ -104,6 +109,14 @@ pub enum SubConj {
     Poka,
     /// `jako`.
     Jako,
+    /// `cztoby`.
+    Cztoby,
+    /// `kdje`.
+    Kdje,
+    /// `kuda`.
+    Kuda,
+    /// `poczemu`.
+    Poczemu,
 }
 impl SubConj {
     /// Forma podczinitjeljnogo sojuzogo.
@@ -117,6 +130,10 @@ impl SubConj {
             Self::Hotja => "hotja",
             Self::Poka => "poka",
             Self::Jako => "jako",
+            Self::Cztoby => "cztoby",
+            Self::Kdje => "kdje",
+            Self::Kuda => "kuda",
+            Self::Poczemu => "poczemu",
         }
     }
 }
@@ -192,6 +209,9 @@ pub struct AdjMod<L> {
     /// Forma.
     #[serde(default)]
     pub style: AdjStyle,
+    /// Prjedmjet sravnjenijego v otlozznom padjezzi (§4.3): `dobrjejszij brata`.
+    #[serde(default)]
+    pub than: Option<Box<Np<L>>>,
 }
 /// Oprjedjelitjelj.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Copy)]
@@ -246,6 +266,8 @@ pub enum PronKind {
     What,
     /// Otnositjeljnoje.
     Relative,
+    /// Vozvratnoje `sjebja`.
+    Reflexive,
 }
 /// Glavnoje slovo gruppy.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -347,6 +369,10 @@ pub enum TenseMood {
     Conditional,
     /// Povjelitjeljnoje.
     Imperative,
+    /// Djejepriczastije nastojaszczego vrjemjy: `czitaja`.
+    Gerund,
+    /// Djejepriczastije proszedszego vrjemjy: `proczitav`.
+    PastGerund,
 }
 /// Utvjerzzdjenije ili otricanije.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Default, Copy)]
@@ -372,6 +398,8 @@ pub enum Voice {
 pub enum CopulaComp<L> {
     /// Prilagatjeljnoje.
     Adj(AdjMod<L>),
+    /// Njeskoljko prilagatjeljnyh; pjervyj sojuz nje zvuczit: `hytra, tjepla i igriva`.
+    Adjs(Vec<(Conj, AdjMod<L>)>),
     /// Imjennaja gruppa.
     Np(Np<L>),
     /// Prjedlozznaja gruppa.
@@ -459,6 +487,12 @@ pub struct Clause<L> {
     /// Podljezzaszczeje.
     #[serde(default)]
     pub subject: Option<Np<L>>,
+    /// Podljezzaszczeje dajet soglasovanije, no nje zvuczit: `imisz siljna mnjenija`.
+    #[serde(default)]
+    pub silent_subject: bool,
+    /// Sojuz s prjezznjeju czastju prjedlozzenijego.
+    #[serde(default)]
+    pub link: Option<Conj>,
     /// Skazujemoje.
     pub predicate: Predicate<L>,
     /// Otricanije.
@@ -548,6 +582,7 @@ impl<L> Np<L> {
         self.adjs.push(AdjMod {
             lemma,
             style: AdjStyle::Auto,
+            than: None,
         });
         self
     }
@@ -595,6 +630,8 @@ impl<L> Clause<L> {
     pub fn new(predicate: Predicate<L>) -> Self {
         Self {
             subject: None,
+            silent_subject: false,
+            link: None,
             predicate,
             polarity: Polarity::Affirmative,
             interrogative: false,
@@ -619,6 +656,7 @@ impl<L> Clause<L> {
     pub fn slots(&self) -> Vec<Slot> {
         self.subject
             .iter()
+            .filter(|_| !self.silent_subject)
             .map(|_| Slot::Subject)
             .chain([Slot::Predicate])
             .chain((0..self.args.len()).map(Slot::Arg))

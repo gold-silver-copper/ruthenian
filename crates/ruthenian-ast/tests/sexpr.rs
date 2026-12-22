@@ -41,6 +41,47 @@ fn a_tree_becomes_a_sentence() {
             "Ja jesm czitala slovi.",
         ),
         ("(? (davatj zakon forma))", "Zakon davajet formu?"),
+        // Okonczanije uzze pokazyvajet lico, i czasti djeljut odino podljezzaszczeje.
+        (
+            "(i (imjetj _ty (mn (mnjenije siljn))) (mjenjatj _ty jih))",
+            "Imisz siljna mnjenija i mjenjajesz jih.",
+        ),
+        (
+            "(no (kakov _ty (i hytr igriv)) (nje (vidjetj _ty zakon)))",
+            "Jesi hytr i igriv, no nje vidisz zakonogo.",
+        ),
+        (
+            "(kakov brat (bolje dobr sjestra))",
+            "Brat jest dobrjejszij sjestry.",
+        ),
+        (
+            "(i (! (hranitj (slovo (izze (znatj _ty izze))))) (! (kakov (zz _ty) igriv)))",
+            "Hrani slovo, jezze znajesz, i budj igriva.",
+        ),
+        // Tjema i fokus.
+        (
+            "(! (izvljekatj (mn pravilo) (^ (iz (mn slovo)))))",
+            "Iz slovom izvljekaj pravila.",
+        ),
+        ("(czitatj ($ Brat) (^ knjiga))", "Knjigu czitajet brat."),
+        ("(! (davatj mi (vyvod toczn)))", "Davaj mi toczn vyvod."),
+        ("(! (nje (pouczatj mja)))", "Nje pouczaj mjenjego."),
+        (
+            "(! (iskatj' (zakon moj) (djelaja (czitatj (mn slovo)))))",
+            "Iskczi moj zakon, czitaja slova.",
+        ),
+        (
+            "(! (provjeritj (li (hranitj slovo smysl))))",
+            "Provjeri, hranit li slovo smysl.",
+        ),
+        (
+            "(jest zakon (a-nje pravilo spisok))",
+            "Zakon jest pravilo, a nje spisok.",
+        ),
+        (
+            "(! (vjesti (: (sczet (slovom 2)) (i znanije dolg))))",
+            "Vjedi dva sczeta: znanije i dolg.",
+        ),
     ] {
         assert_eq!(write(source).as_deref(), Ok(text), "{source}");
     }

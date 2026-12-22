@@ -68,6 +68,9 @@ pub struct RealizedText {
     pub latin: String,
     /// Kirillica.
     pub cyrillic: String,
+    /// Na konjeci stoit pridatocznaja czastj: po jej nuzzna jest zapjataja.
+    #[serde(skip)]
+    open_clause: bool,
 }
 /// Pjervaja bukva stanovitsja vjelikoj.
 fn capitalize(s: &mut str) {
@@ -84,6 +87,8 @@ struct Emitted {
     comma_before: bool,
     /// Zapjataja po slovi.
     comma_after: bool,
+    /// Dvojetoczije pjerjed slovom.
+    colon_before: bool,
 }
 impl From<RealizedToken> for Emitted {
     fn from(token: RealizedToken) -> Self {
@@ -91,6 +96,7 @@ impl From<RealizedToken> for Emitted {
             token,
             comma_before: false,
             comma_after: false,
+            colon_before: false,
         }
     }
 }
@@ -140,6 +146,12 @@ pub fn euphonic_preposition(
 impl RealizedText {
     /// Sojedinjajet gruppy s otdjeljitjeljem.
     pub(crate) fn append(&mut self, mut other: Self, sep: &str, prefix: &str) {
+        let sep = if self.open_clause && sep == " " {
+            ", "
+        } else {
+            sep
+        };
+        self.open_clause = other.open_clause;
         if !self.latin.is_empty() {
             self.latin.push_str(sep);
             self.cyrillic.push_str(sep);
@@ -166,7 +178,9 @@ impl RealizedText {
         let mut prev_comma_after = false;
         for (i, item) in items.iter().enumerate() {
             if i > 0 {
-                let sep = if prev_comma_after || item.comma_before {
+                let sep = if item.colon_before {
+                    ": "
+                } else if prev_comma_after || item.comma_before {
                     ", "
                 } else {
                     " "
@@ -193,6 +207,7 @@ impl RealizedText {
             latin,
             cyrillic,
             surface,
+            open_clause: prev_comma_after,
         }
     }
 }
@@ -238,7 +253,13 @@ impl Agreement {
         match conj {
             Conj::I | Conj::Zapjataja => self.combine(rhs),
             Conj::Ili | Conj::A | Conj::No if !verb_first => rhs,
-            Conj::Ili | Conj::A | Conj::No | Conj::Jako | Conj::Prilozzenije => self,
+            Conj::Ili
+            | Conj::A
+            | Conj::No
+            | Conj::Jako
+            | Conj::Prilozzenije
+            | Conj::ANje
+            | Conj::Dvojetoczije => self,
         }
     }
     /// Sklonjajet prilagatjeljnoje.
@@ -252,7 +273,8 @@ impl Agreement {
         }
     }
     /// Sklonjajet oprjedjelitjelj.
-    fn det(self, d: Det, c: Case) -> String {
+    /// Pritjazzatjeljnoje jest kratko, poka gruppa nje jest otmjeczena jako izvjestnaja (§5.3).
+    fn det(self, d: Det, c: Case, definite: bool) -> String {
         let Self { n, g, a, .. } = self;
         match d {
             Det::This => r::this(c, n, g, a),
@@ -265,8 +287,16 @@ impl Agreement {
                 person,
                 poss_number,
                 poss_gender,
-            } => r::possessive(person, poss_number, poss_gender, c, n, g, a),
-            Det::ReflexivePossessive => r::reflexive_possessive(c, n, g, a),
+            } => {
+                let form = if definite {
+                    r::possessive
+                } else {
+                    r::short_possessive
+                };
+                form(person, poss_number, poss_gender, c, n, g, a)
+            }
+            Det::ReflexivePossessive if definite => r::reflexive_possessive(c, n, g, a),
+            Det::ReflexivePossessive => r::short_reflexive_possessive(c, n, g, a),
         }
     }
     /// Sklonjajet mjestoimjenije.
@@ -279,6 +309,7 @@ impl Agreement {
             PronKind::Who => r::who(c),
             PronKind::What => r::what(c),
             PronKind::Relative => r::relative(c, n, g),
+            PronKind::Reflexive => r::reflexive(c),
         }
     }
 }
@@ -439,7 +470,7 @@ impl<R> Render<'_, R> {
             capitalize: false,
         };
         let plan = Plan::build(&rc.clause, self.lex, &cfg, subj_override, lead, false);
-        let mut embedded = plan.realize_emitted(&rc.clause.slots());
+        let mut embedded = plan.realize_emitted(&rc.clause.ordered_slots());
         let prefix = format!("{path}.rel_clause.");
         for e in &mut embedded {
             e.token.ast_path.insert_str(0, &prefix);
@@ -521,8 +552,8 @@ impl<R> Render<'_, R> {
         if let Some(d) = np.det {
             out.push(
                 RealizedToken::new(
-                    f.det(d, c),
-                    &Agreement::default().det(d, Case::Nominative),
+                    f.det(d, c, np.definite),
+                    &Agreement::default().det(d, Case::Nominative, false),
                     Pos::Pronoun,
                     &format!("{path}.det"),
                     role,
@@ -568,6 +599,7 @@ impl<R> Render<'_, R> {
                 .nominal(f, c)
                 .into(),
             );
+            self.than(m, &format!("{path}.adjs[{i}]"), out);
         }
         for (i, pm) in np.participles.iter().enumerate() {
             let w = self.word(&pm.verb);
@@ -654,11 +686,45 @@ impl<R> Render<'_, R> {
                 .unwrap_or(Conj::I);
             let other = self.np(other, case, &format!("{p}.1"), role, out);
             f = f.link(meaning, other, self.verb_first);
-            if let Some(first) = out.get_mut(start).filter(|_| *conj == Conj::Zapjataja) {
-                first.comma_before = true;
+            if let Some(first) = out.get_mut(start) {
+                first.comma_before |= matches!(conj, Conj::Zapjataja | Conj::ANje);
+                first.colon_before |= *conj == Conj::Dvojetoczije;
             }
         }
         f
+    }
+    /// Prilagatjeljnoje v skazujemom, soglasovano s podljezzaszczim.
+    fn predicate_adjective<L>(
+        &self,
+        m: &AdjMod<L>,
+        f: Agreement,
+        path: &str,
+        out: &mut Vec<Emitted>,
+    ) where
+        R: ResolveLexeme<L>,
+    {
+        let a = self.word(&m.lemma);
+        out.push(
+            RealizedToken::new(
+                f.adj(&a.lemma, m.style, Case::Nominative),
+                &a.lemma,
+                Pos::Adjective,
+                path,
+                None,
+            )
+            .nominal(f, Case::Nominative)
+            .into(),
+        );
+        self.than(m, path, out);
+    }
+    /// Prjedmjet sravnjenijego stoit po prilagatjeljnom v otlozznom padjezzi.
+    fn than<L>(&self, m: &AdjMod<L>, path: &str, out: &mut Vec<Emitted>)
+    where
+        R: ResolveLexeme<L>,
+    {
+        if let Some(np) = &m.than {
+            self.np(np, Case::Ablative, &format!("{path}.than"), None, out);
+        }
     }
     /// Strojit skazujemoje i sobirajet klitiki.
     fn predicate<L>(&self, clause: &Clause<L>, f: Agreement, plan: &mut Plan) -> ValencyFrame
@@ -761,6 +827,8 @@ impl<R> Render<'_, R> {
                     r::l_participle(verb, g, n)
                 }
                 TenseMood::Imperative => r::imperative(verb, p, n),
+                TenseMood::Gerund => r::present_gerund(verb),
+                TenseMood::PastGerund => r::past_gerund(verb),
             };
             let mut token = RealizedToken::new(form, lemma, Pos::Verb, "predicate.verb", None);
             if !analytic && tense != TenseMood::Infinitive {
@@ -791,19 +859,22 @@ impl<R> Render<'_, R> {
         if let Predicate::Copular { complement, .. } = &clause.predicate {
             let path = "predicate.complement";
             match complement {
-                CopulaComp::Adj(m) => {
-                    let a = self.word(&m.lemma);
-                    out.push(
-                        RealizedToken::new(
-                            f.adj(&a.lemma, m.style, Case::Nominative),
-                            &a.lemma,
-                            Pos::Adjective,
-                            path,
-                            None,
-                        )
-                        .nominal(f, Case::Nominative)
-                        .into(),
-                    );
+                CopulaComp::Adj(m) => self.predicate_adjective(m, f, path, out),
+                CopulaComp::Adjs(list) => {
+                    for (i, (conj, m)) in list.iter().enumerate() {
+                        let path = format!("{path}[{i}]");
+                        let start = out.len();
+                        let s = conj.word();
+                        if i > 0 && !s.is_empty() {
+                            out.push(
+                                RealizedToken::new(s, s, Pos::Conjunction, &path, None).into(),
+                            );
+                        }
+                        self.predicate_adjective(m, f, &path, out);
+                        if let Some(first) = out.get_mut(start).filter(|_| i > 0) {
+                            first.comma_before = !matches!(conj, Conj::I | Conj::Ili);
+                        }
+                    }
                 }
                 CopulaComp::Np(np) => {
                     self.np(np, Case::Nominative, path, None, out);
@@ -817,6 +888,8 @@ impl<R> Render<'_, R> {
 /// Soglasovannyje czasti do vybora porjadka.
 #[derive(Default)]
 pub(crate) struct Plan {
+    /// Sojuz s prjezznjeju czastju: bjez udarjenija on nje jest opora klitikov.
+    link: Option<Emitted>,
     /// Naczaljnyje slova (podczinitjeljnyj sojuz ili otnositjeljnoje mjestoimjenije).
     lead: Vec<Emitted>,
     /// Podljezzaszczeje.
@@ -867,6 +940,11 @@ impl Plan {
         }
         let mut plan = Self {
             lead,
+            link: c
+                .link
+                .map(Conj::word)
+                .filter(|s| !s.is_empty())
+                .map(|s| RealizedToken::new(s, s, Pos::Conjunction, "link", None).into()),
             ..Self::default()
         };
         if let Some(np) = &c.vocative {
@@ -929,7 +1007,14 @@ impl Plan {
                 }
                 Arg::Clause(inner) => {
                     let mut embedded = Self::new(inner.as_ref(), lex, cfg);
-                    let subordinate = inner.subordinator.is_some();
+                    let gerund = matches!(
+                        &inner.predicate,
+                        Predicate::Verbal {
+                            tense: TenseMood::Gerund | TenseMood::PastGerund,
+                            ..
+                        }
+                    );
+                    let subordinate = inner.subordinator.is_some() || gerund;
                     if !subordinate {
                         for clitic in embedded.cluster.drain(..) {
                             // Dva `sja` sja slivajut v odino: `boju sja uczitj`.
@@ -966,12 +1051,15 @@ impl Plan {
                     };
                     let form = r::clitic_pronoun(f.p, f.n, f.g, case);
                     let lemma = r::pronoun(f.p, f.n, f.g, Case::Nominative);
-                    plan.cluster.push(
-                        RealizedToken::new(form, &lemma, Pos::Pronoun, &path, role)
-                            .personal(f)
-                            .nominal(f, case)
-                            .clitic(),
-                    );
+                    let token = RealizedToken::new(form, &lemma, Pos::Pronoun, &path, role)
+                        .personal(f)
+                        .nominal(f, case);
+                    // Slabaja forma jest toljko v dvu padjezzu; polnaja stoit na svojem mjesti.
+                    if matches!(case, Case::Accusative | Case::Dative) {
+                        plan.cluster.push(token.clitic());
+                    } else {
+                        out.push(token.into());
+                    }
                 }
             }
             plan.args.push(out);
@@ -1029,6 +1117,7 @@ impl Plan {
             let pos = placement.position.min(tokens.len());
             tokens.splice(pos..pos, cluster.into_iter().map(Emitted::from));
         }
+        tokens.splice(0..0, self.link.clone());
         tokens
     }
     /// Stavit gruppu klitikov po obpori s sohranjenijem putjej slovov.
@@ -1053,6 +1142,7 @@ impl Plan {
         };
         for (i, sub) in self.subordinate.iter().enumerate() {
             text.append(sub.clone(), ", ", &format!("subordinate[{i}]."));
+            text.open_clause = true;
         }
         text
     }
@@ -1099,7 +1189,12 @@ pub fn realize_sentence<L, R: ResolveLexeme<L>>(
                     ..*cfg
                 },
             ),
-            ", ",
+            match c.link {
+                // Odino podljezzaszczeje: `i` jest dostatoczno.
+                Some(Conj::I | Conj::Ili) if c.subject.is_none() || c.silent_subject => " ",
+                Some(Conj::Dvojetoczije) => ": ",
+                _ => ", ",
+            },
             &format!("clauses[{i}]."),
         );
     }
@@ -1260,8 +1355,8 @@ mod tests {
     #[test]
     fn the_clitic_follows_an_imperative_that_looks_like_an_adjective() {
         for (verb, expected) in [
-            ("uczitj", "uczi sja mojemu domu"),
-            ("bitj", "bij sja mojemu domu"),
+            ("uczitj", "uczi sja moju domu"),
+            ("bitj", "bij sja moju domu"),
         ] {
             let mut c = clause(verb, TenseMood::Imperative);
             c.subject = None;

@@ -8,24 +8,35 @@
 //! | Zapis | Smysl |
 //! |---|---|
 //! | `poln`, `moj`, `8`, `"x"` | prilagatjeljnoje, oprjedjelitjelj, czislo, bukvaljnyj tekst |
-//! | `(bolje a)`, `(naj a)` | sravnitjeljnaja i prjevoshodnaja stjepjenj |
+//! | `(bolje a)`, `(bolje a x)`, `(naj a)` | `dobrjejszij`, `dobrjejszij brata`, `najdobrjejszij` |
+//! | `(slovom 2)` | czislo slovom |
 //! | `(djelan v)`, `(djelajuszcz v)`, `(djelajem v)` | priczastija |
-//! | `(kogo x)`, `(dlja x)`, `(izze czastj)` | roditjeljnyj padjezz, prjedlog, otnositjeljnaja czastj |
+//! | `(kogo x)`, `(dlja x)` | roditjeljnyj padjezz, prjedlog |
+//! | `(izze czastj)`, `(kotoryj czastj)` | otnositjeljnaja czastj: ograniczivajet ili toljko dobavljajet |
 //! | `(mn x)`, `(dv x)`, `(izv x)`, `(to a)`, `(tot a)` | mnozzina, dvojina, izvjestnoje, prilagatjeljnoje jako imja |
 //! | `(zz ty)` | zzenskij rod mjestoimjenija |
 //! | `(i x y)`, `(ili x y)`, `(a x y)`, `(no x y)`, `(jako x y)`, `(, x y)` | sojuzy i zapjataja |
+//! | `(a-nje x y)`, `(: x y)` | `zakon, a nje spisok`; dvojetoczije pjerjed ob'jasnjenijem |
 //!
 //! **Czastj.** `(glagol podljezzaszczeje dopolnjenije …)`; `_` znaczit, czto podljezzaszczego nje
 //! jest. `(jest x y)` jest svjazka s imjenem, `(kakov x a)` s prilagatjeljnym. Dopolnjenija:
-//! `(komu x)`, `(czem x)`, `(czego x)`, `(kak narjeczije)`, `(inf c)`, prjedlogi i pridatocznaja
-//! czastj na konjeci `(kogda c)`. Okolo czasti stojat `(! c)`, `(nje c)`, `(sja c)`, `(byl c)`,
+//! `(komu x)`, `(czem x)`, `(czego x)`, `(kak narjeczije)`, `(inf c)`, prjedlogi, klitiki `mi`, `mja`,
+//! `go`, djejepriczastija `(djelaja c)`, `(djelav c)` i pridatocznaja czastj na konjeci `(kogda c)`,
+//! `(li c)`. V `(kakov x (i a b))` stojat njeskoljko prilagatjeljnyh.
+//!
+//! **Podljezzaszczeje v okonczaniji.** `_ty` dajet soglasovanije, no nje zvuczit: `(imjetj _ty x)`
+//! jest `imisz x`.
+//!
+//! **Tjema i fokus (§10.1).** `(^ x)` stoit v naczali czasti, `($ x)` na konjeci. Bjez znakov
+//! porjadok jest njejtraljnyj. Okolo czasti stojat `(! c)`, `(nje c)`, `(sja c)`, `(byl c)`,
 //! `(budu c)`, `(by c)`. Prikaz i infinitiv nje imjut podljezzaszczego.
 //!
-//! **Prjedlozzenije.** Czastj, `(? c)`, `(rjecz c …)` s zapjatymi ili `(jesli uslovije c …)`.
+//! **Prjedlozzenije.** Czastj, `(? c)`, `(rjecz c …)` s zapjatymi, `(jesli uslovije c …)` ili czasti s
+//! sojuzom: `(i c d)`, `(ili c d)`, `(a c d)`, `(no c d)`, `(: c d)`.
 use crate::{
-    AdjMod, AdjStyle, Animacy, Arg, Case, Clause, Conj, CopulaComp, Det, Gender, Head, Lexeme, Np,
-    NumSpec, Number, ParticipleKind, Person, Polarity, Pos, Pp, Predicate, Prep, PronKind,
-    Punctuation, RelClause, RelPron, Role, Sentence, SubConj, TenseMood, Voice,
+    AdjMod, AdjStyle, Animacy, Arg, Case, Clause, ClauseOrder, Conj, CopulaComp, Det, Gender, Head,
+    Lexeme, Np, NumSpec, Number, ParticipleKind, Person, Polarity, Pos, Pp, Predicate, Prep,
+    PronKind, Punctuation, RelClause, RelPron, Role, Sentence, Slot, SubConj, TenseMood, Voice,
 };
 
 /// Uzel zapisa.
@@ -171,6 +182,8 @@ fn conjunction(head: &str) -> Option<Conj> {
         "a" => Conj::A,
         "no" => Conj::No,
         "jako" => Conj::Jako,
+        "a-nje" => Conj::ANje,
+        ":" => Conj::Dvojetoczije,
         "," => Conj::Zapjataja,
         _ => return None,
     })
@@ -178,10 +191,12 @@ fn conjunction(head: &str) -> Option<Conj> {
 
 /// Sojuz pridatocznoj czasti.
 fn subordinator(head: &str) -> Option<SubConj> {
-    use SubConj::{Czto, Da, Hotja, Ibo, Jako, Jesli, Kogda, Poka};
-    [Czto, Da, Kogda, Jesli, Ibo, Hotja, Poka, Jako]
-        .into_iter()
-        .find(|s| s.word() == head)
+    use SubConj::{Czto, Cztoby, Da, Hotja, Ibo, Jako, Jesli, Kdje, Kogda, Kuda, Poczemu, Poka};
+    [
+        Czto, Cztoby, Da, Kogda, Jesli, Ibo, Hotja, Poka, Jako, Kdje, Kuda, Poczemu,
+    ]
+    .into_iter()
+    .find(|s| s.word() == head)
 }
 
 /// Mjestoimjenije jak glava gruppy.
@@ -200,6 +215,7 @@ fn pronoun(word: &str) -> Option<Head<Lexeme>> {
         "czto" => (PronKind::What, Singular, Neuter),
         "to" => (PronKind::That, Singular, Neuter),
         "sje" => (PronKind::This, Singular, Neuter),
+        "sjebja" => (PronKind::Reflexive, Singular, Masculine),
         _ => return None,
     };
     Some(Head::Pronoun {
@@ -256,7 +272,11 @@ pub fn noun_phrase(node: &Sexpr) -> Read<Np<Lexeme>> {
         let first = members
             .next()
             .ok_or_else(|| format!("`{head}` bjerjet gruppy"))??;
-        return members.try_fold(first, |np, next| Ok(np.link(conj, next?)));
+        // Sojuz stoit pjerjed posljednjej gruppoj, pjerjed drugimi jest zapjataja.
+        let last = rest.len().saturating_sub(2);
+        return members.enumerate().try_fold(first, |np, (i, next)| {
+            Ok(np.link(if i == last { conj } else { Conj::Zapjataja }, next?))
+        });
     }
     let substantive = |gender, animacy| {
         let lemma = Lexeme::adj(word(head, rest)?);
@@ -312,8 +332,15 @@ fn modified(mut np: Np<Lexeme>, modifiers: &[Sexpr]) -> Read<Np<Lexeme>> {
                     np = np.with_participle(verb(word(head, rest)?), kind);
                 } else if head == "kogo" {
                     np.genitive_mod = Some(Box::new(noun_phrase(only(head, rest)?)?));
-                } else if head == "izze" {
-                    np.rel_clause = Some(relative(rest)?);
+                } else if head == "slovom" {
+                    let n = word(head, rest)?;
+                    let n = n.parse().map_err(|_| format!("`{n}` nje jest czislo"))?;
+                    np.numeral = Some(NumSpec::Words(n));
+                } else if let Some(pron) = [RelPron::Izze, RelPron::Kotoryj]
+                    .into_iter()
+                    .find(|p| relative_word(*p) == head)
+                {
+                    np.rel_clause = Some(relative(pron, rest)?);
                 } else if let Some(prep) = preposition(head) {
                     let object = noun_phrase(only(head, rest)?)?;
                     np.pp_mods.push(Pp { prep, object });
@@ -326,9 +353,17 @@ fn modified(mut np: Np<Lexeme>, modifiers: &[Sexpr]) -> Read<Np<Lexeme>> {
     Ok(np)
 }
 
-/// Otnositjeljnaja czastj: mjesto `izze` v njej jest `izze` ili `(prjedlog izze)`.
-fn relative(rest: &[Sexpr]) -> Read<RelClause<Lexeme>> {
-    let node = only("izze", rest)?;
+/// Slovo otnositjeljnogo mjestoimjenijego.
+fn relative_word(pron: RelPron) -> &'static str {
+    match pron {
+        RelPron::Izze => "izze",
+        RelPron::Kotoryj => "kotoryj",
+    }
+}
+
+/// Otnositjeljnaja czastj: pustoje mjesto v njej jest `izze` ili `(prjedlog izze)`.
+fn relative(pron: RelPron, rest: &[Sexpr]) -> Read<RelClause<Lexeme>> {
+    let node = only(relative_word(pron), rest)?;
     let gap = Atom("izze".into());
     let mut inner = clause(node, TenseMood::Present)?;
     let is_gap = |np: &Np<Lexeme>| np.head == Head::Noun(Lexeme::noun("izze"));
@@ -347,8 +382,10 @@ fn relative(rest: &[Sexpr]) -> Read<RelClause<Lexeme>> {
             None => return Err(format!("v `{node}` nje jest mjesta `{gap}`")),
         }
     };
+    // Nomjery dopolnjenijev sja sut izmjenili: porjadok ostavajet njejtraljnyj.
+    inner.order = ClauseOrder::Default;
     Ok(RelClause {
-        pron: RelPron::Izze,
+        pron,
         role,
         prep,
         clause: Box::new(inner),
@@ -357,13 +394,19 @@ fn relative(rest: &[Sexpr]) -> Read<RelClause<Lexeme>> {
 
 /// Prilagatjeljnoje i jego stjepjenj.
 fn adjective(node: &Sexpr) -> Read<AdjMod<Lexeme>> {
+    let mut than = None;
     let (lemma, style) = match (node, call(node)) {
         // Otnositjeljnyje na `-sk-` i mjestoimjennyje nje imjut kratkoj formy.
         (Atom(a), _) if a.ends_with("sk") || matches!(a.as_str(), "kazzd" | "drug") => {
             (a.as_str(), AdjStyle::Long)
         }
         (Atom(a), _) => (a.as_str(), AdjStyle::Auto),
-        (_, Some(("bolje", rest))) => (word("bolje", rest)?, AdjStyle::Comparative),
+        (_, Some(("bolje", [Atom(a), rest @ ..]))) => {
+            if !rest.is_empty() {
+                than = Some(Box::new(noun_phrase(only(a, rest)?)?));
+            }
+            (a.as_str(), AdjStyle::Comparative)
+        }
         (_, Some(("naj", rest))) => (word("naj", rest)?, AdjStyle::Superlative),
         _ => return Err(format!("`{node}` nje jest prilagatjeljnoje")),
     };
@@ -378,6 +421,7 @@ fn adjective(node: &Sexpr) -> Read<AdjMod<Lexeme>> {
     Ok(AdjMod {
         lemma: Lexeme::adj(lemma),
         style,
+        than,
     })
 }
 
@@ -389,6 +433,84 @@ fn verb(word: &str) -> Lexeme {
     }
 }
 
+/// Slabaja forma licznogo mjestoimjenijego (§5.1a) i jeje rolj.
+fn clitic(word: &str) -> Option<(Role, Arg<Lexeme>)> {
+    use {Gender::*, Number::*, Person::*, Role::*};
+    let (role, person, number, gender) = match word {
+        "mi" => (IndirectObject, First, Singular, Masculine),
+        "mja" => (DirectObject, First, Singular, Masculine),
+        "mu" => (IndirectObject, Third, Singular, Masculine),
+        "ji" => (IndirectObject, Third, Singular, Feminine),
+        "jim" => (IndirectObject, Third, Plural, Masculine),
+        "go" => (DirectObject, Third, Singular, Masculine),
+        "ju" => (DirectObject, Third, Singular, Feminine),
+        "jih" => (DirectObject, Third, Plural, Masculine),
+        _ => return None,
+    };
+    let arg = Arg::CliticPron {
+        person,
+        number,
+        gender,
+    };
+    Some((role, arg))
+}
+
+/// Podljezzaszczeje i jego zvucznostj: `_ty` jest vidno toljko v okonczaniji glagola.
+fn subject(node: &Sexpr) -> Read<(Option<Np<Lexeme>>, bool)> {
+    let silent = |node: &Sexpr| match node {
+        Atom(a) => a.strip_prefix('_').map(|a| Atom(a.into())),
+        _ => None,
+    };
+    Ok(match (silent(node), node) {
+        (Some(Atom(a)), _) if a.is_empty() => (None, false),
+        (Some(np), _) => (Some(noun_phrase(&np)?), true),
+        (None, List(items)) => match items.as_slice() {
+            [Atom(zz), inner] if zz == "zz" && silent(inner).is_some() => {
+                let np = silent(inner).unwrap_or_else(|| inner.clone());
+                (Some(noun_phrase(&List(vec![Atom(zz.clone()), np]))?), true)
+            }
+            _ => (Some(noun_phrase(node)?), false),
+        },
+        (None, _) => (Some(noun_phrase(node)?), false),
+    })
+}
+
+/// Tjema `(^ x)` naczinajet czastj, fokus `($ x)` ju konczajet.
+fn placed(node: &Sexpr) -> Read<(u8, &Sexpr)> {
+    Ok(match call(node) {
+        Some(("^", rest)) => (0, only("^", rest)?),
+        Some(("$", rest)) => (2, only("$", rest)?),
+        _ => (1, node),
+    })
+}
+
+/// Stavit czasti po znakam tjemy i fokusogo.
+fn arrange(clause: &mut Clause<Lexeme>, subject: u8, args: &[u8]) {
+    if subject != 1 || args.iter().any(|p| *p != 1) {
+        let mut slots = clause.slots();
+        slots.sort_by_key(|slot| match slot {
+            Slot::Subject => subject,
+            Slot::Predicate => 1,
+            Slot::Arg(i) => args.get(*i).copied().unwrap_or(1),
+        });
+        clause.order = ClauseOrder::Explicit(slots);
+    }
+}
+
+/// Dopolnjenija i jih mjesta.
+fn arguments(nodes: &[&Sexpr]) -> Read<(Vec<(Role, Arg<Lexeme>)>, Vec<u8>)> {
+    let read = |node: &&Sexpr| -> Read<((Role, Arg<Lexeme>), u8)> {
+        let (place, node) = placed(node)?;
+        Ok((argument(node)?, place))
+    };
+    Ok(nodes
+        .iter()
+        .map(read)
+        .collect::<Read<Vec<_>>>()?
+        .into_iter()
+        .unzip())
+}
+
 /// Odno dopolnjenije glagola.
 fn argument(node: &Sexpr) -> Read<(Role, Arg<Lexeme>)> {
     let adverb = |lemma: &str, pos| {
@@ -398,6 +520,11 @@ fn argument(node: &Sexpr) -> Read<(Role, Arg<Lexeme>)> {
     };
     if let Text(t) = node {
         return Ok(adverb(t, Pos::Other));
+    }
+    if let Atom(a) = node
+        && let Some(clitic) = clitic(a)
+    {
+        return Ok(clitic);
     }
     if let Some((head, rest)) = call(node) {
         let role = match head {
@@ -413,9 +540,15 @@ fn argument(node: &Sexpr) -> Read<(Role, Arg<Lexeme>)> {
         if head == "kak" {
             return Ok(adverb(word(head, rest)?, Pos::Adverb));
         }
-        if head == "inf" {
-            let inner = clause(only(head, rest)?, TenseMood::Infinitive)?;
-            return Ok((Role::DirectObject, Arg::Clause(Box::new(inner))));
+        let embedded = match head {
+            "inf" => Some((Role::DirectObject, TenseMood::Infinitive)),
+            "djelaja" => Some((Role::Adverbial, TenseMood::Gerund)),
+            "djelav" => Some((Role::Adverbial, TenseMood::PastGerund)),
+            _ => None,
+        };
+        if let Some((role, tense)) = embedded {
+            let inner = clause(only(head, rest)?, tense)?;
+            return Ok((role, Arg::Clause(Box::new(inner))));
         }
         if let Some(prep) = preposition(head) {
             let object = noun_phrase(only(head, rest)?)?;
@@ -434,7 +567,17 @@ fn split_subordinate(items: &[Sexpr]) -> Read<(Vec<&Sexpr>, Vec<Clause<Lexeme>>)
             Some((Some(link), [one])) => {
                 subordinate.push(clause(one, TenseMood::Present)?.with_subordinator(link));
             }
-            _ => plain.push(node),
+            _ => match call(node) {
+                Some(("li", [one])) => {
+                    let mut inner = clause(one, TenseMood::Present)?;
+                    inner.interrogative = true;
+                    let mut slots = inner.slots();
+                    slots.sort_by_key(|slot| *slot != Slot::Predicate);
+                    inner.order = ClauseOrder::Explicit(slots);
+                    subordinate.push(inner);
+                }
+                _ => plain.push(node),
+            },
         }
     }
     Ok((plain, subordinate))
@@ -442,23 +585,27 @@ fn split_subordinate(items: &[Sexpr]) -> Read<(Vec<&Sexpr>, Vec<Clause<Lexeme>>)
 
 /// Glagol i jego dopolnjenija. Pjervoje jest podljezzaszczeje; prikaz i infinitiv jego nje imjut.
 fn verbal(items: &[Sexpr], tense: TenseMood) -> Read<Clause<Lexeme>> {
-    let subject = !matches!(tense, TenseMood::Imperative | TenseMood::Infinitive);
+    let personal = !matches!(
+        tense,
+        TenseMood::Imperative | TenseMood::Infinitive | TenseMood::Gerund | TenseMood::PastGerund
+    );
     let Some((Atom(lemma), mut rest)) = items.split_first() else {
         return Err("czastj naczinajet sja glagolom".into());
     };
     let mut lexeme = verb(lemma);
-    let mut who = None;
-    if subject {
+    let mut who = (None, false);
+    let mut subject_place = 1;
+    if personal {
         let Some((first, args)) = rest.split_first() else {
             return Err(format!("`{lemma}`: nje jest podljezzaszczego; piszi `_`"));
         };
-        if *first != Atom("_".into()) {
-            who = Some(noun_phrase(first)?);
-        }
+        let (place, first) = placed(first)?;
+        subject_place = place;
+        who = subject(first)?;
         rest = args;
     }
     let (rest, subordinate) = split_subordinate(rest)?;
-    let args = rest.into_iter().map(argument).collect::<Read<Vec<_>>>()?;
+    let (args, places) = arguments(&rest)?;
     if args.iter().any(|(role, _)| *role == Role::Subject) {
         lexeme.valency = lexeme.valency.with_role(Role::Subject, Case::Genitive);
     }
@@ -468,26 +615,40 @@ fn verbal(items: &[Sexpr], tense: TenseMood) -> Read<Clause<Lexeme>> {
         voice: Voice::Active,
         reflexive: false,
     });
-    out.subject = who;
+    (out.subject, out.silent_subject) = who;
     out.args = args;
     out.subordinate = subordinate;
+    arrange(&mut out, subject_place, &places);
     Ok(out)
 }
 
-/// Svjazka: `(jest x y)` i `(kakov x a)`.
+/// Svjazka: `(jest x y)` i `(kakov x a)`; dalje mogut stojatj dopolnjenija.
 fn copular(head: &str, rest: &[Sexpr], tense: TenseMood) -> Read<Clause<Lexeme>> {
     let (nodes, subordinate) = split_subordinate(rest)?;
-    let [who, what] = nodes[..] else {
+    let [who, what, ref rest @ ..] = nodes[..] else {
         return Err(format!("`{head}` bjerjet dva uzla"));
     };
-    let complement = match call(what) {
-        _ if head == "kakov" => {
-            let mut adj = adjective(what)?;
-            if !matches!(adj.style, AdjStyle::Comparative | AdjStyle::Superlative) {
-                adj.style = AdjStyle::Short;
-            }
-            CopulaComp::Adj(adj)
+    let short = |node: &Sexpr| -> Read<AdjMod<Lexeme>> {
+        let mut adj = adjective(node)?;
+        if !matches!(adj.style, AdjStyle::Comparative | AdjStyle::Superlative) {
+            adj.style = AdjStyle::Short;
         }
+        Ok(adj)
+    };
+    let complement = match call(what) {
+        Some((conj, members)) if head == "kakov" && conjunction(conj).is_some() => {
+            let last = members.len().saturating_sub(1);
+            let link = |i| match conjunction(conj) {
+                Some(conj) if i == last => conj,
+                _ => Conj::Zapjataja,
+            };
+            let mut list = vec![];
+            for (i, node) in members.iter().enumerate() {
+                list.push((link(i), short(node)?));
+            }
+            CopulaComp::Adjs(list)
+        }
+        _ if head == "kakov" => CopulaComp::Adj(short(what)?),
         Some((prep, object)) if preposition(prep).is_some() => match preposition(prep) {
             Some(prep) => CopulaComp::Pp(Pp {
                 prep,
@@ -499,9 +660,11 @@ fn copular(head: &str, rest: &[Sexpr], tense: TenseMood) -> Read<Clause<Lexeme>>
     };
     let mut out = Clause::new(Predicate::Copular { tense, complement });
     out.subordinate = subordinate;
-    if *who != Atom("_".into()) {
-        out.subject = Some(noun_phrase(who)?);
-    }
+    let (place, who) = placed(who)?;
+    (out.subject, out.silent_subject) = subject(who)?;
+    let (args, places) = arguments(rest)?;
+    out.args = args;
+    arrange(&mut out, place, &places);
     Ok(out)
 }
 
@@ -553,10 +716,26 @@ pub fn sentence(node: &Sexpr) -> Read<Sentence<Lexeme>> {
         }
         // Pridatocznaja czastj stojit pjerjed glavnymi, i mezz nimi jest zapjataja.
         Some((head, [first, mains @ ..])) if !mains.is_empty() && subordinator(head).is_some() => {
-            let mut out = clause(first, TenseMood::Present)?;
-            out.subordinator = subordinator(head);
-            let mains = mains.iter().map(|main| clause(main, TenseMood::Present));
-            [Ok(out)].into_iter().chain(mains).collect::<Read<_>>()?
+            let mut out = sentence(first)?.clauses;
+            if let Some(first) = out.first_mut() {
+                first.subordinator = subordinator(head);
+            }
+            for main in mains {
+                out.extend(sentence(main)?.clauses);
+            }
+            out
+        }
+        // Sojuz stoit pjerjed posljednjej czastju, pjerjed drugimi jest zapjataja.
+        Some((head, parts)) if conjunction(head).is_some() && parts.len() > 1 => {
+            let mut out: Vec<Clause<Lexeme>> = vec![];
+            for (i, part) in parts.iter().enumerate() {
+                let mut part = sentence(part)?.clauses;
+                if let Some(first) = part.first_mut().filter(|_| i + 1 == parts.len()) {
+                    first.link = conjunction(head);
+                }
+                out.extend(part);
+            }
+            out
         }
         _ => vec![clause(node, TenseMood::Present)?],
     };
