@@ -992,7 +992,7 @@ fn ends_in_long_o(lemma: &str) -> bool {
             _ => {
                 return matches!(
                     c,
-                    'ω' | 'ώ' | 'ὠ'..='ὧ' | 'ὼ' | 'ώ' | 'ᾠ'..='ᾧ' | 'ῲ'..='ῷ' | 'ō' | 'ṓ' | 'ṑ'
+                    'ω' | 'ώ' | 'ὠ'..='ὧ' | 'ὼ' | '\u{1F7D}' | 'ᾠ'..='ᾧ' | 'ῲ'..='ῷ' | 'ō' | 'ṓ' | 'ṑ'
                 );
             }
         }
@@ -1848,6 +1848,7 @@ mod tests {
             ("grc", "ἄρχων", "arhon"),
             ("grc", "κολοφών", "kolofon"),
             ("grc", "Ζήνων", "zjenon"),
+            ("grc", "κολοφ\u{1F7D}ν", "kolofon"),
             ("grc", "árkhōn", "arhon"),
             ("grc", "a\u{301}rkho\u{304}n", "arhon"),
             ("grc", "kolopho\u{304}\u{301}n", "kolofon"),
