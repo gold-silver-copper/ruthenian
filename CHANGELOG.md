@@ -18,7 +18,12 @@
   exclamation `*ax` stay bare.
 
 - **All equivalents are listed.** A definition named at most three words for a
-  sense; now it names every word that passes the rules.
+  sense, in at most four senses; now it names every word and every sense that
+  passes the rules.
+
+- **A second `-ova-` is the imperfective `-yva-`.** Ukrainian `організовувати`
+  gives `organizovyvatj`, where it gave `organizovovatj`. A stressed suffix is
+  the first one: `головува́ти` stays `golovovatj`.
 
 - **A tense jer stays after an initial cluster** (`tense_jer_onset`):
   `*smьjati` gives `smijatj`, `*zmьja` gives `zmija`, `*trьje` gives `trije`.

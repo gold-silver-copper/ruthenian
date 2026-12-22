@@ -26,8 +26,8 @@
 //! 6. A diminutive, augmentative or female form defines only words of its own
 //!    kind: `golovka` says nothing about what `golova` means.
 //!
-//! Every word that passes is listed, best attested first: the language is
-//! maximal, so no valid equivalent is dropped to keep a definition short.
+//! Every sense and every word that passes is listed, best attested first: the
+//! language is maximal, so nothing valid is dropped to keep a definition short.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
@@ -38,8 +38,6 @@ use crate::ortho::normalize_lookup_key;
 const LANGS: [&str; 9] = ["ru", "uk", "be", "orv", "pl", "cu", "cs", "sh", "bg"];
 /// Bits of `LANGS` that are East Slavic.
 const EAST_SLAVIC: u16 = 0b1111;
-
-const MAX_SENSES: usize = 4;
 
 fn lang_bit(lang: &str) -> Option<u16> {
     LANGS.iter().position(|l| *l == lang).map(|i| 1 << i)
@@ -377,9 +375,6 @@ impl TranslationEvidence {
                     .collect(),
                 tags: BTreeSet::new(),
             });
-            if senses.len() == MAX_SENSES {
-                break;
-            }
         }
         senses
     }
@@ -600,7 +595,7 @@ fn inherit_doublet_senses(list: &[&CompiledEntry], definitions: &mut [Vec<Compil
 
     // Pass 1: every `Layer1OcsDoublet` inherits its native `Layer1ProtoSlavic`
     // partner as its primary defining sense, followed by any distinct own
-    // Wiktionary senses and up to `MAX_SENSES - 1` resolved partner senses.
+    // Wiktionary senses and all resolved partner senses.
     for (i, entry) in list.iter().enumerate() {
         if entry.provenance.layer != Layer::Layer1OcsDoublet {
             continue;
@@ -645,7 +640,7 @@ fn inherit_doublet_senses(list: &[&CompiledEntry], definitions: &mut [Vec<Compil
         primary_tags.insert("ocs-doublet".to_owned());
         primary_tags.insert("learned-register".to_owned());
 
-        let mut merged = Vec::with_capacity(MAX_SENSES);
+        let mut merged = Vec::new();
         let mut seen_senses: BTreeSet<(Vec<String>, BTreeMap<String, usize>)> = BTreeSet::new();
         seen_senses.insert((vec![native_key.clone()], primary_sections.clone()));
 
@@ -661,9 +656,6 @@ fn inherit_doublet_senses(list: &[&CompiledEntry], definitions: &mut [Vec<Compil
         let native_senses = definitions.get(native_idx).cloned().unwrap_or_default();
 
         for sense in existing_senses.iter().chain(native_senses.iter()) {
-            if merged.len() >= MAX_SENSES {
-                break;
-            }
             let Some(filtered) = filter_doublet_sense(sense, &head_key, &native_key, native.h)
             else {
                 continue;
@@ -1039,7 +1031,6 @@ mod tests {
         assert_eq!(glava_glosses.first().map(String::as_str), Some("golova"));
         assert!(glava_glosses.iter().any(|g| g == "rozdjel"));
         assert!(glava_glosses.iter().any(|g| g == "baszka"));
-        assert!(glava_glosses.len() <= MAX_SENSES);
         assert!(
             glava_glosses
                 .iter()

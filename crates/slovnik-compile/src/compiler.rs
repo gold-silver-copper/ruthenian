@@ -463,6 +463,33 @@ fn before_suffix<'a>(stem: &'a str, suffix: &str) -> &'a str {
     }
 }
 
+/// The suffix that `suffix` stands for after the verb `base`. `-ova-` makes a
+/// verb once; added to a verb that already has it, it marks the imperfective
+/// and is `-yva-`: `obdarovatj`, `obdarovyvatj`.
+fn after_verb<'a>(base: &str, suffix: &'a str) -> &'a str {
+    if suffix == "ovatj" && base.ends_with("ovatj") {
+        "yvatj"
+    } else {
+        suffix
+    }
+}
+
+/// Whether a Ukrainian citation form stresses the suffix `-ува́ти`. The second,
+/// imperfective suffix never bears the stress: `організо́вувати`.
+fn has_stressed_uva(form: &str) -> bool {
+    form.contains("овува\u{301}ти")
+}
+
+/// Give back the `-ova-` of a verb read as if its suffix were the second one.
+fn first_ova(word: String) -> String {
+    for (second, first) in [("ovyvatj", "ovovatj"), ("ovyvatjsja", "ovovatjsja")] {
+        if let Some(stem) = word.strip_suffix(second) {
+            return format!("{stem}{first}");
+        }
+    }
+    word
+}
+
 /// Attempt deterministic Layer 2 derivation replay from a source `af`/`prefix`/`suffix`/`compound`
 /// template when at least one base component resolves to a known Ruthenian root!
 fn try_replay_derivation(
@@ -583,6 +610,11 @@ fn try_replay_derivation(
             .or_else(|| formed.strip_suffix('j'))
             .unwrap_or(&formed)
             .to_owned();
+        if first_stem_is_verb == Some(true)
+            && let Some(first) = suffixes.first_mut()
+        {
+            *first = after_verb(&formed, first).to_owned();
+        }
         let mut s = base_stem;
         for suf in &suffixes {
             // The spelling laws hold at this seam too: `stoj` + `janije` is `stojanije`.
@@ -1093,6 +1125,10 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
                 )
             };
             let mut ortho_candidate = lemma_ortho(lang, &raw_word, &pos);
+            // Stress on the suffix marks the first `-ova-`: `голов-ува́ти`.
+            if lang == "uk" && raw.forms.iter().any(|f| has_stressed_uva(&f.form)) {
+                ortho_candidate = first_ova(ortho_candidate);
+            }
             if pos == "verb" {
                 ortho_candidate = restored(&ortho_candidate);
             }
@@ -2234,6 +2270,16 @@ mod tests {
         }
         assert!(is_infinitive("pjekti") && is_infinitive("uczitjsja"));
         assert!(!is_infinitive("dopeczj") && !is_infinitive("dom"));
+    }
+
+    #[test]
+    fn a_second_ova_is_the_imperfective_yva() {
+        assert_eq!(super::after_verb("obdarovatj", "ovatj"), "yvatj");
+        assert_eq!(super::after_verb("obdarovatj", "anije"), "anije");
+        assert_eq!(super::after_verb("kupitj", "ovatj"), "ovatj");
+        assert!(super::has_stressed_uva("головува\u{301}ти"));
+        assert!(!super::has_stressed_uva("організо\u{301}вувати"));
+        assert_eq!(super::first_ova("golovyvatj".to_owned()), "golovovatj");
     }
 
     #[test]
