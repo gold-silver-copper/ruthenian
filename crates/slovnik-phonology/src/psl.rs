@@ -119,6 +119,8 @@ pub fn sound_law_label(rule: &str) -> &'static str {
         "Protjeticzeskij j pjerjed a"
     } else if rule == "prothetic_j_yat" {
         "Protjeticzeskij j pjerjed jatjem"
+    } else if rule == "root_before_ti" {
+        "s mjezzdu korjenjem i ti"
     } else if starts(&["yat_"]) {
         "Jatj v je"
     } else if starts(&["pleophony", "telt_"]) {
@@ -643,7 +645,9 @@ pub const PSL_LAWS: RuleSet<'static> = sound_laws! {
         gv_front: "gv" => "zv" / "" _ "{V_FRONT}";
         dz_to_z: "dz" => "z";
 
-        go_stem_id: "{[jьti|iti]}" => "idti" / "^{GO_PREFIX|GO_SHORT*}" _ "$";
+// `*wed-ti` → `*wedsti`: mjezzdu dvumja zubnymi sja `s` pojavljajet, i korjenj ostajet vidjen.
+        root_before_ti: "ti" => "sti" / "{[d|t|b|p]}" _ "$";
+                go_stem_id: "{[jьti|iti]}" => "idti" / "^{GO_PREFIX|GO_SHORT*}" _ "$";
         go_prefix: "{p:GO_SHORT}" => "{p|GO_FULL}" / "" _ "idti$";
 
         // 3. Consonant-cluster iotation (before *tj/*dj); velar infinitives *-kti/*-gti stay -kti/-gti (§7.3)

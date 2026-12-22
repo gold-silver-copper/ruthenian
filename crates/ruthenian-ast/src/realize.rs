@@ -647,10 +647,7 @@ impl<R> Render<'_, R> {
         }
         for (i, pm) in np.participles.iter().enumerate() {
             let w = self.word(&pm.verb);
-            let vl = match w.hidden_stem.and_then(|ch| r::Sti::try_from(ch).ok()) {
-                Some(stem) => r::VerbLemma::Sti(&w.lemma, stem),
-                None => r::VerbLemma::Citation(&w.lemma),
-            };
+            let vl = w.lemma.as_str();
             let stem = match pm.kind {
                 ParticipleKind::PresentActive => r::present_active_participle(vl),
                 ParticipleKind::PastActive => r::past_active_participle(vl),
@@ -834,12 +831,9 @@ impl<R> Render<'_, R> {
             Some(token) => plan.cluster.push(token.clitic()),
             None => {}
         }
-        let main = match w.hidden_stem.and_then(|c| r::Sti::try_from(c).ok()) {
-            Some(stem) => r::VerbLemma::Sti(&w.lemma, stem),
-            None => r::VerbLemma::Citation(&w.lemma),
-        };
+        let main = w.lemma.as_str();
         let (verb, lemma) = if passive {
-            (r::VerbLemma::Citation("bytj"), "bytj")
+            ("bytj", "bytj")
         } else {
             (main, w.lemma.as_str())
         };

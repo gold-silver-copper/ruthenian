@@ -13,27 +13,16 @@ function link(ctx, word, h) {
 async function readings(ctx, surface) {
   const analyses = await ctx.wasm.call('analyze_form', { surface }).catch(() => []);
   const candidates = new Set(analyses.map(r => r.lemma));
-  // A dental or s can disappear in the infinitive. This is a candidate
-  // generator only: replay the section's attested stem before accepting it.
-  for (const stem of analyses.map(r => r.lemma)) {
-    if (/[dst]$/.test(stem) && surface.startsWith(stem)) candidates.add(`${stem.slice(0,-1)}sti`);
-  }
   candidates.delete(surface);
   const entries = (await Promise.all([...candidates].map(w => ctx.data.loadEntry(w)))).flat();
   const hits = await Promise.all(entries.map(async e => {
     const pos = e.pos === 'adj' ? 'adjective' : e.pos;
     const matches = analyses.filter(r => r.lemma === e.word && r.pos === pos);
-    if (pos === 'verb' && e.hidden_stem) {
-      const table = await ctx.wasm.call('inflect_verb', { lemma: e.word, hidden_stem: e.hidden_stem });
-      matches.length = 0;
-      matches.push(...[...table.non_past, ...table.l_participle, ...table.imperative].filter(c => c.form === surface));
-    }
     if (!matches.length) return null;
     const features = matches.map(r => [r.case, r.person, r.number, r.gender].filter(Boolean).map(gramLabel).join(' '));
     return { ...e, features: [...new Set(features)].join(' · ') };
   }));
-  return hits.filter(Boolean).sort((a,b) => Number(!!b.hidden_stem) - Number(!!a.hidden_stem) ||
-    a.provenance.layer_short.localeCompare(b.provenance.layer_short) ||
+  return hits.filter(Boolean).sort((a,b) => a.provenance.layer_short.localeCompare(b.provenance.layer_short) ||
     Number(!a.senses?.length) - Number(!b.senses?.length));
 }
 

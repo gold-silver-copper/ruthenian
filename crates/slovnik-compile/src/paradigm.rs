@@ -2,6 +2,8 @@
 //! and PCFP (`compute_pcfp`) paradigm table extraction for Ruthenian vs
 //! real Wiktionary Russian, Ukrainian, and Polish noun paradigms.
 
+use std::collections::BTreeMap;
+
 use ruthenian_core::{
     Animacy, Case, Gender, Number, Person, adjective, comparative, fallback, imperative,
     infinitive, l_participle, noun, past_active_participle, past_gerund, past_passive_participle,
@@ -63,37 +65,161 @@ fn adj_stem(lemma: &str) -> &str {
         .unwrap_or(clean)
 }
 
-/// V infinitivi na -sti skrytyj soglasnyj vidjen v priczastiji na -l:
-/// *pasl i *padl dajut raznyje osnovy odnogo napisanija *pasti.
-pub fn hidden_stem(raw: &RawEntry, lemma: &str) -> Option<char> {
-    if raw.pos != "verb" || !lemma.ends_with("sti") {
-        return None;
-    }
+/// The consonant before `-ti` that an inherited infinitive in `*-sti` hides, read from its own
+/// l-participle: `*padlъ`, `*orstlъ`. `*paslъ` shows that it hides nothing.
+pub fn root_consonant(raw: &RawEntry) -> Option<&'static str> {
     raw.forms
         .iter()
         .filter(|form| form.tags.iter().any(|t| t == "l-participle"))
         .find_map(|form| {
-            // `*orstlъ`: a stem in `-st` hides nothing but what the grammar knows (`rosti`).
-            slovnik_phonology::normalize_psl(&form.form)
-                .strip_suffix("lъ")
-                .filter(|stem| !stem.ends_with("st"))?
-                .chars()
-                .last()
-                .filter(|c| matches!(c, 's' | 'd' | 't'))
+            let form = slovnik_phonology::normalize_psl(&form.form);
+            let stem = form.strip_suffix("lъ")?;
+            ["st", "d", "t", "b", "p", "s", "z"]
+                .into_iter()
+                .find(|last| stem.ends_with(last))
         })
 }
 
-/// Skrytyj soglasnyj iz priczastijego oprjedjeljajet vsju paradigmu.
-pub fn generate_entry_forms(entry: &CompiledEntry) -> Vec<WiktextractForm> {
-    forms(
-        &entry.word,
-        &entry.pos,
-        entry.gets_full_paradigm(),
-        entry.hidden_stem,
-    )
+/// The consonants the inherited infinitives in `*-sti` show, by infinitive: `*krasti` has `d`,
+/// `*pasti` has `s` with the meaning "graze" and `d` with the meaning "fall".
+pub type Roots = BTreeMap<String, BTreeMap<&'static str, String>>;
+
+/// The prefixes of inherited words.
+const PREFIXES: [&str; 20] = [
+    "bez", "u", "na", "za", "po", "vy", "vъ", "sъ", "ob", "o", "otъ", "ot", "orz", "jьz", "per",
+    "pro", "pri", "do", "podъ", "vъz",
+];
+
+/// The first meaning of a page.
+pub fn first_meaning(raw: &RawEntry) -> String {
+    let gloss = raw.senses.iter().find_map(|sense| sense.glosses.first());
+    gloss
+        .and_then(|gloss| gloss.split([',', ';', '(']).next())
+        .unwrap_or_default()
+        .trim()
+        .to_owned()
 }
 
-fn forms(lemma: &str, pos: &str, full: bool, hidden: Option<char>) -> Vec<WiktextractForm> {
+/// An inherited infinitive with its root (§7.3): `*pasti` with `*padlъ` is `padsti`, with `*paslъ`
+/// it is `pasti`. A prefixed verb without a participle has the root of its base, if the base has
+/// one: `*ukrasti` is `ukradsti`.
+pub fn rooted_infinitive(
+    proto: &str,
+    own: Option<&'static str>,
+    infinitive: String,
+    roots: &Roots,
+) -> String {
+    let Some(base) = infinitive.strip_suffix("sti") else {
+        return infinitive;
+    };
+    let word = slovnik_phonology::normalize_psl(proto);
+    let inherited = || {
+        let shown = PREFIXES
+            .iter()
+            .find_map(|prefix| roots.get(word.strip_prefix(prefix)?))?;
+        shown.keys().next().copied().filter(|_| shown.len() == 1)
+    };
+    match own.or_else(inherited) {
+        Some(last) if !matches!(last, "s" | "z") => {
+            ruthenian_core::verb::citation(&format!("{base}{last}"))
+        }
+        _ => infinitive,
+    }
+}
+
+/// An inherited noun with the root its suffix `*-tь` hides (§7.3). Its own page
+/// names the relative that shows it: `*strastь` is from `*stradati`, `*mastь` from `*mazati`,
+/// `*volstь` from `*volsti` with `*voldlъ`. A bare root counts only when it
+/// is long enough to be no accident: `*sold-`, but not `*myd-` for `*myslь`. A prefixed noun
+/// follows its base in `nouns`: `*napastь`, `*pastь`.
+pub fn rooted_noun(
+    raw: &RawEntry,
+    proto: &str,
+    roots: &Roots,
+    nouns: &BTreeMap<String, String>,
+) -> Option<String> {
+    let of_base = PREFIXES.iter().find_map(|prefix| {
+        let base = nouns.get(proto.strip_prefix(prefix)?)?;
+        Some(format!("{prefix}{base}"))
+    });
+    if of_base.is_some() {
+        return of_base;
+    }
+    let base = proto
+        .strip_suffix("stь")
+        .filter(|base| !base.ends_with('o'))?;
+    let text = raw.etymology_text.as_deref().unwrap_or_default();
+    let named = raw
+        .etymology_templates
+        .iter()
+        .flat_map(|t| t.args.keys().filter_map(|key| t.arg_str(key)))
+        .chain(text.split([' ', ',', '(', ')', '.', ';', ':']))
+        .filter(|word| word.starts_with('*'))
+        .map(slovnik_phonology::normalize_psl)
+        // An Indo-European form, `*tetḱ-`, has letters no Slavic word has.
+        .filter(|word| {
+            let word = word.trim_end_matches('-');
+            word.chars()
+                .all(|c| c.is_ascii_lowercase() || "čšžěęǫьъľňřťď".contains(c))
+        });
+    let shown = named.into_iter().find_map(|word| {
+        let whole = !word.ends_with('-');
+        let word = word.trim_end_matches('-');
+        // `*zavistь` is `*za-` and `*viděti`: the base may stand after a prefix.
+        (0..base.len())
+            .filter(|at| base.is_char_boundary(*at))
+            .filter_map(|at| base.get(at..))
+            .filter(|tail| tail.chars().count() >= 2)
+            .find_map(|tail| {
+                let rest = word.strip_prefix(tail)?;
+                if let Some(roots) = roots.get(word).filter(|_| rest == "sti") {
+                    return roots
+                        .iter()
+                        .find(|(_, meaning)| roots.len() == 1 || text.contains(meaning.as_str()))
+                        .map(|(last, _)| *last);
+                }
+                ["d", "t", "z", "b"]
+                    .into_iter()
+                    .find(|last| rest.starts_with(last))
+                    .filter(|_| rest.len() > 1 && whole || word.chars().count() >= 4)
+            })
+    })?;
+    // The law of the infinitive: `-stь` after `d`, `t`, `b`, `-tь` after another consonant.
+    match shown {
+        "s" => None,
+        "z" => Some(format!("{base}ztь")),
+        _ => Some(format!("{base}{shown}stь")),
+    }
+}
+
+/// An inherited word made from such a noun keeps its root: `*strastьnъ` from `*strastь` is
+/// `stradstn`. `*pastyřь` may be from `*pasti`, "graze", so the letters decide nothing there.
+pub fn rooted_derivative(
+    proto: &str,
+    roots: &Roots,
+    nouns: &BTreeMap<String, String>,
+) -> Option<String> {
+    let stem = |word: &str| word.trim_end_matches(['o', 'a', 'ь']).to_owned();
+    nouns.iter().find_map(|(noun, own)| {
+        let (plain, own) = (stem(noun), stem(own));
+        let own_s = roots
+            .get(&format!("{plain}i"))
+            .is_some_and(|last| last.contains_key("s"));
+        if own_s || plain.chars().count() < 4 {
+            return None;
+        }
+        std::iter::once(&"").chain(&PREFIXES).find_map(|prefix| {
+            let rest = proto.strip_prefix(prefix)?.strip_prefix(plain.as_str())?;
+            (!rest.is_empty() && rest != "i").then(|| format!("{prefix}{own}{rest}"))
+        })
+    })
+}
+
+pub fn generate_entry_forms(entry: &CompiledEntry) -> Vec<WiktextractForm> {
+    forms(&entry.word, &entry.pos, entry.gets_full_paradigm())
+}
+
+fn forms(lemma: &str, pos: &str, full: bool) -> Vec<WiktextractForm> {
     if lemma.is_empty() || lemma.contains(' ') || lemma.starts_with('-') || lemma.ends_with('-') {
         return Vec::new();
     }
@@ -132,12 +258,6 @@ fn forms(lemma: &str, pos: &str, full: bool, hidden: Option<char>) -> Vec<Wiktex
             }
         }
         "verb" => {
-            use ruthenian_core::{Sti, VerbLemma};
-            let lemma = match hidden.map(Sti::try_from) {
-                None => VerbLemma::Citation(lemma),
-                Some(Ok(c)) => VerbLemma::Sti(lemma, c),
-                Some(Err(_)) => return Vec::new(),
-            };
             push_if_valid(&mut out, infinitive(lemma), vec!["infinitive".to_owned()]);
             if full {
                 for n in Number::ALL {

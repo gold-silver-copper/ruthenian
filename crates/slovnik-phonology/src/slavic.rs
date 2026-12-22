@@ -855,10 +855,10 @@ fn slavic_infinitive(lang: &str, form: &str) -> String {
         "be" => &[("cj", "tj"), ("gczy", "gti"), ("czy", "czj"), ("cz", "czj")],
         "pl" => &[
             ("stj", "sti"),
-            ("ztj", "sti"),
+            ("ztj", "zti"),
             ("szc", "sti"),
             ("sc", "sti"),
-            ("zc", "sti"),
+            ("zc", "zti"),
             ("c", "czj"),
         ],
         "cs" | "sk" => &[

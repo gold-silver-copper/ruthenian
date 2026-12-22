@@ -21,9 +21,9 @@ pub(super) fn loan(
                 && !word.trim_end_matches('\'').ends_with("ti")
                 && !word.trim_end_matches('\'').ends_with("czj") =>
         {
-            morphology::verb_table(&format!("{word}ovatj"), None)
+            morphology::verb_table(&format!("{word}ovatj"))
         }
-        "verb" => morphology::verb_table(word, None),
+        "verb" => morphology::verb_table(word),
         _ => return Err(format!("invalid loan pos: {pos}")),
     }?;
     Ok(json!({"adaptation":adaptation,"paradigm":paradigm}))

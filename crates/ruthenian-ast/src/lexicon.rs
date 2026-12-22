@@ -102,9 +102,6 @@ pub struct Lexeme {
     /// Czastj rjeczi.
     #[serde(with = "feature")]
     pub pos: Pos,
-    /// Posljednij soglasnyj skrytoj osnovy.
-    #[serde(default)]
-    pub hidden_stem: Option<char>,
     /// Knizznaja forma.
     #[serde(default)]
     pub ocs_doublet: Option<String>,
@@ -124,7 +121,6 @@ impl Lexeme {
         Self {
             lemma: lemma.into(),
             pos,
-            hidden_stem: None,
             ocs_doublet: None,
             valency: ValencyFrame::default(),
             aspect: None,
@@ -146,11 +142,6 @@ impl Lexeme {
     /// Njeizmjenjajemoje slovo.
     pub fn invariable(lemma: impl Into<String>) -> Self {
         Self::new(lemma, Pos::Other)
-    }
-    /// Ukazyvajet soglasnyj osnovy.
-    pub fn with_hidden_stem(mut self, c: char) -> Self {
-        self.hidden_stem = Some(c);
-        self
     }
     /// Ukazyvajet knizznyj dubljet.
     pub fn with_ocs_doublet(mut self, s: impl Into<String>) -> Self {

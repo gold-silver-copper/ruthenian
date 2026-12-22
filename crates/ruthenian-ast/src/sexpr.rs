@@ -338,7 +338,7 @@ fn modified(mut np: Np<Lexeme>, modifiers: &[Sexpr]) -> Read<Np<Lexeme>> {
                     _ => None,
                 };
                 if let Some(kind) = participle {
-                    np = np.with_participle(verb(word(head, rest)?), kind);
+                    np = np.with_participle(Lexeme::verb(word(head, rest)?), kind);
                 } else if head == "kogo" {
                     np.genitive_mod = Some(Box::new(noun_phrase(only(head, rest)?)?));
                 } else if head == "slovom" {
@@ -442,14 +442,6 @@ fn adjective(node: &Sexpr) -> Read<AdjMod<Lexeme>> {
         style,
         than,
     })
-}
-
-/// `iskatj/szcz`: posle `/` stojit skryta osnova nastojaszczego vrjemjeni.
-fn verb(word: &str) -> Lexeme {
-    match word.split_once('/').map(|(v, h)| (v, h.chars().next())) {
-        Some((v, Some(hidden))) => Lexeme::verb(v).with_hidden_stem(hidden),
-        _ => Lexeme::verb(word),
-    }
 }
 
 /// Mjestoimjenije bjez fokusogo jest klitika (§5.1a): polna forma stoit toljko po prjedlozi, v
@@ -617,7 +609,7 @@ fn verbal(items: &[Sexpr], tense: TenseMood) -> Read<Clause<Lexeme>> {
     let Some((Atom(lemma), mut rest)) = items.split_first() else {
         return Err("czastj naczinajet sja glagolom".into());
     };
-    let mut lexeme = verb(lemma);
+    let mut lexeme = Lexeme::verb(lemma);
     let mut who = (None, false);
     let mut subject_place = 1;
     if personal {

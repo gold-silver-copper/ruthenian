@@ -407,6 +407,52 @@ pub fn restore_velar_infinitive<'a>(
     }
 }
 
+/// Restore the root an infinitive in `-sti` hides (§7.3), from the page's own present: `грести`,
+/// `гребу` is `grjebsti`, `брести`, `бреду` is `brjedsti`. `нести`, `несу` hides nothing.
+pub fn restore_root_before_sti<'a>(
+    lang: &str,
+    infinitive: &str,
+    presents: impl IntoIterator<Item = &'a str>,
+) -> String {
+    let (base, reflexive) = infinitive
+        .strip_suffix("sja")
+        .map_or((infinitive, ""), |base| (base, "sja"));
+    let Some(root) = base.strip_suffix("sti") else {
+        return infinitive.to_owned();
+    };
+    if root.ends_with(['d', 't', 'b', 'p']) {
+        return infinitive.to_owned();
+    }
+    let skeleton = consonant_skeleton(root);
+    let last = presents.into_iter().find_map(|form| {
+        let form = slavic_ortho_to_ruthenian(lang, form);
+        if form
+            .strip_prefix(root)
+            .is_some_and(|rest| rest.starts_with("st"))
+        {
+            return Some("st");
+        }
+        match consonant_skeleton(&form)
+            .strip_prefix(skeleton.as_str())?
+            .chars()
+            .next()?
+        {
+            'd' => Some("d"),
+            't' => Some("t"),
+            'b' => Some("b"),
+            'p' => Some("p"),
+            _ => None,
+        }
+    });
+    match last {
+        Some(last) => {
+            let own = ruthenian_core::verb::citation(&format!("{root}{last}"));
+            format!("{own}{reflexive}")
+        }
+        None => infinitive.to_owned(),
+    }
+}
+
 /// Consonant skeleton of a Ruthenian ASCII word, one symbol per consonant
 /// phoneme (digraphs folded), ignoring vowels, `j` and the soft sign.
 fn consonant_skeleton(word: &str) -> String {
@@ -721,7 +767,20 @@ pub fn consonants(word: &str) -> String {
     let fused = word
         .strip_suffix("kti")
         .or_else(|| word.strip_suffix("gti"))
-        .map(|stem| format!("{stem}czj"));
+        .map(|stem| format!("{stem}czj"))
+        // `вести` and `vjedsti`, `грести`, `гребти` and `grjebsti` too.
+        .or_else(|| {
+            let (base, tail) = match word.strip_suffix("sja") {
+                Some(base) => (base, "sja"),
+                None => (word, ""),
+            };
+            let stem = base.strip_suffix("ti")?;
+            let stem = stem.strip_suffix('s').unwrap_or(stem);
+            let root = ["st", "d", "t", "b", "p"]
+                .iter()
+                .find_map(|last| stem.strip_suffix(last))?;
+            Some(format!("{root}sti{tail}"))
+        });
     consonant_skeleton(fused.as_deref().unwrap_or(word))
         .replace("dz", "d")
         .replace('h', "g")

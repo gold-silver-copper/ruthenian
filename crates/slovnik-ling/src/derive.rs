@@ -34,8 +34,8 @@
 //! strojit `slovnik_phonology::grade` iz praslavjanskoj formy: zapis `je`
 //! skryvajet, byl li tam `*e` ili `*ě`.
 use crate::Pos::{self, *};
+use ruthenian_core::Gender;
 use ruthenian_core::spelling::{Palatal, join, mutate_present_stem, palatalize};
-use ruthenian_core::{Gender, Sti, VerbLemma};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
@@ -400,11 +400,11 @@ fn stem(w: &str, pos: Pos) -> &str {
 /// prinimajet svoju polnuju formu, jako v pravili `go_prefix` zvukovyh zakonov:
 /// `otoidti`, `soidti`, `voidti`. Tak i `s-` pjerjed `s` ili `z` s drugim soglasnym:
 /// `sostojatj`, `soznatj`, no `ssaditj`. Mjezzdu soglasnym pristavki i `j` korjenjego stojit
-/// znak: `s'jesti` jest `s-` i `jesti`, a `sjesti` jest inyj glagol.
+/// znak: `s'jedsti` jest `s-` i `jedsti`, a `sjedsti` jest inyj glagol.
 ///
 /// ```
 /// use slovnik_ling::attach_prefix;
-/// assert_eq!(attach_prefix("s", "jesti"), "s'jesti");
+/// assert_eq!(attach_prefix("s", "jedsti"), "s'jedsti");
 /// assert_eq!(attach_prefix("do", "pjekti"), "dopjekti");
 /// assert_eq!(attach_prefix("ot", "idti"), "otoidti");
 /// assert_eq!(attach_prefix("pri", "idti"), "priidti");
@@ -432,32 +432,13 @@ pub fn attach_prefix(prefix: &str, verb: &str) -> String {
 /// Glagol jako ishodnoje slovo: citatnaja forma i infinitivnaja osnova.
 struct VerbSource<'a> {
     /// Citatnaja forma, izze czitajet `ruthenian-core`.
-    citation: VerbLemma<'a>,
+    citation: &'a str,
     /// Infinitivnaja osnova s nastojaszczim posljednim soglasnym.
     stem: String,
 }
 
-/// Infinitiv ot gologo korjenja na soglasnyj (§7.3): `pjek-` → `pjekti`,
-/// `njes-` → `njesti`, `vjed-` → `vjesti`, `id-` → `idti`.
-fn primary_infinitive(root: &str) -> String {
-    match root.strip_suffix(['d', 't']) {
-        Some(base) if root != "id" => format!("{base}sti"),
-        _ => format!("{root}ti"),
-    }
-}
-
-/// Soglasnyj, kotoryj skryvajet `-sti` pervicznogo infinitivogo.
-fn root_lemma<'a>(root: &str, citation: &'a str) -> VerbLemma<'a> {
-    match root.chars().last() {
-        Some('d') if root != "id" => VerbLemma::Sti(citation, Sti::D),
-        Some('t') => VerbLemma::Sti(citation, Sti::T),
-        _ => VerbLemma::Citation(citation),
-    }
-}
-
-/// Czitajet glagol czerjez `ruthenian-core`. Osnova na soglasnyj jest tam
-/// praviljna i togda, kogda infinitiv jeje skryvajet.
-fn verb_source(citation: VerbLemma<'_>) -> Option<VerbSource<'_>> {
+/// Czitajet glagol czerjez `ruthenian-core`.
+fn verb_source(citation: &str) -> Option<VerbSource<'_>> {
     let stem = ruthenian_core::infinitive_stem(citation);
     (stem != "?").then_some(VerbSource { citation, stem })
 }
@@ -528,14 +509,14 @@ fn cite_noun(mut word: String, gender: Gender, declension: u8, animate: bool) ->
     word
 }
 
-/// Ot glagola s osnovoj na soglasnyj (`pjekti`, `vjesti`, `idti`):
+/// Ot glagola s osnovoj na soglasnyj (`pjekti`, `vjedsti`, `idti`):
 ///
 /// - pjerjed pjerjednym glasnym korjenj prinimajet pjervuju palatalizaciju
 ///   (§2.4): `pjekti` → `pjeczenije`, `mogti` → `mozzenije`;
 /// - `-tjelj` i jego proizvodnyje prinimajut `-i-`, jako `Spasitjelj` ot
 ///   `spasti`: `pjekti` → `Pjeczitjelj`;
 /// - `-lo` tjerjajet `d` i `t` pjerjed soboj (§2.6), jako priczastije na `-l`:
-///   `vjesti` → `vjelo`.
+///   `vjedsti` → `vjelo`.
 ///
 /// Ot suszczestvitjeljna ili prilagatjeljna:
 ///
@@ -662,11 +643,11 @@ pub fn generate_word_family(root: &str, pos: Pos) -> Vec<DerivedWord> {
     let mut out = Vec::new();
     // A verb is built on the stem ruthenian-core reads, never on its spelling.
     let golyj = root.ends_with('-');
-    let primary = primary_infinitive(&bare);
+    let primary = ruthenian_core::verb::citation(&bare);
     let cited = root.to_lowercase();
     let source = match pos {
-        Verb if golyj => verb_source(root_lemma(&bare, &primary)),
-        Verb => verb_source(VerbLemma::Citation(&cited)),
+        Verb if golyj => verb_source(&primary),
+        Verb => verb_source(&cited),
         _ => None,
     };
     let s = match &source {
@@ -792,7 +773,7 @@ fn bare_root(word: &str) -> String {
     if word.ends_with('-') {
         return bare.to_owned();
     }
-    if let Some(v) = verb_source(VerbLemma::Citation(&lower)) {
+    if let Some(v) = verb_source(&lower) {
         return theme_root(&v.stem, &["ova", "nu", "je", "i", "a"]).to_owned();
     }
     let root = strip(bare, &["yj", "ij", "ja", "je", "a", "o", "e"]);
@@ -853,11 +834,11 @@ pub fn derive_root(root: &str, steps: usize) -> Vec<DerivedWord> {
     } else if bare.ends_with(['k', 'g', 's', 't', 'd', 'p', 'b'])
         || (bare.ends_with('z') && !["cz", "sz", "zz"].iter().any(|h| bare.ends_with(h)))
     {
-        Some(primary_infinitive(&bare))
+        Some(ruthenian_core::verb::citation(&bare))
     } else {
         None
     }
-    .filter(|p| verb_source(root_lemma(&bare, p)).is_some());
+    .filter(|p| verb_source(p).is_some());
 
     let mut seen = BTreeSet::new();
     let mut out: Vec<DerivedWord> = Vec::new();
@@ -1223,13 +1204,13 @@ mod tests {
                 ["mozzenije", "Mozzitjelj", "moglo", "moguszczij", "pomogti"],
             ),
             (
-                "vjesti",
+                "vjedsti",
                 [
                     "vjedjenije",
                     "Vjeditjelj",
                     "vjelo",
                     "vjeduszczij",
-                    "privjesti",
+                    "privjedsti",
                 ],
             ),
             (

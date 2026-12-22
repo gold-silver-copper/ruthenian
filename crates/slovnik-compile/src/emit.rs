@@ -62,8 +62,6 @@ struct WiktextractEntryOut<'a> {
     lang_code: &'static str,
     syllables: &'a [String],
     etymology_text: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    hidden_stem: Option<char>,
     senses: Vec<WiktextractSenseOut<'a>>,
     #[serde(skip_serializing_if = "slice_is_empty")]
     forms: &'a [WiktextractForm],
@@ -93,8 +91,6 @@ pub struct SearchIndexRow {
 /// `ui_qru.json`, pronunciation and syllables from the WebAssembly engine.
 #[derive(Debug, Serialize)]
 struct EntryDetailOut<'a> {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    hidden_stem: Option<char>,
     #[serde(skip_serializing_if = "Option::is_none")]
     h: Option<usize>,
     word: &'a str,
@@ -308,7 +304,6 @@ pub fn emit_jsonl(out_dir: &Path, lexicon: &CompiledLexicon) -> Result<(), Compi
             lang_code: catalog().lang_code,
             syllables: &entry.syllables,
             etymology_text: etym_text,
-            hidden_stem: entry.hidden_stem,
             senses: senses_out,
             forms: &entry.forms,
             synonyms: synonyms_out,
@@ -629,7 +624,6 @@ pub fn emit_search_and_entry_shards(
         |e| {
             let detail = EntryDetailOut {
                 h: e.h,
-                hidden_stem: e.hidden_stem,
                 word: &e.word,
                 pos: &e.pos,
                 provenance: site_provenance(&e.provenance),

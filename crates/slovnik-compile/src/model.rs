@@ -244,8 +244,6 @@ pub type EntryKey = (String, String, String);
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CompiledEntry {
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub hidden_stem: Option<char>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub h: Option<usize>,
     pub word: String,
     pub pos: String,

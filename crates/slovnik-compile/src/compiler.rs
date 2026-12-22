@@ -62,6 +62,8 @@ pub struct CompiledLexicon {
     pub core: crate::core::Core,
     /// `*moťi` -> `mogti`: infinitivy, ktoryje skryvajut velarnyj soglasnyj.
     pub velar_infinitives: BTreeMap<String, String>,
+    /// The root consonants the inherited infinitives in `*-sti` show.
+    pub roots: crate::paradigm::Roots,
     /// Istoczniki etimologijev, iz ktoryh vzjaty korni.
     pub graph: std::sync::Arc<crate::origin::Graph>,
 }
@@ -351,7 +353,14 @@ fn lawful_orz_root(
         let root = source.strip_prefix(spelling)?;
         let tail = own(root);
         let head = tail.get(..2).filter(|head| matches!(*head, "ra" | "la"))?;
-        let at = low.find(tail.get(..5)?)?;
+        // The infinitive shows more of its root than the source: `расти`, `roststi`.
+        let at = low.find(tail.get(..5)?).or_else(|| {
+            let bare = tail
+                .trim_end_matches("sja")
+                .trim_end_matches("sj")
+                .strip_suffix("sti")?;
+            low.rfind(bare)
+        })?;
         // The prefix itself is spelled lawfully: Belarusian `а-` in `арабскі` is none.
         if !low.get(..at)?.is_empty() && low.get(..at)? != *qru {
             return None;
@@ -378,6 +387,61 @@ fn lawful_orz_root(
         }
         let (before, tail) = (spelled.get(..at)?, spelled.get(at..)?);
         Some(format!("{before}{}o{}", tail.get(..1)?, tail.get(2..)?))
+    })
+}
+
+/// A word shows the root consonant its nearest inherited relative shows (§7.3): `известный` has the
+/// root of `vjedstj'`, `пристрастие` that of `stradstj'`. Verbs say nothing here: `вести` is no relative of `весть`. Where a verb has a root in `s` itself, the
+/// letters do not tell the two roots apart: `пастырь` is from `pasti`, not from `padstj'`.
+fn lawful_root(
+    lang: &str,
+    source: &str,
+    spelled: &str,
+    built: &BTreeMap<(String, String), Vec<EntryKey>>,
+) -> Option<String> {
+    if source.contains(' ') || source.starts_with(char::is_uppercase) {
+        return None;
+    }
+    let mut prefixes = verb_prefixes(lang);
+    prefixes.push(("", ""));
+    let low = spelled.to_lowercase();
+    let noun = |(_, pos, etymon): &EntryKey| pos == "noun" && etymon.starts_with('*');
+    let own_s = |plain: &str| {
+        built.values().flatten().any(|(word, pos, etymon)| {
+            pos == "verb" && etymon.starts_with('*') && *word == format!("{plain}i")
+        })
+    };
+    prefixes.iter().find_map(|(spelling, prefix)| {
+        let root = source.strip_prefix(spelling)?;
+        let shown: BTreeSet<(String, String)> = relatives(lang, root, 3, built, noun)
+            .into_iter()
+            .filter_map(|word| {
+                let word = word.to_lowercase();
+                // `stradst`: before `st` stands the consonant the sources lost.
+                let at = word.find("st")?;
+                let head = word.get(..at)?.strip_suffix(['d', 't', 'z'])?;
+                Some((
+                    format!("{head}{}", word.get(at..at + 2)?),
+                    word.get(..at + 2)?.to_owned(),
+                ))
+            })
+            .collect();
+        let (plain, own) = shown.first().filter(|_| shown.len() == 1)?;
+        let read = slavic_ortho_to_ruthenian(lang, root).to_lowercase();
+        let at = low
+            .rfind(plain.as_str())
+            .filter(|_| read.starts_with(plain))?;
+        if own_s(plain) {
+            return None;
+        }
+        // The prefix is spelled one way too: `исповедь` and `izpovjedstj`.
+        let before = spelled.get(..at)?;
+        let read = slavic_ortho_to_ruthenian(lang, spelling);
+        let before = match before.to_lowercase() == read && before.len() == prefix.len() {
+            true => prefix,
+            false => before,
+        };
+        Some(format!("{before}{own}{}", spelled.get(at + plain.len()..)?))
     })
 }
 
@@ -672,6 +736,13 @@ fn join_prefixed_verb(
             })?;
             Some((qru, rest, verb, root))
         })?;
+    // Russian writes the sign before `j`: `вестись` is not `в` + `есться`.
+    if lang == "ru"
+        && attach_prefix(qru_prefix, &verb).starts_with(&format!("{qru_prefix}'"))
+        && !norm.contains('ъ')
+    {
+        return None;
+    }
     // Ukrainian `пробувати`, `пробую` is not `про` + `бувати`.
     if lang == "uk" && own.contains("ovatj") && !verb.contains("ovatj") {
         return None;
@@ -1779,7 +1850,6 @@ fn upsert_entry(
     let source_etymon = Some(source_etymon);
     let entry = entries.entry(key.clone()).or_insert_with(|| CompiledEntry {
         h: None,
-        hidden_stem: None,
         word: qru,
         pos,
         provenance: Provenance {
@@ -1846,6 +1916,7 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
         descendant_index,
         psl_etymon_index,
         velar_infinitives,
+        roots,
         mut known_roots,
         mut grammatical_hints,
     } = run_layer1(&config.dumps_dir, &mut layer0, config.max_entries_per_lang)?;
@@ -1951,6 +2022,16 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
 
             // The word's own Ruthenian spelling, with the root consonant its forms show.
             let restored = |word: &str| {
+                // One person of the present: `нести`, `несут` must not lend its ending `т`.
+                let present = raw.forms.iter().filter(|form| {
+                    let has = |tag: &str| form.tags.iter().any(|t| t == tag);
+                    (has("present") || has("future")) && has("first-person") && has("singular")
+                });
+                let word = &crate::ortho::restore_root_before_sti(
+                    lang,
+                    word,
+                    present.map(|form| form.form.as_str()),
+                );
                 restore_velar_infinitive(
                     lang,
                     word,
@@ -1980,6 +2061,18 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
             let is_neuter = entry_hints.is_neuter() && loan_source(&raw).is_none();
             ortho_candidate = with_ije(lang, &raw_word, &pos, is_neuter, ortho_candidate);
             ortho_candidate = with_ija_stem(ortho_candidate);
+            // Russian shortens `-ся` after a vowel: `вестись`.
+            if lang == "ru"
+                && pos == "verb"
+                && let Some(verb) = raw_word.strip_suffix("сь")
+            {
+                ortho_candidate = format!("{}sja", restored(&lemma_ortho(lang, verb, &pos)));
+            }
+            if loan_source(&raw).is_none()
+                && let Some(own) = lawful_root(lang, &norm_word, &ortho_candidate, &slavic_to_qru)
+            {
+                ortho_candidate = own;
+            }
             if crate::raw::has_vowel_before_a(&raw)
                 && let Some(stem) = ortho_candidate.strip_suffix("ja")
                 && !stem.ends_with(['a', 'e', 'i', 'o', 'u', 'y'])
@@ -2087,11 +2180,12 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
                         "adj" => slovnik_phonology::derive_adjective(proto),
                         _ => slovnik_phonology::derive_psl(proto),
                     };
-                    (
-                        sanitize_to_ruthenian_ascii(&trace.output),
-                        pos.clone(),
-                        crate::layer1::psl_identity(norm, None),
-                    )
+                    let word = sanitize_to_ruthenian_ascii(&trace.output);
+                    let word = match pos.as_str() {
+                        "verb" => crate::paradigm::rooted_infinitive(norm, None, word, &roots),
+                        _ => word,
+                    };
+                    (word, pos.clone(), crate::layer1::psl_identity(norm, None))
                 };
                 // An inherited infinitive can still lack the analogical d (uk піти).
                 let source = lemma_ortho(lang, &raw_word, &pos);
@@ -2218,6 +2312,10 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
                     Some((word, root, steps, etymon))
                 })
                 .filter(|(word, ..)| {
+                    // `весть` is not `в` + `есть`, whatever its page says.
+                    lang != "ru" || pos != "verb" || !word.contains("'j") || raw_word.contains('ъ')
+                })
+                .filter(|(word, ..)| {
                     pos != "verb"
                         || !is_infinitive(&ortho_candidate)
                         || (is_infinitive(word)
@@ -2237,6 +2335,12 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
                     Some((word, root, steps, format!("{lang}:{raw_word}")))
                 });
             if let Some((qru_w, root, steps, etymon)) = replayed {
+                // The base has two roots, and the word shows its own: `впасти`, `впаду`.
+                let qru_w = if pos == "verb" {
+                    restored(&qru_w)
+                } else {
+                    qru_w
+                };
                 let (effective_layer, pair) = upsert_entry(
                     &mut entries,
                     qru_w.clone(),
@@ -3241,6 +3345,7 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
 
     Ok(CompiledLexicon {
         velar_infinitives,
+        roots,
         manifest,
         entries,
         audit,
