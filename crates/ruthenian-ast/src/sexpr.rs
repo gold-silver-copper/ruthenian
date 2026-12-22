@@ -55,6 +55,8 @@ use Sexpr::{Atom, List, Text};
 
 /// Rezuljtat cztjenija; oszibka jest gotovyj tekst dlja czelovjeka.
 type Read<T> = Result<T, String>;
+/// Dopolnjenije i jego rolj.
+type Argument = (Role, Arg<Lexeme>);
 
 impl std::fmt::Display for Sexpr {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -452,7 +454,7 @@ fn verb(word: &str) -> Lexeme {
 
 /// Mjestoimjenije bjez fokusogo jest klitika (§5.1a): polna forma stoit toljko po prjedlozi, v
 /// naczali i na konjeci.
-fn clitic((role, arg): (Role, Arg<Lexeme>)) -> (Role, Arg<Lexeme>) {
+fn clitic((role, arg): Argument) -> Argument {
     let arg = match arg {
         Arg::Np(Np {
             head:
@@ -516,8 +518,8 @@ fn arrange(clause: &mut Clause<Lexeme>, subject: u8, args: &[u8]) {
 }
 
 /// Dopolnjenija i jih mjesta.
-fn arguments(nodes: &[&Sexpr]) -> Read<(Vec<(Role, Arg<Lexeme>)>, Vec<u8>)> {
-    let read = |node: &&Sexpr| -> Read<((Role, Arg<Lexeme>), u8)> {
+fn arguments(nodes: &[&Sexpr]) -> Read<(Vec<Argument>, Vec<u8>)> {
+    let read = |node: &&Sexpr| -> Read<(Argument, u8)> {
         let (place, node) = placed(node)?;
         let arg = argument(node)?;
         Ok((if place == 1 { clitic(arg) } else { arg }, place))
@@ -531,7 +533,7 @@ fn arguments(nodes: &[&Sexpr]) -> Read<(Vec<(Role, Arg<Lexeme>)>, Vec<u8>)> {
 }
 
 /// Odno dopolnjenije glagola.
-fn argument(node: &Sexpr) -> Read<(Role, Arg<Lexeme>)> {
+fn argument(node: &Sexpr) -> Read<Argument> {
     let adverb = |lemma: &str, pos| {
         let mut lexeme = Lexeme::invariable(lemma);
         lexeme.pos = pos;
