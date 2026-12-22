@@ -118,8 +118,8 @@ impl Tally {
 enum Clue {
     /// Pravilo slovotvorenijego, obszczij smysl i dolgota osnovy.
     Formation(usize, Option<bool>, Option<usize>),
-    /// Sestrinskoje slovo: tocznoje napisanije, smysl, klas, dolgota, prajazyk.
-    Sister(bool, bool, bool, usize, bool),
+    /// Sestrinskoje slovo: razlicije zapisi, smysl, klas, dolgota, prajazyk.
+    Sister(usize, bool, bool, usize, bool),
     /// Mjezzdunarodnoje slovo: razlicije kostjaka, jego dolgota, bukva v bukvu.
     Loan(usize, usize, bool),
 }
@@ -272,6 +272,13 @@ fn shape(word: &str, base: &str, pos: &str, base_pos: &str) -> Option<Shape> {
     .then_some(out)
 }
 
+/// Bukvy imjeni nje jesut zvuki slovogo: `sRNA` nje jest `srna`.
+fn initials(word: &str) -> bool {
+    word.chars()
+        .zip(word.chars().skip(1))
+        .any(|(a, b)| a.is_uppercase() && b.is_uppercase())
+}
+
 pub struct Guesser<'g> {
     graph: &'g Graph,
     words: Vec<Word>,
@@ -318,7 +325,10 @@ impl<'g> Guesser<'g> {
             .enumerate()
             .filter_map(|(page, p)| {
                 let lang = langs.iter().find(|l| **l == p.lang).copied()?;
-                let plain = !p.form && !p.word.contains([' ', '-']) && p.pos != "affix";
+                let plain = !p.form
+                    && !p.word.contains([' ', '-'])
+                    && p.pos != "affix"
+                    && (lang == "en" || !initials(&p.word));
                 if !plain {
                     return None;
                 }
@@ -730,13 +740,14 @@ impl<'g> Guesser<'g> {
             if b == i || other.lang == word.lang {
                 continue;
             }
-            let exact = other.spelled == word.spelled;
+            // Odin kostjak jeszcze nje jest odno slovo: `kapatj`, `kopatj`.
+            let apart = distance(&other.spelled, &word.spelled).min(3);
             let sense = !word.senses.is_disjoint(&other.senses);
-            if !exact && !sense {
+            if apart > 0 && !sense {
                 continue;
             }
             let clue = Clue::Sister(
-                exact,
+                apart,
                 sense,
                 other.pos == word.pos,
                 word.bones.len().min(5),
@@ -1198,6 +1209,12 @@ mod tests {
         assert!(prolong(&mut oltar, &altar));
         assert_eq!(oltar.root, "la:altare");
         assert_eq!(oltar.path.last().unwrap().lang, "la");
+    }
+
+    #[test]
+    fn initials_have_no_sister_words() {
+        assert!(initials("sRNA") && initials("США"));
+        assert!(!initials("Srna") && !initials("Я") && !initials("срна"));
     }
 
     #[test]
