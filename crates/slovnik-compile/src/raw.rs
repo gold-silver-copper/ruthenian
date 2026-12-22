@@ -194,6 +194,19 @@ const INFLECTIONAL_TAGS: &[&str] = &[
     "active",
 ];
 
+const INFLECTIONAL_TAGS_BESIDE_NOMINATIVE: &[&str] = &[
+    "genitive",
+    "dative",
+    "accusative",
+    "instrumental",
+    "prepositional",
+    "locative",
+    "vocative",
+    "plural",
+    "comparative",
+    "superlative",
+];
+
 fn has_tag(tags: &[String], needle: &[&str]) -> bool {
     tags.iter().any(|t| needle.iter().any(|&n| t == n))
 }
@@ -377,6 +390,43 @@ impl GrammaticalHints {
     pub fn is_animate(&self) -> bool {
         self.animate > 0 && self.animate > self.inanimate
     }
+}
+
+/// Whether the last vowel of a short adjective is an old jer. The feminine shows it: Bulgarian
+/// `силен`, `силна` but `зелен`, `зелена`. A page without a feminine follows most of its
+/// language: Bulgarian `-ен` and Serbo-Croatian `-an` are `*-ьnъ`, `-ък` and `-ak` are `*-ъkъ`.
+pub fn drops_last_vowel(lang: &str, entry: &RawEntry) -> bool {
+    let plain = |word: &str| crate::ortho::normalize_lookup_key(lang, word);
+    let word = plain(&entry.word);
+    let usual = match lang {
+        "bg" => word.ends_with("ен") || word.ends_with("ък"),
+        "sh" => ["an", "ан", "ak", "ак"]
+            .iter()
+            .any(|end| word.ends_with(end)),
+        _ => false,
+    };
+    if !["ен", "ан", "en", "an", "ък", "ak", "ак"]
+        .iter()
+        .any(|end| word.ends_with(end))
+        || !matches!(lang, "bg" | "sh" | "ru" | "uk" | "be")
+    {
+        return false;
+    }
+    let mut feminine = entry
+        .forms
+        .iter()
+        .filter(|f| {
+            has_tag(&f.tags, &["feminine"])
+                && !has_tag(&f.tags, INFLECTIONAL_TAGS_BESIDE_NOMINATIVE)
+                && !has_tag(&f.tags, &["definite"])
+        })
+        .map(|f| plain(&f.form))
+        .filter(|f| f.ends_with(['а', 'a']))
+        .peekable();
+    if feminine.peek().is_none() {
+        return usual;
+    }
+    !feminine.any(|f| f.strip_suffix(['а', 'a']) == Some(word.as_str()))
 }
 
 /// Whether an East Slavic verb in `-ать` drops that vowel in the present and leaves a soft

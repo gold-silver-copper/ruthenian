@@ -14,7 +14,7 @@ use ruthenian_core::{
 use slovnik_ling::{Pos, compound, generate_word_family};
 use slovnik_phonology::{
     DerivationTrace, adapt_greek, adapt_latin, adapt_modern_ipa, adapt_sanskrit, cited_neuter,
-    derive_psl, generate_ocs_doublet,
+    derive_adjective, derive_psl, generate_ocs_doublet,
 };
 
 /// Czastj rjeczi objavljenogo slovogo intjerfjejsogo.
@@ -747,6 +747,7 @@ fn apply_mark(raw: &str, pos: LemmaPos, mark: Mark) -> String {
 fn derive_cited(proto: &str, pos: LemmaPos) -> DerivationTrace {
     match pos {
         LemmaPos::Noun => derive_psl(&cited_neuter(proto)),
+        LemmaPos::Adjective => derive_adjective(proto),
         _ => derive_psl(proto),
     }
 }

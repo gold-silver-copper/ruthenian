@@ -1755,7 +1755,10 @@ fn family_words(root: &Root) -> Vec<String> {
     let words: BTreeSet<String> = root
         .members
         .iter()
-        .map(|m| slovnik_phonology::derive_psl(&m.form).output)
+        .map(|m| match m.pos.as_str() {
+            "adj" => slovnik_phonology::derive_adjective(&m.form).output,
+            _ => slovnik_phonology::derive_psl(&m.form).output,
+        })
         .collect();
     words.into_iter().collect()
 }

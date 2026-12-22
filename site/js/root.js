@@ -58,7 +58,7 @@ export async function renderRootSpecial(container, ctx, param) {
     const label = t(`ui.lang.${code}`);
     return label.startsWith('ui.lang.') ? code : label;
   };
-  const ruthenian = async (form) => (await ctx.wasm.call('derive_psl', { proto: form })) || {};
+  const ruthenian = async (form, pos) => (await ctx.wasm.call(posKey(pos) === 'adj' ? 'derive_adjective' : 'derive_psl', { proto: form })) || {};
   // The entry that attests a word, as the dictionary spells it: persons are
   // capitalized (`Drug`). A borrowing or another part of speech with the same
   // spelling attests nothing (`stok` from English `-stock`).
@@ -90,7 +90,7 @@ export async function renderRootSpecial(container, ctx, param) {
   const base = await ruthenian(root.citation);
   const verb = base.trace.output;
   family.add(rootKey(verb));
-  for (const law of await Promise.all(root.members.map((m) => ruthenian(m.form)))) {
+  for (const law of await Promise.all(root.members.map((m) => ruthenian(m.form, m.pos)))) {
     if (law.trace?.output) family.add(rootKey(law.trace.output));
   }
   const isVerb = root.pos === 'verb';
@@ -98,7 +98,7 @@ export async function renderRootSpecial(container, ctx, param) {
 
   // A sourced Proto-Slavic word, carried into Ruthenian by the sound laws.
   async function sourced(m) {
-    const law = await ruthenian(m.form);
+    const law = await ruthenian(m.form, m.pos);
     const grade = m.link === 'grade' ? grades.find((g) => g.proto === m.word) : null;
     return {
       word: law.trace.output,

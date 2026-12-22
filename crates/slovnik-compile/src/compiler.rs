@@ -22,7 +22,7 @@ use crate::model::{
 };
 use crate::ortho::{
     apply_section_2_1_citation_form, cognate_aligned_fallback, consonants, east_slavic_l,
-    lemma_ortho, loan_shape, long_adjective_citation, normalize_lookup_key,
+    lemma_ortho, loan_shape, long_adjective_citation, long_stem, normalize_lookup_key,
     restore_velar_infinitive, same_consonants, same_loan_consonants, sanitize_to_ruthenian_ascii,
     slavic_ortho_to_ruthenian,
 };
@@ -1167,6 +1167,21 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
     let mut audit = SupersetAudit::default();
     let mut word_families: BTreeMap<String, BTreeSet<EntryKey>> = BTreeMap::new();
 
+    // One word has one citation: an inherited adjective is cited by its stem, also where a
+    // language shows only the long form.
+    let inherited_adjectives: BTreeSet<String> = entries
+        .keys()
+        .filter(|(_, pos, _)| pos == "adj")
+        .map(|(word, ..)| word.clone())
+        .collect();
+    let cited_adjective = |word: String| -> String {
+        let stem = word.strip_suffix("yj").or(word.strip_suffix("ij"));
+        match stem.and_then(|stem| inherited_adjectives.get(stem)) {
+            Some(stem) => stem.clone(),
+            None => word,
+        }
+    };
+
     // Seed Slavic -> Ruthenian index from Layer 1 descendants
     let mut slavic_to_qru: BTreeMap<(String, String), Vec<EntryKey>> = BTreeMap::new();
     for ((lang, norm_w), links) in &descendant_index {
@@ -1246,6 +1261,10 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
                 )
             };
             let mut ortho_candidate = lemma_ortho(lang, &raw_word, &pos);
+            let fleeting = pos == "adj" && crate::raw::drops_last_vowel(lang, &raw);
+            if fleeting {
+                ortho_candidate = cited_adjective(long_stem(ortho_candidate));
+            }
             // Stress on the suffix marks the first `-ova-`: `голов-ува́ти`.
             if lang == "uk" && raw.forms.iter().any(|f| has_stressed_uva(&f.form)) {
                 ortho_candidate = first_ova(ortho_candidate);
@@ -1327,7 +1346,11 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
                     }
                 } else {
                     let restored = crate::layer1::restore_cited_velar(norm, &velar_infinitives);
-                    let trace = slovnik_phonology::derive_psl(restored.as_deref().unwrap_or(norm));
+                    let proto = restored.as_deref().unwrap_or(norm);
+                    let trace = match pos.as_str() {
+                        "adj" => slovnik_phonology::derive_adjective(proto),
+                        _ => slovnik_phonology::derive_psl(proto),
+                    };
                     (
                         sanitize_to_ruthenian_ascii(&trace.output),
                         pos.clone(),
@@ -1453,6 +1476,7 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
                         &slavic_to_qru,
                         &known_roots,
                     )?;
+                    let word = if fleeting { long_stem(word) } else { word };
                     let etymon = format!("{lang}:{raw_word} ({})", affix.parts.join("+"));
                     Some((word, root, steps, etymon))
                 })
@@ -2108,6 +2132,11 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
             spelled.to_owned()
         };
         let new_word = long_adjective_citation(&new_word, &pos, &entry.provenance);
+        let new_word = if pos == "adj" {
+            cited_adjective(new_word)
+        } else {
+            new_word
+        };
         if new_word != old_word {
             rename_map.insert(key, new_word.clone());
             entry

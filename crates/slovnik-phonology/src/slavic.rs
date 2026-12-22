@@ -672,17 +672,6 @@ fn long_adjective(lang: &str, form: String) -> String {
         }
         ("sh", Some(stem)) if stem.ends_with("sz") || stem.ends_with("zz") => format!("{form}j"),
         ("sh", Some(stem)) => format!("{stem}yj"),
-        // `-an`, `-ak` < `*-ьnъ`, `*-ъkъ`.
-        ("sh" | "mk", None) => match form.strip_suffix("an") {
-            Some(stem) if after_consonant(stem) => {
-                let soft = !["cz", "sz", "zz"].iter().any(|h| stem.ends_with(h));
-                format!("{stem}{}en", if soft { "j" } else { "" })
-            }
-            _ => match form.strip_suffix("ak") {
-                Some(stem) if after_consonant(stem) => format!("{stem}ok"),
-                _ => form,
-            },
-        },
         _ => form,
     }
 }

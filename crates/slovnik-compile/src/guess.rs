@@ -333,7 +333,10 @@ impl<'g> Guesser<'g> {
                     return None;
                 }
                 let spelled = if lang == PSL {
-                    slovnik_phonology::derive_psl(&p.word).output
+                    match p.pos.as_str() {
+                        "adj" => slovnik_phonology::derive_adjective(&p.word).output,
+                        _ => slovnik_phonology::derive_psl(&p.word).output,
+                    }
                 } else {
                     lemma_ortho(lang, &p.word, &p.pos)
                 };

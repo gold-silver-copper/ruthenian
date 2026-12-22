@@ -119,6 +119,9 @@ routes! {
         surface: String, known_lemmas: Option<BTreeMap<String, Vec<Pos>>>
     } => Ok(json!(ling::analyze_form(&surface, known_lemmas.as_ref()))),
     "derive_psl" { proto: String } => Ok(derivation(ph::derive_psl(&proto))),
+    "derive_adjective" { proto: String, skip: Option<Vec<String>> } => {
+        Ok(derivation(ph::derive_adjective_ablate(&proto, &skip.unwrap_or_default())))
+    },
     "derive_psl_ablate" { proto: String, skip: Vec<String> } => {
         let mut result = derivation(ph::derive_psl_ablate(&proto, &skip));
         if let Some(map) = result.as_object_mut() {

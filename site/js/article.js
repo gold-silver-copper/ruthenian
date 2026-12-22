@@ -69,20 +69,20 @@ export function wikilinkText(text, esc, highlight = '') {
   }).join('');
 }
 
-export function renderAblationStrip(proto, steps, esc) {
+export function renderAblationStrip(proto, steps, esc, op = 'derive_psl_ablate') {
   const laws = [...new Set((steps || [])
     .filter(s => s.law && !s.rule?.startsWith('render_') && !s.rule?.startsWith('clean_'))
     .map(s => s.law))];
   if (!proto || !laws.length) return '';
-  return `<div class="ablate-bar" data-ablate="${esc(proto)}">
+  return `<div class="ablate-bar" data-ablate="${esc(proto)}" data-op="${op}">
     <div class="chips">${laws.map(law => `<button type="button" data-skip="${esc(law)}" aria-pressed="false">✓ ${esc(law)}</button>`).join('')}</div>
     <div class="ablate-out dim" hidden></div>
   </div>`;
 }
 
-async function reflexes(ctx, proto, word, attested) {
+async function reflexes(ctx, proto, word, attested, adjective) {
   const { esc } = ctx;
-  const d = await ctx.wasm.call('derive_psl', { proto }).catch(() => null);
+  const d = await ctx.wasm.call(adjective ? 'derive_adjective' : 'derive_psl', { proto }).catch(() => null);
   if (!d) return { html: '', data: null };
   const link = w => `<a class="wikilink" href="${articleHash(w)}">${esc(w)}</a>`;
   const rows = [
@@ -93,7 +93,7 @@ async function reflexes(ctx, proto, word, attested) {
   if (d.doublet?.learned) rows.push([t('phon.doublet_lbl'), link(d.doublet.learned)]);
   const html = `<div class="scroll-x"><table class="wikitable">
     <tbody>${rows.map(([label, value]) => `<tr><th scope="row">${esc(label)}</th><td>${value}</td></tr>`).join('')}</tbody>
-  </table></div>${renderAblationStrip(proto, d.steps, esc)}`;
+  </table></div>${renderAblationStrip(proto, d.steps, esc, adjective ? 'derive_adjective' : undefined)}`;
   return { html, data: d };
 }
 
@@ -263,7 +263,7 @@ export async function renderArticle(container, ctx, rawWord, subTab = ROUTES.sub
     }
     const proto = p.layer_short === 'S1' && p.source_etymon?.replace(/ \(\d+\)$/, '');
     const reflex = !ctx.nested && showZakon && proto && proto.startsWith('*')
-      ? await reflexes(ctx, proto, entry.word, p.reflexes) : { html: '', data: null };
+      ? await reflexes(ctx, proto, entry.word, p.reflexes, ['adj', 'adjective'].includes(entry.pos)) : { html: '', data: null };
     const etymTreeHtml = !ctx.nested && showZakon ? renderEtymTreeSvg(entry, reflex.data, derived, esc) : '';
     const steps = Array.isArray(p.derivation_steps) ? p.derivation_steps : [];
     const srcCounts = p.source_counts && typeof p.source_counts === 'object' ? Object.entries(p.source_counts) : [];
