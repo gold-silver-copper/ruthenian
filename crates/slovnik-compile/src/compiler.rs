@@ -503,6 +503,14 @@ fn keeps_infinitive_stem(lang: &str, attested: &str, verb: &str, suffix: &str) -
         })
 }
 
+/// Whether the attested word is its base with the last vowel, and then the suffix.
+fn keeps_final_vowel(lang: &str, attested: &str, base: &str, suffix: &str) -> bool {
+    let key = |word: &str| normalize_lookup_key(lang, word.trim_matches('-'));
+    let base = key(base);
+    base.ends_with(|c: char| "аеёиіоуыэюяaeěiouyęą".contains(c))
+        && key(attested).ends_with(&format!("{base}{}", key(suffix)))
+}
+
 /// The suffix that `suffix` stands for after the verb `base`. `-ova-` makes a
 /// verb once; added to a verb that already has it, it marks the imperfective
 /// and is `-yva-`: `obdarovatj`, `obdarovyvatj`.
@@ -639,7 +647,13 @@ fn try_replay_derivation(
         } else {
             None
         };
+        // `вне-шний`: a word that keeps its last vowel before the suffix has no ending.
+        let uninflected = first_stem_is_verb == Some(false)
+            && stems.len() == 1
+            && first_suffix
+                .is_some_and(|suffix| keeps_final_vowel(lang, attested, &stems[0].1, suffix));
         let base_stem = verb_stem
+            .or_else(|| Some(formed.as_str()).filter(|_| uninflected))
             .or_else(|| formed.strip_suffix("yj"))
             .or_else(|| formed.strip_suffix("ij"))
             // After a vowel `j` is a consonant of the stem (`zmija`, `zmij-ka`);
@@ -2321,8 +2335,11 @@ mod tests {
                 "-ный",
                 "posylnyj",
             ),
+            ("ru", "внешний", "вне", "vnje", "-шний", "vnjesznij"),
+            ("ru", "зимний", "зима́", "zima", "-ний", "zimnyj"),
         ] {
-            let target = (root.to_owned(), "verb".to_owned(), String::new());
+            let pos = if is_infinitive(root) { "verb" } else { "noun" };
+            let target = (root.to_owned(), pos.to_owned(), String::new());
             let known = [(
                 (lang.to_owned(), super::normalize_lookup_key(lang, verb)),
                 vec![target],

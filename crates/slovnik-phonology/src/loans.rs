@@ -425,14 +425,14 @@ fn parse_pos_hints(pos: &str) -> PosHints {
 fn apply_citation_marks(word: &str, pos: &str) -> String {
     let hints = parse_pos_hints(pos);
     let trimmed = word.trim();
+    // `i` pjerjed `-a` na konjeci imjet `j`, kak v svojih slovah: `historija`, `historijy`.
+    let glided = trimmed.strip_suffix("ia").map(|stem| format!("{stem}ija"));
+    let trimmed = glided.as_deref().unwrap_or(trimmed);
     if !hints.is_noun || !trimmed.chars().any(|c| c.is_ascii_alphabetic()) {
         return trimmed.trim_end_matches('\'').to_owned();
     }
 
     let bare = trimmed.trim_end_matches('\'');
-    // `i` pjerjed konczenym `-a` imjet `j`, kak v svojih slovah: `historija`, `historijy`.
-    let glided = bare.strip_suffix("ia").map(|stem| format!("{stem}ija"));
-    let bare = glided.as_deref().unwrap_or(bare);
     let lower = bare.to_ascii_lowercase();
     let ends_vowel = matches!(
         lower.as_bytes().last(),
@@ -803,7 +803,7 @@ fn polytonic_base(c: char) -> char {
 /// Pjerjevodit grjeczeskoje pisjmo, s kazzdym znakom pridyhanijego i udarjenijego, v prostyje
 /// latinskije bukvy. Prinimajet i grjeczeskoje slovo, kotoroje uzze jest zapisano latinicoj.
 ///
-/// `γ` pjerjed `γ`, `κ`, `ξ`, `χ` → `n`; `ου` → `u`; `υ` → `i`; `η`, `ε` → `e`; `ω` → `o`;
+/// `γ` pjerjed `γ`, `κ`, `ξ`, `χ` → `n`; `ου` → `ou`; `υ` → `y`, a po `α`, `ε`, `η`, `ω` → `u`; `η`, `ε` → `e`; `ω` → `o`;
 /// `θ` → `t`; `φ` → `f`; `χ` → `kh`; `ξ` → `ks`; `ψ` → `ps`. Ostatocznyje sostavnyje znaki sja
 /// ubirajut, cztoby bukvy digrafa (`ο` + `υ`) stojali rjadom.
 fn greek_to_roman_base(s: &str) -> String {
@@ -847,7 +847,7 @@ fn greek_to_roman_base(s: &str) -> String {
                     Some('υ' | 'ύ')
                 ) {
                     i += 1;
-                    Some("u")
+                    Some("ou")
                 } else {
                     Some("o")
                 }
@@ -856,7 +856,15 @@ fn greek_to_roman_base(s: &str) -> String {
             'ρ' | 'Ρ' => Some("r"),
             'σ' | 'ς' | 'Σ' => Some("s"),
             'τ' | 'Τ' => Some("t"),
-            'υ' | 'Υ' | 'ύ' | 'Ύ' | 'ϋ' | 'ΰ' => Some("i"),
+            'ϋ' | 'ΰ' => Some("y"),
+            'υ' | 'Υ' | 'ύ' | 'Ύ' => {
+                // Vtoraja czastj dvuglasnogo: `αυ`, `ευ`, `ηυ`.
+                let before = i.checked_sub(1).and_then(|k| chars.get(k));
+                match before.map(|&c| polytonic_base(c)) {
+                    Some('α' | 'Α' | 'ε' | 'Ε' | 'η' | 'Η' | 'ω' | 'Ω') => Some("u"),
+                    _ => Some("y"),
+                }
+            }
             'φ' | 'Φ' => Some("f"),
             'χ' | 'Χ' => Some("kh"),
             'ψ' | 'Ψ' => Some("ps"),
@@ -887,6 +895,9 @@ fn greek_to_roman_base(s: &str) -> String {
 ///
 /// Kod znajet jeszcze odino okonczanije: `-os` po soglasnom sja otbrasyvajet (muzzskoj, II).
 ///
+/// Latinskaja zapisj istocznika djerzzit `υ` kak `u`. Bjez `a`, `e`, `o` pjerjed soboj ono jest
+/// `y`, to jest `i`: `súmbolon` → `simbolon`, no `Eurṓpē` → `europe`, `mousikḗ` → `musike`.
+///
 /// Bukvy: `ph` → `f`; `th` → `t`; `rh` → `r`; `kh`, `ch` → `h`; `x` → `ks`; `ou` → `u`;
 /// `oie` → `oje`; `y` → `i`; `c` → `k`. Kak i latinskij nabor, sjej nabor hranit `e` istocznikogo
 /// i nje smjagczajet soglasnogo: knizznyj sloj stoit blizko k istoczniku.
@@ -895,6 +906,7 @@ const GREEK_PHONO_LAWS: RuleSet<'static> = sound_laws! {
         V = ["a", "e", "i", "o", "u"];
     }
     rules {
+        gk_upsilon: "u" => "y" unless "{[a|e|o]}" _ "";
         gk_ph: "ph" => "f";
         gk_th: "th" => "t";
         gk_rh: "rh" => "r";
@@ -1565,6 +1577,12 @@ mod tests {
             ("ὀλῐγᾰ́ρχης", "oligarhes"),
             ("oligắrkhēs", "oligarhes"),
             ("πολυφωνίᾱ", "polifonija"),
+            ("polŭphōnĭ́ā", "polifonija"),
+            ("σύμβολον", "simbolon"),
+            ("súmbolon", "simbolon"),
+            ("Εὐρώπη", "europe"),
+            ("μουσική", "musike"),
+            ("mousĭkḗ", "musike"),
         ] {
             assert_eq!(adapt_greek(source, "noun").ruthenian, expected, "{source}");
         }
