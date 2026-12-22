@@ -26,7 +26,7 @@ pub struct RoundTripReport {
     pub differences: Vec<String>,
 }
 
-/// Klass kiriliczeskoj bukvy. Po jemu sja rjeszajet, kak czitatj `j` i `'`.
+/// Klas kiriliczeskoj bukvy. Po jemu sja rjeszajet, kak czitatj `j` i `'`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum CharClass {
     /// Glasnaja bukva.
@@ -52,7 +52,7 @@ struct CyrLetter {
     upper: char,
     /// Rusinskaja zapisj strocznymi bukvami.
     latin: &'static str,
-    /// Klass bukvy.
+    /// Klas bukvy.
     class: CharClass,
 }
 
@@ -238,7 +238,7 @@ fn push_cased(lat: &str, upper: bool, all_upper: bool, out: &mut String) {
     }
 }
 
-/// Rozdjelitjelj pjerjed bjelorusskim `ў` po klassu prjedyduszczej bukvy.
+/// Rozdjelitjelj pjerjed bjelorusskim `ў` po klasu prjedyduszczej bukvy.
 fn short_u_prefix(prev: Option<CharClass>) -> &'static str {
     match prev {
         Some(CharClass::Vowel) => "",
@@ -338,7 +338,7 @@ impl Codec {
     }
 
     /// Czitajet rusinskuju stroku i vozvraszczajet kiriliczeskije znaki. `initial_prev`
-    /// jest klass znakogo pjerjed strokoj.
+    /// jest klas znakogo pjerjed strokoj.
     fn decode_chars(&self, s: &str, initial_prev: Option<CharClass>) -> Vec<char> {
         let mut out = Vec::new();
         let mut prev_class = initial_prev;

@@ -6,7 +6,7 @@
 //! # Sostav
 //!
 //! - Rozbor formy: [`analyze_form`] i [`MorphAnalysis`].
-//! - Zakrytyje klassy (§9.1, §9.3, §9.4): `CLOSED`.
+//! - Zakrytyje klasy (§9.1, §9.3, §9.4): `CLOSED`.
 //! - Pravila zamjeny okonczanijev: `RULES`.
 //!
 //! # Jeszcze nje v kodi
@@ -49,7 +49,7 @@ pub enum Pos {
     Other,
 }
 
-/// Glagoly pjervogo klassa na soglasnyj, kotoryh citatnuju formu njeljzja
+/// Glagoly pjervogo klasa na soglasnyj, kotoryh citatnuju formu njeljzja
 /// vosstanovitj iz liczna okonczanija, i kotoryje `ruthenian_core` nje hranit v
 /// tablici skrytyh osnovov: `idti` (`id-`), `njesti` (`njes-`), `vjezti` (`vjez-`).
 /// Zadnjejazycznyje glagoly (`mogti`, `pjekti`, `tjekti`, `bjerjegti`) hranjat
@@ -398,7 +398,7 @@ fn numerals(value: u64) -> Vec<MorphAnalysis> {
 
 /// Slovarj ot okonczanija ili cjeloj formy k jeje rozboram.
 type Index = BTreeMap<String, Vec<MorphAnalysis>>;
-/// Zakrytyje klassy (§9 i mjestoimjenija §5): kazzdaja forma s gotovym rozborom.
+/// Zakrytyje klasy (§9 i mjestoimjenija §5): kazzdaja forma s gotovym rozborom.
 /// Tablica hranit toljko formu, juzze prjamaja funkcija dajet snova.
 ///
 /// # Mjestoimjenija i czislitjeljnyje

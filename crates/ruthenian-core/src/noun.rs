@@ -435,7 +435,7 @@ crate::dsl::paradigm! {
     ///
     /// `-u` jest starocjerkovnoslavjanskoje okonczanije (37 %). Jego imjat
     /// russkij, bjelorusskij, poljskij i starocjerkovnoslavjanskij jazyki, a
-    /// `-ovi` jest ukrainskoje novszestvo iz mala klassa osnovov. Zadacza jest
+    /// `-ovi` jest ukrainskoje novszestvo iz mala klasa osnovov. Zadacza jest
     /// «najblizze k starocjerkovnoslavjanskomu, najblizze k vsjem slavjanskim
     /// jazykom», i `-u` pobjezzdajet i tam, i tam. Ono sozdajet sovpadjenije:
     /// datjeljnyj padjezz jedinstvjennogo czislogo `domu` = roditjeljnyj i
@@ -595,10 +595,10 @@ crate::dsl::paradigm! {
     /// `nacijami` / `nacijah`.
     ///
     /// **`nacija` trjebujet toljko osnovu na glasnyj.** Slogi `ija`, `ijy`,
-    /// `iji` prosto stojajut v slovi. Russkij jazyk davajet tomu klassu svoj
+    /// `iji` prosto stojajut v slovi. Russkij jazyk davajet tomu klasu svoj
     /// obrazjec (`нация`, `нации`, `нацией`). Rusinskij jazyk jego nje davajet: to
-    /// by bylo czetvjertoje sklonjenije dlja klassogo, kotoryj uzze sklonjajet
-    /// pjervoje. Tot klass nje jest mal — zaimstvovanija na `-cija` i `-ija` iz
+    /// by bylo czetvjertoje sklonjenije dlja klasogo, kotoryj uzze sklonjajet
+    /// pjervoje. Tot klas nje jest mal — zaimstvovanija na `-cija` i `-ija` iz
     /// §12.3 jesut mnogije i produktivnyje — i potomu on jest nazvan tu, a nje
     /// ostavljen dlja dogadki pri kazzdom zaimstvovaniji.
     ///

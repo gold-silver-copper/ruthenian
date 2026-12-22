@@ -13,7 +13,7 @@
 //! | polnoglasije `*TorT`, `*TolT`, `*TerT` | `*golvà`, `*gordъ`, `*melkò` | `-oro-`, `-olo-`, `-jerje-` | `-ra-`, `-la-`, `-rje-` | `golova`, `gorod`, `moloko`, `bjerjeg` |
 //! | `*tj`, `*dj` (vnutri slovogo) | `*medja`, `*světja` | `tcz`, `dzz` | `szt` (`szcz` v §2.6a), `zzd` | `mjedzza`, `svjetcza` |
 //! | soczetanija `*stj`/`*skj`, `*zdj`/`*zgj` | `*pustja`, `*dъzdjь` | `szcz`, `zzdzz` | `szt`, `zzd` | `puszcza`, `dozzdzzj` |
-//! | konjecznyje `*-ktь`/`*-tjь` | `*noťь`, `*peťь` | `-czj` | `szt` | `noczj`, `pjeczj` (imja) |
+//! | konczenyje `*-ktь`/`*-tjь` | `*noťь`, `*peťь` | `-czj` | `szt` | `noczj`, `pjeczj` (imja) |
 //! | zadnjejazycznyje infinitivy `*-kti`/`*-gti` | `*pekti`, `*mogti` | `-kti`, `-gti` | `-szt` | `pjekti`, `mogti`, `tjekti` |
 //! | nosovyje glasnyje `*ǫ`, `*ę` | `*rǫka`, `*pętь` | `u`, `ja` | `ǫ`, `ę` | `ruka`, `pjatj` |
 //! | `*dl`, `*tl` | `*mydlo` | uproszczeno v `l` | uproszczeno | `mylo` |
@@ -33,7 +33,7 @@
 //!   ustanovlenyje zaglavnyje slova slovarjego. Sinhronnaja jotacija osnovy
 //!   glagologo (§7.11) jest otdjeljnoje pravilo slovoizmjenjenijego: tam mutacija
 //!   djejstvujet na posljednyj soglasnyj osnovy (`st` → `stcz`, `sk` → `skcz`).
-//! - **Konjecznyje `*-ktь`, `*-tjь`, `*-ťь`** dajut prostoje `-czj` (`*noťь` →
+//! - **Konczenyje `*-ktь`, `*-tjь`, `*-ťь`** dajut prostoje `-czj` (`*noťь` →
 //!   `noczj`, `*peťь` → `pjeczj`, `*moťь` → `moczj`, §3.6), a **zadnjejazycznyje
 //!   infinitivy `*-kti`, `*-gti`** hranjat svoj soglasnyj osnovy pjerjed `-ti`
 //!   (`*pekti` → `pjekti`, `*mogti` → `mogti`, `*tekti` → `tjekti`, `*bergti` →
@@ -218,7 +218,7 @@ pub struct DerivationTrace {
 /// Normalizujet praslavjanskoje zaglavnoje slovo (iz fajla `ProtoSlavic.jsonl`
 /// slovarjego `Wiktionary` ili iz vvoda poljzovatjeljego):
 /// - ubirajet naczaljnuju zvjezdoczku `*` i probjely v naczali i v konjeci;
-/// - ubirajet konjecznoje `(n)` po prjedlozi (`vъ(n)`, `sъ(n)`, `kъ(n)`):
+/// - ubirajet konczenoje `(n)` po prjedlozi (`vъ(n)`, `sъ(n)`, `kъ(n)`):
 ///   pristavnoje `n-` po prjedlozi rusinskij jazyk nje prinimajet (§1, §5.1);
 /// - pjerjevodit bukvy `Unicode` v malyje (i `Ž`, `Č`, `Š`, `Ě` i t. d.);
 /// - zamjenjajet kirilliczeskije bukvy, shozzije s latinskimi, kotoryje sja
@@ -325,7 +325,7 @@ pub fn normalize_psl(proto: &str) -> String {
 /// `biti`, `piti`, `liti` nje jesut formy glagola `idti`. Pjerjed `idti`
 /// pristavka prinimajet polnuju formu (`vo-`, `obo-`, `pjerje-`).
 ///
-/// Klassy zvukov: `C` — soglasnyje; `C_NO_J` — soglasnyje bjez `j`;
+/// Klasy zvukov: `C` — soglasnyje; `C_NO_J` — soglasnyje bjez `j`;
 /// `C_NOT_HUSH` — njeszipjaszczije soglasnyje; `HUSH` — szipjaszczije;
 /// `HUSH_OR_J` i `HUSH_OR_C` — szipjaszczije s `j` i s `c`; `LABIAL` — gubnyje;
 /// `LIQUID` — plavnyje; `SOFT_SON` — mjagkije `ľ ň ř ś`; `V_FULL`, `V_FRONT`,

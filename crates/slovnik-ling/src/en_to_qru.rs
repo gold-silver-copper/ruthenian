@@ -32,7 +32,7 @@ enum AdjDegree {
     Superlative,
 }
 
-/// Dvujazycznyj anglijsko-rusinskij slovarj otkrytyh klassov dlja
+/// Dvujazycznyj anglijsko-rusinskij slovarj otkrytyh klasov dlja
 /// pjerjevodczikogo.
 ///
 /// Kljuczi jesut anglijskije citatnyje formy v malyh bukvah `ASCII`; znaczenija
@@ -125,7 +125,7 @@ enum ClosedKind {
     Verb(&'static str),
 }
 
-/// Otobranoje jadro zakrytyh klassov, slovarnyje tjerminy i slova
+/// Otobranoje jadro zakrytyh klasov, slovarnyje tjerminy i slova
 /// vyczislitjeljnoj lingvistiki i sajtogo, s normativnymi rusinskimi
 /// sootvjetstvijami.
 macro_rules! kernel {
@@ -341,7 +341,7 @@ kernel! {
         "originally" => Fixed("iznaczaljno"),
         "currently" => Fixed("nynje"),
         "actually" | "truly" => Fixed("istino"),
-        "easily" => Fixed("ljegko"),
+        "easily" => Fixed("ljgoko"),
         "quickly" | "fast" | "instantly" => Fixed("bystro"),
         "slowly" => Fixed("mjedljenno"),
 
@@ -454,7 +454,7 @@ kernel! {
         "part" | "piece" | "portion" => Noun("czastj'"),
         "whole" => Noun("cjeloje"),
         "kind" | "type" | "sort" | "species" => Noun("vid"),
-        "class" | "category" => Noun("klass"),
+        "class" | "category" => Noun("klas"),
         "group" | "cluster" => Noun("gruppa"),
         "set" | "collection" => Noun("mnozzestvo"),
         "series" | "sequence" | "chain" => Noun("rjad"),
@@ -488,7 +488,7 @@ kernel! {
         "difference" | "distance" => Noun("rozstojanije"),
         "relation" | "relationship" => Noun("otnoszenije"),
         "connection" | "link" => Noun("svjazj'"),
-        "system" => Noun("sistjema"),
+        "system" => Noun("sistema"),
         "structure" => Noun("struktura"),
         "pattern" => Noun("obrazjec"),
         "model" => Noun("modjelj'"),
@@ -791,7 +791,7 @@ kernel! {
         "approximate" => Adj("priblizitjeljnyj"),
         "simple" | "plain" => Adj("prostoj"),
         "complex" => Adj("slozznyj"),
-        "easy" => Adj("ljegkij"),
+        "easy" => Adj("ljgokij"),
         "difficult" => Adj("trudnyj"),
         "common" | "general" | "shared" => Adj("obszczij"),
         "special" | "specific" | "particular" => Adj("osobyj"),
@@ -1015,7 +1015,7 @@ kernel! {
         "reversed" => Adj("obratnyj"),
         "indo-european" => Adj("praindojevropjejskij"),
         "proto-balto-slavic" => Adj("prabaltoslavjanskij"),
-        "finite-state" => Adj("konjecznoavtomatnyj"),
+        "finite-state" => Adj("konczenoavtomatnyj"),
         "cross-linguistic" => Adj("mjezz'jazykovoj"),
         "information-theoretic" => Adj("informacionnyj"),
         "five-layer" => Adj("pjatislojnyj"),
@@ -1051,7 +1051,7 @@ kernel! {
         "matrices" => Fixed("matricy"),
 }
 
-/// Snimajet znaki citaty po §2.1 (konjecznyj `'` i vjelikuju pjervuju bukvu
+/// Snimajet znaki citaty po §2.1 (konczenyj `'` i vjelikuju pjervuju bukvu
 /// oduszevljennosti) dlja svjaznogo rusinskogo tjekstogo (§2.1: v svjaznom
 /// tjeksti znakov citaty nikogda nje jest).
 pub fn strip_citation_marks(word: &str) -> String {
@@ -1425,7 +1425,7 @@ enum VerbForm {
 }
 
 /// Rozbirajet anglijskoje slovo v malyh bukvah po szagam:
-/// 1. otobranoje jadro zakrytyh klassov i tjerminov;
+/// 1. otobranoje jadro zakrytyh klasov i tjerminov;
 /// 2. polnyj sobranyj `EnQruLexicon` v 963k zapisjev;
 /// 3. anglijskaja morfologija (`-s/-es/-ies/-ves`, `-ing`, `-ed`, `-er`, `-est`, `-ly`);
 /// 4. zapasnyj sloj: prisposobljenije napisanijego k czistomu rusinskomu `ASCII`,
@@ -1745,7 +1745,7 @@ struct TokenPiece<'a> {
     trail: &'a str,
 }
 
-/// Djelit kusok na naczaljnyje znaki, slovo i konjecznyje znaki.
+/// Djelit kusok na naczaljnyje znaki, slovo i konczenyje znaki.
 fn split_token(tok: &str) -> TokenPiece<'_> {
     let start = tok
         .char_indices()

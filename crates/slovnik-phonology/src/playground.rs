@@ -4,7 +4,7 @@
 //! granicy zaszcziszczajut `WASM` ot pjerjegruzki (`DoS`).
 //!
 //! Sintaksis (odino objavljenije v stroczci; `#` ili `//` naczinajet
-//! kommjentarij). Po porjadku: klass zvukov, otobrazzenije, pravilo bjez
+//! kommjentarij). Po porjadku: klas zvukov, otobrazzenije, pravilo bjez
 //! kontjekstogo, pravilo s kontjekstom, pravilo s opcijami i s zaprjeszczenym
 //! kontjekstom:
 //! - `class V = a, e, i, o, u`
@@ -18,11 +18,11 @@ use sound_law::{Class, Map, Program, Rule, RuleSet};
 
 use crate::psl::DerivationStep;
 
-/// Najboljszeje czislo klassov v odinoj programmi.
+/// Najboljszeje czislo klasov v odinoj programmi.
 const MAX_CLASSES: usize = 32;
 /// Najboljszeje czislo otobrazzenijev v odinoj programmi.
 const MAX_MAPS: usize = 16;
-/// Najboljszeje czislo czljenov odinogo klassogo.
+/// Najboljszeje czislo czljenov odinogo klasogo.
 const MAX_CLASS_MEMBERS: usize = 64;
 /// Najboljszeje czislo pravilov v odinoj programmi.
 const MAX_RULES: usize = 64;
@@ -50,7 +50,7 @@ pub struct PlaygroundWordResult {
 /// Polnyj rjezuljtat vypolnjenijego programmy poljzovatjeljego v pisocznici.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PlaygroundOutput {
-    /// Czislo klassov v programmi.
+    /// Czislo klasov v programmi.
     pub class_count: usize,
     /// Czislo pravilov v programmi.
     pub rule_count: usize,
@@ -58,12 +58,12 @@ pub struct PlaygroundOutput {
     pub results: Vec<PlaygroundWordResult>,
 }
 
-/// Klass zvukov iz stroczki `class`. Struktura hranit sobstvjennyje stroki, na
+/// Klas zvukov iz stroczki `class`. Struktura hranit sobstvjennyje stroki, na
 /// kotoryje potom ssylajet sja `sound_law::Class`.
 struct OwnedClass {
-    /// Nazvanije klassogo.
+    /// Nazvanije klasogo.
     name: String,
-    /// Czljeny klassogo.
+    /// Czljeny klasogo.
     members: Vec<String>,
 }
 

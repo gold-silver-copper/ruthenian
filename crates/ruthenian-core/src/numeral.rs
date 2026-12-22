@@ -1,11 +1,11 @@
 //! Czislitjeljnyje (§6): odino pravilo na kazzdyj rozrjad, bjez iskljuczenijev.
 //!
 //! **Toljko sjej modulj hranit slova, i zakony sje pozvoljajut.** Zakon
-//! `Not a dictionary` govorit o otkrytyh klassah: svjedjenije o odinom
+//! `Not a dictionary` govorit o otkrytyh klasah: svjedjenije o odinom
 //! suszczestvitjeljnom nje jest na mjesti v pakjeti, kotoryj sklonjajet kazzdoje
-//! suszczestvitjeljnoje. Czislitjeljnyje jesut *zakrytyj* klass, i jazyk jih
+//! suszczestvitjeljnoje. Czislitjeljnyje jesut *zakrytyj* klas, i jazyk jih
 //! pjerjeczisljajet cjelikom. Potomu jedinicy nizze jesut to samoje, czto tablicy
-//! okonczanijev: konjecznyj spisok, kotoryj jest ustanovil sam jazyk.
+//! okonczanijev: konczenyj spisok, kotoryj jest ustanovil sam jazyk.
 //!
 //! Kazzdoje czislo po djevjati jest postrojeno, a nje vzjato iz spiska:
 //!
@@ -21,7 +21,7 @@
 //! **Odino pravilo na rozrjad, i ni v odinom rozrjadi nje jest iskljuczenijev.**
 //!
 //! Vtoryj djesjatok jest `N` na djesjat, na osnovi jedinicy, to jest na
-//! koliczestvjennom czislitjeljnom bjez konjecznogo `j` ili `je`:
+//! koliczestvjennom czislitjeljnom bjez konczenogo `j` ili `je`:
 //!
 //! `odinnadjesjat, dvanadjesjat, trinadjesjat, czetyrnadjesjat, pjatnadjesjat, szestnadjesjat, sjedmnadjesjat, osmnadjesjat, djevjatnadjesjat`
 //!
@@ -118,7 +118,7 @@ const SCALES: [(u64, &str); 6] = [
 ];
 
 /// Sojedinitjeljnaja osnova jedinicy: koliczestvjennoje czislitjeljnoje bjez
-/// konjecznogo `j` ili `je`.
+/// konczenogo `j` ili `je`.
 ///
 /// Ju ispoljzujet toljko vtoryj djesjatok: `pjatj` + `nadjesjat` jest
 /// `pjatnadjesjat`. Djesjatoki i sotnjy prinimajut jedinicu cjeloj
@@ -456,7 +456,7 @@ fn third_declension(nom: &str, case: Case) -> String {
 /// bjez izmjenjenijego: `dvadjesjat pjerv`. Sklonjajet sja toljko `pjerv`.
 ///
 /// `nolj` dajet `noljevyj` (russkoje `нулевой`). Ot pjati po djevjatjdjesjat
-/// osnova jest koliczestvjennoje czislitjeljnoje bjez konjecznogo `j`.
+/// osnova jest koliczestvjennoje czislitjeljnoje bjez konczenogo `j`.
 /// Vtoryj djesjatok hranit `nadjesjat` po §6.3: `odinnadjesjatyj`.
 /// V sotnjah `sto` dajet `sot-`: `dvjesotyj`. Slovo szkaly dajet osnovu
 /// suszczestvitjeljnogo s `-n-` (§8.3): `dvje tysjacznyj`, `tri miljonnyj`.

@@ -426,7 +426,9 @@ fn map_slavic_suffix_to_qru(lang: &str, raw: &str) -> String {
     match norm.as_str() {
         "ость" | "ість" | "ość" => "ostj".to_owned(),
         "тель" | "ciel" => "tjelj".to_owned(),
-        "ние" | "ение" | "ание" | "ння" | "anie" | "enie" => "nije".to_owned(),
+        "ние" | "ння" => "nije".to_owned(),
+        "ение" | "ення" | "enie" => "jenije".to_owned(),
+        "ание" | "ання" | "anie" => "anije".to_owned(),
         "ство" | "цтво" | "stwo" => "stvo".to_owned(),
         "ник" | "нік" => "nik".to_owned(),
         "ица" | "иця" | "ica" => "ica".to_owned(),
@@ -474,6 +476,41 @@ fn before_suffix<'a>(stem: &'a str, suffix: &str) -> &'a str {
     }
 }
 
+/// Whether the attested word keeps the whole infinitive stem of its verb before
+/// the suffix: `мечта-тель`, `дава-лка`, but `посыл-ьный` from `посылать`.
+fn keeps_infinitive_stem(lang: &str, attested: &str, verb: &str, suffix: &str) -> bool {
+    let plain = |word: &str| -> String {
+        let key = normalize_lookup_key(lang, word.trim_matches('-'));
+        // Czech lengthens the theme vowel: `bádat`, `bádání`.
+        let short = |c| match c {
+            'á' => 'a',
+            'é' => 'e',
+            'í' => 'i',
+            'ó' => 'o',
+            'ú' | 'ů' => 'u',
+            'ý' => 'y',
+            c => c,
+        };
+        key.chars().map(short).collect()
+    };
+    let verb = plain(verb);
+    ["ть", "ти", "ць", "ці", "ć", "ti", "t"]
+        .iter()
+        .find_map(|ending| verb.strip_suffix(ending))
+        .is_some_and(|stem| {
+            stem.ends_with(|c: char| "аеёиіоуыэюяaeěiouyęą".contains(c))
+                && plain(attested).contains(&format!("{stem}{}", plain(suffix)))
+        })
+}
+
+/// Whether the attested word is its base with the last vowel, and then the suffix.
+fn keeps_final_vowel(lang: &str, attested: &str, base: &str, suffix: &str) -> bool {
+    let key = |word: &str| normalize_lookup_key(lang, word.trim_matches('-'));
+    let base = key(base);
+    base.ends_with(|c: char| "аеёиіоуыэюяaeěiouyęą".contains(c))
+        && key(attested).ends_with(&format!("{base}{}", key(suffix)))
+}
+
 /// The suffix that `suffix` stands for after the verb `base`. `-ova-` makes a
 /// verb once; added to a verb that already has it, it marks the imperfective
 /// and is `-yva-`: `obdarovatj`, `obdarovyvatj`.
@@ -514,6 +551,7 @@ fn try_replay_derivation(
     let mut prefixes: Vec<String> = Vec::new();
     let mut source_prefixes = String::new();
     let mut suffixes = Vec::new();
+    let mut first_suffix: Option<&str> = None;
     let mut stems: Vec<(String, String)> = Vec::new(); // (qru_root, raw_part)
     let mut first_stem_is_verb: Option<bool> = None;
     let mut numeral_base: Option<String> = None;
@@ -534,6 +572,7 @@ fn try_replay_derivation(
             ));
             source_prefixes.push_str(&slavic_ortho_to_ruthenian(lang, &spelling));
         } else if part.starts_with('-') && !part.ends_with('-') {
+            first_suffix.get_or_insert(part);
             suffixes.push(map_slavic_suffix_to_qru(lang, part));
         } else {
             let norm = normalize_lookup_key(lang, part);
@@ -593,16 +632,28 @@ fn try_replay_derivation(
     // Strip inflectional ending from base before attaching a suffix
     if !suffixes.is_empty() {
         // Only a verb ends in an infinitive: `matj` + `-ka` is not `m` + `ka`.
+        let whole = stems.len() == 1
+            && first_suffix
+                .is_some_and(|suffix| keeps_infinitive_stem(lang, attested, &stems[0].1, suffix));
         let verb_stem = if first_stem_is_verb == Some(true) {
-            formed
-                .strip_suffix("atj")
-                .or_else(|| formed.strip_suffix("itj"))
-                .or_else(|| formed.strip_suffix("jetj"))
-                .or_else(|| formed.strip_suffix("tj"))
+            let infinitive = formed.trim_end_matches('\'');
+            infinitive
+                .strip_suffix("tj")
+                .filter(|_| whole)
+                .or_else(|| infinitive.strip_suffix("atj"))
+                .or_else(|| infinitive.strip_suffix("itj"))
+                .or_else(|| infinitive.strip_suffix("jetj"))
+                .or_else(|| infinitive.strip_suffix("tj"))
         } else {
             None
         };
+        // `вне-шний`: a word that keeps its last vowel before the suffix has no ending.
+        let uninflected = first_stem_is_verb == Some(false)
+            && stems.len() == 1
+            && first_suffix
+                .is_some_and(|suffix| keeps_final_vowel(lang, attested, &stems[0].1, suffix));
         let base_stem = verb_stem
+            .or_else(|| Some(formed.as_str()).filter(|_| uninflected))
             .or_else(|| formed.strip_suffix("yj"))
             .or_else(|| formed.strip_suffix("ij"))
             // After a vowel `j` is a consonant of the stem (`zmija`, `zmij-ka`);
@@ -2260,6 +2311,53 @@ mod tests {
         )
         .unwrap();
         assert_eq!((word.as_str(), root.as_str()), ("stojanije", "stojatj"));
+    }
+
+    #[test]
+    fn a_suffix_keeps_the_vowel_that_its_source_keeps() {
+        for (lang, word, verb, root, suffix, expected) in [
+            (
+                "ru",
+                "мечтатель",
+                "мечта́ть",
+                "mjecztatj",
+                "-тель",
+                "mjecztatjelj",
+            ),
+            ("ru", "житель", "жить", "zzitj", "-тель", "zzitjelj"),
+            ("ru", "указание", "указа́ть", "ukazatj'", "-ние", "ukazanije"),
+            ("cs", "bádání", "bádat", "badatj", "-ní", "badani"),
+            (
+                "ru",
+                "посыльный",
+                "посыла́ть",
+                "posylatj",
+                "-ный",
+                "posylnyj",
+            ),
+            ("ru", "внешний", "вне", "vnje", "-шний", "vnjesznij"),
+            ("ru", "зимний", "зима́", "zima", "-ний", "zimnyj"),
+        ] {
+            let pos = if is_infinitive(root) { "verb" } else { "noun" };
+            let target = (root.to_owned(), pos.to_owned(), String::new());
+            let known = [(
+                (lang.to_owned(), super::normalize_lookup_key(lang, verb)),
+                vec![target],
+            )];
+            let affix = super::AffixEtymon {
+                kind: "af",
+                parts: vec![verb.to_owned(), suffix.to_owned()],
+            };
+            let replayed = super::try_replay_derivation(
+                lang,
+                "noun",
+                word,
+                &affix,
+                &known.into(),
+                &Default::default(),
+            );
+            assert_eq!(replayed.unwrap().0, expected, "{word}");
+        }
     }
 
     #[test]

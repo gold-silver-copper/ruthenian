@@ -163,7 +163,7 @@ pub enum LoanGender {
 /// Sklonjenije, kotoroje zaimstvovanije poluczajet v rusinskom jazyci (§3.2, §12.3).
 ///
 /// V rusinskom jazyci nje jest njesklonjajemyh suszczestvitjeljnyh: kazzdoje zaimstvovanije sja
-/// sklonjajet, i **strogo**, kak svoje slovo togo zze klassogo. Primjer: `nacija`, roditjeljnyj
+/// sklonjajet, i **strogo**, kak svoje slovo togo zze klasogo. Primjer: `nacija`, roditjeljnyj
 /// `nacijy`, datjeljnyj `naciji`, tvoritjeljnyj `nacijej`. Sje jest mjagkoje sklonjenije I na
 /// osnovi `naci-`, kotoraja sja konczajet glasnym (§3.5). Russkij podtip na `-ия` sja nje
 /// zaimstvujet: okonczanija jesut tje zze, czto u slovogo `zjemlja`.
@@ -222,21 +222,99 @@ fn compile_or_empty(laws: &RuleSet<'static>) -> Program<'static> {
 }
 
 /// Ubirajet znaki dolgoty i udarjenijego nad latinskimi glasnymi i ligaturami `æ`, `œ`.
+///
+/// Glasnyj s dvoma znakami (`ḗ`, `ắ`) stoit v cjelom rjadi Unicode dlja svojej bukvy, potomu tut
+/// stojat rjady, a nje pojediny bukvy.
 fn fold_latin_vowel(c: char) -> Option<char> {
     Some(match c {
-        'ā' | 'ă' | 'á' | 'à' | 'â' | 'ä' | 'Ā' | 'Ă' | 'Á' | 'À' | 'Â' | 'Ä' => 'a',
-        'ē' | 'ĕ' | 'é' | 'è' | 'ê' | 'ë' | 'Ē' | 'Ĕ' | 'É' | 'È' | 'Ê' | 'Ë' | 'æ' | 'Æ' | 'œ'
-        | 'Œ' => 'e',
-        'ī' | 'ĭ' | 'í' | 'ì' | 'î' | 'ï' | 'Ī' | 'Ĭ' | 'Í' | 'Ì' | 'Î' | 'Ï' => 'i',
-        'ō' | 'ŏ' | 'ó' | 'ò' | 'ô' | 'ö' | 'Ō' | 'Ŏ' | 'Ó' | 'Ò' | 'Ô' | 'Ö' => 'o',
-        'ū' | 'ŭ' | 'ú' | 'ù' | 'û' | 'ü' | 'Ū' | 'Ŭ' | 'Ú' | 'Ù' | 'Û' | 'Ü' => 'u',
-        'ȳ' | 'ý' | 'Ȳ' | 'Ý' => 'y',
+        'ā'
+        | 'ă'
+        | 'á'
+        | 'à'
+        | 'â'
+        | 'ä'
+        | 'Ā'
+        | 'Ă'
+        | 'Á'
+        | 'À'
+        | 'Â'
+        | 'Ä'
+        | 'ã'
+        | 'Ã'
+        | 'Ạ'..='ặ' => 'a',
+        'ē'
+        | 'ĕ'
+        | 'é'
+        | 'è'
+        | 'ê'
+        | 'ë'
+        | 'Ē'
+        | 'Ĕ'
+        | 'É'
+        | 'È'
+        | 'Ê'
+        | 'Ë'
+        | 'æ'
+        | 'Æ'
+        | 'œ'
+        | 'Œ'
+        | 'Ḕ'..='ḝ'
+        | 'Ẹ'..='ệ' => 'e',
+        'ī'
+        | 'ĭ'
+        | 'í'
+        | 'ì'
+        | 'î'
+        | 'ï'
+        | 'Ī'
+        | 'Ĭ'
+        | 'Í'
+        | 'Ì'
+        | 'Î'
+        | 'Ï'
+        | 'ĩ'
+        | 'Ĩ'
+        | 'Ḭ'..='ḯ'
+        | 'Ỉ'..='ị' => 'i',
+        'ō'
+        | 'ŏ'
+        | 'ó'
+        | 'ò'
+        | 'ô'
+        | 'ö'
+        | 'Ō'
+        | 'Ŏ'
+        | 'Ó'
+        | 'Ò'
+        | 'Ô'
+        | 'Ö'
+        | 'õ'
+        | 'Õ'
+        | 'Ṍ'..='ṓ'
+        | 'Ọ'..='ợ' => 'o',
+        'ū'
+        | 'ŭ'
+        | 'ú'
+        | 'ù'
+        | 'û'
+        | 'ü'
+        | 'Ū'
+        | 'Ŭ'
+        | 'Ú'
+        | 'Ù'
+        | 'Û'
+        | 'Ü'
+        | 'ũ'
+        | 'Ũ'
+        | 'Ṳ'..='ṻ'
+        | 'Ụ'..='ự' => 'u',
+        'ȳ' | 'ý' | 'Ȳ' | 'Ý' | 'Ỳ'..='ỹ' => 'y',
         _ => return None,
     })
 }
 
 /// Primjenjajet pravila programmy po odinomu i zapisyvajet kazzdoje pravilo, kotoroje jest
-/// izmjenilo stroku. Vozvraszczajet konjecznuju stroku i spisok szagov.
+/// izmjenilo stroku. Vozvraszczajet konczenuju stroku i spisok szagov.
 ///
 /// Pravilo, kotoroje stroki nje mjenjajet, v vyvod nje popadajet: tak vyvod pokazyvajet toljko
 /// nastojaszczije szagi.
@@ -339,11 +417,17 @@ fn parse_pos_hints(pos: &str) -> PosHints {
 ///   - bjez mjetki v `pos` oduszevljennostj sja nje ugadyvajet iz okonczanija (`doktor` i `motor`
 ///     imitje odinakovoje okonczanije `-or`), potomu suszczestvitjeljnoje bjez mjetki jest
 ///     njeoduszevljennoje.
+/// - **`-ia` → `-ija`**, iz kazzdogo istocznikogo: latinskoje `historia` → `historija`,
+///   anglijskoje `utopia` → `utopija`. Tak vsje slova na `-ija` imjut odin zapis i odno
+///   sklonjenije so slovami na `-cija` i `-sija`.
 /// - Dlja njekotoryh czastjev rjeczi (nje suszczestvitjeljnyh) znaki suszczestvitjeljnogo sja nje
 ///   stavjat.
 fn apply_citation_marks(word: &str, pos: &str) -> String {
     let hints = parse_pos_hints(pos);
     let trimmed = word.trim();
+    // `i` pjerjed `-a` na konjeci imjet `j`, kak v svojih slovah: `historija`, `historijy`.
+    let glided = trimmed.strip_suffix("ia").map(|stem| format!("{stem}ija"));
+    let trimmed = glided.as_deref().unwrap_or(trimmed);
     if !hints.is_noun || !trimmed.chars().any(|c| c.is_ascii_alphabetic()) {
         return trimmed.trim_end_matches('\'').to_owned();
     }
@@ -366,7 +450,7 @@ fn apply_citation_marks(word: &str, pos: &str) -> String {
     } else if lower.ends_with("ostj") {
         format!("{bare}'")
     } else if trimmed.ends_with("j'") || trimmed.ends_with("a'") {
-        trimmed.to_owned()
+        format!("{bare}'")
     } else {
         bare.to_owned()
     };
@@ -402,19 +486,19 @@ fn apply_citation_marks(word: &str, pos: &str) -> String {
 /// | `-o`, `-u`, `-i`, `-e` | srjednij | II |
 /// | drugoj soglasnyj | muzzskoj | II |
 ///
-/// **Forma rjeszajet klass, potomu rod sljedujet iz okonczanija, a nje iz istocznika.**
+/// **Forma rjeszajet klas, potomu rod sljedujet iz okonczanija, a nje iz istocznika.**
 /// `universitet` sja konczajet prostym soglasnym; po §3.2 sje jest muzzskoj rod i sklonjenije
 /// II, hotja `universitas` imit zzenskij rod. `museum` imit muzzskoj rod i sklonjenije II po toj
 /// zze priczini, hotja latinskoje `museum` imit srjednij rod. Sje i znaczit «zaimstvovanije
-/// po prisposobljeniji sja sklonjajet kak svoje slovo svojego klassogo». Latinskij rod by trjeboval
-/// konjecznogo `j` i znakogo citaty (`universitetj'`). Sje jest slavjanskij znak na formi, cjelj
+/// po prisposobljeniji sja sklonjajet kak svoje slovo svojego klasogo». Latinskij rod by trjeboval
+/// konczenogo `j` i znakogo citaty (`universitetj'`). Sje jest slavjanskij znak na formi, cjelj
 /// kotoroj jest stojatj blizko k istoczniku.
 ///
 /// **Odino iskljuczenije jest prjedmjet, kotoryj imit pol.** Slovo dlja muzzcziny, samec
 /// zzivotnogo, slovo dlja zzenszcziny: tam rod jest svojstvo prjedmjetogo, a nje okonczanijego, i
 /// soglasovanije sljedujet za prjedmjetom. Novogo ustrojstvogo sje nje trjebujet: dva znaka §2.1
 /// uzze govoritje imjenno sje. Zaglavnaja pjervaja bukva znaczit oduszevljennostj (§3.7);
-/// konjecznyj `'` stoit tam, gdje okonczanije prjedskazyvajet njevjernyj rod (§3.2). Potomu
+/// konczenyj `'` stoit tam, gdje okonczanije prjedskazyvajet njevjernyj rod (§3.2). Potomu
 /// zaimstvovano muzzskoje slovo s polom na `-a` jest `Seneka'`, toczno kak svoje `sluga'`: po formi
 /// sklonjenije I, po soglasovaniju muzzskoj rod i oduszevljennostj; zzenskoje slovo s polom na
 /// soglasnyj jest `Madamj'` ili `Artemisj'` (sklonjenije III); a sanskritskoje `-tā` dajet
@@ -469,7 +553,7 @@ fn strip_latin_diacritics(s: &str) -> String {
 /// Zvukovyje pravila dlja latinskogo slovogo (§12.3): latinskoje pisjmo sja stanovit rusinskije
 /// bukvy.
 ///
-/// `ae`, `oe` → `e`; `qu` → `kv`; `ph` → `f`; `th` → `t`; `ch` → `h`; `rh` → `r`; `x` → `ks`;
+/// `ae`, `oe` → `e`; `qu` → `kv`; `ph` → `f`; `th` → `t`; `rh` → `r`; `ch` → `h`; `x` → `ks`;
 /// `w` → `v`; `y` → `i`; `ti` pjerjed `a`, `o`, `u` → `ci`; `c` pjerjed `e`, `i`, `y` ostavajet
 /// `c`, inaczeje `k`; odinokoje `s` mjezzdu glasnymi → `z` (`visio` → `vizija`, `rosa` → `roza`);
 /// udvojenyj soglasnyj sja piszet odin raz.
@@ -501,8 +585,8 @@ const LATIN_PHONO_LAWS: RuleSet<'static> = sound_laws! {
         lat_qu: "qu" => "kv";
         lat_ph: "ph" => "f";
         lat_th: "th" => "t";
-        lat_ch: "ch" => "h";
         lat_rh: "rh" => "r";
+        lat_ch: "ch" => "h";
         lat_x: "x" => "ks";
         lat_w: "w" => "v";
         lat_y: "y" => "i";
@@ -536,6 +620,7 @@ fn latin_program() -> &'static Program<'static> {
 /// | `-us` (vtoroje sklonjenije) | `-∅` | muzzskoj, II | `circus` → `cirk` |
 /// | `-um` (vtoroje sklonjenije) | `-um`, bjez izmjenjenijego | muzzskoj, II | `museum` → `muzeum` |
 /// | `-a` (pjervoje sklonjenije) | `-a` | zzenskij, I | `forma` → `forma` |
+/// | `-ia` | `-ija` | zzenskij, I | `historia` → `historija` |
 ///
 /// Kod znajet jeszcze tri sluczaja: `-sio`, `-xio` → `-sija`, `-ksija` (zzenskij, I); drugoje
 /// slovo trjetogo sklonjenijego dajet kosvjennuju osnovu iz roditjeljna padjezza na `-is`;
@@ -546,7 +631,7 @@ fn latin_program() -> &'static Program<'static> {
 /// Osnova jest latinskaja **kosvjennaja** osnova, a nje imjenitjeljnyj padjezz: `natio` sja
 /// zaimstvujet ot `natiōn-`, a nje ot `natio`, toczno kak slavjanskije jazyki jesut djelali
 /// vsjegda. Citatnaja forma jest `nacija`. Po prisposobljeniji zaimstvovanije sja sklonjajet kak
-/// svoje slovo svojego klassogo, i strogo ([`LoanDeclension`]).
+/// svoje slovo svojego klasogo, i strogo ([`LoanDeclension`]).
 ///
 /// Latinskoje okonczanije, kotoroje mozzno zapisatj rusinskimi bukvami, prosto ostavajet.
 /// `museum` jest `muzeum`, a nje `muzeo`: `-um` mozzno zapisatj i mozzno uznatj (russkij jazyk
@@ -685,11 +770,41 @@ pub fn adapt_latin(lemma: &str, genitive: Option<&str>, pos: &str) -> LoanAdapta
 // Greek (§12.3)
 // ---------------------------------------------------------------------------
 
+/// Osnovnaja bukva grjeczeskogo znakogo iz bloka `Greek Extended`: kazzdyj rjad togo bloka jest
+/// dlja odinoj bukvy, i ni odin znak sja nje gubit. Drugije znaki ostajut kak jesut.
+fn polytonic_base(c: char) -> char {
+    match c {
+        '\u{1F00}'..='\u{1F0F}'
+        | '\u{1F70}'..='\u{1F71}'
+        | '\u{1F80}'..='\u{1F8F}'
+        | '\u{1FB0}'..='\u{1FBC}' => 'α',
+        '\u{1F10}'..='\u{1F1F}' | '\u{1F72}'..='\u{1F73}' | '\u{1FC8}'..='\u{1FC9}' => 'ε',
+        '\u{1F20}'..='\u{1F2F}'
+        | '\u{1F74}'..='\u{1F75}'
+        | '\u{1F90}'..='\u{1F9F}'
+        | '\u{1FC2}'..='\u{1FC7}'
+        | '\u{1FCA}'..='\u{1FCC}' => 'η',
+        '\u{1F30}'..='\u{1F3F}' | '\u{1F76}'..='\u{1F77}' | '\u{1FD0}'..='\u{1FDB}' => 'ι',
+        '\u{1F40}'..='\u{1F4F}' | '\u{1F78}'..='\u{1F79}' | '\u{1FF8}'..='\u{1FF9}' => 'ο',
+        '\u{1FE4}'..='\u{1FE5}' | '\u{1FEC}' => 'ρ',
+        '\u{1F50}'..='\u{1F5F}'
+        | '\u{1F7A}'..='\u{1F7B}'
+        | '\u{1FE0}'..='\u{1FE3}'
+        | '\u{1FE6}'..='\u{1FEB}' => 'υ',
+        '\u{1F60}'..='\u{1F6F}'
+        | '\u{1F7C}'..='\u{1F7D}'
+        | '\u{1FA0}'..='\u{1FAF}'
+        | '\u{1FF2}'..='\u{1FF7}'
+        | '\u{1FFA}'..='\u{1FFC}' => 'ω',
+        other => other,
+    }
+}
+
 /// Pjerjevodit grjeczeskoje pisjmo, s kazzdym znakom pridyhanijego i udarjenijego, v prostyje
 /// latinskije bukvy. Prinimajet i grjeczeskoje slovo, kotoroje uzze jest zapisano latinicoj.
 ///
-/// `γ` pjerjed `γ`, `κ`, `ξ`, `χ` → `n`; `ου` → `u`; `υ` → `i`; `η`, `ε` → `e`; `ω` → `o`;
-/// `θ` → `t`; `φ` → `f`; `χ` → `h`; `ξ` → `ks`; `ψ` → `ps`. Ostatocznyje sostavnyje znaki sja
+/// `γ` pjerjed `γ`, `κ`, `ξ`, `χ` → `n`; `ου` → `ou`; `υ` → `y`, a po `α`, `ε`, `η`, `ω` → `u`; `η`, `ε` → `e`; `ω` → `o`;
+/// `θ` → `t`; `φ` → `f`; `χ` → `kh`; `ξ` → `ks`; `ψ` → `ps`. Ostatocznyje sostavnyje znaki sja
 /// ubirajut, cztoby bukvy digrafa (`ο` + `υ`) stojali rjadom.
 fn greek_to_roman_base(s: &str) -> String {
     let composed = crate::compose_nfd(s.trim());
@@ -704,9 +819,8 @@ fn greek_to_roman_base(s: &str) -> String {
 
     while let Some(&ch) = chars.get(i) {
         // Normalize Greek polytonic/monotonic vowels & consonants.
-        let base = match ch {
-            'α' | 'Α' | 'ά' | 'Ά' | 'ἀ' | 'ἁ' | 'ἂ' | 'ἃ' | 'ἄ' | 'ἅ' | 'ἆ' | 'ἇ' | 'ὰ' | 'ᾶ'
-            | 'ᾳ' => Some("a"),
+        let base = match polytonic_base(ch) {
+            'α' | 'Α' | 'ά' | 'Ά' => Some("a"),
             'β' | 'Β' => Some("b"),
             'γ' | 'Γ' => {
                 let next = chars.get(i + 1).copied();
@@ -717,39 +831,44 @@ fn greek_to_roman_base(s: &str) -> String {
                 }
             }
             'δ' | 'Δ' => Some("d"),
-            'ε' | 'Ε' | 'έ' | 'Έ' | 'ἐ' | 'ἑ' | 'ἒ' | 'ἓ' | 'ἔ' | 'ἕ' | 'ὲ' => {
-                Some("e")
-            }
+            'ε' | 'Ε' | 'έ' | 'Έ' => Some("e"),
             'ζ' | 'Ζ' => Some("z"),
-            'η' | 'Η' | 'ή' | 'Ή' | 'ἠ' | 'ἡ' | 'ἢ' | 'ἣ' | 'ἤ' | 'ἥ' | 'ἦ' | 'ἧ' | 'ὴ' | 'ῆ'
-            | 'ῃ' => Some("e"),
+            'η' | 'Η' | 'ή' | 'Ή' => Some("e"),
             'θ' | 'Θ' => Some("t"),
-            'ι' | 'Ι' | 'ί' | 'Ί' | 'ϊ' | 'ΐ' | 'ἰ' | 'ἱ' | 'ἲ' | 'ἳ' | 'ἴ' | 'ἵ' | 'ἶ' | 'ἷ'
-            | 'ὶ' | 'ῖ' => Some("i"),
+            'ι' | 'Ι' | 'ί' | 'Ί' | 'ϊ' | 'ΐ' => Some("i"),
             'κ' | 'Κ' => Some("k"),
             'λ' | 'Λ' => Some("l"),
             'μ' | 'Μ' => Some("m"),
             'ν' | 'Ν' => Some("n"),
             'ξ' | 'Ξ' => Some("ks"),
-            'ο' | 'Ο' | 'ό' | 'Ό' | 'ὀ' | 'ὁ' | 'ὂ' | 'ὃ' | 'ὄ' | 'ὅ' | 'ὸ' => {
-                if matches!(chars.get(i + 1), Some('υ' | 'ύ' | 'ῦ' | 'ὺ' | 'ὐ' | 'ὑ')) {
+            'ο' | 'Ο' | 'ό' | 'Ό' => {
+                if matches!(
+                    chars.get(i + 1).map(|&c| polytonic_base(c)),
+                    Some('υ' | 'ύ')
+                ) {
                     i += 1;
-                    Some("u")
+                    Some("ou")
                 } else {
                     Some("o")
                 }
             }
             'π' | 'Π' => Some("p"),
-            'ρ' | 'Ρ' | 'ῤ' | 'ῥ' => Some("r"),
+            'ρ' | 'Ρ' => Some("r"),
             'σ' | 'ς' | 'Σ' => Some("s"),
             'τ' | 'Τ' => Some("t"),
-            'υ' | 'Υ' | 'ύ' | 'Ύ' | 'ϋ' | 'ΰ' | 'ὐ' | 'ὑ' | 'ὒ' | 'ὓ' | 'ὔ' | 'ὕ' | 'ὖ' | 'ὗ'
-            | 'ὺ' | 'ῦ' => Some("i"),
+            'ϋ' | 'ΰ' => Some("y"),
+            'υ' | 'Υ' | 'ύ' | 'Ύ' => {
+                // Vtoraja czastj dvuglasnogo: `αυ`, `ευ`, `ηυ`.
+                let before = i.checked_sub(1).and_then(|k| chars.get(k));
+                match before.map(|&c| polytonic_base(c)) {
+                    Some('α' | 'Α' | 'ε' | 'Ε' | 'η' | 'Η' | 'ω' | 'Ω') => Some("u"),
+                    _ => Some("y"),
+                }
+            }
             'φ' | 'Φ' => Some("f"),
-            'χ' | 'Χ' => Some("h"),
+            'χ' | 'Χ' => Some("kh"),
             'ψ' | 'Ψ' => Some("ps"),
-            'ω' | 'Ω' | 'ώ' | 'Ώ' | 'ὠ' | 'ὡ' | 'ὢ' | 'ὣ' | 'ὤ' | 'ὥ' | 'ὦ' | 'ὧ' | 'ὼ' | 'ῶ'
-            | 'ῳ' => Some("o"),
+            'ω' | 'Ω' | 'ώ' | 'Ώ' => Some("o"),
             _ => None,
         };
         if let Some(rep) = base {
@@ -776,7 +895,10 @@ fn greek_to_roman_base(s: &str) -> String {
 ///
 /// Kod znajet jeszcze odino okonczanije: `-os` po soglasnom sja otbrasyvajet (muzzskoj, II).
 ///
-/// Bukvy: `ph` → `f`; `th` → `t`; `kh`, `ch` → `h`; `rh` → `r`; `x` → `ks`; `ou` → `u`;
+/// Latinskaja zapisj istocznika djerzzit `υ` kak `u`. Bjez `a`, `e`, `o` pjerjed soboj ono jest
+/// `y`, to jest `i`: `súmbolon` → `simbolon`, no `Eurṓpē` → `europe`, `mousikḗ` → `musike`.
+///
+/// Bukvy: `ph` → `f`; `th` → `t`; `rh` → `r`; `kh`, `ch` → `h`; `x` → `ks`; `ou` → `u`;
 /// `oie` → `oje`; `y` → `i`; `c` → `k`. Kak i latinskij nabor, sjej nabor hranit `e` istocznikogo
 /// i nje smjagczajet soglasnogo: knizznyj sloj stoit blizko k istoczniku.
 const GREEK_PHONO_LAWS: RuleSet<'static> = sound_laws! {
@@ -784,17 +906,17 @@ const GREEK_PHONO_LAWS: RuleSet<'static> = sound_laws! {
         V = ["a", "e", "i", "o", "u"];
     }
     rules {
+        gk_upsilon: "u" => "y" unless "{[a|e|o]}" _ "";
         gk_ph: "ph" => "f";
         gk_th: "th" => "t";
-        gk_kh: "{[kh|ch]}" => "h";
         gk_rh: "rh" => "r";
+        gk_kh: "{[kh|ch]}" => "h";
         gk_x: "x" => "ks";
         gk_ou: "ou" => "u";
         gk_oi_e: "oie" => "oje";
         gk_y: "y" => "i";
         gk_c: "c" => "k";
         gk_ismos: "ismos" => "izm" / "" _ "$";
-        gk_ia: "ia" => "ija" / "" _ "$";
         gk_tes: "tes" => "t" / "" _ "$";
         gk_os: "os" => "" / "{[p|b|t|d|k|g|f|v|s|z|h|m|n|l|r]}" _ "$";
     }
@@ -868,7 +990,7 @@ pub fn adapt_greek(lemma: &str, pos: &str) -> LoanAdaptation {
 /// Dolgoje `ā` sja hranit kak `Ā`, cztoby `-ā` (zzenskij rod) i `-tā` nje sovpadali s `-a`
 /// (muzzskoj rod). Drugije dolgije glasnyje sja stanovjat kratkije. `ṛ` → `ri`; `ḷ` → `li`;
 /// `ṃ` → `m`; `ḥ` → `h`; kazzdyj nosovoj soglasnyj → `n`; `ṭ`, `ḍ` → `t`, `d`; `ś` i `ṣ` →
-/// vrjemjennyj znak `Š`. Konjecznyj djefis osnovy sja ubirajet.
+/// vrjemjennyj znak `Š`. Konczenyj djefis osnovy sja ubirajet.
 fn normalize_sanskrit_iast(s: &str) -> String {
     let composed = crate::compose_nfd(s.trim().trim_end_matches('-'));
     let mut out = String::with_capacity(composed.len());
@@ -1191,7 +1313,7 @@ fn strip_modern_spelling(spelling: &str) -> String {
 /// `markjeting`).
 ///
 /// Naczaljnoje `kəm` pri napisaniji `com-` sja stanovit `kom`, a `kən` pri `con-` sja stanovit
-/// `kon`. Konjecznoje `ɪtɪŋ` pri napisaniji `-eting` sja stanovit `etɪŋ`.
+/// `kon`. Konczenoje `ɪtɪŋ` pri napisaniji `-eting` sja stanovit `etɪŋ`.
 fn refine_ipa_with_spelling(ipa_clean: &str, sp: &str) -> String {
     let mut s = ipa_clean.to_owned();
     // Initial /kəm-/ spelled `com-` -> `kom-` (internationalism prefix `com-`).
@@ -1361,10 +1483,7 @@ pub fn adapt_modern_ipa(ipa: &str, spelling: &str, pos: &str) -> LoanAdaptation 
             "Modern: unadaptable input (no supported letters)",
         );
     }
-    if verb
-        && !sanitized.contains(' ')
-        && !sanitized.ends_with("tj")
-        && !sanitized.ends_with("ti")
+    if verb && !sanitized.contains(' ') && !sanitized.ends_with("tj") && !sanitized.ends_with("ti")
     {
         let stem = sanitized
             .strip_suffix('e')
@@ -1439,7 +1558,40 @@ pub fn adapt_modern_ipa(ipa: &str, spelling: &str, pos: &str) -> LoanAdaptation 
 
 #[cfg(test)]
 mod tests {
-    use super::adapt_modern_ipa;
+    use super::{adapt_greek, adapt_latin, adapt_modern_ipa};
+
+    /// `rh` jest odna bukva `ῥ`; `r` pjerjed `χ` jest drugoje, i jego `h` ostavajet.
+    #[test]
+    fn no_greek_letter_is_lost() {
+        for (source, expected) in [
+            ("μοναρχία", "monarhija"),
+            ("monarkhia", "monarhija"),
+            ("ἱεραρχία", "ierarhija"),
+            ("ἀρχή", "arhe"),
+            ("ῥυθμός", "ritm"),
+            ("rhythmos", "ritm"),
+            ("χαρακτήρ", "harakter"),
+            // Kazzdyj glasnyj ostajet, s kazzdym znakom v obojih pisjmjenah.
+            ("Ἀρχιμήδης", "arhimedes"),
+            ("Arkhimḗdēs", "arhimedes"),
+            ("ὀλῐγᾰ́ρχης", "oligarhes"),
+            ("oligắrkhēs", "oligarhes"),
+            ("πολυφωνίᾱ", "polifonija"),
+            ("polŭphōnĭ́ā", "polifonija"),
+            ("σύμβολον", "simbolon"),
+            ("súmbolon", "simbolon"),
+            ("Εὐρώπη", "europe"),
+            ("μουσική", "musike"),
+            ("mousĭkḗ", "musike"),
+        ] {
+            assert_eq!(adapt_greek(source, "noun").ruthenian, expected, "{source}");
+        }
+        assert_eq!(
+            adapt_latin("monarchia", None, "noun").ruthenian,
+            "monarhija"
+        );
+        assert_eq!(adapt_latin("rhetorica", None, "noun").ruthenian, "retorika");
+    }
 
     #[test]
     fn modern_verbs_take_productive_infinitives() {

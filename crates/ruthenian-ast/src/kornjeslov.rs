@@ -24,7 +24,7 @@ enum RootMark {
     None,
     /// Oduszevljennostj: zaglavnaja pjervaja bukva (`Drug`).
     Animate,
-    /// Konjecznyj znak citaty `'` (`sluga'`, `noczj'`, `kostj'`).
+    /// Konczenyj znak citaty `'` (`sluga'`, `noczj'`, `kostj'`).
     Marked,
 }
 

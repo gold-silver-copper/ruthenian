@@ -66,7 +66,7 @@ fn single(c: char) -> Option<&'static Letter> {
 
 /// Czitajet rusinskuju stroku v jedinicy [`Grapheme`].
 ///
-/// `before` jest klass bukvy pjerjed toj strokoj. On jest vazzen, jako odino
+/// `before` jest klas bukvy pjerjed toj strokoj. On jest vazzen, jako odino
 /// `j` jest `ь` za soglasnym i `й` v drugih mjestah. Kto czitajet cjeluju stroku,
 /// pjerjedavajet `None`; pisatjelj pjerjedavajet nastojaszczij kontjekst, kogda
 /// on provjerjajet okno iz dvoma bukvama.
@@ -84,7 +84,7 @@ fn single(c: char) -> Option<&'static Letter> {
 /// 4. digraf iz [`DIGRAPHS`], najdlinnjejszij pjervym, bjez rozliczijego
 ///    rjegistrogo;
 /// 5. odino `j`: `ь` za soglasnym, `й` v drugih mjestah. Alfavit glasit, czto
-///    `ь` stojajet toljko za soglasnym, a `й` nikogda, potomu klass
+///    `ь` stojajet toljko za soglasnym, a `й` nikogda, potomu klas
 ///    prjedyduszczej bukvy rjeszajet to;
 /// 6. odina bukva iz tablicy;
 /// 7. njeczitajemyj znak prohodit kak njejtraljnyj. [`crate::Ruthenian::parse`]

@@ -118,7 +118,7 @@ impl Tally {
 enum Clue {
     /// Pravilo slovotvorenijego, obszczij smysl i dolgota osnovy.
     Formation(usize, Option<bool>, Option<usize>),
-    /// Sestrinskoje slovo: tocznoje napisanije, smysl, klass, dolgota, prajazyk.
+    /// Sestrinskoje slovo: tocznoje napisanije, smysl, klas, dolgota, prajazyk.
     Sister(bool, bool, bool, usize, bool),
     /// Mjezzdunarodnoje slovo: razlicije kostjaka, jego dolgota, bukva v bukvu.
     Loan(usize, usize, bool),
@@ -418,7 +418,7 @@ impl<'g> Guesser<'g> {
         for pair in found {
             *counts.entry(pair).or_default() += 1;
         }
-        // Odno napisanije mozzet bytj dvumja klassami slov: `больной`.
+        // Odno napisanije mozzet bytj dvumja klasami slov: `больной`.
         let classes: BTreeSet<&str> = self.words.iter().map(|w| w.pos.as_str()).collect();
         let mut same = Vec::new();
         for lang in langs {

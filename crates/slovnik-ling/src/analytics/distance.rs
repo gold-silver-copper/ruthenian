@@ -61,7 +61,7 @@ pub fn distance_matrix(lists: &[Vec<String>]) -> Vec<Vec<f64>> {
 }
 
 /// Provjerjajet matricu rozstojanijev: rozmjer `n × n`, nolj na diagonali,
-/// simmjetrija, konjecznyje njeotricatjeljnyje znaczenija.
+/// simmjetrija, konczenyje njeotricatjeljnyje znaczenija.
 fn valid(n: usize, d: &[Vec<f64>]) -> bool {
     d.len() == n
         && d.iter().enumerate().all(|(i, r)| {

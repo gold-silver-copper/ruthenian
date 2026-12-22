@@ -79,7 +79,7 @@
 //! | czisla | **3** | 2 | 2 | 3 | 3 |
 //! | rody | 3 | 3 | 3 | 3 | 3 |
 //! | sklonjenija suszczestvitjeljnyh | **3** | 8 | 4 | 8 | ~8 |
-//! | klassy glagolov | **6** | 16 | 13 | 5 | 10 |
+//! | klasy glagolov | **6** | 16 | 13 | 5 | 10 |
 //! | udarjenije | postojannoje, **njepisanoje** | 10 obrazjecov | podvizznoje | podvizznoje | tonovoje |
 //! | polnoje i kratkoje prilagatjeljnoje | **obje formi** | obje | obje | obje | — |
 //! | proszedszije formy glagologo | **2**, obje opisatjeljni | 1 | 1 | 3 | 4 |
@@ -98,7 +98,7 @@
 //! **Ustranjeno:** podvizznoje udarjenije, raznosklonjajemyje slova,
 //! pobocznyje padjezzi, mjagkije osnovy prilagatjeljnyh, njesklonjajemyje
 //! slova, **bjeglyj glasnyj cjelikom**, njepraviljnoje upravljenije
-//! czislitjeljnyh, klassy glagolov 7–16, i udvojenoje `n` proszedszego
+//! czislitjeljnyh, klasy glagolov 7–16, i udvojenoje `n` proszedszego
 //! stradatjeljnogo priczastijego.
 //!
 //! **Sohranjeno:** vid, oduszevljennostj, vozvratnyje glagoly, jotacija,
@@ -154,7 +154,7 @@
 //! Summa po czislam sczitajet `doma` dvazzdy. Bjez povtorjenijev mjezzdu
 //! czislami smotri [`design::PARADIGMS`].
 //!
-//! | Klass slov | Jedinstvjennoje | Dvojstvjennoje | Mnozzestvjennoje | Itogo |
+//! | Klas slov | Jedinstvjennoje | Dvojstvjennoje | Mnozzestvjennoje | Itogo |
 //! |---|---:|---:|---:|---:|
 //! | suszczestvitjeljnoje, sklonjenije II, muzzskoj rod (`dom`) | 7 | 3 | 5 | **15** |
 //! | suszczestvitjeljnoje, sklonjenije II, srjednij rod (`okno`) | 6 | 3 | 5 | **14** |
@@ -186,7 +186,7 @@
 //! vinitjeljnyj padjezz oduszevljennyh slovov (§3.7); prilagatjeljnoje v
 //! skazujemom (§4); rjad mjestoimjennyh klitikov i jih vtoroje mjesto (§5.1a,
 //! §10.1a); vozvratnoje `sja` kak svobodnaja klitika (§5.2); vid, s dvoma
-//! hranimymi klassoma (§7.2, §7.2a); opisatjeljnyje proszedszije formy (§7.1);
+//! hranimymi klasoma (§7.2, §7.2a); opisatjeljnyje proszedszije formy (§7.1);
 //! jedinstvjennyj pluskvamperfekt (§7.7); povjelitjeljnoje naklonjenije
 //! trjetogo licogo (§7.10); sjedmj slovarnyh istocznikov s urovnjami (§12.1);
 //! i sposob vosstanovljenijego s oporoj na russkij jazyk (§12.2).

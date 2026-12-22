@@ -8,7 +8,7 @@ mod distance;
 #[cfg(test)]
 mod tests;
 pub use distance::*;
-/// Tipologija: rozmjery paradigmov i avtomaty klassov.
+/// Tipologija: rozmjery paradigmov i avtomaty klasov.
 mod typology;
 pub use typology::*;
 

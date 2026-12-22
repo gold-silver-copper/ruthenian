@@ -2,7 +2,7 @@
 //! §2.1.
 //!
 //! Zakon 3: **vyvodi sostojanije; nikogda jego nje hrani.** Sjej modulj djelajet
-//! tot zakon ljegkim: rozbor sja vyczisljajet zanovo pri kazzdom vyzovi iz
+//! tot zakon ljgokim: rozbor sja vyczisljajet zanovo pri kazzdom vyzovi iz
 //! odnoj citatnoj formy i nikogda sja nje hranit v strukturi. Potomu nje
 //! suszczestvujet polje, kotoroje by otstalo ot slova.
 //!
@@ -14,7 +14,7 @@
 //! # Tri sklonjenija (§3.2)
 //!
 //! Rusinskij jazyk imit tri sklonjenija, a nje osmj, kak russkij. Russkije
-//! klassy osnov — na zadnjejazycznyj soglasnyj, na szipjaszczij, na `c` i na
+//! klasy osnov — na zadnjejazycznyj soglasnyj, na szipjaszczij, na `c` i na
 //! glasnyj — **nje jesut otdjeljnyje sklonjenija**. To jesut tje zze
 //! okonczanija s avtomaticzeskimi pravilami pisjmogo (§3.8).
 //!
@@ -49,7 +49,7 @@
 //! `zjemljy` i datjeljnyj `zjemlji` sja rozliczajetje na pisjmi, a nje v
 //! rjeczi. **Tak jest zadumano.** Rusinskij jazyk piszet morfologiju i
 //! ostavljajet slijanija czitatjelju. Tot zze vybor djelajet §2.5 dlja
-//! konjecznogo ogluszenijego i §3.9 dlja njeizmjennyh osnovov. Mjagkoje
+//! konczenogo ogluszenijego i §3.9 dlja njeizmjennyh osnovov. Mjagkoje
 //! sklonjenije, kotoroje by pisalo to, czto sja govorit, by utratilo
 //! rozliczije padjezzov, kotoroje tvjerdoje sklonjenije hranit.
 //!
@@ -171,7 +171,7 @@ pub(crate) struct Nominal {
     ///
     /// **Bjeglyj glasnyj jest ustranjen cjelikom** (§3.9), nje toljko v roditjeljnom
     /// padjezzi mnozzestvjennogo czislogo. Dva fakta jestje sdjelala polnoje
-    /// ustranjenije ljegkim. Pjervyj: roditjeljnyj padjezz mnozzestvjennogo
+    /// ustranjenije ljgokim. Pjervyj: roditjeljnyj padjezz mnozzestvjennogo
     /// czislogo jest vsjudu `-ov`, potomu okruzzenije s nuljevym okonczanijem,
     /// kotoroje jest davalo `okno` → `okon`, v paradigmi boljsze nje suszczestvujet.
     /// Vtoryj: czeredovanije, kotoroje sja ostavajet v drugih mjestah (`son`/`sna`,
@@ -205,7 +205,7 @@ pub(crate) struct Nominal {
     ///
     /// To polje jest `true` toljko dlja zaimstvovanijev srjednogo rodogo na
     /// `-i`, `-u` i inoje `-e` (§12.3: `taksi`, `kenguru`, `kafe`), kotoryje
-    /// hranjat svoj konjecznyj glasnyj v citatnoj formi, a v ostaljnyh jaczejkah
+    /// hranjat svoj konczenyj glasnyj v citatnoj formi, a v ostaljnyh jaczejkah
     /// prinimajut mjagkije okonczanija vtorogo sklonjenijego (`taksijego`,
     /// `taksija`, `taksiju`).
     pub bare_nom: bool,
@@ -220,14 +220,14 @@ impl Nominal {
     ///
     /// `None` znaczit, czto stroka sovsjem nje jest citatnaja forma: alfavit jeje
     /// nje czitajet, ona jest pusta, ili ona jest toljko okonczanije. `None`
-    /// nikogda nje znaczit *citatnaja forma, klassa kotoroj nje jest bylo vozmozzno
+    /// nikogda nje znaczit *citatnaja forma, klasa kotoroj nje jest bylo vozmozzno
     /// rjeszitj*, potomu czto tablica §3.2 jest polna dlja praviljno postrojenyh
-    /// citatnyh formov: kazzdoje okonczanije rjeszajet svoju stroku, i konjecznyj
+    /// citatnyh formov: kazzdoje okonczanije rjeszajet svoju stroku, i konczenyj
     /// `'` davajet odin bit, kotoryj dvje stroki ostavljajetje otkrytym.
     ///
     /// # Sklonjenije, tvjerdostj i rod sja czitajut iz citatnoj formy
     ///
-    /// Niczego o klassi suszczestvitjeljnogo nje jest nudzzno soobszczatj otdjeljno:
+    /// Niczego o klasi suszczestvitjeljnogo nje jest nudzzno soobszczatj otdjeljno:
     ///
     /// | Citatnaja forma sja konczajet na | Rod | Sklonjenije | Tvjerdostj |
     /// |---|---|---|---|

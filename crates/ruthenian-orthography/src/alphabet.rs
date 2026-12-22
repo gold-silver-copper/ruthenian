@@ -137,7 +137,7 @@
 //! **Pjervaja palatalizacija djejstvujet i na `c`.** `c` samo jest plod
 //! prjezznoj palatalizacijy i sja vozvraszczajet pjerjed pjerjednym glasnym:
 //! `otjec` → zvatjeljnyj `otjecze`, toczno kak starocjerkovnoslavjanskoje
-//! `otьcь` → `otьče`. To nje jest rjedkij sluczaj: jemu sljedujet cjelyj klass na
+//! `otьcь` → `otьče`. To nje jest rjedkij sluczaj: jemu sljedujet cjelyj klas na
 //! `-jec` (`otjec`, `hlopjec`, `konjec`, `kupjec`), a on jest vjelik i czast.
 //!
 //! V rusinskom jazyci **nje jest `dz`** `[dz]`. V jem jest `dzz` `[dʒ]`; to jest
@@ -194,7 +194,7 @@ pub enum Class {
     HardSign,
     /// Mjagkij znak `ь`. On stojajet toljko za soglasnym.
     SoftSign,
-    /// `й` — soglasnyj po zvuku, no on trjebujet svoj klass, jako i rjeszenije
+    /// `й` — soglasnyj po zvuku, no on trjebujet svoj klas, jako i rjeszenije
     /// czitatjeljego o `j`, i pravilo o `й` za soglasnym smotrjat na jego.
     ShortI,
 }
@@ -208,12 +208,12 @@ pub struct Letter {
     pub upper: char,
     /// Rusinskoje napisanije strocznymi bukvami: odina bukva, digraf ili `'`.
     pub latin: &'static str,
-    /// Klass bukvy dlja kontjekstnyh pravilov.
+    /// Klas bukvy dlja kontjekstnyh pravilov.
     pub class: Class,
 }
 
 /// Strojit tablicu [`LETTERS`] iz rjadov vida (strocznaja bukva, zaglavnaja
-/// bukva, rusinskoje napisanije, klass). Makros sluzzit tomu, cztoby tablica v kodi
+/// bukva, rusinskoje napisanije, klas). Makros sluzzit tomu, cztoby tablica v kodi
 /// vygljadjela kak tablica alfavitogo iz §2.1, po odinomu rjadu na bukvu.
 macro_rules! letters {
     ($(($l:literal, $u:literal, $lat:literal, $c:ident)),* $(,)?) => {
