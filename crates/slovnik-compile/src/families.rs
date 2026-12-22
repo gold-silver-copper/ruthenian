@@ -15,8 +15,9 @@ use slovnik_phonology::{adapt_greek, adapt_latin, adapt_modern_ipa, adapt_sanskr
 
 use crate::CompileError;
 use crate::compiler::CompiledLexicon;
-use crate::guess::{ACCEPT, Answer, Guesser, WORDS};
+use crate::guess::{ACCEPT, Answer, Guesser, WORDS, distance};
 use crate::layer0::Layer0Index;
+use crate::layer1::restore_cited_velar;
 use crate::model::{CompiledEntry, Layer};
 use crate::origin::{Graph, Kind, Origin, PIE, PSL, PathStep, Rel, SLAVIC, family, is_affix};
 use crate::ortho::sanitize_to_ruthenian_ascii;
@@ -610,6 +611,17 @@ fn adapted(layer0: &Layer0Index, lang: &str, form: &str, pos: &str) -> (String, 
     (sanitize_to_ruthenian_ascii(&loan.ruthenian), steps)
 }
 
+/// Vid praslavjanskogo korjenjego jest slovo, ktoroje on dal slovarju: tam uzze
+/// djejstvovali vsje zakony (`*moťi` > `mogti`). Iz njeskoljkih slov beret sja
+/// najblizzszeje k zvukovomu zakonu, a mezz ravnymi pjervyj omonim: stranica
+/// pokazyvajet jego znaczenije.
+fn nearest<'a>(words: &BTreeSet<(u32, &'a str)>, derived: &str) -> Option<&'a str> {
+    words
+        .iter()
+        .min_by_key(|(number, w)| (distance(&w.to_lowercase(), derived), *number))
+        .map(|(_, w)| *w)
+}
+
 fn short(text: &str, n: usize) -> String {
     let mut out: String = text.chars().take(n).collect();
     if text.chars().count() > n {
@@ -719,11 +731,34 @@ pub fn emit_families(
             page.map(|p| short(&p.gloss, 90)).unwrap_or_default(),
         )
     };
+    let mut given: BTreeMap<String, BTreeSet<(u32, &str)>> = BTreeMap::new();
+    for entry in entries {
+        let p = &entry.provenance;
+        if let (Layer::Layer1ProtoSlavic, Some(etymon)) = (p.layer, p.source_etymon.as_deref()) {
+            let (form, number) = etymon.split_once('#').unwrap_or((etymon, "0"));
+            given
+                .entry(crate::origin::title_key(PSL, form))
+                .or_default()
+                .insert((number.parse().unwrap_or(0), &entry.word));
+        }
+    }
+    let spelled = |lang: &str, form: &str, pos: &str| -> (String, Vec<String>) {
+        let by_law = |form: &str| adapted(&lexicon.layer0, lang, form, pos);
+        let (derived, steps) = by_law(form);
+        if lang != PSL || is_affix(form) {
+            return (derived, steps);
+        }
+        if let Some(word) = given.get(form).and_then(|words| nearest(words, &derived)) {
+            return (word.to_owned(), steps);
+        }
+        restore_cited_velar(form, &lexicon.velar_infinitives)
+            .map_or((derived, steps), |infinitive| by_law(&infinitive))
+    };
     let title = |id: &str| -> String {
         let (lang, form) = id.split_once(':').unwrap_or(("", id));
         let (word, pos, _) = describe(id);
         let shown = if lang == PSL { form.to_owned() } else { word };
-        adapted(&lexicon.layer0, lang, &shown, &pos).0
+        spelled(lang, &shown, &pos).0
     };
     let mut pages: Vec<(String, RootOut<'_>)> = families
         .words
@@ -733,7 +768,7 @@ pub fn emit_families(
             let (lang, form) = id.split_once(':').unwrap_or(("", id));
             let (word, pos, gloss) = describe(id);
             let shown = if lang == PSL { form.to_owned() } else { word };
-            let (q, s) = adapted(&lexicon.layer0, lang, &shown, &pos);
+            let (q, s) = spelled(lang, &shown, &pos);
             let deep: Vec<String> = deep_of
                 .get(id.as_str())
                 .into_iter()
@@ -1015,5 +1050,24 @@ fn root_word<'a>(entry: &'a CompiledEntry, root: &str) -> RootWord<'a> {
             _ => 'u',
         },
         q: origin.is_some_and(|o| o.clue != "source"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_root_is_written_as_the_word_it_gave() {
+        let words = BTreeSet::from([(0, "vljekti"), (0, "volokti")]);
+        assert_eq!(nearest(&words, "voloczj"), Some("volokti"));
+        assert_eq!(
+            nearest(&BTreeSet::from([(0, "Vjeprj")]), "vjeprj"),
+            Some("Vjeprj")
+        );
+        // `*reťi` "say" and `*reťi` "cut" are two verbs: the first one names the page.
+        let twins = BTreeSet::from([(2, "rjegti"), (1, "rjekti")]);
+        assert_eq!(nearest(&twins, "rjeczj"), Some("rjekti"));
+        assert_eq!(nearest(&BTreeSet::new(), "mok"), None);
     }
 }
