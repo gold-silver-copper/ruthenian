@@ -3,7 +3,7 @@
 import { articleHash, articleLabel } from './data.js';
 import { gramLabel, renderArticle, wikilinkText, WORD } from './article.js';
 import { loadGrammar, renderDoc } from './grammar.js';
-import { syntaxIssueText } from './special.js';
+import { syntax, syntaxIssueText } from './special.js';
 import { appendixHash, specialHash, t } from './strings.js';
 
 function link(ctx, word, h) {
@@ -58,7 +58,7 @@ export async function renderQuery(host, ctx, raw, sub, h) {
         { label: t('rail.syntax'), hash: specialHash('sintaksis', word), active: false },
       ]);
     }
-    const { tokens, issues } = await wasm.call('syntax_check', { sentence: word });
+    const { tokens, issues } = await syntax(ctx, 'syntax_check', word);
     host.innerHTML = `<h1 class="article-title"><span>${tokens.map(w => link(ctx,w)).join(' ')}</span></h1>
       <div class="${issues.length ? 'err-box' : 'said-box'}">${issues.length ? issues.map(i => `<div>✗ <b>${esc(tokens[i.index])}</b>: ${esc(syntaxIssueText(i.code))}</div>`).join('') : esc(t('syntax.ok'))}</div>
       <p><a class="btn" href="${specialHash('sintaksis',word)}">${esc(t('rail.syntax'))}</a></p>`;

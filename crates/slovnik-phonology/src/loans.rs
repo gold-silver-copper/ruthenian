@@ -651,7 +651,19 @@ fn latin_program() -> &'static Program<'static> {
 pub fn adapt_latin(lemma: &str, genitive: Option<&str>, pos: &str) -> LoanAdaptation {
     let trimmed = lemma.trim();
 
-    let norm = strip_latin_diacritics(trimmed);
+    let mut norm = strip_latin_diacritics(trimmed);
+    // Latinskij glagol stojit v infinitivi ili v pjervom lici: `gubernare`, `guberno` → `gubernovatj`.
+    let mut verb = false;
+    if pos.split_whitespace().next() == Some("verb") {
+        let endings = ["are", "ere", "ire", "ari", "eri", "iri", "eo", "io", "o"];
+        if let Some(stem) = endings
+            .iter()
+            .find_map(|end| norm.strip_suffix(end).filter(|s| s.len() > 2))
+        {
+            norm = stem.to_owned();
+            verb = true;
+        }
+    }
     if !norm.chars().any(|c| c.is_ascii_alphabetic()) {
         return LoanAdaptation::unadaptable(
             lemma,
@@ -664,7 +676,15 @@ pub fn adapt_latin(lemma: &str, genitive: Option<&str>, pos: &str) -> LoanAdapta
     // Apply phonological mapping BEFORE stripping `-us` so `c` before `u` becomes `k` (`circus` -> `cirk`).
     let (phono, mut steps) = step_program(latin_program(), &norm);
 
-    let (adapted_stem, rule_applied) = if norm.ends_with("tionem")
+    let (adapted_stem, rule_applied) = if verb {
+        let infinitive = format!("{phono}ovatj");
+        steps.push(DerivationStep {
+            rule: "latin_verb_ovatj".to_owned(),
+            before: phono.clone(),
+            after: infinitive.clone(),
+        });
+        (infinitive, "Latin verb -> -ovatj")
+    } else if norm.ends_with("tionem")
         || norm.ends_with("tio")
         || gen_norm.as_deref().is_some_and(|g| g.ends_with("tionis"))
     {

@@ -28,8 +28,9 @@ fn all_advertised_operations_are_deterministic() {
         "syllabify":{"word":"dom"},
         "ortho_convert":{"script":"ru","direction":"to_qru","text":"подъезд"},
         "mt_transduce":{"source_lang":"ru","text":"дом"},
-        "syntax_check":{"sentence":"Ja czitaju."},
-        "syntax_fix":{"sentence":"iz domogo"}
+        "syntax_lemmas":{"sentence":"Ja czitaju."},
+        "syntax_check":{"sentence":"Ja czitaju.","lexicon":{"czitatj":["verb"]}},
+        "syntax_fix":{"sentence":"iz domogo","lexicon":{"dom":["noun"]}}
     });
     let mut requests = requests.as_object().unwrap().clone();
     requests.insert("write".into(), json!({ "source": "(davatj zakon slovo)" }));
@@ -49,7 +50,10 @@ fn syntax_fix_reports_verified_repairs() {
         ("iz domogo", "iz doma"),
         ("dva doma jesut", "dva doma jestje"),
     ] {
-        let data = call("syntax_fix", json!({"sentence": sentence}));
+        let data = call(
+            "syntax_fix",
+            json!({"sentence": sentence, "lexicon": {"dom": ["noun"]}}),
+        );
         assert_eq!(data["original"], sentence);
         assert_eq!(data["fixed"], fixed);
         assert_eq!(data["changed"], true);

@@ -4,10 +4,10 @@ use std::path::{Path, PathBuf};
 
 use ruthenian_orthography::Ruthenian;
 use slovnik_interface::{
-    DECLARED_TOKENS, Source, all_lemmas, build_ui_qru_catalog, generate_strings,
+    DECLARED_TOKENS, LemmaPos, Source, all_lemmas, build_ui_qru_catalog, generate_strings,
     render_strings_json,
 };
-use slovnik_ling::check_sentence;
+use slovnik_ling::{Lexicon, Pos, check_sentence};
 use slovnik_phonology::{derive_psl, generate_ocs_doublet};
 
 fn repo_root() -> PathBuf {
@@ -216,10 +216,6 @@ fn every_phrase_passes_syntax_checker() {
     //    before a noun, or `po` + `dative plural` soft noun `slojem` vs `syntax.rs` analyzer).
     let uncovered: BTreeMap<&str, &str> = BTreeMap::from([
         (
-            "home.welcome",
-            "adverbial_before_infinitive: Dobro pozzalovatj",
-        ),
-        (
             "syntax.issue.order",
             "cited_clitics_in_list: li, by, ..., sja",
         ),
@@ -227,24 +223,18 @@ fn every_phrase_passes_syntax_checker() {
             "home.tools_morph_desc",
             "indeclinable_token_after_prep: v VASM",
         ),
-        (
-            "morph.err_build",
-            "indeclinable_token_after_prep: dlja {val}",
-        ),
-        (
-            "phon.ortho_bad_hush",
-            "substantivized_adj_after_prep: po szipjaszczih",
-        ),
-        (
-            "topbar.search_aria",
-            "oblique_plural_adj_after_prep: syntax.rs::Word::modifier checks only direct-case endings on non-kernel adjectives",
-        ),
-        (
-            "ui.conf.CognateAligned",
-            "oblique_plural_adj_after_prep: syntax.rs::Word::modifier checks only direct-case endings on non-kernel adjectives",
-        ),
     ]);
 
+    let mut lexicon = Lexicon::new();
+    for lemma in all_lemmas() {
+        let pos = match lemma.spec.pos {
+            LemmaPos::Noun => Pos::Noun,
+            LemmaPos::Adjective => Pos::Adjective,
+            LemmaPos::Verb => Pos::Verb,
+            LemmaPos::Invariable => Pos::Adverb,
+        };
+        lexicon.entry(lemma.citation).or_default().push(pos);
+    }
     let tokens: BTreeSet<&str> = DECLARED_TOKENS.iter().copied().collect();
     let mut unexpected = Vec::new();
     let mut stale_allowlist = Vec::new();
@@ -280,7 +270,7 @@ fn every_phrase_passes_syntax_checker() {
             }
         }
 
-        let report = check_sentence(&cleaned);
+        let report = check_sentence(&cleaned, &lexicon);
         if report.issues.is_empty() {
             if let Some(reason) = uncovered.get(key.as_str()) {
                 stale_allowlist.push(format!("{key} ({reason}) now passes cleanly"));
@@ -911,6 +901,8 @@ fn site_files_contain_no_unconverted_interface_literals() {
         "shift: k => g",
         "kolo ruka",
         "syntax_fix",
+        "syntax_lemmas",
+        "adverb",
         "write",
         "ast_reader",
         "orv",

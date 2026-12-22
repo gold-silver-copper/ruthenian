@@ -1324,3 +1324,24 @@ fn tense_jer_after_an_initial_cluster_is_i() {
     let one = slovnik_phonology::derive_psl("*pьjanъ").output;
     assert!(!one.contains('i'), "{one}");
 }
+
+/// Glagol iz slovarjego, kotoryj piszet liczno vrjemja, a nje infinitiv, imit rusinskij infinitiv.
+#[test]
+fn a_foreign_citation_form_of_a_verb_becomes_an_infinitive() {
+    for (lang, word, verb) in [
+        ("bg", "търся", "tjersitj"),
+        ("bg", "установя", "ustanovitj"),
+        ("bg", "напредна", "naprjednutj"),
+        ("bg", "очаквам", "oczakvatj"),
+        ("mk", "мисли", "mislitj"),
+        ("mk", "бира", "biratj"),
+        ("sk", "robiť", "robitj"),
+        ("uk", "дивитися", "divitjsja"),
+        ("la", "gubernare", "gubernovatj"),
+        ("la", "guberno", "gubernovatj"),
+        ("la", "definire", "definovatj"),
+    ] {
+        let form = slovnik_phonology::adopt(lang, word, None, None, "verb").map(|a| a.ruthenian);
+        assert_eq!(form.as_deref(), Some(verb), "{lang}:{word}");
+    }
+}

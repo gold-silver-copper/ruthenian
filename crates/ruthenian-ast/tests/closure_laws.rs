@@ -1,16 +1,46 @@
 use ruthenian_ast::*;
 use ruthenian_orthography::{Cyrillic, Ruthenian, to_cyrillic, to_latin};
-use slovnik_ling::{check_sentence, fix_sentence};
+use slovnik_ling::Lexicon;
+
+/// Slovarj iz slovov, kotoryje drjevo samo jest napisalo.
+fn lexicon(r: &RealizedText) -> Lexicon {
+    let mut out = Lexicon::new();
+    for t in &r.tokens {
+        out.entry(t.lemma.clone()).or_default().push(t.pos);
+    }
+    out
+}
+
+fn check_sentence(s: &str) -> slovnik_ling::SyntaxReport {
+    slovnik_ling::check_sentence(s, &known())
+}
+
+fn fix_sentence(s: &str) -> slovnik_ling::SyntaxFixReport {
+    slovnik_ling::fix_sentence(s, &known())
+}
+
+fn known() -> Lexicon {
+    use slovnik_ling::Pos::{Adjective, Noun, Verb};
+    [
+        ("dom", Noun),
+        ("kniga", Noun),
+        ("dobr", Adjective),
+        ("czitatj", Verb),
+    ]
+    .map(|(w, pos)| (w.to_owned(), vec![pos]))
+    .into()
+}
 
 fn assert_clean_and_idempotent(label: &str, r: &RealizedText) {
-    let report = check_sentence(&r.latin);
+    let words = lexicon(r);
+    let report = slovnik_ling::check_sentence(&r.latin, &words);
     assert!(
         report.issues.is_empty(),
         "[{label}] check_sentence failed for {:?}: {:?}",
         r.latin,
         report.issues
     );
-    let fixed = fix_sentence(&r.latin);
+    let fixed = slovnik_ling::fix_sentence(&r.latin, &words);
     assert!(
         !fixed.changed,
         "[{label}] fix_sentence mutated valid AST output {:?} -> {:?} ({:?})",

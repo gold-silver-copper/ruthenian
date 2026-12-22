@@ -420,7 +420,7 @@ mod tests {
             ["write"]
         );
         assert_eq!(
-            lex.first("pisiare", "verb")
+            lex.first("pisiovatj", "verb")
                 .unwrap()
                 .provenance
                 .attested_sources["en"],

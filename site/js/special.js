@@ -463,6 +463,20 @@ async function renderPhonologySpecial(container, ctx, param) {
   await runLoan();
 }
 
+const LEXICON_POS = { noun: 'noun', name: 'noun', adj: 'adjective', verb: 'verb', adv: 'adverb' };
+
+// The checker proposes every lemma a form could have; the dictionary keeps the real ones.
+export async function syntax(ctx, op, sentence) {
+  const wanted = Object.keys(await ctx.wasm.call('syntax_lemmas', { sentence }));
+  const lexicon = {};
+  await Promise.all(wanted.map(async (word) => {
+    const entries = await ctx.data.loadEntry(word).catch(() => []);
+    const pos = entries.map((e) => LEXICON_POS[e.pos]).filter(Boolean);
+    if (pos.length) lexicon[word] = pos;
+  }));
+  return ctx.wasm.call(op, { sentence, lexicon });
+}
+
 async function renderSyntaxSpecial(container, ctx, param) {
   const { esc } = ctx;
   // Linguistic playground preset sentences (including ungrammatical `*` contrast pairs).
@@ -552,7 +566,7 @@ async function renderSyntaxSpecial(container, ctx, param) {
     const clean = sxIn.value.trim().replace(/^\*+/, '').trim();
     if (!clean) { sxOut.innerHTML = ''; return; }
     try {
-      const res = await ctx.wasm.call('syntax_check', { sentence: clean });
+      const res = await syntax(ctx, 'syntax_check', clean);
       const issues = res.issues || [];
       const tokens = res.tokens || [];
       const bad = new Set(issues.map((it) => it.index));
@@ -566,7 +580,7 @@ async function renderSyntaxSpecial(container, ctx, param) {
         return;
       }
       const fix = msgs.length
-        ? await ctx.wasm.call('syntax_fix', { sentence: clean }).catch(() => null)
+        ? await syntax(ctx, 'syntax_fix', clean).catch(() => null)
         : null;
       const fixHtml = fix?.changed ? `
         <div class="said-box">

@@ -163,8 +163,13 @@ routes! {
     "mt_transduce" {
         source_lang: ling::EastSlavicLang, text: String, lexicon: Option<ling::TransducerLexicon>
     } => Ok(json!(ling::transduce_east_slavic(&text, source_lang, &lexicon.unwrap_or_default()))),
-    "syntax_check" { sentence: String } => Ok(json!(ling::check_sentence(&sentence))),
-    "syntax_fix" { sentence: String } => Ok(json!(ling::fix_sentence(&sentence))),
+    "syntax_lemmas" { sentence: String } => Ok(json!(ling::candidate_lemmas(&sentence))),
+    "syntax_check" { sentence: String, lexicon: ling::Lexicon } => {
+        Ok(json!(ling::check_sentence(&sentence, &lexicon)))
+    },
+    "syntax_fix" { sentence: String, lexicon: ling::Lexicon } => {
+        Ok(json!(ling::fix_sentence(&sentence, &lexicon)))
+    },
     "write" { source: String } => {
         let mut out = Vec::new();
         for node in ast::sexpr::parse(&source)? {

@@ -142,7 +142,7 @@ pub struct MorphAnalysis {
 }
 impl MorphAnalysis {
     /// Rozbor bjez priznakov.
-    fn new(lemma: &str, pos: Pos, form: &str) -> Self {
+    pub(crate) fn new(lemma: &str, pos: Pos, form: &str) -> Self {
         Self {
             lemma: lemma.into(),
             pos,

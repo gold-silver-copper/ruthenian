@@ -445,6 +445,7 @@ const UKRAINIAN_LAWS: RuleSet<'static> = sound_laws! {
         uk_soft_c: "cja" => "ca" / "" _ "$";
         uk_soft_c_final: "cj" => "c" / "" _ "$";
         uk_sk: "{c:[s|c|z]}jk" => "{c}k";
+        uk_ostj: "istj" => "ostj" / "" _ "$";
         uk_velar_adjective: "y" => "i" / "{[k|g|h]}" _ "j$";
         uk_e: "e" => "je" / "{PAIRED}" _ "";
         uk_long: "{c:CONS}{=c}ja" => "{c}ije" / "" _ "$";
@@ -672,7 +673,12 @@ pub fn lemma_ortho(lang: &str, word: &str, pos: &str) -> String {
     if pos == "adj" {
         return long_adjective(lang, slavic_ortho_to_ruthenian(lang, word));
     }
-    if pos != "verb" || !matches!(lang, "uk" | "be" | "bg" | "pl" | "cs" | "sh" | "cu") {
+    if pos != "verb"
+        || !matches!(
+            lang,
+            "uk" | "be" | "bg" | "mk" | "pl" | "cs" | "sk" | "sh" | "cu"
+        )
+    {
         return slavic_ortho_to_ruthenian(lang, word);
     }
     // The Ukrainian and Belarusian laws of vowels start from the finished infinitive.
@@ -686,8 +692,11 @@ pub fn lemma_ortho(lang: &str, word: &str, pos: &str) -> String {
         return form;
     }
     // The sanitizer trims a word-final apostrophe, so recover short s' from the source.
+    // Bolgarskoje `търся` nje imit vozvratnogo `sja`: bolgarskij i makjedonskij piszut jego otdjeljno.
+    let reflexive = !matches!(lang, "bg" | "mk");
     let base = form
         .strip_suffix("sja")
+        .filter(|_| reflexive)
         .or_else(|| form.strip_suffix("sj"))
         .or_else(|| {
             if word.trim_end().ends_with("s'") {
@@ -725,6 +734,13 @@ fn international_verb_stem(stem: &str) -> String {
     out
 }
 
+/// `ustanovlja` → `ustanov-`: `l` po gubnom jest toljko v pjervom lici.
+fn labial_without_l(stem: &str) -> &str {
+    stem.strip_suffix('l')
+        .filter(|s| s.ends_with(['b', 'p', 'v', 'm', 'f']))
+        .unwrap_or(stem)
+}
+
 /// Infinitiv drugogo jazyka dajet rusinskij konjec `-tj`, `-ti`.
 fn slavic_infinitive(lang: &str, form: &str) -> String {
     if lang == "uk" {
@@ -754,6 +770,21 @@ fn slavic_infinitive(lang: &str, form: &str) -> String {
         {
             return format!("{stem}atj");
         }
+        // `-на` jest pjervoje lico klasa `*-nǫti`; `-я` po soglasnom jest klas na `-itj`.
+        if let Some(stem) = form.strip_suffix("na").filter(|s| after_consonant(s)) {
+            return format!("{stem}nutj");
+        }
+        if let Some(stem) = form.strip_suffix("ja").filter(|s| after_consonant(s)) {
+            return format!("{}itj", labial_without_l(stem));
+        }
+    }
+    if lang == "mk" {
+        // Makjedonskij slovarj piszet trjetoje lico.
+        for (source, target) in [("a", "atj"), ("i", "itj"), ("nje", "nutj"), ("ne", "nutj")] {
+            if let Some(stem) = form.strip_suffix(source) {
+                return format!("{stem}{target}");
+            }
+        }
     }
     if lang == "be"
         && let Some(stem) = form.strip_suffix("ci")
@@ -774,7 +805,7 @@ fn slavic_infinitive(lang: &str, form: &str) -> String {
             ("zc", "sti"),
             ("c", "czj"),
         ],
-        "cs" => &[
+        "cs" | "sk" => &[
             ("ci", "czj"),
             ("ct", "czj"),
             ("ati", "atj"),
@@ -801,6 +832,7 @@ fn slavic_infinitive(lang: &str, form: &str) -> String {
         "be" => "cca",
         "pl" => "cz",
         "cs" => "t",
+        "sk" => "tj",
         "sh" | "cu" => "ti",
         _ => return form.to_owned(),
     };
