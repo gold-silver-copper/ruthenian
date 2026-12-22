@@ -118,6 +118,8 @@ pub fn sound_law_label(rule: &str) -> &'static str {
         "Naprjazzennyj jer"
     } else if starts(&["liquid_jer", "syllabic_", "tautosyllabic_"]) {
         "Jer pri plavnom"
+    } else if rule == "prothetic_j_a" {
+        "Protjeticzeskij j pjerjed a"
     } else if rule == "prothetic_j_yat" {
         "Protjeticzeskij j pjerjed jatjem"
     } else if starts(&["yat_"]) {
@@ -171,6 +173,22 @@ pub fn sound_law_label(rule: &str) -> &'static str {
         "Zapisj szipjaszczih i h"
     } else if starts(&["clean_"]) {
         "Orfograficzeskaja norma (§2)"
+    } else if starts(&["ablaut_"]) {
+        "Czeredovanije glasnyh"
+    } else if rule == "first_palatalization" {
+        "Pjervaja palatalizacija"
+    } else if rule == "affix" {
+        "Slovoobrazovanije"
+    } else if rule == "iotation" {
+        "Jotacija osnovy (§7.11)"
+    } else if rule == "theme_loss" {
+        "Otpad tjematiczeskogo glasnogo"
+    } else if rule == "stop_loss" {
+        "Uproszczenije *dl, *tl"
+    } else if rule == "double_s" {
+        "Odino s vmjesto ss"
+    } else if rule == "spelling" {
+        "Pravilo pisjmogo (§3.8)"
     } else if rule == "override" {
         "Normativnoje pravilo (§2.6)"
     } else {
@@ -410,6 +428,9 @@ pub fn normalize_psl(proto: &str) -> String {
 ///    `*je-` dajet `o-` toljko pjerjed njeszipjaszczim soglasnym i pjerjednym
 ///    glasnym: `*edinъ` → `odin`, `*elenь` → `oljenj`.
 ///    Starocjerkovnoslavjanskij jazyk hranit `je-`.
+///    Naczaljnoje `*a-` prinimajet `j` (`prothetic_j_a`): `*agoda` → `jagoda`,
+///    `*aviti` → `javitj`. Bjez `j` sutj toljko sojuz `*a`, sluzzebnyje slova s
+///    nim (`*abo`, `*aby`, `*ale`) i vosklicanije `*ax`.
 /// 5. **Mjetatjeza plavnyh v naczali slovogo** (`init_or_metathesis`,
 ///    `init_ol_metathesis`): `*orT-` → `roT-`, `*olT-` → `loT-` (`*orbota` →
 ///    `robota`, `*olkъtь` → `lokotj`).
@@ -516,6 +537,8 @@ pub const PSL_LAWS: RuleSet<'static> = sound_laws! {
             "ob(o)", "niz(o)", "vъz(o)"
         ];
         LIQUID = ["l", "r"];
+        // What follows *a in the closed class that keeps it bare.
+        BARE_A = ["le", "no", "že", "bo", "by", "če", "bьje", "šutь", "xъ", "xati", "xъkati"];
         SOFT_SON = ["ľ", "ň", "ř", "ś"];
         V_FULL = ["a", "e", "i", "o", "u", "y", "ě", "ǫ", "ę", "Ä"];
         V_FRONT = ["e", "i", "ě", "ę"];
@@ -623,6 +646,10 @@ pub const PSL_LAWS: RuleSet<'static> = sound_laws! {
         // 4. East Slavic initial *jь- > i- and *(j)e- > o- before C + front vowel (§2.6)
         init_ji_to_i: "jь" => "i" / "^" _ "{C}";
         init_je_to_o: "{[je|e]}" => "o" / "^" _ "{C_NOT_HUSH}{V_FRONT}";
+
+        // Initial *a- takes prothetic j (*agoda -> jagoda, *aviti -> javitj), but the
+        // conjunction *a, words fused with it and the exclamation *ax stay bare.
+        prothetic_j_a: "a" => "ja" / "^" _ "{C}" unless "" _ "{BARE_A}$";
 
         // 5. Initial *orT- / *olT- metathesis -> roT- / loT-
         init_or_metathesis: "or" => "ro" / "^" _ "{C}";

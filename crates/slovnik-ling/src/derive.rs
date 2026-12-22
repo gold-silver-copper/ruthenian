@@ -29,10 +29,10 @@
 //!   (§7.2). [`DerivedWord`] nje imit poljego dlja vidogo.
 //! - **`-je-` po `c`.** §8.6 trjebujet `-je-` po mjagkoj ili szipjaszczoj osnovi.
 //!   Kod znajet toljko `cz`, `sz`, `zz`; po `c`, `s`, `z` on stavit `-o-`.
-//! - **Czeredovanije `e` i `o` v korjenji.** `nositj` pri `njesti` i `tok` pri
-//!   `tjekti` jesut starogo czeredovanijego. Zapis `je` skryvajet, bylo li tam
-//!   `*e` (ono sja czeredujet) ili `*ě` (ono sja nje czeredujet), potomu kod jih
-//!   nje strojit.
+//!
+//! Czeredovanije glasnyh korjenjego (`nositj` pri `njesti`, `tok` pri `tjekti`)
+//! strojit `slovnik_phonology::grade` iz praslavjanskoj formy: zapis `je`
+//! skryvajet, byl li tam `*e` ili `*ě`.
 use crate::Pos::{self, *};
 use ruthenian_core::spelling::{Palatal, join, mutate_present_stem, palatalize};
 use ruthenian_core::{Gender, Sti, VerbLemma};
@@ -332,6 +332,30 @@ pub struct DerivedWord {
     pub step: usize,
     /// Ishodnoje slovo, toczno jako na vhodi.
     pub source: String,
+    /// Zvukovyje izmjenjenija na szvi po porjadoku. Prostoje sklejivanije nje dajet niczego.
+    #[serde(default)]
+    pub changes: Vec<SeamChange>,
+}
+/// Odino izmjenjenije na szvi: `pjek` → `pjecz` pjerjed `-jenije`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SeamChange {
+    /// Nazvanije pravila.
+    pub rule: String,
+    /// Forma pjerjed pravilom.
+    pub before: String,
+    /// Forma po pravili.
+    pub after: String,
+}
+
+/// Pribavljajet izmjenjenije, jesli pravilo jest izmjenilo formu.
+fn note(changes: &mut Vec<SeamChange>, rule: &str, before: &str, after: &str) {
+    if before != after {
+        changes.push(SeamChange {
+            rule: rule.into(),
+            before: before.into(),
+            after: after.into(),
+        });
+    }
 }
 /// Razbor slovogo na tri czasti: pristavka, korjenj, suffiks.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -349,6 +373,17 @@ pub struct Segmentation {
 fn strip<'a>(w: &'a str, endings: &[&str]) -> &'a str {
     endings.iter().find_map(|e| w.strip_suffix(e)).unwrap_or(w)
 }
+
+/// Korjenj glagola bjez tjematiczeskogo glasnogo. Jedinyj glasnyj korjenjego nje jest
+/// tjema: `kovatj` imit `kov-`, a `statj` imit `sta-`.
+fn theme_root<'a>(stem: &'a str, themes: &[&str]) -> &'a str {
+    themes
+        .iter()
+        .filter_map(|theme| stem.strip_suffix(theme))
+        .find(|root| root.contains(['a', 'e', 'i', 'o', 'u', 'y']))
+        .unwrap_or(stem)
+}
+
 /// Osnova citatnoj formy po czasti rjeczi. Suszczestvitjeljnoje tjerjajet `ja`,
 /// `je`, `a`, `o`, `e` (po szipjaszczom) ili `j`. Prilagatjeljnoje tjerjajet `yj` ili `ij`. Osnovu
 /// glagola dajet [`verb_source`]. Osnova sja nje mjenjajet v paradigmi (§2.5), potomu niczto
@@ -451,9 +486,9 @@ pub fn compound(left: &str, right: &str) -> String {
 ///
 /// - osnova snaczala tjerjajet tjematiczeskij glasnyj: `ova`, `je`, `i` ili `a`;
 /// - `-ba` stavit `j` pjerjed soboj: `boritj` → `borjba`;
-/// - korjenj na `y` poluczajet `j` pjerjed `-ok`, `-ova-`, `-i-`, `-a-`, a pjerjed
-///   `-yva-` on tjerjajet `y`: `mytj` → `myvatj`. Tak dva glasnaja nje stojajetje
-///   rjadom;
+/// - korjenj na glasnyj poluczajet `j` pjerjed `-ok`, `-ova-`, `-i-`, `-a-`, a
+///   vmjesto `-yva-` prinimajet `-va-`: `mytj` → `myvatj`, `statj` → `stavatj`.
+///   Tak dva glasnaja nje stojajetje rjadom;
 /// - glagol na `-nutj` tjerjajet `nu` (`dvignutj` → `dvigivatj`), a pjerjed
 ///   `-nije` on imit `t` svojego priczastijego: `dvignutije`;
 /// - `-nije` ot mnogoslozzna glagola na `-itj` prinimajet jotaciju nastojaszczej
@@ -502,51 +537,87 @@ fn cite_noun(mut word: String, gender: Gender, declension: u8, animate: bool) ->
 /// `-ov` i `-in`: oni imjat toljko kratkuju formu. Pravilo 1 §3.8 zamjenjajet `y`
 /// na `i` po zadnjejazycznom ili szipjaszczom soglasnom (`russ` + `-sk-` →
 /// `russkij`). Glagol poluczajet `-tj`.
-fn suffix_word(s: &str, source: Pos, target: Pos, suffix: &str) -> String {
+fn suffix_word(s: &str, source: Pos, target: Pos, suffix: &str) -> (String, Vec<SeamChange>) {
+    let mut changes = Vec::new();
+    let mut palatal = |w: &str| {
+        let soft = palatalize(w, Palatal::First);
+        note(&mut changes, "first_palatalization", w, &soft);
+        soft
+    };
     let base = if source == Verb && !s.ends_with(['a', 'e', 'i', 'o', 'u', 'y']) {
-        let front = || palatalize(s, Palatal::First);
         match suffix {
-            "nije" => join(&front(), "je"),
-            "ba" => join(&front(), "j"),
-            "i" => front(),
-            "lo" => strip(s, &["d", "t"]).to_owned(),
-            _ if suffix.starts_with("tjelj") => join(&front(), "i"),
+            "nije" => join(&palatal(s), "je"),
+            "ba" => join(&palatal(s), "j"),
+            "i" => palatal(s),
+            "lo" => {
+                let bare = strip(s, &["d", "t"]).to_owned();
+                note(&mut changes, "stop_loss", s, &bare);
+                bare
+            }
+            _ if suffix.starts_with("tjelj") => join(&palatal(s), "i"),
             _ => s.to_owned(),
         }
     } else if source == Verb {
-        let vowel = |w: &str| w.contains(['a', 'e', 'i', 'o', 'u', 'y']);
-        let root = match s.strip_suffix("nu") {
-            Some(root) if vowel(root) => root,
-            _ => strip(s, &["ova", "je", "i", "a"]),
+        let root = theme_root(s, &["nu", "ova", "je", "i", "a"]);
+        // A root that ends in its own vowel keeps it before a suffix.
+        let vocalic = root.ends_with(['a', 'e', 'i', 'o', 'u', 'y']);
+        let mut dropped = |root: &str| {
+            note(&mut changes, "theme_loss", s, root);
         };
         match suffix {
-            "nije" if s.ends_with("nu") => return format!("{s}tije"),
-            "ba" => format!("{root}j"),
-            "ok" | "ova" | "i" | "a" if root.ends_with('y') => format!("{root}j"),
-            "yva" if root.ends_with('y') => strip(root, &["y"]).into(),
-            "ok" | "yva" | "ova" | "i" | "nu" | "a" => root.to_owned(),
+            "nije" if s.ends_with("nu") => return (format!("{s}tije"), changes),
+            "ba" => {
+                dropped(root);
+                format!("{root}j")
+            }
+            "ok" | "ova" | "i" | "a" if vocalic => {
+                dropped(root);
+                format!("{root}j")
+            }
+            "yva" if vocalic => {
+                dropped(root);
+                return (format!("{root}vatj"), changes);
+            }
+            "ok" | "yva" | "ova" | "i" | "nu" | "a" => {
+                dropped(root);
+                root.to_owned()
+            }
             "nije"
                 if s.ends_with('i') && s.chars().filter(|&c| "aeiouy".contains(c)).count() > 1 =>
             {
-                join(&mutate_present_stem(strip(s, &["i"])), "je")
+                let bare = strip(s, &["i"]);
+                dropped(bare);
+                let soft = mutate_present_stem(bare);
+                note(&mut changes, "iotation", bare, &soft);
+                join(&soft, "je")
             }
             _ => s.to_owned(),
         }
     } else {
         match (s, suffix) {
-            (_, "sk" | "stvo") if s.ends_with("ss") => strip(s, &["s"]).into(),
+            (_, "sk" | "stvo") if s.ends_with("ss") => {
+                let bare = strip(s, &["s"]).to_owned();
+                note(&mut changes, "double_s", s, &bare);
+                bare
+            }
             (_, "stvo" | "nik" | "ka" | "ica" | "jec" | "iszcze" | "jek" | "jenn" | "i") => {
-                palatalize(s, Palatal::First)
+                palatal(s)
             }
             _ => s.to_owned(),
         }
     };
-    let formed = join(&base, suffix);
-    match target {
-        Adjective if !matches!(suffix, "ov" | "in") => join(&formed, "yj"),
-        Verb => join(&formed, "tj"),
+    let mut seam = |stem: &str, ending: &str| {
+        let word = join(stem, ending);
+        note(&mut changes, "spelling", &format!("{stem}{ending}"), &word);
+        word
+    };
+    let formed = seam(&base, suffix);
+    let word = match target {
+        Adjective if !matches!(suffix, "ov" | "in") => seam(&formed, "yj"),
+        Verb => seam(&formed, "tj"),
         _ => formed,
-    }
+    };
+    (word, changes)
 }
 
 /// Strojit rjad proizvodnyh slovov ot korjenja ili citatnoj formy.
@@ -589,7 +660,7 @@ pub fn generate_word_family(root: &str, pos: Pos) -> Vec<DerivedWord> {
     if s.is_empty() || !matches!(pos, Noun | Adjective | Verb) {
         return out;
     }
-    let mut emit = |word: String, target, rule: String, meaning: &str| {
+    let mut emit = |word: String, target, rule: String, meaning: &str, changes| {
         out.push(DerivedWord {
             word,
             pos: target,
@@ -597,6 +668,7 @@ pub fn generate_word_family(root: &str, pos: Pos) -> Vec<DerivedWord> {
             gloss: format!("{meaning}: {root}"),
             step: 1,
             source: root.into(),
+            changes,
         })
     };
     let prefixes = if pos == Verb {
@@ -624,7 +696,19 @@ pub fn generate_word_family(root: &str, pos: Pos) -> Vec<DerivedWord> {
             first.make_ascii_uppercase();
         }
         if word != "?" {
-            emit(word, pos, format!("{p}-"), m);
+            let mut changes = Vec::new();
+            let plain = format!(
+                "{p}{}",
+                if golyj && source.is_some() {
+                    &primary
+                } else {
+                    &cited
+                }
+            );
+            if source.is_some() {
+                note(&mut changes, "go_prefix", &plain, &word);
+            }
+            emit(word, pos, format!("{p}-"), m, changes);
         }
     }
     let noun_affixes = if pos == Verb { DEVERBAL } else { NOMINAL };
@@ -634,13 +718,9 @@ pub fn generate_word_family(root: &str, pos: Pos) -> Vec<DerivedWord> {
             DerivedAnimacy::Animate => true,
             DerivedAnimacy::Inherit => source_animate,
         };
-        let word = cite_noun(
-            suffix_word(s, pos, Noun, n.suffix),
-            n.gender,
-            n.declension,
-            animate,
-        );
-        emit(word, Noun, format!("-{}", n.suffix), n.gloss);
+        let (formed, changes) = suffix_word(s, pos, Noun, n.suffix);
+        let word = cite_noun(formed, n.gender, n.declension, animate);
+        emit(word, Noun, format!("-{}", n.suffix), n.gloss, changes);
     }
     if let Some(v) = &source {
         for (participle, rule, meaning) in [
@@ -655,8 +735,20 @@ pub fn generate_word_family(root: &str, pos: Pos) -> Vec<DerivedWord> {
                 "done",
             ),
         ] {
+            // Short verbs take `-t-` in the passive: `statyj`, not `*stanyj`.
+            let rule = if rule == "-n-" && participle.ends_with('t') {
+                "-t-"
+            } else {
+                rule
+            };
             if participle != "?" {
-                emit(join(&participle, "yj"), Adjective, rule.into(), meaning);
+                emit(
+                    join(&participle, "yj"),
+                    Adjective,
+                    rule.into(),
+                    meaning,
+                    Vec::new(),
+                );
             }
         }
     }
@@ -667,7 +759,8 @@ pub fn generate_word_family(root: &str, pos: Pos) -> Vec<DerivedWord> {
     };
     for (target, affixes) in [(Adjective, adjectival), (Verb, VERBAL)] {
         for &(a, m) in affixes {
-            emit(suffix_word(s, pos, target, a), target, format!("-{a}-"), m);
+            let (word, changes) = suffix_word(s, pos, target, a);
+            emit(word, target, format!("-{a}-"), m, changes);
         }
     }
     out
@@ -682,9 +775,7 @@ fn bare_root(word: &str) -> String {
         return bare.to_owned();
     }
     if let Some(v) = verb_source(VerbLemma::Citation(&lower)) {
-        let root = strip(&v.stem, &["ova", "nu", "je", "i", "a"]);
-        let whole = root.is_empty() || !root.contains(['a', 'e', 'i', 'o', 'u', 'y']);
-        return if whole { v.stem } else { root.to_owned() };
+        return theme_root(&v.stem, &["ova", "nu", "je", "i", "a"]).to_owned();
     }
     let root = strip(bare, &["yj", "ij", "ja", "je", "a", "o", "e"]);
     let soft = ["lja", "nja", "rja", "lje", "nje", "rje"]
@@ -749,7 +840,6 @@ pub fn derive_root(root: &str, steps: usize) -> Vec<DerivedWord> {
         None
     }
     .filter(|p| verb_source(root_lemma(&bare, p)).is_some());
-    let is_prefix = |rule: &str| !rule.starts_with('-');
 
     let mut seen = BTreeSet::new();
     let mut out: Vec<DerivedWord> = Vec::new();
@@ -762,6 +852,7 @@ pub fn derive_root(root: &str, steps: usize) -> Vec<DerivedWord> {
         rule: "-ti".into(),
         step: 1,
         source: start.clone(),
+        changes: Vec::new(),
     });
     let nouns = generate_word_family(&nominal, Noun)
         .into_iter()
@@ -782,12 +873,8 @@ pub fn derive_root(root: &str, steps: usize) -> Vec<DerivedWord> {
             } else {
                 word
             };
-            for mut d in generate_word_family(source, *pos) {
-                if path.contains(&d.rule)
-                    || (is_prefix(&d.rule) && path.iter().any(|r| is_prefix(r)))
-                    || (!is_prefix(&d.rule) && !legal_seam(word, &d.word))
-                    || !seen.insert((d.word.clone(), d.pos))
-                {
+            for mut d in legal_children(source, word, *pos, path) {
+                if !seen.insert((d.word.clone(), d.pos)) {
                     continue;
                 }
                 d.step = step;
@@ -801,6 +888,43 @@ pub fn derive_root(root: &str, steps: usize) -> Vec<DerivedWord> {
         layer = next;
     }
     out
+}
+
+/// Istina, jesli pravilo jest pristavka (`po-`), a nje suffiks (`-nije`).
+fn is_prefix(rule: &str) -> bool {
+    !rule.starts_with('-')
+}
+
+/// Djeti odinogo slovogo bjez povtornyh affiksov puti i bjez zaprjeszczenyh szvov.
+fn legal_children(source: &str, word: &str, pos: Pos, path: &[String]) -> Vec<DerivedWord> {
+    let mut children = generate_word_family(source, pos);
+    children.retain(|d| {
+        d.word != word
+            && !path.contains(&d.rule)
+            && !(is_prefix(&d.rule) && path.iter().any(|r| is_prefix(r)))
+            && (is_prefix(&d.rule) || legal_seam(word, &d.word))
+    });
+    children
+}
+
+/// Strojit odin sljedujuszczij szag djerjeva: djeti slovogo `word`, k kotoromu
+/// jest uzze doszel putj affiksov `path`. Zakony tje zze, czto v [`derive_root`].
+///
+/// ```
+/// use slovnik_ling::{Pos, derive_children};
+/// let children = derive_children("pjekti", Pos::Verb, &["-ti".into()]);
+/// let baking = children.iter().find(|d| d.word == "pjeczenije").unwrap();
+/// assert_eq!(baking.changes[0].rule, "first_palatalization");
+/// let deeper = derive_children("dopjekti", Pos::Verb, &["-ti".into(), "do-".into()]);
+/// assert!(deeper.iter().all(|d| d.rule.starts_with('-')));
+/// // Slovo nje jest svoje ditja: `stojatj` + `-a-` jest opjatj `stojatj`.
+/// assert!(derive_children("stojatj", Pos::Verb, &[]).iter().all(|d| d.word != "stojatj"));
+/// ```
+pub fn derive_children(word: &str, pos: Pos, path: &[String]) -> Vec<DerivedWord> {
+    let mut seen = BTreeSet::new();
+    let mut children = legal_children(word, word, pos, path);
+    children.retain(|d| seen.insert((d.word.clone(), d.pos)));
+    children
 }
 
 /// Dopuskajet li zvuczanije nov szov suffiksa: szov nje pribavljajet dvuh glasnyh
@@ -1183,5 +1307,30 @@ mod tests {
             (s.prefix.as_str(), s.root.as_str(), s.suffix.as_str()),
             ("naj", "dobr", "jejszij")
         );
+    }
+
+    #[test]
+    fn the_only_vowel_of_a_root_is_not_its_theme() {
+        let children = |word: &str| -> Vec<String> {
+            derive_children(word, Pos::Verb, &["-ti".into()])
+                .into_iter()
+                .map(|d| d.word)
+                .collect()
+        };
+        for (word, made, wrong) in [
+            ("statj", ["stavatj", "stanutj"], ["stok", "stitj", "stovatj"]),
+            ("pjetj", ["pjevatj", "pjenutj"], ["pyvatj", "pitj", "povatj"]),
+            ("datj", ["davatj", "danutj"], ["dyvatj", "ditj", "dok"]),
+        ] {
+            let words = children(word);
+            for w in made {
+                assert!(words.iter().any(|x| x == w), "{word}: {w} in {words:?}");
+            }
+            for w in wrong {
+                assert!(!words.iter().any(|x| x == w), "{word}: {w}");
+            }
+        }
+        assert_eq!(bare_root("kovatj"), "kov");
+        assert_eq!(bare_root("statj"), "sta");
     }
 }

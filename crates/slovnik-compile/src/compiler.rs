@@ -5,6 +5,7 @@ use std::fs::File;
 use std::io::{BufRead, BufReader};
 
 use rayon::prelude::*;
+use ruthenian_core::spelling::join;
 use slovnik_ling::{EnQruLexicon, ParadigmTable, attach_prefix, compound, segment_slavic_word};
 use slovnik_phonology::{adapt_greek, adapt_latin, adapt_modern_ipa, adapt_sanskrit, syllabify};
 
@@ -489,8 +490,8 @@ fn try_replay_derivation(
             .to_owned();
         let mut s = base_stem;
         for suf in &suffixes {
-            // Avoid double letters at trivial seam (e.g. `car` + `ica` -> `carica`, `vod` + `nyj` -> `vodnyj`)
-            s.push_str(suf);
+            // The spelling laws hold at this seam too: `stoj` + `janije` is `stojanije`.
+            s = join(&s, suf);
         }
         steps.push(format!("suffix(§8): +{} -> {s}", suffixes.join("+")));
         formed = s;
@@ -1806,12 +1807,37 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
 
     let aliases = resolve_unknown(&mut entries);
     if !rename_map.is_empty() || !aliases.is_empty() {
+        // A pointer knows only a spelling: it means the strongest homonym, so a
+        // renamed one takes it over only from weaker nouns that kept the name.
+        let kept: BTreeMap<String, Layer> = {
+            let mut kept = BTreeMap::new();
+            for ((word, pos, _), entry) in &entries {
+                if pos == "noun" {
+                    let best = kept.entry(word.clone()).or_insert(entry.provenance.layer);
+                    *best = (*best).min(entry.provenance.layer);
+                }
+            }
+            kept
+        };
+        let renamed_layers: BTreeMap<EntryKey, Layer> = rename_map
+            .iter()
+            .filter_map(|(old, name)| {
+                let key = (name.clone(), old.1.clone(), old.2.clone());
+                Some((old.clone(), entries.get(&key)?.provenance.layer))
+            })
+            .collect();
         let map_noun_name = |w: &str| -> String {
             let mut matches = rename_map
                 .range((w.to_owned(), "noun".to_owned(), String::new())..)
                 .take_while(|((word, pos, _), _)| word == w && pos == "noun");
             match (matches.next(), matches.next()) {
-                (Some((_, name)), None) => name.clone(),
+                (Some((old, name)), None)
+                    if kept.get(w).is_none_or(|layer| {
+                        renamed_layers.get(old).is_some_and(|own| own < layer)
+                    }) =>
+                {
+                    name.clone()
+                }
                 _ => w.to_owned(),
             }
         };
@@ -2012,6 +2038,27 @@ mod tests {
                 assert_eq!(got.unwrap().0, expected, "{word}");
             }
         }
+    }
+
+    #[test]
+    fn a_replayed_suffix_obeys_the_spelling_laws() {
+        let verb = ("stojatj".to_owned(), "verb".to_owned(), String::new());
+        let base = super::normalize_lookup_key("ru", "стоять");
+        let known = [(("ru".to_owned(), base), vec![verb])].into();
+        let affix = super::AffixEtymon {
+            kind: "af",
+            parts: vec!["стоять".to_owned(), "-яние".to_owned()],
+        };
+        let (word, root, _) = super::try_replay_derivation(
+            "ru",
+            "noun",
+            "стояние",
+            &affix,
+            &known,
+            &Default::default(),
+        )
+        .unwrap();
+        assert_eq!((word.as_str(), root.as_str()), ("stojanije", "stojatj"));
     }
 
     #[test]

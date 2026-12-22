@@ -72,6 +72,29 @@ fn syllables(word: &str) -> Value {
     })
 }
 
+/// Derived words whose seam changes carry the Ruthenian name of their rule.
+fn derived(words: Vec<ling::DerivedWord>) -> Value {
+    words
+        .into_iter()
+        .map(|word| {
+            let changes: Vec<Value> = word
+                .changes
+                .iter()
+                .map(|c| labelled(&c.rule, &c.before, &c.after))
+                .collect();
+            let mut row = json!(word);
+            if let Some(map) = row.as_object_mut() {
+                map.insert("changes".into(), changes.into());
+            }
+            row
+        })
+        .collect()
+}
+
+fn labelled(rule: &str, before: &str, after: &str) -> Value {
+    json!({"rule": rule, "law": ph::sound_law_label(rule), "before": before, "after": after})
+}
+
 fn derivation(trace: ph::DerivationTrace) -> Value {
     let word = &trace.output;
     // The laws that fired, named in Ruthenian, with the forms in ASCII; a
@@ -132,7 +155,24 @@ routes! {
         if !(1..=ling::MAX_ROOT_STEPS).contains(&steps) {
             return Err(format!("expected 1 <= steps <= {}", ling::MAX_ROOT_STEPS));
         }
-        Ok(json!(ling::derive_root(&root, steps)))
+        Ok(derived(ling::derive_root(&root, steps)))
+    },
+    "derive_children" { word: String, pos: Pos, path: Vec<String> } => {
+        Ok(derived(ling::derive_children(&word, pos, &path)))
+    },
+    "grade_words" { stem: String, yat: Option<ph::YatSource> } => {
+        let words = ph::grade_words(&stem, yat.unwrap_or(ph::YatSource::Unknown));
+        Ok(words
+            .into_iter()
+            .map(|word| {
+                let steps: Vec<Value> = word
+                    .steps
+                    .iter()
+                    .map(|s| labelled(&s.rule, &s.before, &s.after))
+                    .collect();
+                json!({"proto": word.proto, "affix": word.affix, "verb": word.verb, "steps": steps})
+            })
+            .collect())
     },
     "compound" { left: String, right: String } => Ok(syllables(&ling::compound(&left, &right))),
     "syllabify" { word: String } => Ok(syllables(&word)),

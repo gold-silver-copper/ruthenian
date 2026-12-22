@@ -7,7 +7,9 @@ use serde::Deserialize;
 use slovnik_ling::Pos;
 
 // Wiktextract dumps encode the page-local number as a decimal string.
-fn etymology_number<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<u32>, D::Error> {
+pub(crate) fn etymology_number<'de, D: serde::Deserializer<'de>>(
+    d: D,
+) -> Result<Option<u32>, D::Error> {
     let value = serde_json::Value::deserialize(d)?;
     Ok(value
         .as_str()

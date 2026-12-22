@@ -5,6 +5,7 @@
 import { buildLiveParadigmHtml, gramLabel, LAYER_RANK, layerBadgeClass, renderAblationStrip, wikilinkText } from './article.js';
 import { articleHash, articleLabel } from './data.js';
 import { renderKornjeslovSpecial } from './kornjeslov.js';
+import { renderRootSpecial } from './root.js';
 import { specialHash, specialKey, t } from './strings.js';
 
 const fmtFeature = (v) => gramLabel(v, true);
@@ -45,13 +46,14 @@ function validateRuthenianAscii(text) {
 }
 
 export async function renderSpecial(container, ctx, tool, param) {
-  const activeKey = ['poisk', 'sklonjenije', 'fonologija', 'sintaksis', 'kornjeslov'].includes(tool)
+  const activeKey = ['poisk', 'sklonjenije', 'fonologija', 'sintaksis', 'kornjeslov', 'korjenj'].includes(tool)
     ? tool
     : specialKey(tool);
 
   ctx.setTabs?.([
     { label: t('route.special.poisk'), hash: specialHash('poisk'), active: activeKey === 'poisk' },
     { label: t('route.special.kornjeslov'), hash: specialHash('kornjeslov'), active: activeKey === 'kornjeslov' },
+    { label: t('route.special.korjenj'), hash: specialHash('korjenj'), active: activeKey === 'korjenj' },
     { label: t('route.special.sklonjenije'), hash: specialHash('sklonjenije'), active: activeKey === 'sklonjenije' },
     { label: t('route.special.fonologija'), hash: specialHash('fonologija'), active: activeKey === 'fonologija' },
     { label: t('route.special.sintaksis'), hash: specialHash('sintaksis'), active: activeKey === 'sintaksis' },
@@ -61,6 +63,8 @@ export async function renderSpecial(container, ctx, tool, param) {
     await renderSearchSpecial(container, ctx, param);
   } else if (activeKey === 'kornjeslov') {
     await renderKornjeslovSpecial(container, ctx, param);
+  } else if (activeKey === 'korjenj') {
+    await renderRootSpecial(container, ctx, param);
   } else if (activeKey === 'sklonjenije') {
     await renderMorphologySpecial(container, ctx, param);
   } else if (activeKey === 'fonologija') {

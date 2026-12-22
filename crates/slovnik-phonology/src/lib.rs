@@ -4,6 +4,7 @@
 //! Pakjet soderzzajet:
 //! - [`psl`] — vyvod rusinskoj formy iz praslavjanskoj po zvukovym zakonam
 //!   (§2.6), zapisanym na jazyci pakjetogo `sound-law`;
+//! - [`grade`] — stupjeni glasnogo v praslavjanskom korjenji;
 //! - [`ocs_doublet`] — knizznyj dubljet (§2.6a);
 //! - [`loans`] — prisposobljenije zaimstvovanijev (§12.3);
 //! - [`commuting`] — projekcijy kommutativnogo kvadratogo v russkij, ukrainskij i
@@ -49,6 +50,8 @@ pub mod commuting;
 /// Vostocznoslavjanskoje pisjmo: ukrainskaja i bjelorusskaja kirillica v
 /// rusinskij alfavit i obratno, s provjerkoj obratimosti.
 pub mod east_slavic_ortho;
+/// Stupjeni glasnogo v korjenji: `*tekti` → `*tokъ`, `*nesti` → `*nositi`.
+pub mod grade;
 /// Prisposobljenije zaimstvovanijev iz latinska i grjeczeska jazyka, iz
 /// sanskrita i iz novym jevropjejskim jazykom (§12.3).
 pub mod loans;
@@ -72,6 +75,7 @@ pub use east_slavic_ortho::{
     RoundTripReport, be_to_ruthenian, ruthenian_to_be, ruthenian_to_uk, uk_to_ruthenian,
     verify_be_round_trip, verify_uk_round_trip,
 };
+pub use grade::{GradeWord, YatSource, grade_words, yat_source};
 pub use loans::{
     LoanAdaptation, LoanDeclension, LoanGender, adapt_greek, adapt_latin, adapt_modern_ipa,
     adapt_sanskrit,
