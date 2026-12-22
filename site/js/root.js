@@ -71,7 +71,13 @@ export async function renderRootSpecial(container, ctx, param) {
     && !(row.line ? row.line.map(rootKey) : [...family]).includes(rootKey(e.word_family_root));
   const attesting = async (row) => {
     const { word } = row;
-    for (const spelling of [word, word.charAt(0).toUpperCase() + word.slice(1)]) {
+    // The citation form of a noun (§2.1): `moczj'` keeps a mark, `mecz` drops its `-j`.
+    const cited = [word];
+    if (posKey(row.pos) === 'noun' && word.endsWith('j')) {
+      cited.push(`${word}'`);
+      if (/[csz]zj$/.test(word)) cited.push(word.slice(0, -1));
+    }
+    for (const spelling of cited.flatMap((w) => [w, w.charAt(0).toUpperCase() + w.slice(1)])) {
       const entries = await ctx.data.loadEntry(spelling).catch(() => []);
       const same = entries.filter((e) => posKey(e.pos) === posKey(row.pos)
         && !LOAN_LAYERS.includes(e.provenance.layer_short));

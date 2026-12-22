@@ -344,6 +344,16 @@ impl GrammaticalHints {
         self.unsoftened = self.unsoftened.saturating_add(other.unsoftened);
     }
 
+    /// The same evidence with the gender left out.
+    pub fn without_gender(self) -> Self {
+        Self {
+            masculine: 0,
+            feminine: 0,
+            neuter: 0,
+            ..self
+        }
+    }
+
     pub fn is_masculine(&self) -> bool {
         self.masculine > 0 && self.masculine > self.feminine && self.masculine >= self.neuter
     }
