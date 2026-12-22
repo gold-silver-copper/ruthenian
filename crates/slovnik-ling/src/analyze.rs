@@ -986,7 +986,15 @@ mod tests {
         }
         require("hotisz", "hotjetj", Pos::Verb, "present");
         for inf in [
-            "idti", "jesti", "njesti", "vjesti", "vjezti", "mogti", "pomogti", "pjekti", "tjekti",
+            "idti",
+            "jesti",
+            "njesti",
+            "vjesti",
+            "vjezti",
+            "mogti",
+            "pomogti",
+            "pjekti",
+            "tjekti",
             "bjerjegti",
         ] {
             require(inf, inf, Pos::Verb, "infinitive");

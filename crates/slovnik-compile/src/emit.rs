@@ -19,8 +19,7 @@ use crate::CompileError;
 use crate::compiler::CompiledLexicon;
 use crate::model::{CompiledEntry, Layer, Provenance, WiktextractForm};
 use crate::qru_site::{
-    SiteProvenanceOut, SiteSenseOut, catalog, failure_category_to_ruthenian,
-    lang_name_to_ruthenian, layer_to_ruthenian, pos_to_ruthenian, sanitize_etymon_ascii,
+    SiteProvenanceOut, SiteSenseOut, catalog, lang_name_to_ruthenian, layer_to_ruthenian,
     short_layer_qru, site_provenance, site_senses, source_file_to_ruthenian,
 };
 
@@ -129,18 +128,6 @@ struct SearchManifest {
 }
 
 #[derive(Debug, Serialize)]
-struct SampleEntrySummary {
-    word: String,
-    pos: String,
-    pos_qru: &'static str,
-    layer: String,
-    layer_qru: &'static str,
-    source_etymon: Option<String>,
-    gloss: String,
-    sources: Vec<String>,
-}
-
-#[derive(Debug, Serialize)]
 struct PureManifestFile {
     label_qru: String,
     sha256: Option<String>,
@@ -185,25 +172,6 @@ struct ColophonOut {
     manifest: PureManifestReport,
     layer0_loaded: BTreeMap<String, usize>,
     superset_audit: PureSupersetAudit,
-    commuting_square_summary: CommutingColophonSummary,
-    honest_english_tail_samples: Vec<SampleEntrySummary>,
-    honest_fallback_samples: Vec<SampleEntrySummary>,
-}
-
-#[derive(Debug, Serialize)]
-struct CommutingColophonSummary {
-    total_psl_entries: usize,
-    valid_ruthenian_ascii_count: usize,
-    ru_uk_pl_nonempty_count: usize,
-    ocs_doublets_generated: usize,
-    all_ru_exact_pos_aware: usize,
-    all_ru_ed1_pos_aware: usize,
-    all_ru_with_words: usize,
-    ru_uk_pl_ru_exact_pos_aware: usize,
-    ru_uk_pl_ru_ed1_pos_aware: usize,
-    ru_uk_pl_uk_exact_pos_aware: usize,
-    ru_uk_pl_uk_ed1_pos_aware: usize,
-    failure_categories: BTreeMap<String, usize>,
 }
 
 fn truncate_chars(s: &str, max_chars: usize) -> String {
@@ -366,66 +334,6 @@ pub fn emit_jsonl(out_dir: &Path, lexicon: &CompiledLexicon) -> Result<(), Compi
 
 /// Emit pure-Ruthenian `site-data/colophon.json` (deterministic — NO wall-clock timestamps!).
 pub fn emit_colophon(site_data_dir: &Path, lexicon: &CompiledLexicon) -> Result<(), CompileError> {
-    let mut en_tail_samples = Vec::new();
-    let mut fallback_samples = Vec::new();
-
-    for entry in lexicon.entries.values() {
-        let mut src_qru: Vec<String> = entry
-            .provenance
-            .attested_sources
-            .keys()
-            .map(|k| lang_name_to_ruthenian(k).to_owned())
-            .collect();
-        src_qru.sort();
-        src_qru.dedup();
-
-        if en_tail_samples.len() < 25
-            && matches!(
-                entry.provenance.layer,
-                Layer::Layer4ModernIpaLoan | Layer::Layer4ModernSpellingLoan
-            )
-        {
-            en_tail_samples.push(SampleEntrySummary {
-                word: entry.word.clone(),
-                pos: entry.pos.clone(),
-                pos_qru: pos_to_ruthenian(&entry.pos),
-                layer: entry.provenance.layer.as_str().to_owned(),
-                layer_qru: layer_to_ruthenian(entry.provenance.layer.as_str()),
-                source_etymon: entry
-                    .provenance
-                    .source_etymon
-                    .as_deref()
-                    .map(sanitize_etymon_ascii),
-                gloss: truncate_chars(&entry.first_gloss(), 80),
-                sources: src_qru.clone(),
-            });
-        }
-        if fallback_samples.len() < 25
-            && matches!(
-                entry.provenance.layer,
-                Layer::Layer5FallbackAligned | Layer::Layer5FallbackOrtho
-            )
-        {
-            fallback_samples.push(SampleEntrySummary {
-                word: entry.word.clone(),
-                pos: entry.pos.clone(),
-                pos_qru: pos_to_ruthenian(&entry.pos),
-                layer: entry.provenance.layer.as_str().to_owned(),
-                layer_qru: layer_to_ruthenian(entry.provenance.layer.as_str()),
-                source_etymon: entry
-                    .provenance
-                    .source_etymon
-                    .as_deref()
-                    .map(sanitize_etymon_ascii),
-                gloss: truncate_chars(&entry.first_gloss(), 80),
-                sources: src_qru,
-            });
-        }
-        if en_tail_samples.len() >= 25 && fallback_samples.len() >= 25 {
-            break;
-        }
-    }
-
     let manifest = PureManifestReport {
         manifest_present: lexicon.manifest.manifest_present,
         verified: lexicon.manifest.verified,
@@ -514,14 +422,6 @@ pub fn emit_colophon(site_data_dir: &Path, lexicon: &CompiledLexicon) -> Result<
         english_origin_counts,
     };
 
-    let c = &lexicon.commuting_report;
-    let mut failure_categories: BTreeMap<String, usize> = BTreeMap::new();
-    for (k, &v) in &c.failure_categories {
-        *failure_categories
-            .entry(failure_category_to_ruthenian(k))
-            .or_default() += v;
-    }
-
     let colophon = ColophonOut {
         compiler: "slovnik-kompiljator/0.1.0",
         schema_version: "2.0",
@@ -531,22 +431,6 @@ pub fn emit_colophon(site_data_dir: &Path, lexicon: &CompiledLexicon) -> Result<
         manifest,
         layer0_loaded,
         superset_audit,
-        commuting_square_summary: CommutingColophonSummary {
-            total_psl_entries: c.total_entries,
-            valid_ruthenian_ascii_count: c.valid_ruthenian_ascii_count,
-            ru_uk_pl_nonempty_count: c.ru_uk_pl_nonempty_count,
-            ocs_doublets_generated: c.ocs_doublets_generated,
-            all_ru_exact_pos_aware: c.all_entries.ru_exact_pos_aware,
-            all_ru_ed1_pos_aware: c.all_entries.ru_ed1_pos_aware,
-            all_ru_with_words: c.all_entries.ru_with_words,
-            ru_uk_pl_ru_exact_pos_aware: c.ru_uk_pl_subset.ru_exact_pos_aware,
-            ru_uk_pl_ru_ed1_pos_aware: c.ru_uk_pl_subset.ru_ed1_pos_aware,
-            ru_uk_pl_uk_exact_pos_aware: c.ru_uk_pl_subset.uk_exact_pos_aware,
-            ru_uk_pl_uk_ed1_pos_aware: c.ru_uk_pl_subset.uk_ed1_pos_aware,
-            failure_categories,
-        },
-        honest_english_tail_samples: en_tail_samples,
-        honest_fallback_samples: fallback_samples,
     };
 
     write_json_pretty(&site_data_dir.join("colophon.json"), &colophon)
@@ -728,7 +612,6 @@ pub fn emit_search_and_entry_shards(
     // Emit Pure-Ruthenian Entry Detail Shards (`site-data/entries/<prefix>.json`)
     let entries_dir = site_data_dir.join("entries");
     let all_entries: Vec<&CompiledEntry> = lexicon.entries.values().collect();
-    let en_lex = &lexicon.en_qru_lexicon;
     let families = crate::families::Families::new(&all_entries);
     let mut core_of: BTreeMap<(&str, Option<usize>, &str), Vec<usize>> = BTreeMap::new();
     for (i, concept) in lexicon.core.concepts.iter().enumerate() {
@@ -749,8 +632,8 @@ pub fn emit_search_and_entry_shards(
                 hidden_stem: e.hidden_stem,
                 word: &e.word,
                 pos: &e.pos,
-                provenance: site_provenance(&e.provenance, en_lex),
-                senses: site_senses(&e.senses, en_lex)
+                provenance: site_provenance(&e.provenance),
+                senses: site_senses(&e.senses)
                     .into_iter()
                     .filter(|s| s.glosses.iter().any(|g| !g.is_empty()))
                     .collect(),

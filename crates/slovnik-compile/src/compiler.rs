@@ -6,7 +6,7 @@ use std::io::{BufRead, BufReader};
 
 use rayon::prelude::*;
 use ruthenian_core::spelling::join;
-use slovnik_ling::{EnQruLexicon, ParadigmTable, attach_prefix, compound, segment_slavic_word};
+use slovnik_ling::{attach_prefix, compound, segment_slavic_word};
 use slovnik_phonology::{adapt_greek, adapt_latin, adapt_modern_ipa, adapt_sanskrit, syllabify};
 
 use crate::CompileError;
@@ -14,7 +14,7 @@ use crate::etym::{
     AffixEtymon, ClassicalLang, extract_affix_etymon, extract_classical_etymon, extract_psl_etymon,
 };
 use crate::layer0::{Layer0Index, load_layer0};
-use crate::layer1::{CognateRow, CommutingSquareReport, Layer1Output, merge_senses, run_layer1};
+use crate::layer1::{Layer1Output, merge_senses, run_layer1};
 use crate::manifest::{ManifestReport, verify_manifest};
 use crate::model::{
     CompiledEntry, CompiledSense, Confidence, EnglishOrigin, EntryKey, Layer, Provenance,
@@ -25,7 +25,7 @@ use crate::ortho::{
     long_adjective_citation, normalize_lookup_key, restore_velar_infinitive, same_consonants,
     sanitize_to_ruthenian_ascii, slavic_ortho_to_ruthenian,
 };
-use crate::paradigm::{extract_wiktionary_noun_pcfp, generate_entry_forms};
+use crate::paradigm::generate_entry_forms;
 use crate::raw::{
     GrammaticalHints, RawEntry, canonical_pos, extract_best_ipa, extract_grammatical_hints,
     extract_sense_glosses, is_inflectional_form_of_entry, is_sense_inflectional_form_of,
@@ -47,18 +47,11 @@ pub struct CompiledLexicon {
     pub manifest: ManifestReport,
     pub entries: BTreeMap<EntryKey, CompiledEntry>,
     pub audit: SupersetAudit,
-    pub commuting_report: CommutingSquareReport,
-    pub cognate_rows: Vec<CognateRow>,
     pub layer0: Layer0Index,
-    /// Real Wiktionary 12-cell noun paradigms extracted per language (`ru`, `uk`, `pl`) for PCFP.
-    pub wiktionary_pcfp: BTreeMap<String, Vec<ParadigmTable>>,
     /// Concept -> Ruthenian entries sharing that English concept (for colexification & §12.4 showcase).
     pub concept_map: BTreeMap<String, BTreeSet<EntryKey>>,
     /// Derivational root -> set of derived `(word, pos)` for `word_families.json`.
     pub word_families: BTreeMap<String, BTreeSet<EntryKey>>,
-    /// Full §12.4-ranked `en -> qru` lexicon built from the compiled dictionary for
-    /// procedural Ruthenian translation of all definitions, concepts, and UI strings.
-    pub en_qru_lexicon: EnQruLexicon,
     /// `(English word, part of speech)` to the headword of its leading sense,
     /// from the translation evidence (see `equivalents`).
     pub english_headwords: BTreeMap<(String, String), String>,
@@ -97,8 +90,6 @@ const SLAVIC_DUMPS: &[(&str, &str)] = &[
     ("sh", "SerboCroatian.jsonl"),
     ("bg", "Bulgarian.jsonl"),
 ];
-
-const PCFP_MAX_PER_LANG: usize = 350;
 
 /// Every spelling of a verb prefix in the source languages, with its one
 /// Ruthenian form (§8.5): `(languages, spellings, prefix)`. Each language has
@@ -1099,13 +1090,10 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
         psl_etymon_index,
         velar_infinitives,
         mut known_roots,
-        commuting_report,
-        cognate_rows,
         mut grammatical_hints,
     } = run_layer1(&config.dumps_dir, &mut layer0, config.max_entries_per_lang)?;
 
     let mut audit = SupersetAudit::default();
-    let mut wiktionary_pcfp: BTreeMap<String, Vec<ParadigmTable>> = BTreeMap::new();
     let mut word_families: BTreeMap<String, BTreeSet<EntryKey>> = BTreeMap::new();
 
     // Seed Slavic -> Ruthenian index from Layer 1 descendants
@@ -1158,16 +1146,6 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
             if is_inflectional_form_of_entry(&raw) {
                 *audit.form_of_skipped.entry(lang.to_owned()).or_default() += 1;
                 continue;
-            }
-
-            // Collect real Wiktionary noun paradigms for PCFP station (RU/UK/PL)
-            if matches!(lang, "ru" | "uk" | "pl") {
-                let pcfp_list = wiktionary_pcfp.entry(lang.to_owned()).or_default();
-                if pcfp_list.len() < PCFP_MAX_PER_LANG
-                    && let Some(tbl) = extract_wiktionary_noun_pcfp(lang, &raw)
-                {
-                    pcfp_list.push(tbl);
-                }
             }
 
             let raw_word = raw.word.trim().to_owned();
@@ -2219,7 +2197,6 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
     // 8. Build the §12.4-ranked `en -> qru` lexicon (for station and UI text)
     //    from the raw senses, then give every entry its syllables, paradigm and
     //    definitions. Each entry is enriched on its own, in parallel.
-    let en_qru_lexicon = crate::qru_site::build_en_qru_lexicon(&entries);
     // A headword is defined by its translation equivalents (see `equivalents`).
     let definitions = translation_evidence.define_all(&entries);
     let mut enriched_vec: Vec<(EntryKey, CompiledEntry)> = entries.into_iter().collect();
@@ -2247,13 +2224,9 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
         manifest,
         entries,
         audit,
-        commuting_report,
-        cognate_rows,
         layer0,
-        wiktionary_pcfp,
         concept_map,
         word_families,
-        en_qru_lexicon,
         english_headwords: definitions.english,
         withheld,
         core,

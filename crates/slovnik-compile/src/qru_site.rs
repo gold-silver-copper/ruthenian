@@ -11,94 +11,10 @@ use std::path::Path;
 use std::sync::OnceLock;
 
 use serde::Serialize;
-use slovnik_ling::{
-    EnQruLexicon, gloss_alternatives, sanitize_ruthenian_ascii, translate_en_to_qru,
-};
+use slovnik_ling::sanitize_ruthenian_ascii;
 
 use crate::CompileError;
-use crate::model::{CompiledEntry, CompiledSense, Confidence, Layer, Provenance, SourceTier};
-use crate::raw::pos_to_ling;
-
-/// Build the §12.4-ranked `en -> qru` lexicon the prose translator uses for
-/// station text. Candidates are ordered by *support class* first and §12.4 rank
-/// second: a headword whose own sense is glossed by the English word in three
-/// or more source languages (class 0) beats two (1), one (2), and finally
-/// evidence that only comes from the English dump (3).
-///
-/// Definitions do not use this table: see `equivalents`.
-pub fn build_en_qru_lexicon(
-    entries: &BTreeMap<crate::model::EntryKey, CompiledEntry>,
-) -> EnQruLexicon {
-    type Ranked = (u8, crate::model::EntryRankKey);
-
-    fn lexicon_key(en_raw: &str, entry: &CompiledEntry) -> Option<String> {
-        let key = en_raw.trim().to_ascii_lowercase();
-        let unusable = key.is_empty()
-            || key.contains(' ')
-            || key.len() > 36
-            || entry.word.contains(' ')
-            || entry.word.starts_with('-')
-            || entry.word.ends_with('-');
-        (!unusable).then_some(key)
-    }
-
-    let mut best: BTreeMap<String, (Ranked, String, slovnik_ling::Pos)> = BTreeMap::new();
-    let mut consider = |en_raw: &str, entry: &CompiledEntry, class: u8| {
-        let Some(key) = lexicon_key(en_raw, entry) else {
-            return;
-        };
-        let ranked: Ranked = (class, entry.rank_key());
-        match best.get(&key) {
-            Some((existing, _, _)) if *existing <= ranked => {}
-            _ => {
-                best.insert(key, (ranked, entry.word.clone(), pos_to_ling(&entry.pos)));
-            }
-        }
-    };
-
-    for entry in entries.values() {
-        if let Some(en_words) = entry.provenance.attested_sources.get("en") {
-            for w in en_words {
-                consider(w, entry, 3);
-            }
-        }
-        let mut slavic_idx = 0usize;
-        for sense in &entry.senses {
-            for w in &sense.english_lemmas {
-                consider(w, entry, 3);
-            }
-            let support = sense
-                .source_langs
-                .iter()
-                .filter(|l| l.as_str() != "en")
-                .count();
-            if support == 0 {
-                continue;
-            }
-            // Only a headword's leading senses may claim an English word outright;
-            // later (rarer, figurative) senses rank below every primary candidate.
-            let class = match support {
-                1 => 2u8,
-                2 => 1,
-                _ => 0,
-            } + if slavic_idx >= 2 { 4 } else { 0 };
-            for gloss in &sense.glosses {
-                for alt in gloss_alternatives(gloss) {
-                    if !alt.contains(' ') {
-                        consider(&alt, entry, class);
-                    }
-                }
-            }
-            slavic_idx += 1;
-        }
-    }
-
-    let mut lex = EnQruLexicon::new();
-    for (en, (_, qru_word, pos)) in best {
-        lex.insert(&en, &qru_word, pos);
-    }
-    lex
-}
+use crate::model::{CompiledSense, Confidence, Layer, Provenance, SourceTier};
 
 /// Usage / register labels worth showing on a merged Ruthenian sense. Grammatical
 /// tags of the *source* words (gender, case, countability, form-of…) are dropped:
@@ -176,163 +92,6 @@ pub fn confidence_to_ruthenian(conf: Confidence) -> &'static str {
         .map_or("", String::as_str)
 }
 
-pub fn failure_category_to_ruthenian(cat: &str) -> String {
-    match cat {
-        "lexical_replacement" => "Leksiczeskaja zamjena".to_owned(),
-        "cluster_simplification" => "Uproszzjenije soglasnyh".to_owned(),
-        "jer_vocalization" => "Vokalizacija jerov".to_owned(),
-        "palatalization" => "Palatalizacija".to_owned(),
-        "analogy_or_leveling" => "Morfologiczeskaja analogija".to_owned(),
-        "morphological_suffix" => "Suffiksaljnoje rozhozzdjenije".to_owned(),
-        "vowel_shift" => "Izmjenjenije glasnogo".to_owned(),
-        "orthographic_variant" => "Orfograficzeskij variant".to_owned(),
-        "other" => "Inoje rozhozzdjenije".to_owned(),
-        _ => sanitize_ruthenian_ascii(cat),
-    }
-}
-
-/// Procedurally translate a Wiktionary grammatical tag into pure Ruthenian.
-pub fn translate_tag(tag: &str, en_lex: &EnQruLexicon) -> String {
-    let lower = tag.trim().to_ascii_lowercase();
-    let ui = catalog();
-    let key = if lower == "prepositional" {
-        "locative"
-    } else {
-        &lower
-    };
-    if let Some((_, label)) = ui
-        .cases
-        .iter()
-        .chain(&ui.numbers)
-        .chain(&ui.genders)
-        .find(|(name, _)| name.eq_ignore_ascii_case(key))
-    {
-        return label.clone();
-    }
-    if let Some(label) = usage_tag_to_ruthenian(&lower) {
-        return label.to_owned();
-    }
-    let mapped = match lower.as_str() {
-        "animate" => Some("oduszjevljjennyj"),
-        "inanimate" => Some("njeoduszjevljjennyj"),
-        "perfective" => Some("sovjerszjennyj"),
-        "imperfective" => Some("njesovjerszjennyj"),
-        "transitive" => Some("pjerjehodnyj"),
-        "intransitive" => Some("njepjerjehodnyj"),
-        "reflexive" => Some("vozvratnyj"),
-        "comparative" => Some("sravnitjeljnaja stjepjenj"),
-        "superlative" => Some("prjevoszhodnaja stjepjenj"),
-        "short" | "short-form" => Some("kratkaja forma"),
-        "long" | "long-form" => Some("polnaja forma"),
-        "present" | "non-past" => Some("nastojaszczeje"),
-        "past" => Some("proszjedszeje"),
-        "future" => Some("buduszczeje"),
-        "imperative" => Some("povjelitjeljnoje"),
-        "infinitive" => Some("njeoprjedjeljennaja forma"),
-        "participle" => Some("priczastije"),
-        "diminutive" => Some("umjenjszitjeljnoje"),
-        "augmentative" => Some("uvjeliczitjeljnoje"),
-        "countable" => Some("isczisljajemyj"),
-        "uncountable" => Some("njeisczisljajemyj"),
-        "comparable" => Some("sravnimyj"),
-        "not-comparable" => Some("njesravnimyj"),
-        "relational" => Some("otnositjeljnyj"),
-        "qualitative" => Some("kaczestvjennyj"),
-        "possessive" => Some("pritjazzatjeljnyj"),
-        "form-of" => Some("proizvodnaja forma"),
-        "canonical" => Some("osnovnaja forma"),
-        "broad" => Some("szirokaja"),
-        "narrow" => Some("uzkaja"),
-        _ => None,
-    };
-    if let Some(qru) = mapped {
-        return qru.to_owned();
-    }
-    if lower.starts_with("layer") {
-        return layer_to_ruthenian(tag.trim()).to_owned();
-    }
-    let tr = translate_en_to_qru(tag, en_lex);
-    if tr.is_empty() {
-        sanitize_ruthenian_ascii(tag)
-    } else {
-        tr
-    }
-}
-
-/// Translate morphological cell names (e.g. `nom_sg`, `Nom.Sg`, `l_part_m_sg`, `1sg`)
-/// into concise pure-ASCII Ruthenian labels.
-pub fn translate_cell_name(cell: &str) -> String {
-    let lower = cell.trim().to_ascii_lowercase().replace(['.', '-'], "_");
-    if lower == "citation" {
-        return "Citatnaja".to_owned();
-    }
-    let norm = lower.replace("l_part_", "past_");
-    let norm = norm
-        .strip_prefix("pres_")
-        .or_else(|| norm.strip_prefix("nonpast_"))
-        .filter(|rest| {
-            matches!(
-                *rest,
-                "1sg" | "2sg" | "3sg" | "1du" | "2du" | "3du" | "1pl" | "2pl" | "3pl"
-            )
-        })
-        .unwrap_or(&norm);
-
-    let parts: Vec<String> = norm
-        .split('_')
-        .filter(|p| !p.is_empty())
-        .map(|p| {
-            if let Some(rest) = p
-                .strip_prefix(['1', '2', '3'])
-                .filter(|r| matches!(*r, "sg" | "du" | "pl"))
-            {
-                let person = p.chars().next().unwrap_or('1');
-                let num = match rest {
-                    "sg" => "Jed",
-                    "du" => "Dv",
-                    _ => "Mn",
-                };
-                return if norm.starts_with("imp_") {
-                    format!("{person}.{num}")
-                } else {
-                    format!("{person}-je.{num}")
-                };
-            }
-            match p {
-                "nom" => "Im".to_owned(),
-                "voc" => "Zv".to_owned(),
-                "acc" => "Vin".to_owned(),
-                "gen" => "Rod".to_owned(),
-                "abl" => "Otl".to_owned(),
-                "dat" => "Dat".to_owned(),
-                "ins" => "Tv".to_owned(),
-                "loc" | "prep" => "Mjest".to_owned(),
-                "sg" | "singular" => "Jed".to_owned(),
-                "du" | "dual" => "Dv".to_owned(),
-                "pl" | "plural" => "Mn".to_owned(),
-                "m" | "masc" | "masculine" => "M".to_owned(),
-                "f" | "fem" | "feminine" => "Zz".to_owned(),
-                "n" | "neut" | "neuter" => "Sr".to_owned(),
-                "anim" | "animate" => "Od".to_owned(),
-                "inan" | "inanimate" => "Njeod".to_owned(),
-                "short" => "Kr".to_owned(),
-                "long" => "Poln".to_owned(),
-                "comp" | "comparative" => "Sravn".to_owned(),
-                "sup" | "superlative" => "Prjev".to_owned(),
-                "imp" | "imperative" => "Pov".to_owned(),
-                "past" | "lpart" => "Prosz".to_owned(),
-                "pres" | "nonpast" => "Nast".to_owned(),
-                "part" | "participle" => "Pricz".to_owned(),
-                "act" | "active" => "Djej".to_owned(),
-                "pass" | "passive" => "Strad".to_owned(),
-                "ger" | "gerund" => "Djepr".to_owned(),
-                other => sanitize_ruthenian_ascii(other),
-            }
-        })
-        .collect();
-    parts.join(".")
-}
-
 /// Convert a language-prefixed etymon (e.g. `ru:голова`, `la:natio`, `*golvà`)
 /// into pure ASCII Ruthenian with Ruthenian language prefix and zero Cyrillic/diacritics.
 pub fn sanitize_etymon_ascii(etymon: &str) -> String {
@@ -357,13 +116,6 @@ pub fn sanitize_etymon_ascii(etymon: &str) -> String {
         }
     }
     sanitize_ruthenian_ascii(trimmed)
-}
-
-/// Render one compiler or sound-law trace step in Ruthenian: the name of the
-/// law and the forms before and after it. A step that changes nothing that can
-/// be shown, and prose that is not a pair of forms, yield nothing.
-pub fn translate_derivation_step(step: &str, _en_lex: &EnQruLexicon) -> String {
-    derivation_step(step, None)
 }
 
 fn derivation_step(step: &str, layer: Option<Layer>) -> String {
@@ -496,19 +248,6 @@ pub struct PureSenseOut {
     pub tags: Vec<String>,
 }
 
-/// Pure-Ruthenian §12.4-ranked synonym object emitted to `site-data/`.
-#[derive(Debug, Clone, Serialize)]
-pub struct PureSynonymOut {
-    pub word: String,
-    pub pos: String,
-    pub pos_qru: &'static str,
-    pub layer: String,
-    pub layer_qru: &'static str,
-    pub tier_qru: &'static str,
-    pub rank_score: u8,
-    pub shared_concept: String,
-}
-
 /// Order of the source tiers in `ui_qru.json` (`tiers`); entry shards store the index.
 pub const SITE_TIERS: [SourceTier; 4] = [
     SourceTier::Primary,
@@ -567,8 +306,8 @@ pub struct SiteSenseOut {
     pub tags: Vec<String>,
 }
 
-pub fn site_provenance(prov: &Provenance, en_lex: &EnQruLexicon) -> SiteProvenanceOut {
-    let pure = pure_provenance(prov, en_lex);
+pub fn site_provenance(prov: &Provenance) -> SiteProvenanceOut {
+    let pure = pure_provenance(prov);
     SiteProvenanceOut {
         layer: pure.layer_short,
         source_etymon: pure.source_etymon,
@@ -588,8 +327,8 @@ pub fn site_provenance(prov: &Provenance, en_lex: &EnQruLexicon) -> SiteProvenan
     }
 }
 
-pub fn site_senses(senses: &[CompiledSense], en_lex: &EnQruLexicon) -> Vec<SiteSenseOut> {
-    pure_senses(senses, en_lex)
+pub fn site_senses(senses: &[CompiledSense]) -> Vec<SiteSenseOut> {
+    pure_senses(senses)
         .into_iter()
         .zip(senses)
         .map(|(pure, sense)| SiteSenseOut {
@@ -601,7 +340,7 @@ pub fn site_senses(senses: &[CompiledSense], en_lex: &EnQruLexicon) -> Vec<SiteS
         .collect()
 }
 
-pub fn pure_provenance(prov: &Provenance, _en_lex: &EnQruLexicon) -> PureProvenanceOut {
+pub fn pure_provenance(prov: &Provenance) -> PureProvenanceOut {
     let mut source_counts: BTreeMap<String, usize> = BTreeMap::new();
     for (lang, words) in &prov.attested_sources {
         let lang_qru = lang_name_to_ruthenian(lang).to_owned();
@@ -640,7 +379,7 @@ pub fn pure_provenance(prov: &Provenance, _en_lex: &EnQruLexicon) -> PureProvena
     }
 }
 
-pub fn pure_senses(senses: &[CompiledSense], en_lex: &EnQruLexicon) -> Vec<PureSenseOut> {
+pub fn pure_senses(senses: &[CompiledSense]) -> Vec<PureSenseOut> {
     senses
         .iter()
         .map(|s| {
@@ -657,7 +396,6 @@ pub fn pure_senses(senses: &[CompiledSense], en_lex: &EnQruLexicon) -> Vec<PureS
                 .collect();
             langs.sort();
             langs.dedup();
-            let _ = en_lex;
             let mut tags: Vec<String> = s
                 .tags
                 .iter()
@@ -673,19 +411,6 @@ pub fn pure_senses(senses: &[CompiledSense], en_lex: &EnQruLexicon) -> Vec<PureS
             }
         })
         .collect()
-}
-
-/// Translate an English concept key like `"head (noun)"` into pure Ruthenian (`"golova (suszczestvitjeljnoje)"`).
-pub fn translate_concept_key(concept: &str, en_lex: &EnQruLexicon) -> String {
-    let trimmed = concept.trim();
-    if let Some((word_part, rest)) = trimmed.rsplit_once('(')
-        && let Some(pos_raw) = rest.strip_suffix(')')
-    {
-        let word_qru = translate_en_to_qru(word_part.trim(), en_lex);
-        let pos_qru = pos_to_ruthenian(pos_raw.trim());
-        return format!("{word_qru} ({pos_qru})");
-    }
-    translate_en_to_qru(trimmed, en_lex)
 }
 
 // The typology table uses English names, the dumps use their compact stems.

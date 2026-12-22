@@ -5,13 +5,11 @@ members = [
     "crates/ruthenian-grammar",
     "crates/ruthenian-orthography",
     "crates/slovnik-compile",
-    "crates/slovnik-flexion-eval",
     "crates/slovnik-interface",
     "crates/slovnik-ling",
     "crates/slovnik-phonology",
     "crates/slovnik-wasm",
 ]
-exclude = ["legacy"]
 resolver = "3"
 
 [workspace.package]

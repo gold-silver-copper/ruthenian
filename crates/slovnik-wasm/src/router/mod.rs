@@ -51,20 +51,6 @@ macro_rules! routes {
     };
 }
 
-#[derive(Deserialize)]
-#[serde(untagged)]
-enum Tokens {
-    Text(String),
-    List(Vec<String>),
-}
-impl Tokens {
-    fn words(&self) -> Vec<&str> {
-        match self {
-            Self::Text(text) => text.split_whitespace().collect(),
-            Self::List(words) => words.iter().map(String::as_str).collect(),
-        }
-    }
-}
 fn syllables(word: &str) -> Value {
     json!({
         "word": word,
@@ -147,9 +133,6 @@ routes! {
     } => conversion::loan(
         &source_lang, &lemma, genitive.as_deref(), ipa.as_deref(), pos.as_deref().unwrap_or("noun")
     ),
-    "run_rule_playground" { rules_text: String, words: Tokens } => {
-        Ok(json!(ph::run_custom_rules(&rules_text, &words.words())?))
-    },
     "generate_word_family" { root: String, pos: Pos } => Ok(json!(ling::generate_word_family(&root, pos))),
     "derive_root" { root: String, steps: usize } => {
         if !(1..=ling::MAX_ROOT_STEPS).contains(&steps) {
@@ -174,17 +157,7 @@ routes! {
             })
             .collect())
     },
-    "compound" { left: String, right: String } => Ok(syllables(&ling::compound(&left, &right))),
     "syllabify" { word: String } => Ok(syllables(&word)),
-    "generate_nonce" { seed: u64, count: usize, min_syllables: usize, max_syllables: usize } => {
-        if count > 200 || !(1..=6).contains(&min_syllables) || !(min_syllables..=6).contains(&max_syllables) {
-            return Err("expected count <= 200 and 1 <= min_syllables <= max_syllables <= 6".into());
-        }
-        Ok(json!(ph::generate_nonce_words(seed, count, min_syllables, max_syllables)))
-    },
-    "phoneme_stats" { text: String } => {
-        Ok(json!(ph::phoneme_stats(&text.split_whitespace().collect::<Vec<_>>())))
-    },
     "ortho_convert" { script: String, direction: String, text: String, mode: Option<String> } => {
         conversion::ortho(&script, &direction, &text, mode.as_deref())
     },
@@ -193,44 +166,6 @@ routes! {
     } => Ok(json!(ling::transduce_east_slavic(&text, source_lang, &lexicon.unwrap_or_default()))),
     "syntax_check" { sentence: String } => Ok(json!(ling::check_sentence(&sentence))),
     "syntax_fix" { sentence: String } => Ok(json!(ling::fix_sentence(&sentence))),
-    "clitic_place" { clause: Tokens, clitics: Tokens } => {
-        Ok(json!(ling::place_clitics(&clause.words(), &clitics.words())))
-    },
-    "generate_sentence" { seed: u64, spec: Option<ling::SentenceSpec> } => {
-        Ok(json!(ling::generate_sentence(seed, spec.unwrap_or_default())))
-    },
-    "pcfp_compute" { paradigms: Vec<ling::ParadigmTable> } => {
-        if paradigms.first().is_some_and(|p| p.cells.len() > 512) {
-            return Err("at most 512 PCFP columns".into());
-        }
-        Ok(json!(ling::compute_pcfp(&paradigms)))
-    },
-    "corpus_analyze" { text: String } => Ok(json!(ling::analyze_corpus(&text))),
-    "kwic_search" { text: String, query: String, window: Option<usize>, limit: Option<usize> } => {
-        let window = window.unwrap_or(5);
-        let limit = limit.unwrap_or(100);
-        if window > 256 || limit > 10_000 {
-            return Err("expected KWIC window <= 256 and limit <= 10000".into());
-        }
-        Ok(json!(ling::kwic_concordance(&text, &query, window, limit)))
-    },
-    "dialectometry_compute" { names: Vec<String>, lists: Vec<Vec<String>> } => {
-        if names.len() != lists.len() || !(1..=128).contains(&names.len()) {
-            return Err("expected 1..128 names and one word list per name".into());
-        }
-        let matrix = ling::distance_matrix(&lists);
-        Ok(json!({
-            "matrix": matrix, "tree": ling::neighbor_joining(&names, &matrix),
-            "points": ling::classical_mds(&names, &matrix)
-        }))
-    },
-    "typology_profile" {} => Ok(json!({
-        "profile": ling::typology_profile(), "complexity": ling::analyze_morph_complexity()
-    })),
-    "translate_en_to_qru" { text: String } => {
-        let lex = ling::EnQruLexicon::new();
-        Ok(json!({ "output": ling::translate_en_to_qru(&text, &lex) }))
-    },
     "realize_ast" {
         clause: ast::Clause<ast::Lexeme>,
         register: Option<ast::Register>,
@@ -244,29 +179,8 @@ routes! {
         };
         let realized = ast::realize_clause(&clause, &ast::DirectLexicon, &cfg);
         let check = ling::check_sentence(&realized.latin);
-        let scansion = ast::scansion_marks(&ast::scansion(&realized));
-        Ok(json!({ "realized": realized, "check": check, "scansion": scansion }))
+        Ok(json!({ "realized": realized, "check": check }))
     },
-    "optimize_meter" {
-        clause: ast::Clause<ast::Lexeme>,
-        foot: ast::Foot,
-        feet: usize,
-        rhyme_tail: Option<String>,
-        register: Option<ast::Register>,
-        script: Option<ast::Script>
-    } => {
-        if !(1..=16).contains(&feet) {
-            return Err("expected 1 <= feet <= 16".into());
-        }
-        let cfg = ast::RealizeConfig {
-            register: register.unwrap_or(ast::Register::Plain),
-            script: script.unwrap_or(ast::Script::Latin),
-            capitalize: true,
-        };
-        let spec = ast::MeterSpec { foot, feet, rhyme_tail };
-        Ok(json!(ast::optimize_meter(&clause, &ast::DirectLexicon, &cfg, &spec)))
-    },
-    "ast_showcase" {} => Ok(json!(ast::build_showcase())),
     "ast_reader" {
         register: Option<ast::Register>,
         script: Option<ast::Script>
@@ -277,46 +191,5 @@ routes! {
             capitalize: true,
         };
         Ok(json!(ast::build_reader_works(&cfg)))
-    },
-    "optimize_stanza" {
-        clauses: Vec<ast::Clause<ast::Lexeme>>,
-        foot: ast::Foot,
-        feet: usize,
-        rhyme: Option<ast::RhymeScheme>,
-        rhyme_len: Option<usize>,
-        register: Option<ast::Register>,
-        script: Option<ast::Script>
-    } => {
-        if !(1..=16).contains(&clauses.len()) {
-            return Err("expected 1 <= clauses.len() <= 16".into());
-        }
-        if !(1..=16).contains(&feet) {
-            return Err("expected 1 <= feet <= 16".into());
-        }
-        let rhyme_len = rhyme_len.unwrap_or(2);
-        if rhyme_len > 8 {
-            return Err("expected rhyme_len <= 8".into());
-        }
-        let cfg = ast::RealizeConfig {
-            register: register.unwrap_or(ast::Register::Plain),
-            script: script.unwrap_or(ast::Script::Latin),
-            capitalize: true,
-        };
-        let spec = ast::StanzaSpec {
-            foot,
-            feet,
-            rhyme: rhyme.unwrap_or(ast::RhymeScheme::None),
-            rhyme_len,
-        };
-        Ok(json!(ast::optimize_stanza(&clauses, &ast::DirectLexicon, &cfg, &spec)))
-    },
-    "kornjeslov_showcase" {} => Ok(json!(ast::build_kornjeslov_showcase())),
-    "kornjeslov_ablate" {
-        id: String,
-        skip: Vec<String>
-    } => {
-        ast::ablate_kornjeslov_root(&id, &skip)
-            .map(|r| json!(r))
-            .ok_or_else(|| format!("unknown or non-ablatable root: {id}"))
     },
 }

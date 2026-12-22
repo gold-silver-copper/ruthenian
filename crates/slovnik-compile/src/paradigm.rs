@@ -2,18 +2,14 @@
 //! and PCFP (`compute_pcfp`) paradigm table extraction for Ruthenian vs
 //! real Wiktionary Russian, Ukrainian, and Polish noun paradigms.
 
-use std::collections::BTreeMap;
-
 use ruthenian_core::{
     Animacy, Case, Gender, Number, Person, adjective, comparative, fallback, imperative,
     infinitive, l_participle, noun, past_active_participle, past_gerund, past_passive_participle,
     present_active_participle, present_gerund, present_passive_participle, short_adjective,
     superlative, verb,
 };
-use slovnik_ling::ParadigmTable;
 
 use crate::model::{CompiledEntry, WiktextractForm};
-use crate::ortho::normalize_lookup_key;
 use crate::raw::RawEntry;
 
 fn case_tag(c: Case) -> &'static str {
@@ -93,19 +89,6 @@ pub fn generate_entry_forms(entry: &CompiledEntry) -> Vec<WiktextractForm> {
         entry.gets_full_paradigm(),
         entry.hidden_stem,
     )
-}
-
-/// Generate `ruthenian-core` inflectional `forms[]` for a Ruthenian entry.
-///
-/// When `full` is `true` (all Slavic-attested, Layer 1–3, Layer 5, and
-/// IPA-attested Layer 4 entries), emits the COMPLETE paradigm (all 24
-/// Case × Number cells for nouns; full conjugation + participles + gerunds
-/// for verbs; long/short/comparative/superlative for adjectives).
-/// When `full` is `false` (pure English spelling tail), emits compact
-/// diagnostic forms to keep `slovnik-qru.jsonl` lean while every entry still
-/// carries inflected forms.
-pub fn generate_forms(lemma: &str, pos: &str, full: bool) -> Vec<WiktextractForm> {
-    forms(lemma, pos, full, None)
 }
 
 fn forms(lemma: &str, pos: &str, full: bool, hidden: Option<char>) -> Vec<WiktextractForm> {
@@ -347,106 +330,4 @@ fn forms(lemma: &str, pos: &str, full: bool, hidden: Option<char>) -> Vec<Wiktex
     }
 
     out
-}
-
-/// Build a 12-cell (6 standard Slavic cases × sg/pl) `ParadigmTable` for a
-/// Ruthenian noun so `compute_pcfp` can compare Ruthenian directly on the same
-/// 12-cell grid as Russian/Ukrainian/Polish, plus a full 24-cell Ruthenian table.
-pub fn ruthenian_noun_pcfp_12(lemma: &str) -> ParadigmTable {
-    let mut cells = BTreeMap::new();
-    for (num_key, num) in [("sg", Number::Singular), ("pl", Number::Plural)] {
-        for (case_key, c) in [
-            ("nom", Case::Nominative),
-            ("gen", Case::Genitive),
-            ("dat", Case::Dative),
-            ("acc", Case::Accusative),
-            ("ins", Case::Instrumental),
-            ("loc", Case::Locative),
-        ] {
-            cells.insert(format!("{case_key}_{num_key}"), noun(lemma, c, num));
-        }
-    }
-    ParadigmTable {
-        lemma: lemma.to_owned(),
-        cells,
-    }
-}
-
-pub fn ruthenian_noun_pcfp_24(lemma: &str) -> ParadigmTable {
-    let mut cells = BTreeMap::new();
-    for n in Number::ALL {
-        for c in Case::ALL {
-            cells.insert(
-                format!("{}_{}", case_tag(c), number_tag(n)),
-                noun(lemma, c, n),
-            );
-        }
-    }
-    ParadigmTable {
-        lemma: lemma.to_owned(),
-        cells,
-    }
-}
-
-/// Extract a clean 12-cell noun `ParadigmTable` (`nom`/`gen`/`dat`/`acc`/`ins`/`loc` × `sg`/`pl`)
-/// from a real Wiktionary `RawEntry` in `Russian.jsonl`, `Ukrainian.jsonl`, or `Polish.jsonl`.
-/// Returns `None` if fewer than all 12 core cells are present.
-pub fn extract_wiktionary_noun_pcfp(lang: &str, entry: &RawEntry) -> Option<ParadigmTable> {
-    if entry.pos != "noun" || entry.forms.len() < 10 || entry.word.contains(' ') {
-        return None;
-    }
-    let mut cells: BTreeMap<String, String> = BTreeMap::new();
-    for f in &entry.forms {
-        if f.form.is_empty()
-            || f.form == "-"
-            || f.form == "—"
-            || f.form == "no-table-tags"
-            || f.tags.iter().any(|t| {
-                t == "table-tags"
-                    || t == "inflection-template"
-                    || t == "romanization"
-                    || t == "class"
-            })
-        {
-            continue;
-        }
-        let num = if f.tags.iter().any(|t| t == "singular") {
-            "sg"
-        } else if f.tags.iter().any(|t| t == "plural") {
-            "pl"
-        } else {
-            continue;
-        };
-        let case = if f.tags.iter().any(|t| t == "nominative") {
-            "nom"
-        } else if f.tags.iter().any(|t| t == "genitive") {
-            "gen"
-        } else if f.tags.iter().any(|t| t == "dative") {
-            "dat"
-        } else if f.tags.iter().any(|t| t == "accusative") {
-            "acc"
-        } else if f.tags.iter().any(|t| t == "instrumental") {
-            "ins"
-        } else if f
-            .tags
-            .iter()
-            .any(|t| t == "locative" || t == "prepositional")
-        {
-            "loc"
-        } else {
-            continue;
-        };
-        let key = format!("{case}_{num}");
-        cells
-            .entry(key)
-            .or_insert_with(|| normalize_lookup_key(lang, &f.form));
-    }
-    if cells.len() == 12 && cells.values().all(|v| !v.is_empty()) {
-        Some(ParadigmTable {
-            lemma: normalize_lookup_key(lang, &entry.word),
-            cells,
-        })
-    } else {
-        None
-    }
 }

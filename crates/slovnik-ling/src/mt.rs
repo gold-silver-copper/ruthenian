@@ -850,7 +850,11 @@ mod tests {
     fn government_drives_case_and_number_without_a_dictionary() {
         let lex = TransducerLexicon::default();
         for (lang, text, expected) in [
-            (Ru, "из дома, из леса, от бога", "iz doma, iz ljesa, ot boga"),
+            (
+                Ru,
+                "из дома, из леса, от бога",
+                "iz doma, iz ljesa, ot boga",
+            ),
             (Ru, "в доме, в руке, о друге", "v domi, v ruci, o druzi"),
             (Ru, "два дома, две книги", "dva doma, dvje knizi"),
             (

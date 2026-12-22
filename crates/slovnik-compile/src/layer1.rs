@@ -7,10 +7,9 @@ use std::fs::File;
 use std::io::{BufRead, BufReader};
 use std::path::Path;
 
-use serde::{Deserialize, Serialize};
 use slovnik_phonology::{
     DerivationTrace, derive_psl, generate_ocs_doublet, is_valid_ruthenian_ascii, levenshtein_chars,
-    normalize_cyrillic_for_compare, normalize_psl, project_to_polish_approx, project_to_russian,
+    normalize_cyrillic_for_compare, normalize_psl, project_to_polish_approx,
     project_trace_to_russian, project_trace_to_ukrainian, ruthenian_to_be,
 };
 
@@ -33,74 +32,6 @@ pub struct PslDescendantLink {
     pub pos: String,
     pub via_ocs: bool,
     pub psl_etymon: String,
-}
-
-/// Metrics for either ALL Proto-Slavic entries or the RU+UK+PL commuting-square subset.
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-pub struct CommutingSplitMetrics {
-    pub entries: usize,
-    pub ru_with_words: usize,
-    pub ru_exact_strict: usize,
-    pub ru_exact_pos_aware: usize,
-    pub ru_ed1_pos_aware: usize,
-    pub ru_plain_exact_pos_aware: usize,
-    pub uk_with_words: usize,
-    pub uk_exact_pos_aware: usize,
-    pub uk_ed1_pos_aware: usize,
-    pub pl_with_words: usize,
-    pub pl_ed2_approx: usize,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct CommutingFailureSample {
-    pub psl: String,
-    pub pos: String,
-    pub ruthenian: String,
-    pub pred_ru: String,
-    pub attested_ru: String,
-    pub dist: usize,
-    pub category: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct CommutingExample {
-    pub psl: String,
-    pub pos: String,
-    pub gloss: String,
-    pub ruthenian: String,
-    pub ocs_doublet: Option<String>,
-    pub pred_ru: String,
-    pub attested_ru: Vec<String>,
-    pub pred_uk: String,
-    pub attested_uk: Vec<String>,
-    pub attested_pl: Vec<String>,
-    pub ru_dist: Option<usize>,
-    pub uk_dist: Option<usize>,
-    pub steps: Vec<String>,
-}
-
-/// Complete commuting-square report serialized to `stations/commuting_square.json`.
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-pub struct CommutingSquareReport {
-    pub total_entries: usize,
-    pub valid_ruthenian_ascii_count: usize,
-    pub ru_uk_pl_nodes_count: usize,
-    pub ru_uk_pl_nonempty_count: usize,
-    pub ocs_doublets_generated: usize,
-    pub all_entries: CommutingSplitMetrics,
-    pub ru_uk_pl_subset: CommutingSplitMetrics,
-    pub failure_categories: BTreeMap<String, usize>,
-    pub failure_samples: BTreeMap<String, Vec<CommutingFailureSample>>,
-    pub sample_derivations: Vec<CommutingExample>,
-}
-
-/// One aligned cognate concept row for dialectometry across Slavic languages.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct CognateRow {
-    pub concept: String,
-    pub psl: String,
-    /// lang_code ("qru", "ru", "uk", "be", "pl", "cs", "sh", "bg", "cu") -> surface word
-    pub forms: BTreeMap<String, String>,
 }
 
 /// Udarenije nje razliczajet etimony; nomjer etimologiji razliczajet.
@@ -127,10 +58,6 @@ pub struct Layer1Output {
     pub psl_etymon_index: BTreeMap<String, Vec<EntryKey>>,
     /// Set of Layer 1 Ruthenian root stems for Layer 2 morphological segmentation.
     pub known_roots: BTreeSet<String>,
-    /// Full commuting-square evaluation report.
-    pub commuting_report: CommutingSquareReport,
-    /// Multi-language Slavic cognate rows for dialectometry.
-    pub cognate_rows: Vec<CognateRow>,
     /// `*-ťi` infinitives to their etymological `*-kti`/`*-gti` (see `velar_infinitive`).
     pub velar_infinitives: BTreeMap<String, String>,
     /// Rod i oduszevljennostj po etimonu.
@@ -403,185 +330,6 @@ fn attested_reflexes(
         .collect()
 }
 
-fn russian_candidates(proto_word: &str, base_ru: &str, pos: &str) -> Vec<String> {
-    let mut cands = vec![base_ru.to_owned()];
-    if pos == "adj" {
-        if proto_word.ends_with('ъ') || proto_word.ends_with('ь') {
-            let def_trace = derive_psl(&format!("{proto_word}jь"));
-            let def_ru = project_trace_to_russian(&def_trace);
-            if !def_ru.is_empty() {
-                cands.push(def_ru.clone());
-                if let Some(stem) = def_ru.strip_suffix("ый") {
-                    cands.push(format!("{stem}ой"));
-                    if stem.ends_with(['к', 'г', 'х', 'ч', 'ш', 'ж', 'щ']) {
-                        cands.push(format!("{stem}ий"));
-                    }
-                }
-            }
-        }
-        if let Some(stem) = base_ru.strip_suffix('ь') {
-            cands.push(format!("{stem}ий"));
-            cands.push(format!("{stem}ний"));
-        } else if base_ru.ends_with(['к', 'г', 'х', 'ч', 'ш', 'ж', 'щ']) {
-            cands.push(format!("{base_ru}ий"));
-            cands.push(format!("{base_ru}ой"));
-        } else {
-            cands.push(format!("{base_ru}ый"));
-            cands.push(format!("{base_ru}ой"));
-            cands.push(format!("{base_ru}ий"));
-        }
-    }
-    cands
-}
-
-fn ukrainian_candidates(proto_word: &str, base_uk: &str, pos: &str) -> Vec<String> {
-    let mut cands = vec![base_uk.to_owned()];
-    if pos == "adj" {
-        if proto_word.ends_with('ъ') || proto_word.ends_with('ь') {
-            let def_trace = derive_psl(&format!("{proto_word}jь"));
-            let def_uk = project_trace_to_ukrainian(&def_trace, false);
-            if !def_uk.is_empty() {
-                cands.push(def_uk);
-            }
-        }
-        if let Some(stem) = base_uk.strip_suffix('ь') {
-            cands.push(format!("{stem}ій"));
-            cands.push(format!("{stem}ий"));
-        } else {
-            cands.push(format!("{base_uk}ий"));
-            cands.push(format!("{base_uk}ій"));
-        }
-    }
-    cands
-}
-
-fn best_distance(candidates: &[String], attested: &[String]) -> (usize, String, String) {
-    let mut best = usize::MAX;
-    let mut best_pred = candidates.first().cloned().unwrap_or_default();
-    let mut best_att = attested.first().cloned().unwrap_or_default();
-    for pred in candidates {
-        for att in attested {
-            let d = levenshtein_chars(pred, att);
-            if d < best {
-                best = d;
-                best_pred = pred.clone();
-                best_att = att.clone();
-                if best == 0 {
-                    return (0, best_pred, best_att);
-                }
-            }
-        }
-    }
-    (best, best_pred, best_att)
-}
-
-fn classify_failure(psl: &str, pos: &str, pred: &str, att: &str, dist: usize) -> &'static str {
-    if psl.starts_with('-') || psl.ends_with('-') || psl.contains(' ') || psl.contains('(') {
-        return "affix_or_multiword";
-    }
-    if pos == "adj" && (att.ends_with("ый") || att.ends_with("ой") || att.ends_with("ий")) {
-        return "adj_long_form_or_stem";
-    }
-    if pos == "verb" && (att.ends_with("ся") || att.ends_with("ти") || att.ends_with("ть")) {
-        if att.ends_with("ся") {
-            return "verb_reflexive_or_suffix";
-        }
-        return "verb_stem_or_infinitive";
-    }
-    if (psl.starts_with("or") || psl.starts_with("ol"))
-        && (att.starts_with("ра") || att.starts_with("ла"))
-    {
-        return "init_or_ol_acute_ra_la";
-    }
-    if (pred.ends_with('ь') && !att.ends_with('ь')) || (!pred.ends_with('ь') && att.ends_with('ь'))
-    {
-        return "final_soft_sign_diff";
-    }
-    if pred.contains('ь') != att.contains('ь') {
-        return "medial_soft_sign_diff";
-    }
-    if (psl.contains('ъ') || psl.contains('ь'))
-        && pred.chars().count().abs_diff(att.chars().count()) >= 1
-        && dist <= 2
-    {
-        return "jer_or_fleeting_vowel";
-    }
-    if psl.contains("or") || psl.contains("ol") || psl.contains("er") || psl.contains("el") {
-        return "pleophony_or_ocs_doublet";
-    }
-    if dist >= 3 {
-        return "morphological_replacement_or_suffixation";
-    }
-    "other_phonological_drift"
-}
-
-#[allow(clippy::too_many_arguments)]
-fn update_split_metrics(
-    m: &mut CommutingSplitMetrics,
-    proto_word: &str,
-    pos: &str,
-    ru_plain: &str,
-    ru_yat: &str,
-    uk_yat: &str,
-    pl_approx: &str,
-    ru_words: &[String],
-    uk_words: &[String],
-    pl_words: &[String],
-) -> (Option<usize>, Option<usize>, String, String) {
-    m.entries += 1;
-    let mut ru_dist_out = None;
-    let mut uk_dist_out = None;
-    let mut best_pred_ru = ru_yat.to_owned();
-    let mut best_att_ru = String::new();
-
-    if !ru_words.is_empty() {
-        m.ru_with_words += 1;
-        let (d_strict, _, _) = best_distance(&[ru_yat.to_owned()], ru_words);
-        if d_strict == 0 {
-            m.ru_exact_strict += 1;
-        }
-        let cands = russian_candidates(proto_word, ru_yat, pos);
-        let (d_pos, bp, ba) = best_distance(&cands, ru_words);
-        best_pred_ru = bp;
-        best_att_ru = ba;
-        ru_dist_out = Some(d_pos);
-        if d_pos == 0 {
-            m.ru_exact_pos_aware += 1;
-        }
-        if d_pos <= 1 {
-            m.ru_ed1_pos_aware += 1;
-        }
-        let plain_cands = russian_candidates(proto_word, ru_plain, pos);
-        let (d_plain, _, _) = best_distance(&plain_cands, ru_words);
-        if d_plain == 0 {
-            m.ru_plain_exact_pos_aware += 1;
-        }
-    }
-
-    if !uk_words.is_empty() {
-        m.uk_with_words += 1;
-        let cands = ukrainian_candidates(proto_word, uk_yat, pos);
-        let (d_pos, _, _) = best_distance(&cands, uk_words);
-        uk_dist_out = Some(d_pos);
-        if d_pos == 0 {
-            m.uk_exact_pos_aware += 1;
-        }
-        if d_pos <= 1 {
-            m.uk_ed1_pos_aware += 1;
-        }
-    }
-
-    if !pl_words.is_empty() {
-        m.pl_with_words += 1;
-        let (d_pl, _, _) = best_distance(&[pl_approx.to_owned()], pl_words);
-        if d_pl <= 2 {
-            m.pl_ed2_approx += 1;
-        }
-    }
-
-    (ru_dist_out, uk_dist_out, best_pred_ru, best_att_ru)
-}
-
 /// Extract root stems from a Ruthenian Layer 1 word for Layer 2 segmentation.
 fn insert_known_stems(qru: &str, pos: &str, known_roots: &mut BTreeSet<String>) {
     let clean = qru.trim_end_matches('\'');
@@ -693,29 +441,13 @@ pub fn run_layer1(
         let qru = if qru_raw.chars().any(|c| c.is_ascii_alphabetic())
             && is_valid_ruthenian_ascii(qru_raw)
         {
-            out.commuting_report.valid_ruthenian_ascii_count += 1;
             qru_raw.to_owned()
         } else {
             sanitize_to_ruthenian_ascii(qru_raw)
         };
-        out.commuting_report.total_entries += 1;
         let psl_hints = extract_grammatical_hints(&raw, 1);
 
-        let ru_words: Vec<String> = words_by_lang
-            .get("ru")
-            .map(|v| v.iter().map(|(w, _)| w.clone()).collect())
-            .unwrap_or_default();
-        let uk_words: Vec<String> = words_by_lang
-            .get("uk")
-            .map(|v| v.iter().map(|(w, _)| w.clone()).collect())
-            .unwrap_or_default();
-        let pl_words: Vec<String> = words_by_lang
-            .get("pl")
-            .map(|v| v.iter().map(|(w, _)| w.clone()).collect())
-            .unwrap_or_default();
-
-        // Commuting-square projections & scoring
-        let ru_plain = project_to_russian(&qru);
+        // What each living language should show, to pick its direct reflex.
         let ru_yat = project_trace_to_russian(&trace);
         let uk_yat = project_trace_to_ukrainian(&trace, is_verb);
         let pl_approx = project_to_polish_approx(&qru);
@@ -728,70 +460,6 @@ pub fn run_layer1(
                 ("pl", pl_approx.clone()),
             ]),
         );
-
-        let (ru_dist, uk_dist, best_pred_ru, best_att_ru) = update_split_metrics(
-            &mut out.commuting_report.all_entries,
-            &trace.normalized,
-            &pos,
-            &ru_plain,
-            &ru_yat,
-            &uk_yat,
-            &pl_approx,
-            &ru_words,
-            &uk_words,
-            &pl_words,
-        );
-
-        let has_ru_uk_pl_nodes = langs_present.contains("ru")
-            && langs_present.contains("uk")
-            && langs_present.contains("pl");
-        if has_ru_uk_pl_nodes {
-            out.commuting_report.ru_uk_pl_nodes_count += 1;
-        }
-        let has_ru_uk_pl_words =
-            !ru_words.is_empty() && !uk_words.is_empty() && !pl_words.is_empty();
-        if has_ru_uk_pl_words {
-            out.commuting_report.ru_uk_pl_nonempty_count += 1;
-            update_split_metrics(
-                &mut out.commuting_report.ru_uk_pl_subset,
-                &trace.normalized,
-                &pos,
-                &ru_plain,
-                &ru_yat,
-                &uk_yat,
-                &pl_approx,
-                &ru_words,
-                &uk_words,
-                &pl_words,
-            );
-        }
-
-        if let Some(d) = ru_dist
-            && d > 0
-            && !best_att_ru.is_empty()
-        {
-            let cat = classify_failure(&trace.normalized, &pos, &best_pred_ru, &best_att_ru, d);
-            *out.commuting_report
-                .failure_categories
-                .entry(cat.to_owned())
-                .or_default() += 1;
-            let samples = out
-                .commuting_report
-                .failure_samples
-                .entry(cat.to_owned())
-                .or_default();
-            if samples.len() < 12 {
-                samples.push(CommutingFailureSample {
-                    psl: psl_display.clone(),
-                    pos: pos.clone(),
-                    ruthenian: qru.clone(),
-                    pred_ru: best_pred_ru.clone(),
-                    attested_ru: best_att_ru,
-                    dist: d,
-                    category: cat.to_owned(),
-                });
-            }
-        }
 
         let full_pronoun = adjectival_pronoun(&psl_norm, &pos, &words_by_lang)
             .map(|full| (derive_psl(&full), full));
@@ -901,45 +569,6 @@ pub fn run_layer1(
         } else {
             None
         };
-        let ocs_doublet_word = doublet.as_ref().map(|d| d.learned.clone());
-
-        // Record rich commuting-square example (up to 200 diverse examples, preferring RU+UK+PL)
-        if has_ru_uk_pl_words && out.commuting_report.sample_derivations.len() < 200 {
-            out.commuting_report
-                .sample_derivations
-                .push(CommutingExample {
-                    psl: psl_display.clone(),
-                    pos: pos.clone(),
-                    gloss: first_gloss.clone(),
-                    ruthenian: qru.clone(),
-                    ocs_doublet: ocs_doublet_word.clone(),
-                    pred_ru: best_pred_ru,
-                    attested_ru: ru_words.iter().take(3).cloned().collect(),
-                    pred_uk: uk_yat,
-                    attested_uk: uk_words.iter().take(3).cloned().collect(),
-                    attested_pl: pl_words.iter().take(3).cloned().collect(),
-                    ru_dist,
-                    uk_dist,
-                    steps: derivation_steps.clone(),
-                });
-        }
-
-        // Record cognate row for dialectometry (whenever ≥3 Slavic languages are attested)
-        if attested_sources.len() >= 3 && !first_gloss.is_empty() && !qru.contains(' ') {
-            let mut forms = BTreeMap::new();
-            forms.insert("qru".to_owned(), qru.clone());
-            for (lang, list) in &attested_sources {
-                if let Some(first) = list.first() {
-                    forms.insert(lang.clone(), first.clone());
-                }
-            }
-            out.cognate_rows.push(CognateRow {
-                concept: first_gloss.clone(),
-                psl: psl_display.clone(),
-                forms,
-            });
-        }
-
         // Register PSl etymon lookup & known root stems
         let key = (qru.clone(), pos.clone(), psl_display.clone());
         let keys = out.psl_etymon_index.entry(psl_norm).or_default();
@@ -969,7 +598,7 @@ pub fn run_layer1(
                 confidence: Confidence::ExactSoundLaw,
                 english_origin: None,
                 doublet_of: None,
-                ocs_doublet: ocs_doublet_word.clone(),
+                ocs_doublet: doublet.as_ref().map(|d| d.learned.clone()),
             },
             senses: Vec::new(),
             synonyms: Vec::new(),
@@ -989,7 +618,7 @@ pub fn run_layer1(
             entry.provenance.reflexes.entry(lang).or_insert(word);
         }
         if entry.provenance.ocs_doublet.is_none() {
-            entry.provenance.ocs_doublet = ocs_doublet_word.clone();
+            entry.provenance.ocs_doublet = doublet.as_ref().map(|d| d.learned.clone());
         }
         if entry.provenance.pie_root.is_none() {
             entry.provenance.pie_root = pie_root.clone();
@@ -1020,7 +649,6 @@ pub fn run_layer1(
 
         // Emit §2.6a OCS learned doublet entry if eligible
         if let Some(d) = doublet {
-            out.commuting_report.ocs_doublets_generated += 1;
             let doublet_key = (d.learned.clone(), pos.clone(), psl_display.clone());
             out.grammatical_hints
                 .entry(doublet_key.clone())

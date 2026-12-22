@@ -88,14 +88,9 @@ const LEGACY_MAP = {
   syntax: (p) => ({ kind: 'special', tool: 'sintaksis', param: p, canonical: specialHash('sintaksis', p), redirected: true }),
   mt: (p) => ({ kind: 'special', tool: 'sintaksis', param: p, canonical: specialHash('sintaksis', p), redirected: true }),
   corpus: () => ({ kind: 'appendix', name: 'biblija', canonical: appendixHash('biblija'), redirected: true }),
-  dialectometry: () => ({ kind: 'appendix', name: 'sravnjenije', canonical: appendixHash('sravnjenije'), redirected: true }),
-  semantics: () => ({ kind: 'appendix', name: 'sravnjenije', canonical: appendixHash('sravnjenije'), redirected: true }),
-  pie: () => ({ kind: 'appendix', name: 'sravnjenije', canonical: appendixHash('sravnjenije'), redirected: true }),
-  typology: () => ({ kind: 'appendix', name: 'tipologija', canonical: appendixHash('tipologija'), redirected: true }),
-  fst: () => ({ kind: 'appendix', name: 'tipologija', canonical: appendixHash('tipologija'), redirected: true }),
   infotheory: () => ({ kind: 'appendix', name: 'kolofon', canonical: appendixHash('kolofon'), redirected: true }),
   colophon: () => ({ kind: 'appendix', name: 'kolofon', canonical: appendixHash('kolofon'), redirected: true }),
-  kornjeslov: (p) => ({ kind: 'special', tool: 'kornjeslov', param: p, canonical: specialHash('kornjeslov', p), redirected: true }),
+  kornjeslov: () => ({ kind: 'special', tool: 'korjenj', canonical: specialHash('korjenj'), redirected: true }),
 };
 
 function parseRoute() {
@@ -198,7 +193,7 @@ async function renderMainPage(container, ctx) {
         <p><b>${fmtNum(audit.total_qru_entries)}</b> ${esc(t('home.corpus_counts_entries'))} · <b>${fmtNum(audit.total_qru_unique_headwords)}</b> ${esc(t('home.corpus_counts_words'))}.</p>
         <p class="dim">${t('home.corpus_meta', { status: `<b class="gold">${esc(audit.totality_verified ? t('home.verified_yes') : '—')}</b>` })}</p>
         <p>
-          <a href="${specialHash('kornjeslov')}">${esc(t('route.special.kornjeslov'))}</a> ·
+          <a href="${specialHash('korjenj')}">${esc(t('route.special.korjenj'))}</a> ·
           <a href="${specialHash('sklonjenije')}">${esc(t('route.special.sklonjenije'))}</a> ·
           <a href="${specialHash('fonologija')}">${esc(t('route.special.fonologija'))}</a> ·
           <a href="${specialHash('sintaksis')}">${esc(t('route.special.sintaksis'))}</a> ·
@@ -224,7 +219,6 @@ async function renderMainPage(container, ctx) {
     <div class="portal-grid">
       <div class="portal-box">
         <h3>${esc(t('home.tools_heading'))}</h3>
-        <p><a href="${specialHash('kornjeslov')}"><b>${esc(t('rail.kornjeslov'))}</b></a> — ${esc(t('kornjeslov.home_desc'))}</p>
         <p><a href="${specialHash('sklonjenije')}"><b>${esc(t('rail.inflection_analysis'))}</b></a> — ${esc(t('home.tools_morph_desc'))}</p>
         <p><a href="${specialHash('fonologija')}"><b>${esc(t('rail.phonology_script'))}</b></a> — ${esc(t('home.tools_phon_desc'))}</p>
         <p><a href="${specialHash('sintaksis')}"><b>${esc(t('rail.syntax'))}</b></a> — ${esc(t('home.tools_syntax_desc'))}</p>
@@ -233,7 +227,6 @@ async function renderMainPage(container, ctx) {
         <h3>${esc(t('home.app_heading'))}</h3>
         <p><a href="${appendixHash('grammatika')}"><b>${esc(t('rail.grammar'))}</b></a> — ${esc(t('home.app_gram_desc'))}</p>
         <p><a href="${appendixHash('biblija')}"><b>${esc(t('rail.bible_corpus'))}</b></a> — ${esc(t('home.app_bible_desc'))}</p>
-        <p><a href="${appendixHash('sravnjenije')}"><b>${esc(t('rail.roots_dialects'))}</b></a> — ${esc(t('home.app_cmp_desc'))}</p>
         <p><a href="${appendixHash('kolofon')}"><b>${esc(t('rail.colophon_metrics'))}</b></a> — ${esc(t('home.app_col_desc'))}</p>
       </div>
     </div>
@@ -323,7 +316,7 @@ function initSearchBox() {
     const examples = [
       ['*golvà', t('phon.psl_heading')],
       ['iz doma', t('rail.syntax')],
-      [`${t('example.golova')}, ${t('example.ljes')}`, t('route.appendix.sravnjenije')],
+      [`${t('example.golova')}, ${t('example.ljes')}`, t('route.special.korjenj')],
     ];
     drop.innerHTML = examples.map(([word, label]) =>
       `<a class="search-row" href="${articleHash(word)}"><span class="s-word">${esc(word)}</span><span></span><span class="dim s-gloss">${esc(label)}</span></a>`

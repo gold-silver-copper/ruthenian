@@ -1318,8 +1318,16 @@ mod tests {
                 .collect()
         };
         for (word, made, wrong) in [
-            ("statj", ["stavatj", "stanutj"], ["stok", "stitj", "stovatj"]),
-            ("pjetj", ["pjevatj", "pjenutj"], ["pyvatj", "pitj", "povatj"]),
+            (
+                "statj",
+                ["stavatj", "stanutj"],
+                ["stok", "stitj", "stovatj"],
+            ),
+            (
+                "pjetj",
+                ["pjevatj", "pjenutj"],
+                ["pyvatj", "pitj", "povatj"],
+            ),
             ("datj", ["davatj", "danutj"], ["dyvatj", "ditj", "dok"]),
         ] {
             let words = children(word);

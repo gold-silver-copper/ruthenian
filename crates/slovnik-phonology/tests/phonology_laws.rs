@@ -2,21 +2,19 @@
 //!
 //! Verifies §2.6 sound correspondences, §2.6a OCS learned doublets, §12.3
 //! borrowings, synchronic IPA/syllabification/phonotactics, same-run
-//! determinism, Ukrainian/Belarusian orthography round-trips, playground
-//! execution + DoS bounds, and universal Ruthenian ASCII validity.
+//! determinism, Ukrainian/Belarusian orthography round-trips,
+//! and universal Ruthenian ASCII validity.
 
 use slovnik_phonology::{
     LoanDeclension, LoanGender, adapt_greek, adapt_latin, adapt_modern_ipa, adapt_sanskrit,
-    be_to_ruthenian, derive_psl, derive_psl_ablate, generate_nonce_words,
-    generate_ocs_doublet, is_eligible_for_ocs_doublet, is_valid_ruthenian_ascii, levenshtein_chars,
-    normalize_psl,
+    be_to_ruthenian, derive_psl, derive_psl_ablate, generate_ocs_doublet,
+    is_eligible_for_ocs_doublet, is_valid_ruthenian_ascii, levenshtein_chars, normalize_psl,
     ocs_doublet::{OCS_DOUBLET_LAWS, ocs_doublet_program},
-    phoneme_stats, project_to_polish_approx, project_to_russian, project_to_ukrainian,
-    project_trace_to_russian, project_trace_to_ukrainian,
+    project_to_polish_approx, project_to_russian, project_trace_to_russian,
+    project_trace_to_ukrainian,
     psl::PSL_LAWS,
-    psl_program, run_custom_rules, ruthenian_to_be, ruthenian_to_uk,
-    sound_law_label, syllabify, uk_to_ruthenian, validate_phonotactics, verify_be_round_trip,
-    verify_uk_round_trip,
+    psl_program, ruthenian_to_be, ruthenian_to_uk, sound_law_label, syllabify, uk_to_ruthenian,
+    validate_phonotactics, verify_be_round_trip, verify_uk_round_trip,
 };
 
 #[test]
@@ -201,11 +199,9 @@ fn commuting_square_projections_work_for_ru_uk_pl() {
 
     let medja = derive_psl("*medja");
     assert_eq!(project_to_russian(&medja.output), "межа");
-    assert_eq!(project_to_ukrainian(&medja.output), "межа");
 
     let golova = derive_psl("*golvà");
     assert_eq!(project_to_russian(&golova.output), "голова");
-    assert_eq!(project_to_ukrainian(&golova.output), "голова");
     assert_eq!(project_to_polish_approx(&golova.output), "głowa");
 
     let piti = derive_psl("*piti");
@@ -448,7 +444,7 @@ fn section_12_3_loans_latin_greek_sanskrit_modern() {
 }
 
 #[test]
-fn synchronic_syllabification_phonotactics_nonce_and_stats() {
+fn synchronic_syllabification_and_phonotactics() {
     // Syllabification preserves all characters and respects MOP/CCCVCC
     for w in [
         "golova",
@@ -469,37 +465,6 @@ fn synchronic_syllabification_phonotactics_nonce_and_stats() {
     assert!(!validate_phonotactics("czja").valid);
     assert!(!validate_phonotactics("zzje").valid);
     assert!(!validate_phonotactics("sssssa").valid);
-
-    // Nonce word generator: deterministic same-run + 100% valid Ruthenian ASCII & phonotactics
-    let run1 = generate_nonce_words(42, 40, 1, 4);
-    let run2 = generate_nonce_words(42, 40, 1, 4);
-    assert_eq!(run1, run2, "nonce generation must be deterministic");
-    assert_eq!(run1.len(), 40);
-    for nw in &run1 {
-        assert!(
-            is_valid_ruthenian_ascii(&nw.word),
-            "nonce {} invalid ASCII",
-            nw.word
-        );
-        let rep = validate_phonotactics(&nw.word);
-        assert!(
-            rep.valid,
-            "nonce {} failed phonotactics: {:?}",
-            nw.word, rep.issues
-        );
-    }
-
-    // Phoneme stats are deterministic and structurally consistent
-    let corpus = ["golova", "gorod", "moloko", "bjerjeg", "mylo"];
-    let stats = phoneme_stats(&corpus);
-    assert_eq!(stats.word_count, 5);
-    assert_eq!(
-        stats.total_phonemes,
-        stats.consonant_count + stats.vowel_count
-    );
-    assert!(stats.cv_ratio > 0.5 && stats.cv_ratio < 3.0);
-    assert!(stats.mean_syllables_per_word >= 2.0);
-    assert_eq!(phoneme_stats(&corpus), stats);
 }
 
 #[test]
@@ -562,42 +527,6 @@ fn ukrainian_and_belarusian_orthography_round_trips() {
         assert!(is_valid_ruthenian_ascii(&rep.ruthenian));
     }
     assert_eq!(ruthenian_to_be(&be_to_ruthenian("Беларусь")), "Беларусь");
-}
-
-#[test]
-fn playground_runs_custom_rules_and_enforces_dos_bounds() {
-    let script = r#"
-        # First Slavic palatalization demo
-        class V_FRONT = e, i
-        pal_k: k => cz / _ {V_FRONT}
-        pal_g: g => zz / _ {V_FRONT}
-        pal_h: h => sz / _ {V_FRONT}
-        final_o: o => a / _ $
-    "#;
-    let out =
-        run_custom_rules(script, &["ruki", "drugi", "duhi", "selo"]).expect("valid rules must run");
-    assert_eq!(out.class_count, 1);
-    assert_eq!(out.rule_count, 4);
-    assert_eq!(out.results[0].output, "ruczi");
-    assert_eq!(out.results[1].output, "druzzi");
-    assert_eq!(out.results[2].output, "duszi");
-    assert_eq!(out.results[3].output, "sela");
-    assert!(!out.results[0].steps.is_empty());
-
-    // Same-run determinism
-    assert_eq!(
-        run_custom_rules(script, &["ruki", "drugi", "duhi", "selo"]).unwrap(),
-        out
-    );
-
-    // DoS bounds reject excessive word counts, lengths, and nested unbounded quantifiers
-    let bad_quant = "bad: {a:.*} => x / {b:.*} _ {c:.*}";
-    assert!(run_custom_rules("bad: {a:.*}{b:.*} => x", &["aaaa"]).is_err());
-    let _ = bad_quant;
-    let long_word = "a".repeat(200);
-    assert!(run_custom_rules("r: a => b", &[long_word.as_str()]).is_err());
-    let explosive = "r1: a => aaaaaaaaaaaaaaaa\nr2: a => aaaaaaaaaaaaaaaa";
-    assert!(run_custom_rules(explosive, &["aa"]).is_err());
 }
 
 // ---------------------------------------------------------------------------

@@ -22,27 +22,15 @@ fn all_advertised_operations_are_deterministic() {
         "derive_psl_ablate":{"proto":"*lěsъ","skip":["yat_to_je"]},
         "ocs_doublet":{"word":"gorod"},
         "adapt_loan":{"source_lang":"latin","lemma":"natio","genitive":"nationis"},
-        "run_rule_playground":{"rules_text":"shift: k => g","words":["kolo"]},
         "generate_word_family":{"root":"dom","pos":"noun"},
         "derive_root":{"root":"pjek-","steps":2},
         "derive_children":{"word":"pjekti","pos":"verb","path":["-ti"]},
         "grade_words":{"stem":"tek"},
-        "compound":{"left":"vod","right":"pad"},
         "syllabify":{"word":"dom"},
-        "generate_nonce":{"seed":2,"count":8,"min_syllables":1,"max_syllables":3},
-        "phoneme_stats":{"text":"dom i voda"},
         "ortho_convert":{"script":"ru","direction":"to_qru","text":"подъезд"},
         "mt_transduce":{"source_lang":"ru","text":"дом"},
         "syntax_check":{"sentence":"Ja czitaju."},
-        "syntax_fix":{"sentence":"iz domogo"},
-        "clitic_place":{"clause":["Ja","czitaju"],"clitics":["li"]},
-        "generate_sentence":{"seed":7,"spec":{"number":"du"}},
-        "pcfp_compute":{"paradigms":[{"lemma":"dom","cells":{"nom":"dom","gen":"domogo"}}]},
-        "corpus_analyze":{"text":"dom i dom"},
-        "kwic_search":{"text":"dom i dom","query":"dom"},
-        "dialectometry_compute":{"names":["A","B","C"],"lists":[["dom"],["dum"],["dim"]]},
-        "typology_profile":{},
-        "translate_en_to_qru":{"text":"from the house"}
+        "syntax_fix":{"sentence":"iz domogo"}
     });
     let mut requests = requests.as_object().unwrap().clone();
     let sample_clause = json!({
@@ -51,24 +39,10 @@ fn all_advertised_operations_are_deterministic() {
         "args": [["Location", { "Pp": { "prep": "VIn", "object": { "head": { "Noun": { "lemma": "naczalo", "pos": "Noun" } } } } }]]
     });
     requests.insert("realize_ast".into(), json!({ "clause": sample_clause }));
-    requests.insert(
-        "optimize_meter".into(),
-        json!({ "clause": sample_clause, "foot": "Iamb", "feet": 4 }),
-    );
-    requests.insert("ast_showcase".into(), json!({}));
     requests.insert("ast_reader".into(), json!({}));
-    requests.insert(
-        "optimize_stanza".into(),
-        json!({ "clauses": [sample_clause], "foot": "Iamb", "feet": 4, "rhyme": "Couplet" }),
-    );
-    requests.insert("kornjeslov_showcase".into(), json!({}));
-    requests.insert(
-        "kornjeslov_ablate".into(),
-        json!({ "id": "yat_lis", "skip": ["yat_to_je"] }),
-    );
     let ping = call("ping", json!({}));
     let ops = ping["ops"].as_array().unwrap();
-    assert_eq!(ops.len(), 39);
+    assert_eq!(ops.len(), requests.len());
     for (op, req) in &requests {
         assert!(ops.contains(&json!(op)), "{op}");
         assert_eq!(call(op, req.clone()), call(op, req.clone()), "{op}");
@@ -90,40 +64,7 @@ fn syntax_fix_reports_verified_repairs() {
 }
 
 #[test]
-fn ast_showcase_realize_and_meter_work_over_json() {
-    let items = call("ast_showcase", json!({}));
-    let arr = items.as_array().unwrap();
-    assert_eq!(arr.len(), 4);
-    for item in arr {
-        let realized = call(
-            "realize_ast",
-            json!({
-                "clause": item["clause"],
-                "register": "Liturgical",
-                "script": "Cyrillic"
-            }),
-        );
-        assert_eq!(realized["check"]["issues"], json!([]));
-        assert!(
-            !realized["realized"]["cyrillic"]
-                .as_str()
-                .unwrap()
-                .is_empty()
-        );
-        assert!(!realized["scansion"].as_str().unwrap().is_empty());
-
-        let metered = call(
-            "optimize_meter",
-            json!({
-                "clause": item["clause"],
-                "foot": "Trochee",
-                "feet": 6
-            }),
-        );
-        assert!(metered["permutations_evaluated"].as_u64().unwrap() >= 1);
-        assert!(!metered["best"]["scansion"].as_str().unwrap().is_empty());
-    }
-
+fn ast_reader_works_over_json() {
     let works = call(
         "ast_reader",
         json!({ "register": "Liturgical", "script": "Cyrillic" }),
@@ -139,28 +80,7 @@ fn ast_showcase_realize_and_meter_work_over_json() {
         .iter()
         .find(|w| w["id"] == "biblija_in_1")
         .unwrap();
-    let clauses: Vec<Value> = john["verses"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|v| v["clause"].clone())
-        .collect();
-    let stanza = call(
-        "optimize_stanza",
-        json!({ "clauses": clauses, "foot": "Iamb", "feet": 4, "rhyme": "Alternate" }),
-    );
-    assert_eq!(stanza["lines"].as_array().unwrap().len(), 4);
-
-    let ks = call("kornjeslov_showcase", json!({}));
-    assert_eq!(ks["axes"].as_array().unwrap().len(), 8);
-    assert!(ks["entries"].as_array().unwrap().len() >= 60);
-    let abl = call(
-        "kornjeslov_ablate",
-        json!({ "id": "yat_svjetcza", "skip": ["yat_to_je"] }),
-    );
-    assert_eq!(abl["baseline"], "svjetcza");
-    assert_eq!(abl["ablated"], "svitcza");
-    assert_eq!(abl["changed"], true);
+    assert!(!john["verses"].as_array().unwrap().is_empty());
 }
 
 #[test]

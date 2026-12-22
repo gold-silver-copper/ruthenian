@@ -68,7 +68,10 @@ pub fn project_to_russian(qru: &str) -> String {
 /// (`pjekti` → `печь`, `mogti` → `мочь`).
 pub fn project_trace_to_russian(trace: &DerivationTrace) -> String {
     let mut form = trace.russian_yat_form.clone();
-    if let Some(stem) = form.strip_suffix("kti").or_else(|| form.strip_suffix("gti")) {
+    if let Some(stem) = form
+        .strip_suffix("kti")
+        .or_else(|| form.strip_suffix("gti"))
+    {
         form = format!("{stem}czj");
     }
     project_to_russian(&form)
@@ -105,16 +108,6 @@ fn apply_russian_mergers(qru: &str) -> String {
         }
     }
     out
-}
-
-/// Projekcija rusinskogo slovogo `ASCII` v ukrainskuju kirillicu.
-///
-/// Obraszczajet additivnyje `tcz`/`dzz` → `cz`/`zz`, zamjenjajet `je` po
-/// soglasnom na ukrainskoje tvjerdoje `е` (v naczali slovogo i po glasnom `je`
-/// dajet `є`), pjerjevodit `i` → `і`, `y` → `и` i ubirajet `ь` v konjeci slovogo
-/// po szipjaszczom soglasnom (`ніч`, `миш`).
-pub fn project_to_ukrainian(qru: &str) -> String {
-    project_to_ukrainian_inner(qru, false)
 }
 
 /// Projekcija sljedogo [`DerivationTrace`] v ukrainskuju kirillicu.

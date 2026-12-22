@@ -11,31 +11,22 @@
     )
 )]
 
-/// Diagnosticzeskij kornjeslov.
-pub mod kornjeslov;
 /// Slovarj i upravljenije.
 pub mod lexicon;
-/// Ritm stihogo.
-pub mod meter;
-/// Poisk primjerov.
+/// Poisk primjerov v gotovom tjeksti.
 pub mod optics;
 /// Czitaljnja cjelyh tjekstov.
 pub mod reader;
 /// Soglasovanije i zapisj.
 pub mod realize;
-/// Obrazcy rjeczi.
-pub mod showcase;
 /// Strojenije prjedlozzenijego.
 pub mod syntax;
 
-pub use kornjeslov::*;
 pub use lexicon::*;
-pub use meter::*;
 pub use optics::*;
 pub use reader::*;
 pub use realize::*;
 pub use ruthenian_core::{Animacy, Case, Gender, Number, Person};
-pub use showcase::*;
 pub use slovnik_ling::Pos;
 pub use syntax::*;
 

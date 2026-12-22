@@ -8,20 +8,10 @@ authors.workspace = true
 repository.workspace = true
 description = "Diachronic and synchronic phonology, sound laws, loan adaptation, and East Slavic orthography for Ruthenian"
 
-[features]
-default = []
-cli = ["dep:serde_json"]
-
 [dependencies]
 ruthenian-orthography = { path = "../ruthenian-orthography" }
 serde = { version = "1", features = ["derive"] }
-serde_json = { version = "1", optional = true }
 sound-law = { git = "https://github.com/gold-silver-copper/flexion.git", rev = "c8d1a9fd2c4e98ea97741828f130bf76111549b6" }
 
 [dev-dependencies]
 serde_json = "1"
-
-[[bin]]
-name = "score_commuting_square"
-path = "src/bin/score_commuting_square.rs"
-required-features = ["cli"]

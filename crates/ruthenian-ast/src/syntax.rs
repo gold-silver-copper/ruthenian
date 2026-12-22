@@ -504,13 +504,6 @@ pub struct Sentence<L> {
     #[serde(default)]
     pub punctuation: Punctuation,
 }
-/// Cjelyj tjekst.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(bound(deserialize = "L: Deserialize<'de>"))]
-pub struct Document<L> {
-    /// Prjedlozzenija.
-    pub sentences: Vec<Sentence<L>>,
-}
 impl<L> Np<L> {
     /// Gruppa s odnim glavnym slovom.
     pub fn new(head: Head<L>) -> Self {

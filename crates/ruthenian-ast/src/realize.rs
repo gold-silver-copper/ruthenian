@@ -1115,23 +1115,6 @@ pub fn realize_sentence<L, R: ResolveLexeme<L>>(
     text.surface.push(mark);
     text
 }
-/// Sojedinjajet prjedlozzenija v tjekst.
-pub fn realize_document<L, R: ResolveLexeme<L>>(
-    d: &Document<L>,
-    lex: &R,
-    cfg: &RealizeConfig,
-) -> RealizedText {
-    let mut text = RealizedText::default();
-    for (i, s) in d.sentences.iter().enumerate() {
-        text.append(
-            realize_sentence(s, lex, cfg),
-            " ",
-            &format!("sentences[{i}]."),
-        );
-    }
-    text
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
