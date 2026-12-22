@@ -1037,6 +1037,42 @@ mod tests {
         }
 
         let files = collect_all_files_bytes(&site_data);
+
+        // Every living word that a one-word entry cites can be searched for,
+        // whichever way that entry was derived.
+        let found: std::collections::BTreeSet<(String, String)> = files
+            .iter()
+            .filter(|(rel, _)| rel.starts_with("search/rev/"))
+            .flat_map(|(_, bytes)| serde_json::from_slice::<Vec<serde_json::Value>>(bytes).unwrap())
+            .map(|r| {
+                (
+                    r["s"].as_str().unwrap().to_owned(),
+                    r["q"].as_str().unwrap().to_owned(),
+                )
+            })
+            .collect();
+        let jsonl = std::fs::read_to_string(out_dir.join("slovnik-qru.jsonl")).unwrap();
+        let mut cited = 0;
+        for line in jsonl.lines() {
+            let entry: serde_json::Value = serde_json::from_str(line).unwrap();
+            if entry["word"].as_str().unwrap().contains(' ') {
+                continue;
+            }
+            for lang in ["ru", "uk", "be", "pl"] {
+                let sources = entry["provenance"]["attested_sources"][lang].as_array();
+                for source in sources.into_iter().flatten() {
+                    let q = crate::emit::normalize_source(source.as_str().unwrap());
+                    if q.chars().count() < 2 || q.contains(char::is_whitespace) {
+                        continue;
+                    }
+                    cited += 1;
+                    let key = (lang.to_owned(), q);
+                    assert!(found.contains(&key), "{key:?}");
+                }
+            }
+        }
+        assert!(cited > 0);
+
         let mut violations = Vec::new();
         for (rel, bytes) in &files {
             if !rel.ends_with(".json") {
