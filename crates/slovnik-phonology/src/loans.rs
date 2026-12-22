@@ -390,7 +390,7 @@ fn parse_pos_hints(pos: &str) -> PosHints {
 
 /// Obszczij konjec vsjeh zajmanijev: rusinskije bukvy, mjagkoje `je` i znaky citatnoj formy.
 fn finish(stem: &str, pos: &str, steps: &mut Vec<DerivationStep>) -> String {
-    let hard = sanitize_ruthenian_ascii(stem);
+    let hard = sanitize_ruthenian_ascii(stem).replace("jj", "j");
     let soft = soft_e(&hard);
     if soft != hard {
         steps.push(DerivationStep {

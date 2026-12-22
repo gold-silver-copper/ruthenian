@@ -603,7 +603,7 @@ fn single_consonants(word: &str) -> String {
             out.push('i');
         }
         let same = |p: char| p.eq_ignore_ascii_case(&c);
-        if !("cfghklmpr".contains(c) && out.ends_with(same)) {
+        if !("cfghjklmpr".contains(c) && out.ends_with(same)) {
             out.push(c);
         }
     }
