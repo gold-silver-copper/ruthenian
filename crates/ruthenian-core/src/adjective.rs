@@ -17,7 +17,7 @@
 //! # Polnaja i kratkaja forma (§4)
 //!
 //! Rusinskij jazyk hranit **starocjerkovnoslavjanskoje protivopostavljenije
-//! polnoj i kratkoj formy**. To jest razliczije po oprjedjeljennosti,
+//! polnoj i kratkoj formy**. To jest rozliczije po oprjedjeljennosti,
 //! jedinstvjennoje v jazyci. Artikljego nje jest.
 //!
 //! | | Forma | Znaczenije | Sklonjenije |
@@ -41,7 +41,7 @@
 //! prjedlozzeniji. Potomu sljedujuszczije pravila iz §4 jesut tu toljko
 //! opisana.
 //!
-//! ## Skazujemoje prinimajet obje formi, i razliczije jest sohranjeno
+//! ## Skazujemoje prinimajet obje formi, i rozliczije jest sohranjeno
 //!
 //! Protivopostavljenije jest oprjedjeljennostj, a nje mjesto v prjedlozzeniji.
 //! Potomu obje formi jestje pravilni poslje svjazki, i ona znaczitje raznoje:
@@ -53,8 +53,8 @@
 //!
 //! Starocjerkovnoslavjanskij jazyk stavit kratkuju formu v skazujemoje, a
 //! russkij jazyk ograniczivajet ju skazujemym; no oba opisyvajetje pravilo
-//! *mjestogo*. Rusinskij jazyk jest sdjelal razliczije smyslovym. Zaprjet odinoj
-//! formy v odinom mjesti by ubral razliczije, kotoroje sistjema uzze imit.
+//! *mjestogo*. Rusinskij jazyk jest sdjelal rozliczije smyslovym. Zaprjet odinoj
+//! formy v odinom mjesti by ubral rozliczije, kotoroje sistjema uzze imit.
 //! Skazujemoje jest prosto jeszcze odino mjesto, gdje jazyk vyrazzajet
 //! oprjedjeljennostj.
 //!
@@ -267,7 +267,7 @@ crate::dsl::table! {
     ///
     /// Mjestoimjennoje sklonjenije **nje** imit palatalizacijy: kazzdoje
     /// okonczanije imit v naczali glasnyj, kotoryj nje jest `-i` iz jatja,
-    /// potomu pravila 4 i 5 iz §3.8 tu nje imitje mjestogo. Rod jest razliczije
+    /// potomu pravila 4 i 5 iz §3.8 tu nje imitje mjestogo. Rod jest rozliczije
     /// toljko jedinstvjennogo czislogo: §4.2 i §5.4 oba davajetje odin stolbjec
     /// dvojstvjennogo czislogo i odin stolbjec mnozzestvjennogo.
     ///
@@ -280,7 +280,7 @@ crate::dsl::table! {
     /// po oszibci, poka korpus toj oszibki nje jest pokazal.
     ///
     /// **«Okonczanija mjestoimjenijego `toj`» znaczit *tip* sklonjenijego, a nje
-    /// tje zze okonczanija.** 12 iz 17 razlicznyh okonczanijev jesut inyje, jako
+    /// tje zze okonczanija.** 12 iz 17 rozlicznyh okonczanijev jesut inyje, jako
     /// polnoje prilagatjeljnoje jest stjanutaja forma «kratkaja forma + `jь`»:
     /// `dobryj` protiv `toj`, `dobryje` protiv `tje`, `dobrym` protiv `tjem`.
     /// Sovpadajut pjatj okonczanijev: roditjeljnoje `-ogo`, datjeljnoje `-omu`,
@@ -302,7 +302,7 @@ crate::dsl::table! {
     /// V vsjeh ostaljnyh jaczejkah — v imjenitjeljnom, zvatjeljnom, datjeljnom,
     /// mjestnom, v tvoritjeljnom muzzskogo i srjednogo rodogo, v roditjeljnom i
     /// otlozznom zzenskogo rodogo i v cjelom dvojstvjennom i mnozzestvjennom czisli
-    /// — dvje formi jesut razliczny.
+    /// — dvje formi jesut rozliczny.
     pub const LONG_ADJECTIVE: [Case; 5] = [
         //                     m sg    n sg    f sg    dual    plural
         Case::Nominative   =>  "yj",   "oje",  "aja",  "aja",  "yje";
@@ -346,7 +346,7 @@ crate::dsl::table! {
 /// **Dvje formi sovpadajetje v vinitjeljnom padjezzi jedinstvjennogo czislogo
 /// oduszevljennyh**: obje davajetje `dobra`, jako ona uzze sovpadajetje v
 /// otlozznom. Potomu `vizzu dobra druga` jest pravilno i s oprjedjeljennym, i s
-/// njeoprjedjeljennym prilagatjeljnym. Razliczije po oprjedjeljennosti jest
+/// njeoprjedjeljennym prilagatjeljnym. Rozliczije po oprjedjeljennosti jest
 /// snjato v tjeh jaczejkah jedinstvjennogo czislogo, gdje dvje paradigmi
 /// sovpadajetje (`dobrogo`, `dobra`, `dobroj`). Tak djelajet vsjakaja sistjema
 /// padjezzov, i to nje jest oszibka.

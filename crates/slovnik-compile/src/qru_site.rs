@@ -108,7 +108,7 @@ fn usage_tag_to_ruthenian(tag: &str) -> Option<&'static str> {
         "archaic" => "ustarjevszjeje",
         "obsolete" => "vyszjedszeje iz upotrjebljenija",
         "dated" => "ustarjeloje",
-        "colloquial" => "razgovornoje",
+        "colloquial" => "rozgovornoje",
         "informal" => "njeformaljnoje",
         "formal" => "knizznoje",
         "literary" => "litjeraturnoje",
@@ -183,10 +183,10 @@ pub fn failure_category_to_ruthenian(cat: &str) -> String {
         "jer_vocalization" => "Vokalizacija jerov".to_owned(),
         "palatalization" => "Palatalizacija".to_owned(),
         "analogy_or_leveling" => "Morfologiczeskaja analogija".to_owned(),
-        "morphological_suffix" => "Suffiksaljnoje raszhozzdjenije".to_owned(),
+        "morphological_suffix" => "Suffiksaljnoje rozhozzdjenije".to_owned(),
         "vowel_shift" => "Izmjenjenije glasnogo".to_owned(),
         "orthographic_variant" => "Orfograficzeskij variant".to_owned(),
-        "other" => "Inoje raszhozzdjenije".to_owned(),
+        "other" => "Inoje rozhozzdjenije".to_owned(),
         _ => sanitize_ruthenian_ascii(cat),
     }
 }

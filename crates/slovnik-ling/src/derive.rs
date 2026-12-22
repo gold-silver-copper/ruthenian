@@ -21,7 +21,7 @@
 //! - §8.6, slovoslozzenije: [`compound`].
 //! - Rjad proizvodnyh slovov ot korjenja: [`generate_word_family`].
 //! - Vsje slova odinogo korjenja za njeskoljko szagov: [`derive_root`].
-//! - Obratnyj putj, razbor slovogo: [`segment_slavic_word`].
+//! - Obratnyj putj, rozbor slovogo: [`segment_slavic_word`].
 //!
 //! # Jeszcze nje v kodi
 //!
@@ -282,7 +282,7 @@ const VERBAL: &[(&str, &str)] = &[
 /// |---|---|---|---|
 /// | `po-` ograniczitjeljnaja pristavka (njekotoroje vrjemja, §7.2) | `na-` na czto-libo, koliczestvo | `za-` za czto-libo, naczalo | `pri-` prihod |
 /// | `pjerje-` czerjez, snova | `vy-` naruzzu | `do-` do konjeca, zavjerszenije | `ot-` proczj |
-/// | `pod-` pod | `nad-` nad | `raz-` vrozj | `s-` vmjestje, vniz |
+/// | `pod-` pod | `nad-` nad | `roz-` vrozj | `s-` vmjestje, vniz |
 /// | `u-` proczj, zavjerszenije | `v-` vnutrj | `iz-` iz | `pro-` skvozj |
 ///
 /// V kodi anglijskoje pojasnjenije jest korotczejsze: `do-` imit toljko
@@ -298,7 +298,7 @@ const VERB_PREFIXES: &[(&str, &str)] = &[
     ("ot", "away"),
     ("pod", "under"),
     ("nad", "over"),
-    ("raz", "apart"),
+    ("roz", "apart"),
     ("s", "together, down"),
     ("u", "away, completion"),
     ("v", "into"),
@@ -357,7 +357,7 @@ fn note(changes: &mut Vec<SeamChange>, rule: &str, before: &str, after: &str) {
         });
     }
 }
-/// Razbor slovogo na tri czasti: pristavka, korjenj, suffiks.
+/// Rozbor slovogo na tri czasti: pristavka, korjenj, suffiks.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Segmentation {
     /// Pristavka ili pustaja stroka.
@@ -985,9 +985,9 @@ pub fn derive_chain(root: &str, pos: Pos, steps: &[DeriveStep]) -> Vec<DerivedWo
     out
 }
 
-/// Razdjeljajet slovo na pristavku, korjenj i suffiks po spisku izvjestnyh korjenjev.
+/// Rozdjeljajet slovo na pristavku, korjenj i suffiks po spisku izvjestnyh korjenjev.
 ///
-/// Funkcija vybirajet najdlinnjejszuju pristavku, izze dajet razbor. Potom ona
+/// Funkcija vybirajet najdlinnjejszuju pristavku, izze dajet rozbor. Potom ona
 /// vybirajet najkorotczejszij korjenj, to jest najdlinnjejszij suffiks.
 ///
 /// Ona takzze probujet korjenj, skryt pjervoj palatalizacijej (`cz` ot `k` ili
@@ -1001,7 +1001,7 @@ pub fn derive_chain(root: &str, pos: Pos, steps: &[DeriveStep]) -> Vec<DerivedWo
 /// - suffiks iz tablicam §8.1–§8.4, odin ili s `yj`, `ij`, `tj`;
 /// - otglagoljnyj suffiks po tjematiczeskom glasnom `a`, `i`, `je`, `ova`, `nu`.
 ///
-/// Vozvraszczajet `None`, jesli ni odin razbor nje podhodit.
+/// Vozvraszczajet `None`, jesli ni odin rozbor nje podhodit.
 pub fn segment_slavic_word(word: &str, known_roots: &BTreeSet<String>) -> Option<Segmentation> {
     let w = word.trim_end_matches('\'').to_lowercase();
     let mut prefixes: Vec<_> = VERB_PREFIXES

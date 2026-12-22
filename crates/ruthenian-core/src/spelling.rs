@@ -85,7 +85,7 @@ crate::dsl::letters! {
     /// | smycznyje `t d k g` i gubnyje | pribavljenije — `letcz`, `vidzz`, `iskcz`, `ljublj` |
     /// | szczeljevyje `s z h` | zamjena — `pisz`, `vozz`, `masz` |
     ///
-    /// Razdjel jest fonjeticzeskij, a nje proizvoljnyj. Smycznyj soglasnyj jest
+    /// Rozdjel jest fonjeticzeskij, a nje proizvoljnyj. Smycznyj soglasnyj jest
     /// slyszim pjerjed svojim refleksom, potomu pisatj jego niczego nje stojit i
     /// hranit korjenj czitajemym: `vidzz` `[vidʒ]` pokazyvajet `vid-`, a russkoje
     /// `вижу` nje pokazyvajet. Dva szczeljevaja soglasnaja podrjad sja nje
@@ -94,15 +94,15 @@ crate::dsl::letters! {
     ///
     /// Pravila gubnyh soglasnyh jesut vsjegda byla pribavljenije — `p` → `plj`
     /// hranit `p` — potomu to jest pravilo, kotoromu oni uzze jesut sljedovali,
-    /// rasprostranjeno na drugije smycznyje.
+    /// rozprostranjeno na drugije smycznyje.
     ///
     /// Dva omografa, kotoraja jest sozdal polnostjju zamjenjajuszczij variant,
     /// jestje isczezla. `voditj` i `vozitj` jestje oba davala `vozzu`, a `letjetj`
     /// (po vozduhu) jest sovpadal s `leczitj` (boljnogo) v `leczu`. Obje pari sja
-    /// tu razdjeljajetje, i imjenno potomu, czto `d` i `t` jestje smycznaja, a `z`
+    /// tu rozdjeljajetje, i imjenno potomu, czto `d` i `t` jestje smycznaja, a `z`
     /// jest szczeljevyj — `vodzzu` protiv `vozzu`, `letczu` protiv `leczu`.
     ///
-    /// Ni odin vyvod nje trjebujet razdjelitjeljego `'`: `tcz`, `dzz`, `kcz` i
+    /// Ni odin vyvod nje trjebujet rozdjelitjeljego `'`: `tcz`, `dzz`, `kcz` i
     /// `gzz` jesut odnoznaczny pri zzadnom cztjeniji, i jedinstvjennaja forma,
     /// kotoraja jego jest trjebovala — pribavljenije `z` → `z'zz` — nje jest
     /// prinjata.
@@ -135,8 +135,8 @@ crate::dsl::letters! {
 ///
 /// Rusinskij jazyk hranit tri palatalizacijy. Russkij jest vtoruju polnostjju
 /// vyrovnjal (0 %); ukrainskij ju hranit v 99 %, starocjerkovnoslavjanskij v
-/// 66 %. Ona nje jest ukraszenije: ona razliczajet mjestnyj padjezz `druzi` ot
-/// zvatjeljna `druzze` v soglasnom, a `-i` protiv `-je` jih razliczajet v
+/// 66 %. Ona nje jest ukraszenije: ona rozliczajet mjestnyj padjezz `druzi` ot
+/// zvatjeljna `druzze` v soglasnom, a `-i` protiv `-je` jih rozliczajet v
 /// glasnom. Morfonologija, pjerjenjesena iz russkoj realizacijy, jeje nje imit,
 /// i togda kazzdaja osnova na zadnjejazycznyj soglasnyj jest tiho oszibocna v
 /// dvu jaczejku.
@@ -379,7 +379,7 @@ crate::dsl::rewrites! {
     /// para nje jest vzaimodjejstvovala, poka mjagkije okonczanija nje jesut
     /// poluczili `y`.
     ///
-    /// `V` v pravili 2 razliczajet skoljzjaszczij `j` ot mjagka znaka: `j`,
+    /// `V` v pravili 2 rozliczajet skoljzjaszczij `j` ot mjagka znaka: `j`,
     /// kotoryj nje stojit pjerjed glasnym, jest mjagkij znak pravilogo 3 iz §3.8 i
     /// sja ostavajet. Potomu sklonjenije III hranit `noczj`, `noczjju`, `noczjma`,
     /// a `nozz` + `-je` tjerjajet svoj `j`.

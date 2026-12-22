@@ -719,6 +719,7 @@ pub fn restore_velar_infinitive<'a>(
                 .into_iter()
                 .find(|p| prefix.strip_suffix('a') == Some(p))
                 .unwrap_or(prefix);
+            let prefix = if prefix == "raz" { "roz" } else { prefix };
             format!("{}{reflexive}", slovnik_ling::attach_prefix(prefix, "idti"))
         }
         Some(ending) => format!("{stem}{ending}{reflexive}"),

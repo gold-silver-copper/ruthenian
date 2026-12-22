@@ -3,12 +3,12 @@
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
-/// Rasstojanija mjezzdu jazykami, djerjevo i ploskaja karta.
+/// Rozstojanija mjezzdu jazykami, djerjevo i ploskaja karta.
 mod distance;
 #[cfg(test)]
 mod tests;
 pub use distance::*;
-/// Tipologija: razmjery paradigmov i avtomaty klassov.
+/// Tipologija: rozmjery paradigmov i avtomaty klassov.
 mod typology;
 pub use typology::*;
 
@@ -29,7 +29,7 @@ pub struct PcfpReport {
     pub cells: Vec<String>,
     /// Czislo paradigmov.
     pub paradigms: usize,
-    /// Czislo razlicznyh obrazjecov.
+    /// Czislo rozlicznyh obrazjecov.
     pub distinct_patterns: usize,
     /// Entropija obrazjecov, v bitah.
     pub paradigm_entropy: f64,
@@ -170,8 +170,8 @@ pub fn compute_pcfp(paradigms: &[ParadigmTable]) -> PcfpReport {
 // Greedily separate the most still-indistinguishable pairs of distinct patterns.
 // Counting pairs inside partition blocks avoids constructing the quadratic universe.
 /// Zzadnyj vybor glavnyh formov. Kazzdyj szag vybirajet jaczejku, pri kotoroj
-/// czislo jeszcze njerazliczimyh parov razlicznyh obrazjecov jest najmaljejszoje.
-/// Pary sczitajet vnutri blokov razbijenijego, potomu kvadraticznoje mnozzestvo
+/// czislo jeszcze njerazliczimyh parov rozlicznyh obrazjecov jest najmaljejszoje.
+/// Pary sczitajet vnutri blokov rozbijenijego, potomu kvadraticznoje mnozzestvo
 /// parov nje jest strojeno. Vozvraszczajet nomjery vybranyh jaczejkov.
 fn greedy_parts(rows: &[&Vec<&str>], n: usize) -> Vec<usize> {
     let mut parts = Vec::new();
@@ -204,7 +204,7 @@ fn greedy_parts(rows: &[&Vec<&str>], n: usize) -> Vec<usize> {
 // Exact minimum hitting set: every pair of patterns must differ on a selected
 // cell. Branch on the shortest unhit difference, trying all its cells.
 /// Tocznyj poisk: nahodit najmaljejszoje mnozzestvo jaczejkov, kotoroje
-/// razliczajet kazzduju paru obrazjecov. Vjetvit po najkorotczejszoj jeszcze
+/// rozliczajet kazzduju paru obrazjecov. Vjetvit po najkorotczejszoj jeszcze
 /// njepokrytoj raznici i probujet vsje jeje jaczejki. Vozvraszczajet `None`,
 /// jesli czislo obrazjecov prjevyszajet 128, czislo jaczejkov prjevyszajet 64
 /// ili zapas szagov jest isczerpan.
@@ -265,13 +265,13 @@ pub struct Frequency {
     /// Skoljko raz slovo jest v tjeksti.
     pub count: usize,
 }
-/// Toczka krivoj rostogo slovarjego: skoljko razlicznyh slovov jest po dannom
+/// Toczka krivoj rostogo slovarjego: skoljko rozlicznyh slovov jest po dannom
 /// czisli slovoupotrjebljenijev.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct GrowthPoint {
     /// Czislo proczitanyh slovoupotrjebljenijev.
     pub tokens: usize,
-    /// Czislo razlicznyh slovov v jih.
+    /// Czislo rozlicznyh slovov v jih.
     pub types: usize,
 }
 /// Statistika korpusogo: czastoty, zakon `Zipf`, zakon `Heaps` i slova, kotoryje
@@ -280,7 +280,7 @@ pub struct GrowthPoint {
 pub struct CorpusStats {
     /// Czislo slovoupotrjebljenijev.
     pub tokens: usize,
-    /// Czislo razlicznyh slovov.
+    /// Czislo rozlicznyh slovov.
     pub types: usize,
     /// Slova po ubyvaniju czastoty.
     pub frequencies: Vec<Frequency>,
@@ -297,11 +297,11 @@ pub struct CorpusStats {
     pub heaps_beta: f64,
     /// Kaczestvo podgonki `R²` dlja zakonogo `Heaps`.
     pub heaps_r2: f64,
-    /// Otnoszenije czislogo razlicznyh slovov k czislu slovoupotrjebljenijev.
+    /// Otnoszenije czislogo rozlicznyh slovov k czislu slovoupotrjebljenijev.
     pub ttr: f64,
     /// Czislo slovov, kotoryje jesut v tjeksti odin raz.
     pub hapax_count: usize,
-    /// Dolja slovov, kotoryje jesut v tjeksti odin raz, v czisli razlicznyh slovov.
+    /// Dolja slovov, kotoryje jesut v tjeksti odin raz, v czisli rozlicznyh slovov.
     pub hapax_ratio: f64,
 }
 
@@ -425,7 +425,7 @@ pub struct KwicHit {
     pub right: String,
 }
 
-/// Sravnivajet cjelyje slova bjez razliczijego vjelikih i malyh bukvov; kontjekst
+/// Sravnivajet cjelyje slova bjez rozliczijego vjelikih i malyh bukvov; kontjekst
 /// sohranjajet ishodnoje napisanije. `window` jest czislo slovov s kazzdoj
 /// storony, `limit` jest najvjeliczejszoje czislo najdjenyh mjestov.
 pub fn kwic_concordance(text: &str, query: &str, window: usize, limit: usize) -> Vec<KwicHit> {

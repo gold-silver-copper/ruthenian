@@ -5,7 +5,7 @@
 //! # Zvukovyje sootvjetstvija (§2.6)
 //!
 //! Tablica pokazyvajet, kakij refljeks vybirajet rusinskij jazyk dlja kazzdogo
-//! obszczeslavjanskogo rashozzdenijego. **Fonologija sljedujet russkomu jazyku**
+//! obszczeslavjanskogo rozhozzdenijego. **Fonologija sljedujet russkomu jazyku**
 //! (§1), s iskljuczenijami, kotoryje jesut nazvany nizze.
 //!
 //! | | praslavjanskij | rusinskij | starocjerkovnoslavjanskij | primjer |
@@ -38,7 +38,7 @@
 //!   infinitivy `*-kti`, `*-gti`** hranjat svoj soglasnyj osnovy pjerjed `-ti`
 //!   (`*pekti` → `pjekti`, `*mogti` → `mogti`, `*tekti` → `tjekti`, `*bergti` →
 //!   `bjerjegti`, kak v ukrainskom jazyci `пекти`, `могти`), cztoby citatnaja
-//!   forma glagologo nikogda nje skryvala razliczijego mjezzdu `k` i `g` (§7.3).
+//!   forma glagologo nikogda nje skryvala rozliczijego mjezzdu `k` i `g` (§7.3).
 //!
 //! **Jatj `*ě` → `je` v korjenjah, `-i` v imjennyh okonczanijah (§2.6, §3.2).**
 //! V korjenjah jatj `*ě` davajet `je` (`*lěsъ` → `ljes`, `*světъ` → `svjet`,
@@ -48,7 +48,7 @@
 //! §3.2–§3.5) jatj ostajet sja `-i` (`domi`, `polji`, `okni`, `ruci`, `nozi`),
 //! cztoby mjestnyj padjezz (`domi`) nje sovpadal s zvatjeljnym (`domje`), mjagkij
 //! srjednij rod (`polji`) nje sovpadal s imjenitjeljnym (`polje`), a vtoraja
-//! palatalizacija (§2.4) hranila razliczije (`ruci`, `nozi`).
+//! palatalizacija (§2.4) hranila rozliczije (`ruci`, `nozi`).
 //!
 //! **Stolbjec starocjerkovnoslavjanskogo jazykogo.** Juzznyj
 //! starocjerkovnoslavjanskij jazyk imit `szt`, `zzd`; vostocznoslavjanskij
@@ -460,7 +460,7 @@ pub fn normalize_psl(proto: &str) -> String {
 ///     siljn. Jer pjerjed polnym glasnym, pjerjed siljnym jerom ili v konjeci
 ///     slovogo jest slab. Siljnyj `ъ` → `o`, siljnyj `ь` → `e` (`*sъnъ` → `son`,
 ///     `*dьnь` → `djenj`). Slabyj `ъ` isczezajet; toljko pjerjed `j` + glasnyj
-///     on dajet razdjelitjelj `'` (`*obъjězdъ` → `ob'jezd`).
+///     on dajet rozdjelitjelj `'` (`*obъjězdъ` → `ob'jezd`).
 /// 12. **Infinitiv** (`infinitive_ti`, §7.3): `-ti` po glasnom → `-tj`
 ///     (`*viděti` → `vidjetj`, `*znati` → `znatj`); po soglasnom `-ti` sja nje
 ///     mjenjajet (`*nesti` → `njesti`, `*pekti` → `pjekti`, `*mogti` → `mogti`).
@@ -530,7 +530,7 @@ pub const PSL_LAWS: RuleSet<'static> = sound_laws! {
         LABIAL = ["p", "b", "v", "m"];
         GO_PREFIX = [
             "do", "za", "na", "po", "pri", "pro", "vy", "u", "o", "pere", "vo", "so",
-            "obo", "oto", "podo", "nado", "izo", "razo", "vozo", "nizo"
+            "obo", "oto", "podo", "nado", "izo", "rozo", "vozo", "nizo"
         ];
         GO_SHORT = [
             "per", "vъ", "vъn", "sъ", "obъ", "otъ", "podъ", "nadъ", "izъ",
@@ -762,8 +762,8 @@ pub fn psl_program() -> &'static Program<'static> {
 
 /// Czistit stroku do rusinska alfavita `ASCII`: ubirajet vsje znaki vni
 /// alfavitogo, zamjenjajet `q` → `k`, `w` → `v`, `x` → `ks`, svodit povtornyje
-/// razdjelitjeli `'` v odin i ubirajet razdjelitjelj v naczali stroki. Sama
-/// funkcija razdjelitjelj `'` nje vstavljajet: on jest toljko tam, gdje jego
+/// rozdjelitjeli `'` v odin i ubirajet rozdjelitjelj v naczali stroki. Sama
+/// funkcija rozdjelitjelj `'` nje vstavljajet: on jest toljko tam, gdje jego
 /// dajet pravilo.
 pub(crate) fn sanitize_ruthenian_ascii(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
@@ -841,7 +841,7 @@ fn skip_rule(name: &str, skip_laws: &[String]) -> bool {
 }
 
 /// Primjenjajet pravila programmy po odinomu i zapisyvajet szagi sljedogo. Pjerjed
-/// pravilom `yat_to_je` vyvod sja razdvajajet: vtoraja vjetvj zamjenjajet `ě` na
+/// pravilom `yat_to_je` vyvod sja rozdvajajet: vtoraja vjetvj zamjenjajet `ě` na
 /// `i` i prohodit vsje ostaljnyje pravila, i tak dajet formu s ukrainskim
 /// refljeksom jatjego (`ukrainian_yat_form`).
 ///

@@ -3,9 +3,9 @@
 //!
 //! Programma vyzyvajet `slovnik_phonology::derive_psl` dlja kazzdoj zapisi,
 //! projicirujet vyvjedjenuju rusinskuju formu v russkij, ukrainskij i poljskij
-//! jazyk, izmjerjajet tocznoje sovpadjenije i sovpadjenije s rasstojanijem
+//! jazyk, izmjerjajet tocznoje sovpadjenije i sovpadjenije s rozstojanijem
 //! redaktirovanijego `<= 1` protiv zasvjedjetjeljstvovanyh potomokov (po vsjem
-//! zapisjam i po podmnogozestvu trojki `RU+UK+PL`), razbirajet vidy rashozzdenijev
+//! zapisjam i po podmnogozestvu trojki `RU+UK+PL`), rozbirajet vidy rozhozzdenijev
 //! i vydajet svodku i strukturirovanyj otczet `JSON`.
 
 #![forbid(unsafe_code)]
@@ -135,9 +135,9 @@ fn ukrainian_candidates(proto_word: &str, base_uk: &str, pos: &str) -> Vec<Strin
     cands
 }
 
-/// Nahodit naimenjszeje rasstojanije Ljevensztejna po simvolam mjezzdu kandidatami
+/// Nahodit naimenjszeje rozstojanije Ljevensztejna po simvolam mjezzdu kandidatami
 /// `candidates` i zasvjedjetjeljstvovanymi formami `attested`; vozvraszczajet
-/// rasstojanije, luczszego kandidata i luczszuju zasvjedjetjeljstvovanuju formu.
+/// rozstojanije, luczszego kandidata i luczszuju zasvjedjetjeljstvovanuju formu.
 fn best_distance(candidates: &[String], attested: &[String]) -> (usize, String, String) {
     let mut best = usize::MAX;
     let mut best_pred = candidates.first().cloned().unwrap_or_default();
@@ -159,9 +159,9 @@ fn best_distance(candidates: &[String], attested: &[String]) -> (usize, String, 
     (best, best_pred, best_att)
 }
 
-/// Opredjeljajet priczinu rashozzdenijego mjezzdu prjedskazanoj russkoj formoj
+/// Opredjeljajet priczinu rozhozzdenijego mjezzdu prjedskazanoj russkoj formoj
 /// `pred` i zasvjedjetjeljstvovanoj formoj `att` po praslavjanskomu etimonu `psl`,
-/// czasti rjeczi `pos` i rasstojaniju `dist`.
+/// czasti rjeczi `pos` i rozstojaniju `dist`.
 fn classify_failure(psl: &str, pos: &str, pred: &str, att: &str, dist: usize) -> &'static str {
     if psl.starts_with('-') || psl.ends_with('-') || psl.contains(' ') || psl.contains('(') {
         return "affix_or_multiword";
@@ -210,11 +210,11 @@ struct SplitMetrics {
     entries: usize,
     /// Czislo zapisjev s njepustym russkim potomokom.
     ru_with_words: usize,
-    /// Czislo strogih tocznych sovpadjenijev s russkim potomokom (bjez razszyrjenijego po `pos`).
+    /// Czislo strogih tocznych sovpadjenijev s russkim potomokom (bjez rozszyrjenijego po `pos`).
     ru_exact_strict: usize,
     /// Czislo tocznych sovpadjenijev s russkim potomokom s uczetom czasti rjeczi `pos`.
     ru_exact_pos_aware: usize,
-    /// Czislo russkih sovpadjenijev s rasstojanijem redaktirovanijego `<= 1`.
+    /// Czislo russkih sovpadjenijev s rozstojanijem redaktirovanijego `<= 1`.
     ru_ed1_pos_aware: usize,
     /// Czislo tocznych russkih sovpadjenijev po prostoj projekcijy bjez vjetvi jatjego.
     ru_plain_exact_pos_aware: usize,
@@ -222,15 +222,15 @@ struct SplitMetrics {
     uk_with_words: usize,
     /// Czislo tocznych sovpadjenijev s ukrainskim potomokom s uczetom czasti rjeczi `pos`.
     uk_exact_pos_aware: usize,
-    /// Czislo ukrainskih sovpadjenijev s rasstojanijem redaktirovanijego `<= 1`.
+    /// Czislo ukrainskih sovpadjenijev s rozstojanijem redaktirovanijego `<= 1`.
     uk_ed1_pos_aware: usize,
     /// Czislo zapisjev s njepustym poljskim potomokom.
     pl_with_words: usize,
-    /// Czislo priblizzenyh poljskih sovpadjenijev s rasstojanijem `<= 2`.
+    /// Czislo priblizzenyh poljskih sovpadjenijev s rozstojanijem `<= 2`.
     pl_ed2_approx: usize,
 }
 
-/// Primjer rashozzdenijego mjezzdu vyvodom i zasvjedjetjeljstvovanoj russkoj formoj.
+/// Primjer rozhozzdenijego mjezzdu vyvodom i zasvjedjetjeljstvovanoj russkoj formoj.
 #[derive(Serialize)]
 struct FailureExample {
     /// Praslavjanskij etimon.
@@ -243,9 +243,9 @@ struct FailureExample {
     pred_ru: String,
     /// Blizajzsza zasvjedjetjeljstvovana russkaja forma.
     attested_ru: String,
-    /// Rasstojanije Ljevensztejna mjezzdu `pred_ru` i `attested_ru`.
+    /// Rozstojanije Ljevensztejna mjezzdu `pred_ru` i `attested_ru`.
     dist: usize,
-    /// Nazvanije kategorijy rashozzdenijego.
+    /// Nazvanije kategorijy rozhozzdenijego.
     category: String,
 }
 
@@ -268,9 +268,9 @@ struct Report {
     all_entries: SplitMetrics,
     /// Svodnyje sczetcziki po podmnogozestvu trojki `RU+UK+PL`.
     ru_uk_pl_subset: SplitMetrics,
-    /// Czislo russkih rashozzdenijev po kazzdoj kategorijy.
+    /// Czislo russkih rozhozzdenijev po kazzdoj kategorijy.
     top_ru_failure_categories: BTreeMap<String, usize>,
-    /// Primjery russkih rashozzdenijev po kategorijam (do pjati na kategoriju).
+    /// Primjery russkih rozhozzdenijev po kategorijam (do pjati na kategoriju).
     failure_samples_by_category: BTreeMap<String, Vec<FailureExample>>,
 }
 

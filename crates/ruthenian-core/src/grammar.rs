@@ -2,7 +2,7 @@
 //!
 //! **Pjatj tipov, i kazzdyj jest izmjerjenije paradigmy** (`DIRECTION.md`,
 //! `The grammar types`). Kazzdyj tip jest poln, i kazzdomu otviczajet svoj
-//! numjerovanyj razdjel grammatiki (`§`).
+//! numjerovanyj rozdjel grammatiki (`§`).
 //!
 //! Kategorija, kotoroj jazyk nje imit, tu sja nje javljajet. Nje javljajet sja
 //! i kategorija, kotoruju jazyk *imit*, jesli `API` nikogda po jej nje
@@ -40,7 +40,7 @@ pub enum Case {
 }
 
 /// Tri czisla (§3.1). **Dvojstvjennoje** czislo jest vosstanovljeno; ono imit
-/// tri razlicznyje formy: `nom=voc=acc`, `gen=loc`, `dat=ins=abl`.
+/// tri rozlicznyje formy: `nom=voc=acc`, `gen=loc`, `dat=ins=abl`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Number {
     /// Jedinstvjennoje czislo: odin prjedmjet.

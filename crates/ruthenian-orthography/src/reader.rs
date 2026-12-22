@@ -2,7 +2,7 @@
 //!
 //! Tot modulj jest jedinstvjennyj istocznik pravdy o tom, kak rusinskaja stroka
 //! sja *czitajet*. Pisatjelj jest opredjeljen czerjez jego: pisatjelj stavit
-//! razdjelitjelj toczno tam, kdje tot czitatjelj nje vosstanovil by vhod iz
+//! rozdjelitjelj toczno tam, kdje tot czitatjelj nje vosstanovil by vhod iz
 //! sobstvjenna vyhoda pisatjeljego. Potomu obratimostj sljedujet iz sama
 //! postrojenija, a nje iz poczinki sluczajev po mjeri togo, kak oni sja nahodjat.
 //!
@@ -11,7 +11,7 @@
 //! * digrafy `szcz sz cz zz ja je ju` sja czitajut zzadno, najdlinnjejszij
 //!   pjervym;
 //! * `'` jest tvjerdyj znak pjerjed `j` i `i`, a v drugih mjestah czistyj
-//!   razdjelitjelj: «sljedujuszczij znak naczinajet novuju bukvu»;
+//!   rozdjelitjelj: «sljedujuszczij znak naczinajet novuju bukvu»;
 //! * odino `j` jest `ь` za soglasnym i `й` v drugih mjestah; `e` za szipjaszczim
 //!   soglasnym jest `е`, a nje `э`.
 
@@ -32,7 +32,7 @@ pub enum Grapheme {
         /// Stojajet li za bukvoj znak udarjenijego ([`STRESS`])?
         stress: bool,
     },
-    /// Czistyj razdjelitjelj: on govorit «sljedujuszczij znak naczinajet novuju
+    /// Czistyj rozdjelitjelj: on govorit «sljedujuszczij znak naczinajet novuju
     /// bukvu» i niczego nje dobavljajet v kirilliczeskij vyhod.
     Separator,
     /// Cifry, znaki prjepinanija, probjely — prohodjat bjez izmjenjenijego.
@@ -78,10 +78,10 @@ fn single(c: char) -> Option<&'static Letter> {
 ///    szipjaszczim soglasnym, potomu to cztjenije jest toczno (§2.2);
 /// 3. `'` jest tvjerdyj znak toczno tam, kdje russkoje pisjmo stavit jego, —
 ///    pjerjed jotirovanym glasnym (`j…`) ili `и` (`i`), — a v drugih mjestah
-///    czistyj razdjelitjelj (§2.1). Razdjelitjelj nikogda nje jest *nudzzn*
+///    czistyj rozdjelitjelj (§2.1). Rozdjelitjelj nikogda nje jest *nudzzn*
 ///    pjerjed `j` ili `i`, jako ni odin digraf nje sodjerzzajet ni odinogo iz
 ///    jima nje v naczali; potomu dva cztjeniji nikogda nje sovpadajetje;
-/// 4. digraf iz [`DIGRAPHS`], najdlinnjejszij pjervym, bjez razliczijego
+/// 4. digraf iz [`DIGRAPHS`], najdlinnjejszij pjervym, bjez rozliczijego
 ///    rjegistrogo;
 /// 5. odino `j`: `ь` za soglasnym, `й` v drugih mjestah. Alfavit glasit, czto
 ///    `ь` stojajet toljko za soglasnym, a `й` nikogda, potomu klass
@@ -242,7 +242,7 @@ fn cased(lower: char, upper: bool) -> (char, Class) {
 
 /// Piszet proczitanyje jedinicy obratno kak kirilliczeskuju stroku.
 ///
-/// Razdjelitjelj niczego nje piszet; znak udarjenijego stojajet za svojej
+/// Rozdjelitjelj niczego nje piszet; znak udarjenijego stojajet za svojej
 /// bukvoj.
 pub fn to_string(graphemes: &[Grapheme]) -> String {
     let mut s = String::new();

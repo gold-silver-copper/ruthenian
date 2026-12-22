@@ -1,10 +1,10 @@
-//! Ljeksiczeskije rasstojanija mjezzdu jazykami: rasstojanije pravki
-//! (`Levenshtein`), matrica rasstojanijev, djerjevo, strojenoje sojedinjenijem
+//! Ljeksiczeskije rozstojanija mjezzdu jazykami: rozstojanije pravki
+//! (`Levenshtein`), matrica rozstojanijev, djerjevo, strojenoje sojedinjenijem
 //! sosjedov (`neighbor joining`), i klassiczeskoje mnogomjernoje szkalirovanije
 //! (`MDS`). Vsje jest djetjerminirovano: odin vhod vsjegda dajet odin otvjet.
 use super::*;
 
-/// Rasstojanije pravki s cjenoj odin za kazzduju pravku znakogo `Unicode`,
+/// Rozstojanije pravki s cjenoj odin za kazzduju pravku znakogo `Unicode`,
 /// djeljenoje na dlinu dlinnjejszoj stroki.
 pub fn normalized_levenshtein(a: &str, b: &str) -> f64 {
     let mut row: Vec<_> = (0..=b.chars().count()).collect();
@@ -60,7 +60,7 @@ pub fn distance_matrix(lists: &[Vec<String>]) -> Vec<Vec<f64>> {
         .collect()
 }
 
-/// Provjerjajet matricu rasstojanijev: razmjer `n × n`, nolj na diagonali,
+/// Provjerjajet matricu rozstojanijev: rozmjer `n × n`, nolj na diagonali,
 /// simmjetrija, konjecznyje njeotricatjeljnyje znaczenija.
 fn valid(n: usize, d: &[Vec<f64>]) -> bool {
     d.len() == n
@@ -248,7 +248,7 @@ fn axes(mut b: Vec<Vec<f64>>) -> Option<Vec<(f64, Vec<f64>)>> {
 }
 
 /// Klassiczeskoje mjetriczeskoje szkalirovanije: dvazzdy centrirujet kvadraty
-/// rasstojanijev i ostavljajet polozzitjeljnyje osi, czislom do `2`, s
+/// rozstojanijev i ostavljajet polozzitjeljnyje osi, czislom do `2`, s
 /// djetjerminirovanymi povorotami `Jacobi`.
 pub fn classical_mds(names: &[String], dist: &[Vec<f64>]) -> Vec<MdsPoint> {
     if names.is_empty() || !valid(names.len(), dist) {

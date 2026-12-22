@@ -1,11 +1,11 @@
-//! Morfologiczeskij razbor: obratnaja funkcija jadrogo `ruthenian_core`. Modulj
+//! Morfologiczeskij rozbor: obratnaja funkcija jadrogo `ruthenian_core`. Modulj
 //! strojit paradigmy probnyh osnovov i sobirajet iz jim zamjeny okonczanijev.
 //! Obratnaja funkcija jest naroczno njeodnoznaczna: toljko prjamaja funkcija
 //! mogit rjeszitj, kakaja zamjena djejstvujet na dannom szvi.
 //!
 //! # Sostav
 //!
-//! - Razbor formy: [`analyze_form`] i [`MorphAnalysis`].
+//! - Rozbor formy: [`analyze_form`] i [`MorphAnalysis`].
 //! - Zakrytyje klassy (§9.1, §9.3, §9.4): `CLOSED`.
 //! - Pravila zamjeny okonczanijev: `RULES`.
 //!
@@ -23,7 +23,7 @@ use std::{
     sync::LazyLock,
 };
 
-/// Czastj rjeczi razborogo.
+/// Czastj rjeczi rozborogo.
 #[derive(Clone, Copy, Debug, PartialOrd, Ord, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Pos {
@@ -53,7 +53,7 @@ pub enum Pos {
 /// vosstanovitj iz liczna okonczanija, i kotoryje `ruthenian_core` nje hranit v
 /// tablici skrytyh osnovov: `idti` (`id-`), `njesti` (`njes-`), `vjezti` (`vjez-`).
 /// Zadnjejazycznyje glagoly (`mogti`, `pjekti`, `tjekti`, `bjerjegti`) hranjat
-/// soglasnyj v infinitivi i razbirajut sja obszczimi pravilami bjez spiska.
+/// soglasnyj v infinitivi i rozbirajut sja obszczimi pravilami bjez spiska.
 const CONSONANT_VERBS: &[&str] = &["idti", "njesti", "vjezti"];
 
 /// Zamknutyj spisok glagolov, kotoryh formy analizator iszczet po tablici:
@@ -97,7 +97,7 @@ fn feature<S: Serializer, T: std::fmt::Debug>(v: &Option<T>, s: S) -> Result<S::
     v.as_ref().map(|t| format!("{t:?}")).serialize(s)
 }
 
-/// Odin razbor formy: ljeksjema i jeje jaczejka v paradigmi.
+/// Odin rozbor formy: ljeksjema i jeje jaczejka v paradigmi.
 ///
 /// Citatnaja forma prilagatjeljnogo jest osnova. Licznoje mjestoimjenije imit
 /// citatnuju formu v imjenitjeljnom padjezzi svojego czislogo. Koliczestvjennoje
@@ -141,7 +141,7 @@ pub struct MorphAnalysis {
     pub value: Option<u64>,
 }
 impl MorphAnalysis {
-    /// Razbor bjez priznakov.
+    /// Rozbor bjez priznakov.
     fn new(lemma: &str, pos: Pos, form: &str) -> Self {
         Self {
             lemma: lemma.into(),
@@ -155,8 +155,8 @@ impl MorphAnalysis {
             value: None,
         }
     }
-    /// Strojit formu snova iz razbora prjamoj funkcijej jadrogo; kod nje vjerit
-    /// sohranjenoj stroci. Vozvraszczajet `None`, jesli razbor nje imit nudzznogo
+    /// Strojit formu snova iz rozbora prjamoj funkcijej jadrogo; kod nje vjerit
+    /// sohranjenoj stroci. Vozvraszczajet `None`, jesli rozbor nje imit nudzznogo
     /// priznakogo ili jadro nje dajet czitajemoj formy.
     ///
     /// Osobyje sluczajy:
@@ -166,7 +166,7 @@ impl MorphAnalysis {
     /// - mjestoimjennyje osnovy `drug`, `tak`, `vsjak` sohranjajut `y` po
     ///   zadnjenjebnom soglasnom v citatnoj formi: `drugyj`;
     /// - stjepjeni sravnjenijego i priczastija snaczala dajut osnovu
-    ///   (`derivation`), potom polnoje okonczanije, jesli razbor imit padjezz.
+    ///   (`derivation`), potom polnoje okonczanije, jesli rozbor imit padjezz.
     pub fn inflect(&self) -> Option<String> {
         let w = &self.lemma;
         let (c, n, g, a, p) = (
@@ -374,7 +374,7 @@ fn cardinal(value: u64) -> String {
         Animacy::Inanimate,
     )
 }
-/// Kazzdyj razbor czislogo `value`: porjadkovoje czislitjeljnoje i
+/// Kazzdyj rozbor czislogo `value`: porjadkovoje czislitjeljnoje i
 /// koliczestvjennoje po padjezzu, rodu i oduszevljennosti.
 fn numerals(value: u64) -> Vec<MorphAnalysis> {
     let mut a = MorphAnalysis::new(&cardinal(value), Pos::Numeral, "ordinal");
@@ -396,9 +396,9 @@ fn numerals(value: u64) -> Vec<MorphAnalysis> {
     out
 }
 
-/// Slovarj ot okonczanija ili cjeloj formy k jeje razboram.
+/// Slovarj ot okonczanija ili cjeloj formy k jeje rozboram.
 type Index = BTreeMap<String, Vec<MorphAnalysis>>;
-/// Zakrytyje klassy (§9 i mjestoimjenija §5): kazzdaja forma s gotovym razborom.
+/// Zakrytyje klassy (§9 i mjestoimjenija §5): kazzdaja forma s gotovym rozborom.
 /// Tablica hranit toljko formu, juzze prjamaja funkcija dajet snova.
 ///
 /// # Mjestoimjenija i czislitjeljnyje
@@ -413,7 +413,7 @@ type Index = BTreeMap<String, Vec<MorphAnalysis>>;
 ///
 /// # Narjeczija (§9.1)
 ///
-/// Mjestnyje i vrjemjennyje narjeczija razliczajut mjesto i cjelj, jako
+/// Mjestnyje i vrjemjennyje narjeczija rozliczajut mjesto i cjelj, jako
 /// starocjerkovnoslavjanskij jazyk: `tu` (`here`) protiv `sjemo` (`to here`),
 /// `tam` / `tamo`. Kod hranit spisok `tu`, `tam`, `zdjesj`, `sjemo`, `tamo`,
 /// `dobro`, `jak`, `nijak`, `njejak`.
@@ -569,7 +569,7 @@ static CLOSED: LazyLock<Index> = LazyLock::new(|| {
 /// hvost). Jeszcze odina probnaja osnova bjez glasnogo nahodit sluczaj
 /// odnoslozznyh glagolov (§7.3).
 ///
-/// Kljucz jest okonczanije po probnoj golovi. Znaczenije jest spisok razborov,
+/// Kljucz jest okonczanije po probnoj golovi. Znaczenije jest spisok rozborov,
 /// gdje citatnaja forma jest toljko hvost.
 ///
 /// - Probnyje golovy: `ra` dlja prilagatjeljnyh; `ram` i `Ram` (oduszevljenno)
@@ -694,7 +694,7 @@ fn compound_values(surface: &str) -> BTreeSet<u64> {
 }
 
 /// Pjerjebirajet kazzdoje okonczanije slovogo `s`, izze jest v `RULES`, i
-/// vyzyvajet `visit` s ostatkom slovogo i razborom. Slovo s `naj-` kod probujet
+/// vyzyvajet `visit` s ostatkom slovogo i rozborom. Slovo s `naj-` kod probujet
 /// dva raza: cjelikom i bjez `naj-`. Vtoryj putj podhodit toljko dlja
 /// prjevoshodnoj stjepjeni.
 fn matches_rules(s: &str, mut visit: impl FnMut(&str, &MorphAnalysis)) {
@@ -715,7 +715,7 @@ fn matches_rules(s: &str, mut visit: impl FnMut(&str, &MorphAnalysis)) {
     }
 }
 
-/// Razbirajet formu. Vozvraszczajet kazzdyj razbor, jegozze prjamaja funkcija
+/// Rozbirajet formu. Vozvraszczajet kazzdyj rozbor, jegozze prjamaja funkcija
 /// prjevraszczajet snova v tu zze formu.
 ///
 /// 1. Kod pjerjevodit formu v malyje bukvy. Stroka s inymi znakami, kromje
@@ -724,14 +724,14 @@ fn matches_rules(s: &str, mut visit: impl FnMut(&str, &MorphAnalysis)) {
 /// 3. Forma s probjelom jest sostavnoje czislitjeljnoje (granica jest 27
 ///    slovov): `compound_values`.
 /// 4. Inako kod dobavljajet prjedlog iz `governed_cases`, a potom kazzdoje
-///    pravilo iz `RULES`. On otbrasyvajet razbor muzzskogo
+///    pravilo iz `RULES`. On otbrasyvajet rozbor muzzskogo
 ///    suszczestvitjeljnogo bjez okonczanijego, jesli sja citatnaja forma
 ///    konczajet na `a`, `o`, `j`, `'` ili `je`. On takzze otbrasyvajet
 ///    prilagatjeljnoje so znakom `'`.
-/// 5. Polnoje prilagatjeljnoje kod razbirajet jeszcze raz: jego osnova mogit
-///    bytj stjepjenj sravnjenijego ili priczastije. Dva szva sja razbirajetje
+/// 5. Polnoje prilagatjeljnoje kod rozbirajet jeszcze raz: jego osnova mogit
+///    bytj stjepjenj sravnjenijego ili priczastije. Dva szva sja rozbirajetje
 ///    njezavisimo.
-/// 6. Ostajet toljko razbor, jegozze [`MorphAnalysis::inflect`] prjevraszczajet
+/// 6. Ostajet toljko rozbor, jegozze [`MorphAnalysis::inflect`] prjevraszczajet
 ///    v tu zze formu. Tak prjamaja funkcija provjerjajet oba szva i kazzduju
 ///    zamjenu pod suffiksom.
 /// 7. Porjadok: snaczala ljeksjemy iz `known_lemmas`, potom citatnyje formy

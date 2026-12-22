@@ -7,7 +7,7 @@
 //!
 //! * za `ъ` stojajet `е ё ю я и` — toljko v tjeh mjestah russkoje pisjmo stavit
 //!   jego. Potomu `'` pjerjed `j`/`i` jest tvjerdyj znak, a `'` v drugih mjestah
-//!   jest czistyj razdjelitjelj.
+//!   jest czistyj rozdjelitjelj.
 //! * `ь` stojajet za soglasnym, a `й` nje stojajet za jim. Oba sja piszetje `j`,
 //!   potomu czitatjelj otliczajet ja po prjedyduszczej bukvi; tje pravila
 //!   djelajut jego rjeszenije tocznym, a nje dogadkoj.
@@ -23,7 +23,7 @@
 //!
 //! Rusinskij jazyk sja piszet v `ASCII` bjez nadstrocznyh znakov. V jem nje jest
 //! ni diakritikov, ni nakladnyh znakov, ni bukvov vnje `a`–`z`. Digrafy
-//! `cz sz zz szcz ja je jo ju` i razdjelitjelj `'` zamjenjajut diakritiki.
+//! `cz sz zz szcz ja je jo ju` i rozdjelitjelj `'` zamjenjajut diakritiki.
 //!
 //! Alfavit rjadom s kirillicej, kotoroj on sootvjetstvujet (tablica v kodi jest
 //! [`LETTERS`]):
@@ -47,7 +47,7 @@
 //! (§2.3). To jest udarnoje `е`, i rusinskoje pisjmo piszet `je` v oboju
 //! sluczaju.
 //!
-//! **Razdjelitjelj `'` jest odin znak s odinjem pravilom**: *sljedujuszczij znak
+//! **Rozdjelitjelj `'` jest odin znak s odinjem pravilom**: *sljedujuszczij znak
 //! naczinajet novuju bukvu*. `sz'czi` jest `ш` + `ч`, a nje `щ`; `s'zadi` jest
 //! `с` + `з`, a nje `ш`. Russkij tvjerdyj znak jest to zze pravilo na granici
 //! morfjemy (`pod'jezd`), potomu to jest odina myslj, a nje dvje.
@@ -84,7 +84,7 @@
 //!
 //! **Pjatj iskljuczenijev imit dvje raznaja priczini.** `j` jest sam njebnyj
 //! soglasnyj. `cz` i `szcz` jestje njebna po prirodi, potomu u jeju nje jest
-//! tvjerdogo znaczenijego, s kotorym mjagkoje sja razliczalo by. `zz` i
+//! tvjerdogo znaczenijego, s kotorym mjagkoje sja rozliczalo by. `zz` i
 //! `sz` jestje protivnyj sluczaj: ona jestje **tvjerda** po prirodi, kak `ж` i
 //! `ш` v russkom jazyci, i nje imitje mjagkogo znaczenijego. V oboju sluczaju
 //! `j` niczego nje oznaczajet. Potomu ni odin iz pjati nikogda nje prinimajet
@@ -97,7 +97,7 @@
 //!
 //! **Glasnogo `jo` nje jest.** Russkoje `ё` nje jest osobyj glasnyj: to jest
 //! udarnoje `е` posli vostocznoslavjanskogo pjerjehodogo `*e > o`, potomu `нёс` i
-//! `несу` jestje odin korjenj, i razliczno jest toljko mjesto udarjenijego. §2.1 nje
+//! `несу` jestje odin korjenj, i rozliczno jest toljko mjesto udarjenijego. §2.1 nje
 //! piszet udarjenijego. Jesli by pisjmo pisalo tot pjerjehod, ono zapisalo by
 //! czerjedovanije, kotorogo jazyk nje vidit, i osnova nje byla by
 //! njeizmjenna (§2.5). To jest to zze vozrazzenije, kotoroje jest ustranilo bjeglyj
@@ -171,7 +171,7 @@
 /// raznaja stroki.
 pub const STRESS: char = '\u{0301}';
 
-/// Razdjelitjelj i tvjerdyj znak: odin znak, odino pravilo — «sljedujuszczij
+/// Rozdjelitjelj i tvjerdyj znak: odin znak, odino pravilo — «sljedujuszczij
 /// znak naczinajet novuju bukvu».
 ///
 /// `sz'czi` jest `ш` + `ч`, a nje `щ`; `s'zadi` jest `с` + `з`, a nje `ш`.
@@ -278,7 +278,7 @@ pub const DIGRAPHS: &[(&str, char)] = &[
     ("ju", 'ю'),
 ];
 
-/// Bukvy, pjerjed kotorymi mozzet stojatj `ъ`. Spisok jest rasszirjen ot
+/// Bukvy, pjerjed kotorymi mozzet stojatj `ъ`. Spisok jest rozszirjen ot
 /// jotirovanym glasnym do `и`, jako v korpusi jesut zasvjedjetjeljstvovany
 /// `предъидешь`, `предъизбранным`, `предъизбрал` — pravilo jest vyvjedjeno iz
 /// trjem nastojaszczim slovom, a nje iz ljubovi k porjadku.
@@ -375,7 +375,7 @@ pub enum Unmapped {
     /// Upravljajuszczij znak, kotoryj nje jest probjeljnyj (sm.
     /// [`is_neutral`]).
     Control,
-    /// `'` v kirilliczeskom tjeksti. To jest rusinskij razdjelitjelj, potomu on
+    /// `'` v kirilliczeskom tjeksti. To jest rusinskij rozdjelitjelj, potomu on
     /// nje mozzet bytj i prostym znakom tjekstogo. V korpusi nje jest ni odinogo,
     /// potomu to niczego nje stoit.
     Apostrophe,
@@ -453,7 +453,7 @@ pub fn classify_foreign(c: char) -> Unmapped {
 /// Rusinskaja storona: vsjakij znak, kotoryj mozzet stojatj v praviljnoj
 /// rusinskoj stroci.
 ///
-/// To jest §2.1 v kodi: razdjelitjelj, znak udarjenijego, njejtraljnyje znaki i
+/// To jest §2.1 v kodi: rozdjelitjelj, znak udarjenijego, njejtraljnyje znaki i
 /// bukvy `ASCII`, kotoryje vhodjat v napisanije hotja by odinoj bukvy iz
 /// [`LETTERS`]. Potomu `q`, `w` i `x` nje jesut bukvy.
 pub fn ruthenian_char_allowed(c: char) -> bool {

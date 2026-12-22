@@ -53,7 +53,7 @@
 //! vosstanovljenije otlozznogo padjezzogo i dvojstvjennogo czislogo: ono
 //! vozvraszczajet mjestoimjeniju formu, kotoruju ono jest imjelo do izmjenjenija,
 //! kotoroje jesut sdjelali toljko slavjanskije jazyki. Ono takzze ustranjajet
-//! allomorf i niczego nje stoit: formy s `nj-` nikogda nje jesut razliczali
+//! allomorf i niczego nje stoit: formy s `nj-` nikogda nje jesut rozliczali
 //! smyslogo, oni jesut zavisjeli toljko ot mjesta v prjedlozzeniji.
 //!
 //! # Jeszcze nje v kodi
@@ -474,7 +474,7 @@ pub fn pronoun_paradigm(person: Person, number: Number, gender: Gender) -> Vec<(
 /// v jedinstvjennom czisli na otlozznyj, potomu czto forma na `-a`, kotoruju
 /// zdjesj imit kazzdyj slavjanskij jazyk, prodolzzajet praindojevropjejskoje
 /// `*-ōd`. `togo` zdjesj jest bylo ostatok sostojanijego do §3.1, kotoryj jest
-/// razdjelil roditjeljnyj i otlozznyj padjezz; `dobra` v §4.2 uzze jest bylo
+/// rozdjelil roditjeljnyj i otlozznyj padjezz; `dobra` v §4.2 uzze jest bylo
 /// vjerno. V mnozzestvjennom czisli sjej vinitjeljnyj padjezz jest roditjeljnyj
 /// `tjeh`. Oduszevljennoje slovo srjednogo rodogo hranit vinitjeljnyj padjezz,
 /// ravnyj imjenitjeljnomu, i tak sja soglasujet s svojim suszczestvitjeljnym
@@ -760,7 +760,7 @@ pub fn who(case: Case) -> String {
 /// Tvoritjeljnyj i mjestnyj padjezz imitje odinu formu, `czem`. Russkij jazyk
 /// piszet `чем` i `чём`, no `ё` jest udarnoje `е` (§2.3), i sjej jazyk nje piszet
 /// sjego sdvigogo. Potomu obje formi sovpadajetje. Tak jest bylo i do popravki,
-/// kotoraja jest ja razdjelila po razlicziju, kotorogo alfavit nje pjerjedavajet.
+/// kotoraja jest ja rozdjelila po rozlicziju, kotorogo alfavit nje pjerjedavajet.
 ///
 /// ```
 /// use ruthenian_core::{what, Case};

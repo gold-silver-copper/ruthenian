@@ -998,7 +998,7 @@ mod tests {
         golova.provenance.ocs_doublet = Some("glava".to_owned());
 
         // `glava` is also attested in East Slavic here, so `golova` resolves to `glava, baszka`,
-        // while `glava` also has its own distinct Wiktionary sense (`razdjel`, "chapter").
+        // while `glava` also has its own distinct Wiktionary sense (`rozdjel`, "chapter").
         let mut glava = entry(
             "glava",
             Layer::Layer1OcsDoublet,
@@ -1009,14 +1009,14 @@ mod tests {
         glava.provenance.doublet_of = Some("golova".to_owned());
 
         let baszka = entry("baszka", Layer::Layer5FallbackOrtho, None, &[("ru", "башка")]);
-        let razdjel = entry(
-            "razdjel",
+        let rozdjel = entry(
+            "rozdjel",
             Layer::Layer5FallbackOrtho,
             None,
             &[("ru", "раздел")],
         );
 
-        let entries: BTreeMap<(String, String), CompiledEntry> = [golova, glava, baszka, razdjel]
+        let entries: BTreeMap<(String, String), CompiledEntry> = [golova, glava, baszka, rozdjel]
             .into_iter()
             .map(|e| ((e.word.clone(), e.pos.clone()), e))
             .collect();
@@ -1028,7 +1028,7 @@ mod tests {
         for (lang, word) in [("ru", "глава"), ("ru", "раздел")] {
             ev.record("chapter", "noun", "section of a book", lang, word);
         }
-        // Give `glava` two shared concepts with `razdjel` so Rule 4 keeps `razdjel`.
+        // Give `glava` two shared concepts with `rozdjel` so Rule 4 keeps `rozdjel`.
         for (lang, word) in [("ru", "глава"), ("ru", "раздел")] {
             ev.record("section", "noun", "part of a document", lang, word);
         }
@@ -1038,7 +1038,7 @@ mod tests {
         assert_eq!(glosses(&ev, &entries, "golova"), ["glava, baszka"]);
         let glava_glosses = glosses(&ev, &entries, "glava");
         assert_eq!(glava_glosses.first().map(String::as_str), Some("golova"));
-        assert!(glava_glosses.iter().any(|g| g == "razdjel"));
+        assert!(glava_glosses.iter().any(|g| g == "rozdjel"));
         assert!(glava_glosses.iter().any(|g| g == "baszka"));
         assert!(glava_glosses.len() <= MAX_SENSES);
         assert!(

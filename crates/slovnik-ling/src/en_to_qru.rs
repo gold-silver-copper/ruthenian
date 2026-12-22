@@ -485,7 +485,7 @@ kernel! {
         "beginning" | "start" => Noun("naczalo"),
         "end" | "ending" => Noun("konjec"),
         "change" | "shift" => Noun("izmjenjenije"),
-        "difference" | "distance" => Noun("rasstojanije"),
+        "difference" | "distance" => Noun("rozstojanije"),
         "relation" | "relationship" => Noun("otnoszenije"),
         "connection" | "link" => Noun("svjazj'"),
         "system" => Noun("sistjema"),
@@ -498,7 +498,7 @@ kernel! {
         "device" | "apparatus" => Noun("pribor"),
         "material" | "substance" => Noun("vjeszczestvo"),
         "color" | "colour" => Noun("cvjet"),
-        "size" => Noun("razmjer"),
+        "size" => Noun("rozmjer"),
         "shape" | "form" => Noun("forma"),
         "weight" => Noun("vjes"),
         "measure" | "unit" => Noun("mjera"),
@@ -553,7 +553,7 @@ kernel! {
         "letter" | "character" | "grapheme" => Noun("bukva"),
         "alphabet" | "script" => Noun("alfavit"),
         "orthography" | "spelling" => Noun("orfografija"),
-        "separator" | "apostrophe" => Noun("razdjelitjelj"),
+        "separator" | "apostrophe" => Noun("rozdjelitjelj"),
         "digraph" => Noun("digraf"),
         "sound" | "phone" => Noun("zvuk"),
         "phoneme" => Noun("fonjema"),
@@ -656,7 +656,7 @@ kernel! {
         "totality" => Noun("polnota"),
         "superset" => Noun("nadmnozzestvo"),
         "frequency" => Noun("czastota"),
-        "distribution" => Noun("rasprjedjeljenije"),
+        "distribution" => Noun("rozprjedjeljenije"),
         "concordance" => Noun("konkordans"),
         "translation" | "transduction" => Noun("prjevod"),
         "dialectometry" => Noun("dialjektomjetrija"),
@@ -698,7 +698,7 @@ kernel! {
         "baseline" => Noun("baza"),
         "training" => Noun("obuczenije"),
         "testing" => Noun("ispytanije"),
-        "split" => Noun("razdjeljenije"),
+        "split" => Noun("rozdjeljenije"),
         "trace" => Noun("sljed"),
         "seed" => Noun("zerno"),
         "tail" => Noun("hvost"),
@@ -899,7 +899,7 @@ kernel! {
         "shown" | "displayed" => Passive("pokazatj"),
         "selected" => Passive("vybratj"),
         "combined" => Adj("sojedinjenyj"),
-        "separated" => Adj("razdjeljenyj"),
+        "separated" => Adj("rozdjeljenyj"),
         "dependent" => Adj("zavisimyj"),
         "independent" => Adj("njezavisimyj"),
 
@@ -966,14 +966,14 @@ kernel! {
         "allow" | "permit" | "enable" => Verb("pozvoljatj"),
         "prevent" | "forbid" => Verb("zaprjeszczatj"),
         "join" | "combine" | "merge" | "connect" => Verb("sojedinjatj"),
-        "divide" | "separate" | "segment" => Verb("razdjeljatj"),
+        "divide" | "separate" | "segment" => Verb("rozdjeljatj"),
         "remove" | "delete" | "drop" | "strip" => Verb("udaljatj"),
         "add" | "append" | "insert" => Verb("dobavljatj"),
         "replace" | "substitute" => Verb("zamjenjatj"),
         "match" => Verb("sovpadatj"),
         "predict" => Verb("prjedskazyvatj"),
         "learn" | "train" => Verb("izuczatj"),
-        "grow" => Verb("rasti"),
+        "grow" => Verb("rosti"),
         "eat" => Verb("jesti"),
         "drink" => Verb("pitj"),
         "sleep" => Verb("spatj"),
@@ -1019,7 +1019,7 @@ kernel! {
         "cross-linguistic" => Adj("mjezz'jazykovoj"),
         "information-theoretic" => Adj("informacionnyj"),
         "five-layer" => Adj("pjatislojnyj"),
-        "sharded" => Adj("razdjeljenyj"),
+        "sharded" => Adj("rozdjeljenyj"),
         "neighbor-joining" => Fixed("sojedinjenija sosjedjej"),
         "zero-inflection" => Adj("bjezfljeksijnyj"),
         "32-letter" => Adj("32-bukvjennyj"),
@@ -1036,7 +1036,7 @@ kernel! {
         "runtime" => Noun("srjeda"),
         "validator" => Noun("provjerka"),
         "diagnostic" => Noun("diagnostika"),
-        "divergence" => Noun("raszhozzdjenije"),
+        "divergence" => Noun("rozhozzdjenije"),
         "interlinear" => Adj("podstrocznyj"),
         "isogloss" => Noun("izoglossa"),
         "dialect" => Noun("dialjekt"),
@@ -1062,7 +1062,7 @@ pub fn strip_citation_marks(word: &str) -> String {
 /// Privodit ukrainskije, bjelorusskije, sjerbskije, bolgarskije i
 /// starocjerkovnoslavjanskije kirilliczeskije bukvy k osnovnoj russkoj
 /// kirillici, da `ruthenian_orthography::to_latin_mixed` nikogda nje tjerjajet
-/// rasszirjenyh slavjanskih bukvov (`і`, `ї`, `є`, `ґ`, `ў`, `ѣ`, `ѫ`, `ѧ` i
+/// rozszirjenyh slavjanskih bukvov (`і`, `ї`, `є`, `ґ`, `ў`, `ѣ`, `ѫ`, `ѧ` i
 /// drugih). Jatj `ѣ` dajet `е` (§2.6), nosovyje `ѫ` i `ѧ` dajut `у` i `я`.
 fn normalize_extended_cyrillic(raw: &str) -> String {
     let mut out = String::with_capacity(raw.len() + 8);
@@ -1383,7 +1383,7 @@ fn inflect_verb_past_safe(citation: &str, (person, number, gender): Subject) -> 
     format!("{} {form}", bytj(person, number))
 }
 
-/// Anglijskoje slovo po razbori: czto pjerjevodczik piszet po-rusinski.
+/// Anglijskoje slovo po rozbori: czto pjerjevodczik piszet po-rusinski.
 #[derive(Clone, Debug)]
 enum ResolvedWord {
     /// Gotovaja stroka.
@@ -1424,7 +1424,7 @@ enum VerbForm {
     Past,
 }
 
-/// Razbirajet anglijskoje slovo v malyh bukvah po szagam:
+/// Rozbirajet anglijskoje slovo v malyh bukvah po szagam:
 /// 1. otobranoje jadro zakrytyh klassov i tjerminov;
 /// 2. polnyj sobranyj `EnQruLexicon` v 963k zapisjev;
 /// 3. anglijskaja morfologija (`-s/-es/-ies/-ves`, `-ing`, `-ed`, `-er`, `-est`, `-ly`);

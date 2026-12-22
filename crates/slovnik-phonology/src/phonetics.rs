@@ -62,11 +62,11 @@ enum SegKind {
     Vowel,
     /// Soglasnyj.
     Consonant,
-    /// Razdjelitjelj `'`.
+    /// Rozdjelitjelj `'`.
     Separator,
 }
 
-/// Odin fonologiczeskij otrjezok slovogo: zvuk ili razdjelitjelj.
+/// Odin fonologiczeskij otrjezok slovogo: zvuk ili rozdjelitjelj.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Segment {
     /// Bukvy otrjezoka tak, kak oni stojat v slovi.
@@ -111,7 +111,7 @@ impl Segment {
         }
     }
 
-    /// Strojit znak razdjelitjeljego `'`.
+    /// Strojit znak rozdjelitjeljego `'`.
     fn sep() -> Self {
         Self {
             text: "'".to_owned(),
@@ -154,7 +154,7 @@ fn consonant_sonority(c: &str) -> u8 {
     }
 }
 
-/// Razbivajet rusinskoje slovo (strocznymi bukvami, bjez konjecznogo znakogo citaty `'`) na
+/// Rozbivajet rusinskoje slovo (strocznymi bukvami, bjez konjecznogo znakogo citaty `'`) na
 /// fonologiczeskije otrjezoki. `j` smjagczenijego sja svjazyvajet s soglasnym; glasnyj s `j`
 /// (`ja`/`je`/`ji`/`jo`/`ju`/`jy`) sja czitajet kak odin otrjezok.
 ///
@@ -260,7 +260,7 @@ fn base_consonant(s: &str) -> &str {
 }
 
 /// Rjeszajet, jest li rjad soglasnyh dopustimoje slavjanskoje naczalo slogogo: nje svjerh trjeh
-/// soglasnyh, i zvucznostj sja povyszajet k glasnomu, ili sje jest razrjeszeno soczetanije s
+/// soglasnyh, i zvucznostj sja povyszajet k glasnomu, ili sje jest rozrjeszeno soczetanije s
 /// naczaljnym `s`/`z`/`sz`/`v`.
 ///
 /// V pari odinakovyje soglasnyje nje jesut dopustimy. Dopustimy jesut: `s`, `z`, `sz`, `zz`,

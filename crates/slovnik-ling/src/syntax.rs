@@ -1,12 +1,12 @@
 //! Sintaksis (§§5, 6, 9–10): pravila v gruppi slovov. Kod hranit kazzdyj
-//! vozmozznyj razbor sovpadajuszczej formy, poka cjelaja gruppa nje jest
+//! vozmozznyj rozbor sovpadajuszczej formy, poka cjelaja gruppa nje jest
 //! soglasovana vmjestje s jeje prjedlogom.
 //!
 //! # Sostav
 //!
 //! - §9.2, prjedlogi i jih upravljenije: [`governed_cases`].
 //! - §9.5, otricanije: `check_complements`.
-//! - §10.1, porjadok slov: sjej razdjel i [`generate_sentence`].
+//! - §10.1, porjadok slov: sjej rozdjel i [`generate_sentence`].
 //! - §10.1a, klitiki na vtorom mjesti: [`place_clitics`], `host`, `rank`.
 //! - §10.2, soglasovanije: `agrees` i `check_clause`.
 //! - §10.3, oprjedjeljennostj bjez artikljego: [`SentenceSpec::definite`].
@@ -33,7 +33,7 @@
 //! # Jeszcze nje v kodi
 //!
 //! - **Porjadok slov (§10.1).** [`generate_sentence`] strojit toljko njejtraljnyj
-//!   porjadok; tjemy i fokusogo kod nje razliczajet. Porjadokogo v imjennoj gruppi
+//!   porjadok; tjemy i fokusogo kod nje rozliczajet. Porjadokogo v imjennoj gruppi
 //!   kod nje provjerjajet.
 //! - **Klitiki (§10.1a, §9.4).** Kod nje provjerjajet, stojajet li klitika pod
 //!   udarjenijem ili odina jako otvjet.
@@ -44,7 +44,7 @@
 //!   otsutstvijego nje vidit.
 //! - **Voprosy (§10.4).** Kod strojit toljko vopros s `li`. Voprosogo toljko
 //!   intonacijej i voprosogo s voprositjeljnym slovom v naczali on nje strojit.
-//! - **Podczinjenije (§10.5).** Kod toljko razdjeljajet tjekst po zapjatoj;
+//! - **Podczinjenije (§10.5).** Kod toljko rozdjeljajet tjekst po zapjatoj;
 //!   sojuzov on nje provjerjajet.
 //!
 //!   | Sojuz | Upotrjebljenije |
@@ -67,7 +67,7 @@
 //!
 //!   Cjelj po glagoli dvizzenijego imit infinitiv ili prjedlozzenije s `da`:
 //!   `idu lovitj`, `idu, da lovlju`. Starocjerkovnoslavjanskij jazyk jest tu
-//!   razliczal supin — `idǫ lovitъ` protiv `idǫ loviti`. Jego jazyk nje
+//!   rozliczal supin — `idǫ lovitъ` protiv `idǫ loviti`. Jego jazyk nje
 //!   sohranjajet (§13).
 //! - **Padjezzi v upotrjebljeniji (§10.6).** Kod nje soobszczajet o mjestnom
 //!   padjezzi bjez prjedlogogo. On nje znajet tvoritjeljnogo padjezzogo v
@@ -114,7 +114,7 @@ use serde::{Deserialize, Serialize};
 /// slivajet pjervoje s roditjeljnym padjezzom i tjerjajet simmjetriju.
 ///
 /// Kod takzze prinimajet knizznyje dubljety `czrjez` i `prjed` i blagozvucznyje
-/// formy `vo`, `so`, `ko`, `izo`, `oto`, `podo`, `nado`. Kod nje razliczajet
+/// formy `vo`, `so`, `ko`, `izo`, `oto`, `podo`, `nado`. Kod nje rozliczajet
 /// vjelikih i malyh bukvov. Dlja njeizvjestnogo slovogo funkcija vozvraszczajet
 /// pustyj spisok.
 pub fn governed_cases(preposition: &str) -> &'static [Case] {
@@ -257,7 +257,7 @@ fn demonstrative(w: &str) -> bool {
 // An open vocabulary licenses e.g. a hypothetical neuter nominative `domogo`.
 // Prefer the documented lexemes over invented homographs, never one case
 // over another within a lexeme.
-/// Vozvraszczajet `true` dlja razborogo s izvjestnym suszczestvitjeljnym.
+/// Vozvraszczajet `true` dlja rozborogo s izvjestnym suszczestvitjeljnym.
 ///
 /// Otkrytyj slovarj dopuskajet vymyszljenny omografy, na primjer srjednij rod
 /// `domogo` v imjenitjeljnom padjezzi. Potomu kod stavit izvjestnyje ljeksjemy
@@ -292,7 +292,7 @@ fn known_noun(m: &MorphAnalysis) -> bool {
                 | "slovo"
         )
 }
-/// Vozvraszczajet `true` dlja razborogo s izvjestnym prilagatjeljnym. Spisok
+/// Vozvraszczajet `true` dlja rozborogo s izvjestnym prilagatjeljnym. Spisok
 /// osnovov: `dobr`, `nov`, `star`, `krasn`, `velik`, `vjelik`, `mal`, `bjel`,
 /// `czjern`.
 fn known_adj(m: &MorphAnalysis) -> bool {
@@ -302,17 +302,17 @@ fn known_adj(m: &MorphAnalysis) -> bool {
             "dobr" | "nov" | "star" | "krasn" | "velik" | "vjelik" | "mal" | "bjel" | "czjern"
         )
 }
-/// Odino slovo prjedlozzenijego i kazzdyj jego vozmozznyj razbor.
+/// Odino slovo prjedlozzenijego i kazzdyj jego vozmozznyj rozbor.
 struct Word<'a> {
     /// Slovo malymi bukvami.
     text: &'a str,
-    /// Razbory formy. Jesli jest mjezzdu jimi izvjestnoje suszczestvitjeljnoje,
-    /// ostavajut toljko takyje razbory; inako to zze pravilo djejstvujet dlja
+    /// Rozbory formy. Jesli jest mjezzdu jimi izvjestnoje suszczestvitjeljnoje,
+    /// ostavajut toljko takyje rozbory; inako to zze pravilo djejstvujet dlja
     /// izvjestnogo prilagatjeljnogo.
     forms: Vec<MorphAnalysis>,
 }
 impl<'a> Word<'a> {
-    /// Razbirajet slovo funkcijej [`analyze_form`] i ostavljajet izvjestnyje
+    /// Rozbirajet slovo funkcijej [`analyze_form`] i ostavljajet izvjestnyje
     /// ljeksjemy, jesli oni jesut. Ot slova s czasticoj `-to` (`dom-to`, §9.4,
     /// §10.3) kod snaczala otdjeljajet `-to`.
     fn new(text: &'a str) -> Self {
@@ -566,9 +566,9 @@ fn agrees(w: &Word<'_>, head: &MorphAnalysis, long: bool) -> bool {
 /// Kod soobszczajet `negation`, jesli prjedlozzenije imit `nikto` ili `niczto`
 /// i licznyj glagol, no nje imit `nje`. On takzze soobszczajet `negation`,
 /// jesli po `nje` i licznom glagoli jest izvjestnoje suszczestvitjeljnoje, izze
-/// imit razbor v vinitjeljnom padjezzi i nje imit razborogo v roditjeljnom.
+/// imit rozbor v vinitjeljnom padjezzi i nje imit rozborogo v roditjeljnom.
 /// Forma `knigu` jest takzze roditjeljnyj padjezz dvojstvjennogo czislogo. Bjez
-/// znakogo pary kod takogo razborogo nje prinimajet.
+/// znakogo pary kod takogo rozborogo nje prinimajet.
 ///
 /// # Mjestoimjenije po prjedlozi (§5.1)
 ///
@@ -946,8 +946,8 @@ fn check_clause(
 }
 
 /// Provjerjajet tjekst i vozvraszczajet [`SyntaxReport`]. Znaki `.`, `,`, `!`,
-/// `?`, `:`, `;` razdjeljajut tjekst na prostyje prjedlozzenija; kazzdoje
-/// provjerjajet `check_clause` otdjeljno. Kod nje razliczajet vjelikih i malyh
+/// `?`, `:`, `;` rozdjeljajut tjekst na prostyje prjedlozzenija; kazzdoje
+/// provjerjajet `check_clause` otdjeljno. Kod nje rozliczajet vjelikih i malyh
 /// bukvov.
 pub fn check_sentence(sentence: &str) -> SyntaxReport {
     inspect(sentence, None)
@@ -956,7 +956,7 @@ pub fn check_sentence(sentence: &str) -> SyntaxReport {
 /// Znaki granicy prostogo prjedlozzenijego.
 const BOUNDARIES: [char; 6] = ['.', ',', '!', '?', ':', ';'];
 
-/// Odina provjerka; pri `edits` kod mjenjajet slova, no razbirajet ishodnyj tjekst.
+/// Odina provjerka; pri `edits` kod mjenjajet slova, no rozbirajet ishodnyj tjekst.
 fn inspect(sentence: &str, mut edits: Option<&mut Vec<SyntaxEdit>>) -> SyntaxReport {
     let mut report = SyntaxReport {
         tokens: vec![],
@@ -1044,7 +1044,7 @@ impl FixPass<'_> {
         self.inflected(i, form, code);
     }
 
-    /// Vybirajet razbor glavnoj formy po ukazatjeljnom mjestoimjeniji i
+    /// Vybirajet rozbor glavnoj formy po ukazatjeljnom mjestoimjeniji i
     /// czislitjeljnom; s nim soglasujet vsje prilagatjeljnyje gruppy.
     fn adjectives(
         &mut self,
@@ -1175,7 +1175,7 @@ pub struct SentenceSpec {
     /// Jesli imjennaja gruppa nje imit prilagatjeljnogo, oprjedjeljennostj nje jest
     /// vyrazzena, jako v kazzdom slavjanskom jazyci kromje bolgarskogo i
     /// makjedonskogo. Czastica `-to` mogit djelatj goloje suszczestvitjeljnoje
-    /// oprjedjeljennym (`dom-to`); to jest razgovornaja rjeczj, a nje grammatika.
+    /// oprjedjeljennym (`dom-to`); to jest rozgovornaja rjeczj, a nje grammatika.
     ///
     /// `true` dajet polnuju formu, `false` kratkuju.
     pub definite: Option<bool>,
@@ -1198,7 +1198,7 @@ pub struct SentenceSpec {
 pub struct GlossedSentence {
     /// Slova prjedlozzenijego.
     pub tokens: Vec<String>,
-    /// Tje zze slova; divis razdjeljajet osnovu i okonczanije.
+    /// Tje zze slova; divis rozdjeljajet osnovu i okonczanije.
     pub morphemes: Vec<String>,
     /// Pojasnjenija v tom zze porjadoci i s tjem zze czislom divisov.
     pub glosses: Vec<String>,

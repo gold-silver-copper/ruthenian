@@ -2,7 +2,7 @@
 //! smotrit vpjerjed na odino slovo. Sczitajet toljko kirilliczeskije slova;
 //! promjezzutoki kopirujet, kromje promjezzutokogo vnutri slitoj prjevoshodnoj
 //! stjepjeni. Upravljenije pjerjehodit czerjez promjezzutok, toljko jesli v jem
-//! jesut toljko probjely. Sje nje jest sintaksiczeskij razbor (§9.2): naprimjer,
+//! jesut toljko probjely. Sje nje jest sintaksiczeskij rozbor (§9.2): naprimjer,
 //! odin russkij prjedlog `в` nje dajet pravogo zamjenitj vinitjeljnyj padjezz
 //! mjestnym.
 
@@ -37,7 +37,7 @@ pub struct TransducerLexicon {
 
 impl TransducerLexicon {
     /// Gotovaja rusinskaja forma, bukva v bukvu; jest siljnjejsza dazze
-    /// produktivna razbora.
+    /// produktivna rozbora.
     pub fn insert_form(&mut self, lang: EastSlavicLang, source: &str, target: &str) {
         self.forms
             .entry(lang)
@@ -63,7 +63,7 @@ pub enum TransductionMethod {
     Lexicon,
     /// Po morfologiczeskomu pravilu.
     MorphRule,
-    /// Toljko pjerjevod pisjmogo, bjez razborogo.
+    /// Toljko pjerjevod pisjmogo, bjez rozborogo.
     Fallback,
 }
 
@@ -546,10 +546,10 @@ fn after_naj(word: &str) -> Option<String> {
     long_adjective(&comparative(&latin(EastSlavicLang::Ru, stem)))
 }
 
-/// Razbor slovogo: rusinskaja forma, sposob i zamjetki.
+/// Rozbor slovogo: rusinskaja forma, sposob i zamjetki.
 type Analysis = (String, TransductionMethod, Vec<String>);
 
-/// Razbirajet odino slovo. Porjadok: gotovaja forma iz slovarja, citatnaja
+/// Rozbirajet odino slovo. Porjadok: gotovaja forma iz slovarja, citatnaja
 /// forma iz slovarja, upravljajuszczeje slovo, mjestoimjenije, glagoljnyje
 /// pravila i nakonjec sklonjenije po upravljeniju prjedyduszczego slovogo.
 fn analyze(

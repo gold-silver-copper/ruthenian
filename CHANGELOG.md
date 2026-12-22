@@ -17,6 +17,12 @@
   `*agoda` gives `jagoda`. The conjunction `*a`, the words fused with it and the
   exclamation `*ax` stay bare.
 
+- **The prefix is `roz-`** (`*orz-`, by the law that gives `robota`): `rozum`,
+  `rozgovor`, `rozdjelitj`. `raz-` is its South Slavic form, or Belarusian
+  akanje. Source words in `раз-`, `рас-` are read so too. The family of `*razъ`
+  "once" (`raz`, `raznyj`), `razitj` and loans (`rasa`) keep `ra-`. The
+  doubled words are now one (`razum`, `rozum`).
+
 - **Compiler repairs.** Suffixes replayed from a source obey the spelling laws
   (`stojanije`, not `stojjanije`). A root pointer means the strongest homonym,
   so `tok` is its own root and `vodka` belongs to `voda`.

@@ -1,5 +1,5 @@
 //! Sravniteljnaja grammatika. Konsjervativnostj v sostavi, praviljnostj v
-//! vyrazzeniji: vozvraszczajem razliczija, a nje vsje iskljuczenija.
+//! vyrazzeniji: vozvraszczajem rozliczija, a nje vsje iskljuczenija.
 //! Porjadok jazykov jest rodoslovnyj. Praindojevropjejskije formy jesut
 //! vosstanovljeny; mjezzduslavjanskij jazyk jest obrazjec vybora, a nje
 //! istocznik slovov. Rusinskogo korpusogo njet: jego paradigmy vyczisljajem.
@@ -30,13 +30,13 @@
 //!
 //! Slavjanskij roditjeljnyj `-a` osnov na `o` jest staryj otlozznyj
 //! `*-ōd`. Roditjeljnyj `*-osyo` zziv v `togo`, `dobrogo`. Vozvraszczajem
-//! `-a` jego robotu i rasprostranjajem `-ogo` na suszczestvitjeljnyje:
-//! `iz doma`, no `domogo`. Mjenjajet sja rasprediljenije, a nje matjerial.
+//! `-a` jego robotu i rozprostranjajem `-ogo` na suszczestvitjeljnyje:
+//! `iz doma`, no `domogo`. Mjenjajet sja rozprediljenije, a nje matjerial.
 //! Ukrainskij datjeljnyj `-ovi` iz osnov na `u` pokazyvajet takoj pjerjenos.
 //! Mjestnyj `*-oi` davajet jatj i czerjez jego `-i`, zvatjeljnyj `*-e`
 //! davajet `-je`: `druzi`, no `druzze`. Mjagkaja osnova sljedujet
 //! starocjerkovnoslavjanskomu `земли`, `кони`, `поли`, a nje russkomu
-//! `земле`, `коне`, `поле`. Piszem `zjemljy` i `zjemlji` razliczno, hotja
+//! `земле`, `коне`, `поле`. Piszem `zjemljy` i `zjemlji` rozliczno, hotja
 //! slyszym odno: kak pri ogluszeniji na konci, piszem morfologiju.
 //!
 //! # Cjena vybora (§13.4–7)
@@ -99,7 +99,7 @@ use Language::*;
 pub const CORPUS: [usize; 4] = [10_667_129, 441_629, 124_791, 1_894];
 
 /// Pogrjesznosti vyborki: priznak, vyborka, cjelyj russkij korpus. Doli v tysjacznyh.
-/// Iz propuszczennyh kodov devjatj nje poddavalisj razboru.
+/// Iz propuszczennyh kodov devjatj nje poddavalisj rozboru.
 pub const SCAN: &[(&str, usize, usize)] = &[
     ("class codes", 117, 226),
     ("codes missed", 109, 0),
@@ -228,7 +228,7 @@ pub const SYNCRETISM: &[(Language, Number, [Evidence; 6])] = &[
 
 /// Russkije lemmy (§12.1). Czasticznyj, vtoroj mjestnyj i sczetnaja forma
 /// vmjestje davajut summu bjez ostatkov zvatjeljnogo padjezzogo. To summa
-/// po priznakam, nje objazatjeljno czislo razlicznyh slovov.
+/// po priznakam, nje objazatjeljno czislo rozlicznyh slovov.
 pub const RUSSIAN_LEMMAS: &[(&str, usize)] = &[
     ("partitive", 206),
     ("second locative", 199),
@@ -680,7 +680,7 @@ pub enum Action {
     Removed,
     /// Nje prinjata.
     NotAdopted,
-    /// Obrazjec rasprostranjen na cjelyj klass.
+    /// Obrazjec rozprostranjen na cjelyj klass.
     Regularized,
 }
 use Action::*;
@@ -719,7 +719,7 @@ pub const DECISIONS: &[Decision] = &[
     Decision { section: "§3.1", feature: "dvojstvjennoje czislo", action: Restored, precedent: &[Pie, Sanskrit, Ocs], cost: "tri formy na imja" },
     Decision { section: "§3.1", feature: "tri gruppy dvojstvjennogo czislogo", action: Regularized, precedent: &[Ocs, Sanskrit], cost: "sovpadjenije padjezzov" },
     Decision { section: "§3.2", feature: "tri sklonjenija", action: Regularized, precedent: &[Belarusian, Interslavic], cost: "pravila pisjmogo" },
-    Decision { section: "§3.2", feature: "mjestnyj mjagkih osnov na -i", action: Kept, precedent: &[Ocs], cost: "razliczije -jy i -ji toljko na pisjmi" },
+    Decision { section: "§3.2", feature: "mjestnyj mjagkih osnov na -i", action: Kept, precedent: &[Ocs], cost: "rozliczije -jy i -ji toljko na pisjmi" },
     Decision { section: "§3.3", feature: "roditjeljnyj na -ogo po mjestoimjeniju", action: Regularized, precedent: &[Ocs, Russian, Ukrainian], cost: "pjerjenos na imjena" },
     Decision { section: "§3.3", feature: "otlozznyj na -a iz *-ōd", action: Restored, precedent: &[Pie], cost: "sovpadjenije s dvojstvjennym czislom" },
     Decision { section: "§3.3", feature: "zvatjeljnyj na -je", action: Kept, precedent: &[Ocs, Ukrainian], cost: "czerjedovanije osnovy" },
@@ -733,10 +733,10 @@ pub const DECISIONS: &[Decision] = &[
     Decision { section: "§3.9", feature: "probjely v czislah", action: Removed, precedent: &[Russian], cost: "formy bjez obycznogo znaczenijego" },
     Decision { section: "§4", feature: "oprjedjeljonnostj polnoj i kratkoj formoj", action: Restored, precedent: &[Ocs], cost: "obje paradigmy objazatjeljny" },
     Decision { section: "§4", feature: "obje formy kazzdomu prilagatjeljnomu", action: Regularized, precedent: &[Ocs], cost: "dva nabora okonczanijev" },
-    Decision { section: "§4", feature: "mjagkije prilagatjeljnyje", action: Removed, precedent: &[Russian], cost: "utrata razliczijego osnov" },
+    Decision { section: "§4", feature: "mjagkije prilagatjeljnyje", action: Removed, precedent: &[Russian], cost: "utrata rozliczijego osnov" },
     Decision { section: "§5.1", feature: "dvojstvjennyje mjestoimjenija", action: Restored, precedent: &[Ocs, Sanskrit, Pie], cost: "osobyje slova" },
     Decision { section: "§5.1", feature: "forma bjez n- po prjedlozi", action: Restored, precedent: &[Pie, Sanskrit], cost: "njet slavjanskogo obrazcogo" },
-    Decision { section: "§5.1", feature: "n- po prjedlozi", action: NotAdopted, precedent: &[Ocs, Russian, Ukrainian, Belarusian, Interslavic], cost: "razryv s slavjanskoj normoj" },
+    Decision { section: "§5.1", feature: "n- po prjedlozi", action: NotAdopted, precedent: &[Ocs, Russian, Ukrainian, Belarusian, Interslavic], cost: "rozryv s slavjanskoj normoj" },
     Decision { section: "§5.1a", feature: "svobodnyje mjestoimjennyje klitiki", action: Restored, precedent: &[Ocs, Sanskrit, Interslavic], cost: "vtoroj rjad form" },
     Decision { section: "§5.2", feature: "vozvratnaja klitika", action: Kept, precedent: &[Ocs, Interslavic], cost: "otdjeljnoje slovo" },
     Decision { section: "§6", feature: "soglasovanije s dva", action: Restored, precedent: &[Ocs], cost: "dvojstvjennoje czislo objazatjeljno" },
@@ -756,15 +756,15 @@ pub const DECISIONS: &[Decision] = &[
     Decision { section: "§7.9", feature: "polnaja svjazka", action: Restored, precedent: &[Ocs], cost: "otdjeljnaja paradigma" },
     Decision { section: "§7.11", feature: "jotacija", action: Kept, precedent: &[Russian], cost: "czerjedovanije soglasnyh" },
     Decision { section: "§7.12", feature: "priczastija i djejepriczastija", action: Kept, precedent: &[Russian, Ocs], cost: "njeskoljko osnov" },
-    Decision { section: "§7.12", feature: "udvojenoje n", action: Removed, precedent: &[Russian], cost: "utrata razliczijego na pisjmi" },
+    Decision { section: "§7.12", feature: "udvojenoje n", action: Removed, precedent: &[Russian], cost: "utrata rozliczijego na pisjmi" },
     Decision { section: "§10.1a", feature: "vtoroje mjesto klitikov", action: Restored, precedent: &[Pie, Ocs], cost: "ograniczenije porjadokogo slovov" },
     Decision { section: "§12.3", feature: "sklonjenije zaimstvovanij", action: Regularized, precedent: &[Russian], cost: "novyje formy vmjesto njeizmjennyh slovov" },
     Decision { section: "§13", feature: "supin", action: NotAdopted, precedent: &[Ocs], cost: "cjelj vyrazzajet sja inacze" },
-    Decision { section: "§13", feature: "dolgota glasnyh", action: NotAdopted, precedent: &[Sanskrit], cost: "utrata razliczijego" },
+    Decision { section: "§13", feature: "dolgota glasnyh", action: NotAdopted, precedent: &[Sanskrit], cost: "utrata rozliczijego" },
 ];
 
-/// Paradigmy (§11, §13.3). Slovo, razlicznyje formy v kazzdom czisli,
-/// summa po czislam i czislo razlicznyh napisanijev vo vsjej paradigmi.
+/// Paradigmy (§11, §13.3). Slovo, rozlicznyje formy v kazzdom czisli,
+/// summa po czislam i czislo rozlicznyh napisanijev vo vsjej paradigmi.
 /// `doma` jest odna stroka, no ona stojit v dvu czislu.
 pub const PARADIGMS: &[(&str, [usize; 3], usize, usize)] = &[
     ("dom", [7, 3, 5], 15, 12),

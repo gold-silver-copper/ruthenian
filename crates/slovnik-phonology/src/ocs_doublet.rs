@@ -34,9 +34,9 @@
 //!   knizznoje slovo `vrjemja`; v rusinskom jest i rodnoje `vjerjemja`. Sje jest
 //!   uporjadoczenije czerjez dobavljenije, kak i sklonjenije njesklonjajemyh
 //!   slovov (§12.3).
-//! - Russkij jazyk jest razvjel `storona` i `strana` v raznyje slova s raznymi
+//! - Russkij jazyk jest rozvjel `storona` i `strana` v raznyje slova s raznymi
 //!   znaczenijami. Rusinskij jazyk sczitajet jih odinjem slovom v dvu registru.
-//!   Razdjeljenije znaczenijego nje jest unasljedovano. Jesli jazyku nuzzno i to, i
+//!   Rozdjeljenije znaczenijego nje jest unasljedovano. Jesli jazyku nuzzno i to, i
 //!   drugoje znaczenije, to kazzdoje poluczajet svoju slovarnuju zapisj po
 //!   porjadku slojev §12.4, a nje po pravilu dubljetogo.
 //!

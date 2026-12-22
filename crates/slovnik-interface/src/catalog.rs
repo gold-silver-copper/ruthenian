@@ -44,7 +44,7 @@ pub struct UiQruCatalog {
     pub layers: BTreeMap<String, String>,
     /// Kratkije i polnyje mjetki slojev.
     pub layer_short: BTreeMap<String, String>,
-    /// Razrjady istocznikov po porjadoku.
+    /// Rozrjady istocznikov po porjadoku.
     pub tiers: Vec<String>,
     /// Stjepjeni uvjerjennosti po porjadoku.
     pub confidence: Vec<String>,
@@ -302,7 +302,7 @@ strings! {
     "site.title" => [np_n(Slovnik, Nominative, Singular, Ca), P("—"), np_an(&[am(Svobodnyj), am(Rusinskij)], Slovarj, Nominative, Singular, Cf)];
     "site.title_page" => [Ph("page"), P("—"), np_n(Slovnik, Nominative, Singular, Ca)];
     "site.description" => [np_n(Slovnik, Nominative, Singular, Cf), P(":"), np_an(&[am(Svobodnyj), am(Rusinskij)], Slovarj, Nominative, Singular, Cn), np_num(NumSpec::Words(5), Sloj, Genitive, Cn), P(","), tk(T::PrefixViki), Glue, np_n(Statjja, Nominative, Plural, Cn), P(","), np_an(&[am(Zziv)], Slovoizminjenije, Nominative, Singular, Cn), tk(T::Vasm), wd(I, Cn), np_n(Prilozzenije, Nominative, Plural, Cn), np_pn(Po, Grammatika, Dative, Singular, Cn), P(".")];
-    "nav.aria" => [np_n(Razdil, Nominative, Plural, Cf), np_n(Stranica, Genitive, Plural, Cn)];
+    "nav.aria" => [np_n(Rozdil, Nominative, Plural, Cf), np_n(Stranica, Genitive, Plural, Cn)];
     "nav.home" => [P("☦"), np_n(Naczalo, Nominative, Singular, Cf)];
     "nav.rusinskij" => [adj_nom(Rusinskij, Masculine, Cf)];
     "nav.linguistics" => [np_n(Jazykoznanije, Nominative, Singular, Cf)];
@@ -315,7 +315,7 @@ strings! {
     "rail.random_article" => [np_an(&[am(Sluczajen)], Statjja, Nominative, Singular, Cf)];
     "rail.wotd" => [np_n(Slovo, Nominative, Singular, Cf), np_n(Djenj, Genitive, Singular, Cn)];
     "rail.heading.tools" => [np_n(Orudjje, Nominative, Plural, Cf)];
-    "rail.inflection_analysis" => [np_n(Sklonjenije, Nominative, Singular, Cf), wd(I, Cn), np_n(Razbor, Nominative, Singular, Cn)];
+    "rail.inflection_analysis" => [np_n(Sklonjenije, Nominative, Singular, Cf), wd(I, Cn), np_n(Rozbor, Nominative, Singular, Cn)];
     "rail.phonology_script" => [np_n(Fonologija, Nominative, Singular, Cf), wd(I, Cn), np_n(Pismo, Nominative, Singular, Cn)];
     "rail.syntax" => [np_n(Sintaksis, Nominative, Singular, Cf)];
     "rail.kornjeslov" => [np_n(Kornjeslov, Nominative, Singular, Cf)];
@@ -430,7 +430,7 @@ strings! {
     "search.not_found" => [np_pn(Po, Zapros, Dative, Singular, Cf), Ph("q"), Part::Pron { kind: PronKind::NegWhat, case: Genitive, number: Singular, gender: Neuter, animacy: Inanimate, cap: Cn }, wd(Nje, Cn), vb(Bytj, VerbForm::Copula(P3, Singular), Cn), vb(Naidti, VerbForm::PassivePred(Neuter, Singular), Cn), P(".")];
     "search.open_live" => [vb(Otkrytj, VerbForm::Infinitive, Cf), np_an(&[am(Zziv)], Paradigma, Accusative, Singular, Cn)];
     "search.found_count" => [vb(Naidti, VerbForm::PassivePred(Neuter, Singular), Cf), P(":"), Ph("n")];
-    "morph.sub" => [np_an(&[am(Zziv)], Sklonjenije, Nominative, Singular, Cf), P(","), np_n(Sprjazzenije, Nominative, Singular, Cn), wd(I, Cn), np_an(&[am(Vratnyj)], Razbor, Nominative, Singular, Cn), np_n(Forma, Genitive, Plural, Cn), np_pn(Bjez, Slovnik, Genitive, Singular, Cn)];
+    "morph.sub" => [np_an(&[am(Zziv)], Sklonjenije, Nominative, Singular, Cf), P(","), np_n(Sprjazzenije, Nominative, Singular, Cn), wd(I, Cn), np_an(&[am(Vratnyj)], Rozbor, Nominative, Singular, Cn), np_n(Forma, Genitive, Plural, Cn), np_pn(Bjez, Slovnik, Genitive, Singular, Cn)];
     "morph.pron.personal" => [adj_nom(Licznyc, Neuter, Cf)];
     "morph.pron.clitic" => [np_n(Klitika, Nominative, Singular, Cf)];
     "morph.pron.reflexive" => [adj_nom(Sovratnyj, Neuter, Cf)];
@@ -456,15 +456,15 @@ strings! {
     "morph.hint_adj" => [adj_short(Nuzzen, Feminine, Singular, Cf), np_an(&[am(Poln)], Forma, Nominative, Singular, Cn), wd(Na, Cn), tk(T::EndYj), wd(Ili, Cn), tk(T::EndIj), P(".")];
     "morph.hint_verb" => [adj_short(Nuzzen, Masculine, Singular, Cf), np_n(Infinitiv, Nominative, Singular, Cn), wd(Na, Cn), tk(T::EndTj), wd(Ili, Cn), tk(T::EndTi), P(".")];
     "morph.hint_numeral" => [adj_short(Nuzzen, Neuter, Singular, Cf), np_an(&[am(Cil)], Czislo, Nominative, Singular, Cn), P(".")];
-    "morph.analyze_heading" => [np_an(&[am(Vratnyj)], Razbor, Nominative, Singular, Cf), np_n(Forma, Genitive, Singular, Cn)];
+    "morph.analyze_heading" => [np_an(&[am(Vratnyj)], Rozbor, Nominative, Singular, Cf), np_n(Forma, Genitive, Singular, Cn)];
     "morph.analyze_aria" => [np_n(Forma, Nominative, Singular, Cf), np_n(Slovo, Genitive, Singular, Cn)];
-    "morph.analyze_btn" => [vb(Razbratj, VerbForm::Infinitive, Cf)];
-    "morph.analyze_empty" => [np_n(Razbor, Genitive, Plural, Cf), wd(Nje, Cn), vb(Bytj, VerbForm::Copula(P3, Singular), Cn), vb(Naidti, VerbForm::PassivePred(Neuter, Singular), Cn), P(".")];
-    "morph.analyze_unattested" => [np_pn(V, Slovarj, Locative, Singular, Cf), np_an(&[am(Tak)], Osnova, Genitive, Singular, Cn), wd(Nit, Cn), P(";"), vb(Pokazatj, VerbForm::PassivePred(Masculine, Plural), Cn), Part::Np(Np { prep: None, case: Nominative, number: Plural, numeral: None, det: Some(Det::Every), adjs: &[am(Vozmozzen)], head: Head::Noun(Razbor), cap: Cn }), P(".")];
+    "morph.analyze_btn" => [vb(Rozbratj, VerbForm::Infinitive, Cf)];
+    "morph.analyze_empty" => [np_n(Rozbor, Genitive, Plural, Cf), wd(Nje, Cn), vb(Bytj, VerbForm::Copula(P3, Singular), Cn), vb(Naidti, VerbForm::PassivePred(Neuter, Singular), Cn), P(".")];
+    "morph.analyze_unattested" => [np_pn(V, Slovarj, Locative, Singular, Cf), np_an(&[am(Tak)], Osnova, Genitive, Singular, Cn), wd(Nit, Cn), P(";"), vb(Pokazatj, VerbForm::PassivePred(Masculine, Plural), Cn), Part::Np(Np { prep: None, case: Nominative, number: Plural, numeral: None, det: Some(Det::Every), adjs: &[am(Vozmozzen)], head: Head::Noun(Rozbor), cap: Cn }), P(".")];
     "morph.derive_possible" => [np_an(&[am(Vozmozzen)], Slovo, Nominative, Singular, Cf), P(";"), np_pn(V, Slovarj, Locative, Singular, Cn), wd(Nit, Cn), P(".")];
     "morph.col_stem" => [np_n(Osnova, Nominative, Singular, Cf)];
     "morph.col_forms" => [np_n(Forma, Nominative, Plural, Cf)];
-    "morph.analyze_err" => [np_n(Oszibka, Nominative, Singular, Cf), np_n(Razbor, Genitive, Singular, Cn), np_n(Forma, Genitive, Singular, Cn), P(".")];
+    "morph.analyze_err" => [np_n(Oszibka, Nominative, Singular, Cf), np_n(Rozbor, Genitive, Singular, Cn), np_n(Forma, Genitive, Singular, Cn), P(".")];
     "phon.sub" => [np_an(&[am(Praslovinskij), am(Zvukovyj)], Zakon, Nominative, Plural, Cf), P(","), np_an(&[am(Normnyj)], Ortografija, Nominative, Singular, Cn), tk(T::Ascii), wd(I, Cn), np_n(Slog, Nominative, Plural, Cn)];
     "phon.psl_heading" => [np_an(&[am(Praslovinskij)], Vyvod, Nominative, Singular, Cf), P("("), np_an(&[am(Zvukovyj)], Zakon, Nominative, Plural, Cn), P(")")];
     "phon.psl_aria" => [np_an(&[am(Praslovinskij)], Korjenj, Nominative, Singular, Cf)];
@@ -547,7 +547,7 @@ strings! {
     "appendix.typo.col_cells" => [np_n(Klitka, Nominative, Plural, Cf)];
     "appendix.typo.sync_heading" => [np_n(Sinkretizm, Nominative, Singular, Cf), Part::Np(Np { prep: None, case: Genitive, number: Plural, numeral: None, det: None, adjs: &[am(Rusinskij)], head: Head::SubstAdj { lemma: Suszczestvitjelnyj, gender: Neuter, animacy: Inanimate }, cap: Cn }), P("("), P("§11"), P(")")];
     "appendix.typo.col_num_tri" => [ab_adj(Jedinstvjennyj, Neuter, 3, Cf), P("/"), ab_adj(Dvojstvjennyj, Neuter, 2, Cf), P("/"), ab_adj(Mnozzstvjennyj, Neuter, 2, Cf)];
-    "appendix.typo.col_distinct" => [np_an(&[am(Razliczen)], Forma, Genitive, Plural, Cf)];
+    "appendix.typo.col_distinct" => [np_an(&[am(Rozliczen)], Forma, Genitive, Plural, Cf)];
     "appendix.typo.col_sync" => [np_n(Sinkretizm, Nominative, Singular, Cf)];
     "appendix.typo.fst_heading" => [np_an(&[am(Konjecznyj)], Automaton, Nominative, Plural, Cf), np_n(Klasifikacija, Genitive, Singular, Cn), P("("), tk(T::Fst), P(")")];
     "appendix.typo.col_automaton" => [np_n(Automaton, Nominative, Singular, Cf)];
@@ -562,7 +562,7 @@ strings! {
     "appendix.bible.tag" => [Ph("n"), np_n(Slovo, Genitive, Plural, Cn)];
     "appendix.bible.sub" => [np_an(&[am(Paralelnyj), am(Rusinskij)], Pjerjevod, Nominative, Plural, Cf), np_n(Biblija, Genitive, Singular, Cf), P(","), np_n(Zakon, Nominative, Plural, Cn), tk(T::Zipf), wd(I, Cn), tk(T::Heaps), P(","), np_n(Konkordacija, Nominative, Singular, Cn), tk(T::Kwic)];
     "appendix.bible.kpi_tokens" => [np_n(Slovo, Genitive, Plural, Cf), np_pn(V, Korpus, Locative, Singular, Cn)];
-    "appendix.bible.kpi_types" => [np_an(&[am(Razliczen)], Slovo, Genitive, Plural, Cf)];
+    "appendix.bible.kpi_types" => [np_an(&[am(Rozliczen)], Slovo, Genitive, Plural, Cf)];
     "appendix.bible.kpi_zipf" => [tk(T::Zipf), P("("), P("R2="), Glue, Ph("r2"), P(")")];
     "appendix.bible.kpi_heaps" => [tk(T::Heaps), P("("), P("R2="), Glue, Ph("r2"), P(")")];
     "appendix.bible.kpi_hapax" => [np_an(&[am(Jedinczen)], Slovo, Genitive, Plural, Cf)];
@@ -574,7 +574,7 @@ strings! {
     "appendix.bible.axis_rank" => [tk(T::Log10), Glue, P("("), Glue, np_n(Rank, Nominative, Singular, Cn), P(")")];
     "appendix.bible.axis_freq" => [tk(T::Log10), Glue, P("("), Glue, np_n(Czastostj, Nominative, Singular, Cn), P(")")];
     "appendix.bible.axis_words" => [np_n(Slovo, Nominative, Plural, Cn)];
-    "appendix.bible.axis_unique" => [np_sa(Razliczen, Neuter, Nominative, Plural, Cn)];
+    "appendix.bible.axis_unique" => [np_sa(Rozliczen, Neuter, Nominative, Plural, Cn)];
     "appendix.bible.col_freq" => [np_n(Czastostj, Nominative, Singular, Cf)];
     "appendix.bible.col_verse" => [np_n(Stih, Nominative, Singular, Cf)];
     "appendix.bible.col_synodal" => [adj_nom(Sinodnyj, Masculine, Cf), adj_nom(Rusinskij, Masculine, Cn)];
@@ -583,7 +583,7 @@ strings! {
     "appendix.cmp.tag" => [tk(T::Pie), P("·"), ab_adj(Slovinskij, Masculine, 7, Cf)];
     "appendix.cmp.sub" => [np_an(&[am(Slovinskij)], Dialektometrija, Nominative, Singular, Cf), P(","), np_n(Isoglossa, Nominative, Plural, Cn), P(","), np_an(&[am(Praindoeuropskij)], Korjenj, Nominative, Plural, Cn), wd(I, Cn), np_n(Koleksifikacija, Nominative, Singular, Cn)];
     "appendix.cmp.mds_heading" => [np_an(&[am(Dvumirnyj)], Karta, Nominative, Singular, Cf), np_an(&[am(Slovinskij)], Jazyk, Genitive, Plural, Cn), P("("), tk(T::Mds), P("·"), Ph("n"), np_n(Pojanije, Genitive, Plural, Cn), P(")")];
-    "appendix.cmp.matrix_summary" => [np_n(Tabula, Nominative, Singular, Cf), np_n(Razstojanije, Genitive, Plural, Cn), wd(I, Cn), np_an(&[am(Sravnitjelnyj)], Isoglossa, Nominative, Plural, Cn)];
+    "appendix.cmp.matrix_summary" => [np_n(Tabula, Nominative, Singular, Cf), np_n(Rozstojanije, Genitive, Plural, Cn), wd(I, Cn), np_an(&[am(Sravnitjelnyj)], Isoglossa, Nominative, Plural, Cn)];
     "appendix.cmp.col_feature" => [np_n(Priznak, Nominative, Singular, Cf)];
     "appendix.cmp.col_cu_short" => [ab_adj(Starocjerkovjeslovinskij, Masculine, 10, Cf)];
     "appendix.cmp.pie_heading" => [Part::Adj { lemma: Praindoeuropskij, style: AS::Long, case: Nominative, number: Plural, gender: Masculine, animacy: Inanimate, cap: Cf }, wd(I, Cn), np_an(&[am(Prabaltikoslovinskij)], Korjenj, Nominative, Plural, Cn)];
@@ -606,7 +606,7 @@ strings! {
     "appendix.col.kpi_yes_full" => [wd(Da, Cf), P("("), P("100%"), P(")")];
     "appendix.col.kpi_coverage" => [np_n(Polnostj, Nominative, Singular, Cf), np_n(Obhvat, Genitive, Singular, Cn)];
     "appendix.col.kpi_hashes" => [np_n(Hasz, Nominative, Plural, Cf), tk(T::Sha256)];
-    "appendix.col.layers_heading" => [np_n(Razdiljenije, Nominative, Singular, Cf), Part::Np(Np { prep: Some(Po), case: Dative, number: Plural, numeral: Some(NumSpec::Words(5)), det: None, adjs: &[], head: Head::Noun(Sloj), cap: Cn })];
+    "appendix.col.layers_heading" => [np_n(Rozdiljenije, Nominative, Singular, Cf), Part::Np(Np { prep: Some(Po), case: Dative, number: Plural, numeral: Some(NumSpec::Words(5)), det: None, adjs: &[], head: Head::Noun(Sloj), cap: Cn })];
     "appendix.col.col_layer" => [np_n(Sloj, Nominative, Singular, Cf), np_n(Kompilacija, Genitive, Singular, Cn)];
     "appendix.col.col_entries" => [np_n(Statjja, Genitive, Plural, Cf)];
     "appendix.col.pcfp_heading" => [np_n(Entropija, Nominative, Singular, Cf), np_n(Paradigma, Genitive, Singular, Cn), P("("), tk(T::Pcfp), P(")")];
@@ -669,7 +669,7 @@ strings! {
     "article.cat_doublets" => [np_an(&[am(Knizzen)], Dvojnik, Nominative, Plural, Cf), P("("), P("§2.6a"), P(")")];
     "article.cat_animate" => [np_sa(Oduszenyj, Masculine, Nominative, Plural, Cf), P("("), P("§2.1"), P(")")];
     "article.cat_marked" => [np_an(&[am(Otmitjenyj)], Citacija, Nominative, Plural, Cf), P("("), P("§2.1"), P(")")];
-    "article.sections_count" => [np_n(Razdil, Nominative, Plural, Cf), P(":"), Ph("n")];
+    "article.sections_count" => [np_n(Rozdil, Nominative, Plural, Cf), P(":"), Ph("n")];
     "article.toc_title" => [np_n(Sdjerzzanije, Nominative, Singular, Cf)];
     "article.inflect_link" => [vb(Izminitj, VerbForm::Infinitive, Cf)];
     "article.sound_laws_link" => [np_an(&[am(Zvukovyj)], Zakon, Nominative, Plural, Cf)];
@@ -682,13 +682,13 @@ strings! {
     "home.read_full" => [vb(Czitatj, VerbForm::Infinitive, Cf), np_an(&[am(Poln)], Statjja, Accusative, Singular, Cn), P("→")];
     "home.corpus_heading" => [np_n(Svodka, Nominative, Singular, Cf), np_n(Korpus, Genitive, Singular, Cn)];
     "home.corpus_counts_entries" => [np_an(&[am(Slovarnyj)], Statjja, Genitive, Plural, Cn)];
-    "home.corpus_counts_words" => [np_an(&[am(Razliczen)], Slovo, Genitive, Plural, Cn)];
+    "home.corpus_counts_words" => [np_an(&[am(Rozliczen)], Slovo, Genitive, Plural, Cn)];
     "home.corpus_meta" => [np_n(Polnostj, Nominative, Singular, Cf), np_n(Obhvat, Genitive, Singular, Cn), P(":"), Ph("status"), P("·"), np_num(NumSpec::Digits(8), Padjezz, Nominative, Cn), P("×"), np_num(NumSpec::Digits(3), Czislo, Nominative, Cn), P("·"), np_num(NumSpec::Digits(27), Operacija, Nominative, Cn), tk(T::Vasm), P(".")];
     "home.verified_yes" => [P("✓"), vb(Proviritj, VerbForm::PassivePred(Feminine, Singular), Cf), P("("), P("100%"), P(")")];
     "home.featured_heading" => [np_an(&[am(Izbratyj)], Statjja, Nominative, Plural, Cf), np_n(Slovnik, Genitive, Singular, Cf)];
     "home.tools_heading" => [P("╬"), np_n(Orudjje, Nominative, Plural, Cf), P("("), adj_nom(Osobnyj, Neuter, Cf), P(")")];
     "home.tools_morph_desc" => [np_n(Sklonjenije, Nominative, Singular, Cn), np_sa(Suszczestvitjelnyj, Neuter, Genitive, Plural, Cn), P(","), np_sa(Prilagatjelnyj, Neuter, Genitive, Plural, Cn), P(","), np_n(Glagol, Genitive, Plural, Cn), P(","), np_n(Mistoimjenjje, Genitive, Plural, Cn), wd(I, Cn), np_sa(Czislitjelnyj, Neuter, Genitive, Plural, Cn), wd(V, Cn), tk(T::Vasm), P(".")];
-    "home.tools_phon_desc" => [np_an(&[am(Praslovinskij), am(Zvukovyj)], Zakon, Nominative, Plural, Cn), P(","), np_an(&[am(Normnyj)], Ortografija, Nominative, Singular, Cn), P("§2"), tk(T::Ascii), wd(I, Cn), np_n(Razdiljenije, Nominative, Singular, Cn), np_pn(Na, Grafema, Accusative, Plural, Cn), P(".")];
+    "home.tools_phon_desc" => [np_an(&[am(Praslovinskij), am(Zvukovyj)], Zakon, Nominative, Plural, Cn), P(","), np_an(&[am(Normnyj)], Ortografija, Nominative, Singular, Cn), P("§2"), tk(T::Ascii), wd(I, Cn), np_n(Rozdiljenije, Nominative, Singular, Cn), np_pn(Na, Grafema, Accusative, Plural, Cn), P(".")];
     "home.tools_syntax_desc" => [np_n(Provirjenije, Nominative, Singular, Cn), np_n(Soglasovanije, Genitive, Singular, Cn), wd(I, Cn), np_n(Upravljenije, Genitive, Singular, Cn), np_n(Padjezz, Instrumental, Plural, Cn), P("§9.2"), P(".")];
     "home.app_heading" => [P("╬"), np_n(Prilozzenije, Nominative, Plural, Cf)];
     "home.app_gram_desc" => [np_n(Pravilo, Nominative, Plural, Cn), wd(I, Cn), np_n(Jasnjenije, Nominative, Plural, Cn), np_n(Jazyk, Genitive, Singular, Cn), P(","), Part::Adj { lemma: Proczitanyj, style: AS::Long, case: Nominative, number: Plural, gender: Neuter, animacy: Inanimate, cap: Cn }, np_pn(Iz, Kodeks, Ablative, Singular, Cn), P(".")];
@@ -715,7 +715,7 @@ strings! {
     "ui.layer.Layer1ProtoSlavic" => [np_n(Sloj, Nominative, Singular, Cf), P("1"), P("·"), np_an(&[am(Praslovinskij)], Zakon, Nominative, Singular, Cf)];
     "ui.layer.Layer1OcsDoublet" => [np_n(Sloj, Nominative, Singular, Cf), P("1a"), P("·"), np_an(&[am(Knizzen)], Dvojnik, Nominative, Singular, Cf)];
     "ui.layer.Layer2DerivationReplay" => [np_n(Sloj, Nominative, Singular, Cf), P("2"), P("·"), np_n(Slovoobrazovanije, Nominative, Singular, Cf)];
-    "ui.layer.Layer2MorphSegmentation" => [np_n(Sloj, Nominative, Singular, Cf), P("2"), P("·"), np_an(&[am(Morfemnyj)], Razbor, Nominative, Singular, Cf)];
+    "ui.layer.Layer2MorphSegmentation" => [np_n(Sloj, Nominative, Singular, Cf), P("2"), P("·"), np_an(&[am(Morfemnyj)], Rozbor, Nominative, Singular, Cf)];
     "ui.layer.Layer3LearnedLoan" => [np_n(Sloj, Nominative, Singular, Cf), P("3"), P("·"), np_an(&[am(Knizzen)], Zajmanije, Nominative, Singular, Cf)];
     "ui.layer.Layer4ModernIpaLoan" => [np_n(Sloj, Nominative, Singular, Cf), P("4"), P("·"), np_an(&[am(Fonetiknyj)], Zajmanije, Nominative, Singular, Cf)];
     "ui.layer.Layer4ModernSpellingLoan" => [np_n(Sloj, Nominative, Singular, Cf), P("4"), P("·"), np_an(&[am(Ortografinyj)], Zajmanije, Nominative, Singular, Cf)];

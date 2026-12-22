@@ -31,7 +31,7 @@
 //! rjedakcija sjej tablicy jest sczitala stroki `form-of` i jest davala dlja russkogo jazykogo
 //! 419 283; 85,9 % sjego czislogo jesut formy slovoizmjenjenijego.
 //!
-//! | Jazyk | Razrjad | Zapisi | Toljko `form-of` | Razlicznyje citatnyje formy | Citatnyje formy v odino slovo |
+//! | Jazyk | Rozrjad | Zapisi | Toljko `form-of` | Rozlicznyje citatnyje formy | Citatnyje formy v odino slovo |
 //! |---|---|---:|---:|---:|---:|
 //! | russkij | pjervyj | 443 260 | 380 661 | 60 154 | 56 138 |
 //! | ukrainskij | pjervyj | 60 297 | 28 634 | 30 129 | 28 940 |
@@ -61,10 +61,10 @@
 //!
 //! **Mjetod sja opirajet na russkij jazyk.** Slovarj jest vostocznoslavjanskij s russkim centrom
 //! (§1). Rusinskij jazyk nje jest srjednjeje sjedmi jazykov: on jest russkij jazyk, izmjenjen
-//! tam, gdje russkij jazyk jest razruszil to, czto trjebujet grammatika.
+//! tam, gdje russkij jazyk jest rozruszil to, czto trjebujet grammatika.
 //!
 //! 1. **Russkaja citatnaja forma jest hrjebjet.** Ni odin vostocznoslavjanskij jazyk nje imit
-//!    stoljko citatnyh formov: 60 154 razlicznyje formy, v tom czisli 56 138 v odino slovo. Tak
+//!    stoljko citatnyh formov: 60 154 rozlicznyje formy, v tom czisli 56 138 v odino slovo. Tak
 //!    trjebujet i zadanije o slovarji.
 //! 2. **Drugije szestj jazykov sja spraszivajut toljko v izvjestnyh probjelah.** Slijanija
 //!    russkogo jazykogo jesut korotkij zakrytyj spisok, i kazzdoje slijanije imit svoj
@@ -94,13 +94,13 @@
 //! trojki. Poljskij jazyk imit jeszcze 47 316 zagolovokov `Etymology tree`; 39 183 takije
 //! zagolovoki nazyvajut praslavjanskij etimon. V sobranom slovarji (`qru`; sje jest kod
 //! czastnogo poljzovanijego, ibo `rue` jest rusinskij jazyk) objedinjenije stoit na mjesti
-//! razruszitjeljnogo vyborogo: kazzdaja citatnaja forma istocznikogo i kazzdoje jeje znaczenije
+//! rozruszitjeljnogo vyborogo: kazzdaja citatnaja forma istocznikogo i kazzdoje jeje znaczenije
 //! pjerjehodit po polnoj funkciji v rusinskoje zaglavnoje slovo, rodstvjennyje slova sja slivajut
 //! v odinu zapisj, a §12.4 stavit sinonimy v porjadok i proigravszih nje udaljajet.
 //!
 //! Gdje vosstanovljenije jest njenadjezzno, zapisj sje soobszczajet. Forma, poluczena po odinomu
 //! jazyku, nje jest to zze utvjerzzdjenije, czto forma, zasvjedjetjeljstvovana v czetyrjeh
-//! jazykah; `Provenance` jih razliczajet.
+//! jazykah; `Provenance` jih rozliczajet.
 //!
 //! ## §12.4 Sloji imjat porjadok
 //!
@@ -113,8 +113,8 @@
 //! 5. grjeko-latinskoje zaimstvovanije
 //! 6. novoje zaimstvovanije
 //!
-//! V slojah 1 i 2 rjeszajet **razrjad**: svjedjetjeljstvo pjervogo razrjadogo (russkij,
-//! ukrainskij, bjelorusskij) stoit vyszeje svjedjetjeljstva vtorogo razrjadogo (poljskij,
+//! V slojah 1 i 2 rjeszajet **rozrjad**: svjedjetjeljstvo pjervogo rozrjadogo (russkij,
+//! ukrainskij, bjelorusskij) stoit vyszeje svjedjetjeljstva vtorogo rozrjadogo (poljskij,
 //! starocjerkovnoslavjanskij, czeszskij, sjerbohorvatskij). Tak slovarj, kotoryj imit sjedmj
 //! istocznikov, ostavajet vostocznoslavjanskij, a nje obszczeslavjanskij.
 //!
@@ -286,8 +286,8 @@ struct PosHints {
     explicit_inan: bool,
 }
 
-/// Razbirajet stroku `pos` na otdjeljnyje slova i izvljekajet priznaki suszczestvitjeljnogo,
-/// pologo i oduszevljennosti. Razbijenije po slovam iskljuczajet lozznyje sovpadjenija (naprimjer
+/// Rozbirajet stroku `pos` na otdjeljnyje slova i izvljekajet priznaki suszczestvitjeljnogo,
+/// pologo i oduszevljennosti. Rozbijenije po slovam iskljuczajet lozznyje sovpadjenija (naprimjer
 /// `inanimate` nje jest `animate`, a `pronoun` nje jest `noun`).
 fn parse_pos_hints(pos: &str) -> PosHints {
     let tokens: Vec<String> = pos
@@ -1205,7 +1205,7 @@ fn ends_in_consonant(stem: &str) -> bool {
     stem.ends_with(|c: char| c.is_ascii_alphabetic() && !"aeiouy".contains(c))
 }
 
-/// Razpoznajet mjezzdunarodnyje glagoljnyje okonczanija (`-ize`, `-ify`, `-ate`).
+/// Rozpoznajet mjezzdunarodnyje glagoljnyje okonczanija (`-ize`, `-ify`, `-ate`).
 fn international_verb(sp: &str) -> Option<(&str, &'static str)> {
     if sp.len() <= 4 {
         return None;
@@ -1221,7 +1221,7 @@ fn international_verb(sp: &str) -> Option<(&str, &'static str)> {
     }
 }
 
-/// Razpoznajet mjezzdunarodnyje okonczanija prilagatjeljnyh (`-ic`, `-al`, `-ous`, `-able`, `-ible`).
+/// Rozpoznajet mjezzdunarodnyje okonczanija prilagatjeljnyh (`-ic`, `-al`, `-ous`, `-able`, `-ible`).
 fn international_adjective(sp: &str) -> Option<(&str, &'static str)> {
     // Match -ical before -al and -ious before -ous.
     [

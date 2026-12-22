@@ -1,4 +1,4 @@
-//! Orudija dlja rusinskogo jazykogo, njezavisimy ot slovarja: razbor formy
+//! Orudija dlja rusinskogo jazykogo, njezavisimy ot slovarja: rozbor formy
 //! ([`analyze`]), slovoobrazovanije ([`derive`]), sintaksis ([`syntax`]),
 //! pjerjevod ([`mt`], [`en_to_qru`]) i sczet po tjekstu ([`analytics`]).
 //! Kazzdoje djejstvije jest mjestno i djetjerminirovano.

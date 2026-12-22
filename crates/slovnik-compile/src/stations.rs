@@ -1018,7 +1018,7 @@ fn emit_dialectometry(stations_dir: &Path, lexicon: &CompiledLexicon) -> Result<
         },
         IsoglossFeature {
             feature: "Otlozznyj padjezz (*-od protiv *-osjo)".to_owned(),
-            ruthenian_source: "Praindojevropjejskoje razliczjenije (doma = otl, domogo = rod)"
+            ruthenian_source: "Praindojevropjejskoje rozliczjenije (doma = otl, domogo = rod)"
                 .to_owned(),
             values: mk_vals(&[
                 ("qru", "otdjeljnyj muzzskoj i srjednij jed."),
@@ -1104,7 +1104,7 @@ struct ColexificationPair {
     weight: usize,
 }
 
-/// Slovo i nomjer razdjela, kak v slovarji.
+/// Slovo i nomjer rozdjela, kak v slovarji.
 #[derive(Debug, Serialize, Eq, PartialEq, Ord, PartialOrd)]
 struct LayerLink<'a> {
     word: &'a str,
