@@ -293,6 +293,7 @@ fn lawful_prefix(
         }
         // `z` is written `s` only before a voiceless sound: `расовый` has no prefix.
         let rest = spelled.strip_prefix(&own)?;
+        let before_j = own == "od" && source.starts_with("odj");
         let voiceless = ['c', 'f', 'h', 'k', 'p', 's', 't'];
         if own.ends_with('s') && qru.ends_with('z') && !rest.starts_with(voiceless) {
             return None;
@@ -318,7 +319,7 @@ fn lawful_prefix(
             let itself = length >= 4 && tail.chars().count() >= 4 && !rest.starts_with(['a', 'i'])
                 || ["od", "vid"].contains(&own.as_str())
                     && tail.chars().count() >= 3
-                    && !rest.starts_with(['a', 'e', 'i', 'o', 'u', 'y', 'j']);
+                    && (before_j || !rest.starts_with(['a', 'e', 'i', 'o', 'u', 'y', 'j']));
             (far.is_empty() || has(&far)) && (word_after || itself)
         } else if voiced {
             near.iter().all(|word| word.to_lowercase().starts_with(qru))
@@ -376,6 +377,66 @@ fn lawful_orz_root(
         }
         let (before, tail) = (spelled.get(..at)?, spelled.get(at..)?);
         Some(format!("{before}{}o{}", tail.get(..1)?, tail.get(2..)?))
+    })
+}
+
+/// `*TorT`, `*TolT`: Polish, Czech and South Slavic have `TroT`, `TraT`, and the law gives `ToroT`.
+/// The nearest inherited relative at the start of the word or after a prefix decides: `powrót`
+/// has the root of `wrota`, `vorota`. `is_east` tells whether an East Slavic word begins with
+/// these letters: then the shape is not foreign (`главный`, `практика`, `откладывать`).
+fn lawful_pleophony(
+    lang: &str,
+    source: &str,
+    spelled: &str,
+    built: &BTreeMap<(String, String), Vec<EntryKey>>,
+    is_east: impl Fn(&str) -> bool,
+) -> Option<String> {
+    if !matches!(lang, "pl" | "cs" | "sh" | "bg") || source.contains(' ') {
+        return None;
+    }
+    let native = |word: &str| {
+        let head: String = word.chars().take(5).collect();
+        is_east(&head)
+    };
+    // The first consonant, the liquid and the vowel after it: `vrot` is `v`, `r`, `o`.
+    let cut = |word: &str| -> Option<(String, char, String)> {
+        let hush = ["cz", "sz", "zz"].into_iter().find(|h| word.starts_with(h));
+        let first = word.chars().next().filter(|c| !"aeiouyjrl".contains(*c))?;
+        let onset = hush.map_or_else(|| first.to_string(), str::to_owned);
+        let rest = word.strip_prefix(onset.as_str())?;
+        let liquid = rest.chars().next().filter(|c| "rl".contains(*c))?;
+        let rest = rest.strip_prefix(liquid)?;
+        let rest = rest.strip_prefix('j').unwrap_or(rest);
+        let rest = rest.strip_prefix(['a', 'e', 'o'])?;
+        Some((onset, liquid, rest.to_owned()))
+    };
+    let low = spelled.to_lowercase();
+    let mut prefixes = verb_prefixes(lang);
+    prefixes.push(("", ""));
+    prefixes.iter().find_map(|(spelling, qru)| {
+        let root = source.strip_prefix(spelling)?;
+        let tail = low.strip_prefix(qru)?;
+        let (onset, liquid, rest) = cut(tail)?;
+        if native(tail) || !qru.is_empty() && native(&low) {
+            return None;
+        }
+        let inherited = |(_, _, etymon): &EntryKey| etymon.starts_with('*');
+        let near = relatives(lang, root, 4, built, inherited);
+        let full = ["o", "je"].into_iter().find(|vowel| {
+            let shape = format!("{onset}{vowel}{liquid}{vowel}");
+            !near.is_empty()
+                && near
+                    .iter()
+                    .all(|word| word.to_lowercase().starts_with(&shape))
+        })?;
+        let word = format!("{qru}{onset}{full}{liquid}{full}{rest}");
+        Some(if spelled.starts_with(char::is_uppercase) {
+            let mut letters = word.chars();
+            let first = letters.next()?.to_ascii_uppercase();
+            format!("{first}{}", letters.as_str())
+        } else {
+            word
+        })
     })
 }
 
@@ -851,6 +912,25 @@ fn keeps_final_vowel(lang: &str, attested: &str, base: &str, suffix: &str) -> bo
         && key(attested).ends_with(&format!("{base}{}", key(suffix)))
 }
 
+/// Belarusian `-асць` is `-ostj'`, and an adverb in `-на`, `-ва`, `-ла`, `-ка` has `-o`.
+fn without_akanje(raw: &str, pos: &str, word: String) -> String {
+    let long = raw.chars().count() > 6;
+    if long
+        && pos == "noun"
+        && raw.ends_with("асць")
+        && let Some(stem) = word.strip_suffix("astj")
+    {
+        return format!("{stem}ostj");
+    }
+    let quality = ["на", "ва", "ла", "ка"]
+        .iter()
+        .any(|end| raw.ends_with(end));
+    match word.strip_suffix('a') {
+        Some(stem) if long && pos == "adv" && quality => format!("{stem}o"),
+        _ => word,
+    }
+}
+
 /// The suffix as it begins after a soft consonant, where the attested word has one before it:
 /// `gorzel` is `gorj-elj`, `dogonić` makes `dogonj-atj`. There `o` is `e` (`konj-evyj`), but not
 /// the jer of `-ok`, nor the `-ova-` of a verb, which shows its present (`-uj-`). A labial takes
@@ -922,6 +1002,10 @@ fn without_jer(lang: &str, attested: &str, stem: &str, suffix: &str) -> Option<S
         .filter(|onset| onset.contains(vowels))?;
     let before = onset.chars().next_back().filter(|c| !vowels.contains(c))?;
     let word = slavic_ortho_to_ruthenian(lang, attested).to_lowercase();
+    // `высокоскоростной` has the whole stem, and its `ско` is of another root.
+    if word.contains(stem) {
+        return None;
+    }
     let shows = |glide: &str| word.contains(&format!("{before}{last}{glide}{head}"));
     let soft = head == 'o' && word.contains(&format!("{before}{last}je"));
     (shows("") || shows("j") || soft).then(|| format!("{onset}{last}"))
@@ -1051,7 +1135,14 @@ fn try_replay_derivation(
         }
     }
 
-    if stems.is_empty() {
+    // A base without the last consonant of its source is another word: `галас` is no `*galъ`. One
+    // inside can fall by law: `křídlo` is `krilo`.
+    let shorter = |(root, part): &(String, String)| {
+        let own = consonants(&slavic_ortho_to_ruthenian(lang, part));
+        let root = consonants(root);
+        root.chars().count() < own.chars().count() && root.chars().last() != own.chars().last()
+    };
+    if stems.is_empty() || stems.iter().any(shorter) {
         return None;
     }
 
@@ -1063,7 +1154,9 @@ fn try_replay_derivation(
     )];
 
     let mut formed = if stems.len() >= 2 && matches!(affix.kind, "compound" | "af" | "ety_af") {
-        let mut acc = primary_root.clone();
+        // `орлосуп`: the jer of the first member falls before the linking vowel.
+        let first = primary_root.trim_end_matches('\'').to_lowercase();
+        let mut acc = without_jer(lang, attested, &first, "o").unwrap_or(primary_root.clone());
         for (idx, (rhs, _)) in stems.iter().enumerate().skip(1) {
             acc = match numeral_base.as_ref().or(numeral_link.as_ref()) {
                 // `trizub`: no linking vowel after `tri`.
@@ -1818,6 +1911,10 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
             // Stress on the suffix marks the first `-ova-`: `голов-ува́ти`.
             if lang == "uk" && raw.forms.iter().any(|f| has_stressed_uva(&f.form)) {
                 ortho_candidate = first_ova(ortho_candidate);
+            }
+            // Belarusian writes an unstressed `о` as `а`: `творчасць`, `цудоўна`.
+            if lang == "be" {
+                ortho_candidate = without_akanje(&raw_word, &pos, ortho_candidate);
             }
             if crate::raw::has_vowel_before_a(&raw)
                 && let Some(stem) = ortho_candidate.strip_suffix("ja")
@@ -2640,6 +2737,18 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
             .then(|| lawful_orz_root(&item.lang, &source, &qru_w, &slavic_to_qru))
             .flatten()
             .unwrap_or(qru_w);
+        let is_east = |head: &str| {
+            ["ru", "uk", "be"].iter().any(|lang| {
+                spelled.get(*lang).is_some_and(|words| {
+                    let mut next = words.range(head.to_owned()..);
+                    next.next().is_some_and(|word| word.starts_with(head))
+                })
+            })
+        };
+        let qru_w = native
+            .then(|| lawful_pleophony(&item.lang, &source, &qru_w, &slavic_to_qru, is_east))
+            .flatten()
+            .unwrap_or(qru_w);
         let qru_w = lawful_h(
             &item.lang,
             &source,
@@ -2714,6 +2823,13 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
             .collect()
     };
     let (verbs, nouns) = (words("verb"), words("noun"));
+    let inherited_verbs: BTreeSet<String> = entries
+        .iter()
+        .filter(|(key, entry)| {
+            key.1 == "verb" && entry.provenance.layer == Layer::Layer1ProtoSlavic
+        })
+        .map(|(key, _)| key.0.clone())
+        .collect();
     for (key, mut entry) in entries {
         let (old_word, pos, id) = key.clone();
         let softened = (entry.provenance.layer > Layer::Layer1OcsDoublet)
@@ -2746,6 +2862,54 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
             new_word
         } else {
             lawful_spelling(new_word, &pos, real_y)
+        };
+        let sources = &entry.provenance.attested_sources;
+        let east = ["ru", "uk", "be"].iter().any(|l| sources.contains_key(*l));
+        let new_word = if entry.provenance.layer == Layer::Layer1ProtoSlavic {
+            let etymon = entry.provenance.source_etymon.as_deref().unwrap_or("");
+            crate::ortho::lawful_s_prefix(&new_word, etymon, |root| {
+                psl_etymon_index
+                    .range(root.to_owned()..)
+                    .next()
+                    .is_some_and(|(key, _)| key.starts_with(root))
+            })
+            .unwrap_or(new_word)
+        } else if east {
+            new_word
+        } else {
+            crate::ortho::with_labial_l(&new_word, |verb| verbs.contains(verb)).unwrap_or(new_word)
+        };
+        let new_word = if entry.provenance.layer == Layer::Layer1ProtoSlavic {
+            new_word
+        } else {
+            // One or two prefixes: `s-po-`, `pjerje-`.
+            let bare = |verb: &str| -> Vec<String> {
+                let rests = VERB_PREFIX_SPELLINGS
+                    .iter()
+                    .filter_map(|row| verb.strip_prefix(row.2));
+                rests.map(str::to_owned).collect()
+            };
+            let is_prefixed = |verb: &str| {
+                let once = bare(verb);
+                let twice = once.iter().flat_map(|rest| bare(rest));
+                once.iter()
+                    .cloned()
+                    .chain(twice)
+                    .any(|rest| inherited_verbs.contains(&rest))
+            };
+            crate::ortho::with_full_iotation(&new_word, |verb| verbs.contains(verb), is_prefixed)
+                .unwrap_or(new_word)
+        };
+        let ist = pos == "noun"
+            && !sources
+                .iter()
+                .filter(|(lang, _)| *lang != "en")
+                .flat_map(|(_, words)| words)
+                .any(|word| word.ends_with('а'))
+            && sources.keys().any(|lang| lang != "en");
+        let new_word = match new_word.strip_suffix("ista'").filter(|_| ist) {
+            Some(stem) => format!("{stem}ist"),
+            None => new_word,
         };
         let new_word = crate::ortho::with_verbal_ova(
             &new_word,

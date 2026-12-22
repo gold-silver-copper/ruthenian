@@ -330,6 +330,30 @@ fn prefixed_roots() {
     }
 }
 
+/// A prefix, one letter too, does not hide the root of an inherited verb.
+#[test]
+fn hidden_stems_under_every_prefix() {
+    for (lemma, expected) in [
+        ("zzitj", "zzivu"),
+        ("ozzitj", "ozzivu"),
+        ("vzzitj", "vzzivu"),
+        ("oplytj", "oplyvu"),
+        ("statj", "stanu"),
+        ("vstatj", "vstanu"),
+        ("pjerjestatj", "pjerjestanu"),
+        ("sostatj", "sostanu"),
+        ("obitj", "obiju"),
+        ("solitj", "solju"),
+        ("hvalitj", "hvalju"),
+    ] {
+        assert_eq!(
+            verb(lemma, Person::First, Number::Singular),
+            expected,
+            "{lemma}"
+        );
+    }
+}
+
 /// Only class 2 replaces -ova; class 4 mutates the final labial.
 #[test]
 fn labial_mutation() {
