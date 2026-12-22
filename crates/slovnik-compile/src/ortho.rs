@@ -248,6 +248,66 @@ pub fn lawful_spelling(word: String, pos: &str, real_y: bool) -> String {
     word
 }
 
+/// A passive participle has one `n` in every form (§7.12): Russian `ожиданный` and
+/// `согласованность` are `ozzidanyj`, `soglasovanostj'` because the verbs `ozzidatj` and
+/// `soglasovatj` stand. `vojennyj` comes from no verb, and in `korjennyj`, `bannyj` the first `n`
+/// is the noun's own (`korjenj`, `banja`) and the second one is the suffix: they keep both.
+pub fn participle_with_one_n(
+    word: &str,
+    is_verb: impl Fn(&str) -> bool,
+    is_noun: impl Fn(&str) -> bool,
+) -> Option<String> {
+    let (stem, tail) = ["nyj", "nostj'", "nostj", "nje", "no"]
+        .iter()
+        .find_map(|tail| Some((word.strip_suffix(tail)?, *tail)))?;
+    if !stem.ends_with('n') {
+        return None;
+    }
+    let low = stem.to_lowercase();
+    if ["", "a", "ja", "o", "j", "j'"]
+        .iter()
+        .any(|end| is_noun(&format!("{low}{end}")))
+    {
+        return None;
+    }
+    let verb = |infinitive: &str| {
+        let bare = infinitive.strip_prefix("nje").unwrap_or(infinitive);
+        [infinitive, bare].iter().any(|verb| {
+            ["", "'", "sja"]
+                .iter()
+                .any(|end| is_verb(&format!("{verb}{end}")))
+        })
+    };
+    let participle = if let Some(theme) = low.strip_suffix("an") {
+        verb(&format!("{theme}atj"))
+    } else {
+        let root = low.strip_suffix("jen").or(low.strip_suffix("en"))?;
+        // `-jen-` softens the consonant of the verb: `ljubljen` from `ljubitj`.
+        let softened = [
+            ("bl", "b"),
+            ("pl", "p"),
+            ("vl", "v"),
+            ("ml", "m"),
+            ("fl", "f"),
+            ("szcz", "st"),
+            ("zzd", "d"),
+            ("zz", "d"),
+            ("zz", "z"),
+            ("sz", "s"),
+            ("cz", "t"),
+            ("tcz", "t"),
+            ("szcz", "t"),
+        ];
+        let plain = softened
+            .iter()
+            .filter_map(|(soft, hard)| Some(format!("{}{hard}", root.strip_suffix(soft)?)));
+        std::iter::once(root.to_owned())
+            .chain(plain)
+            .any(|root| verb(&format!("{root}itj")) || verb(&format!("{root}jetj")))
+    };
+    participle.then(|| format!("{}{tail}", stem.strip_suffix('n').unwrap_or(stem)))
+}
+
 /// The long form of an adjective whose last vowel is an old jer: `siljen` gives `siljnyj`,
 /// `krajen` gives `krajnyj`, `sladok` gives `sladkij`. The suffix is `*-ьn-` or `*-ъk-`, and
 /// the front jer softens `l`.
@@ -518,6 +578,36 @@ mod tests {
         ] {
             let spelled = super::lawful_spelling(word.to_owned(), pos, real_y);
             assert_eq!(spelled, lawful);
+        }
+    }
+
+    #[test]
+    fn a_participle_has_one_n() {
+        let verbs = [
+            "ozzidatj",
+            "soglasovatj",
+            "rozdjelitj",
+            "ljubitj",
+            "povysitj",
+            "koritj",
+        ];
+        for (word, one) in [
+            ("njeozzidannyj", Some("njeozzidanyj")),
+            ("soglasovannostj'", Some("soglasovanostj'")),
+            ("rozdjeljennyj", Some("rozdjeljenyj")),
+            ("ljubljennyj", Some("ljubljenyj")),
+            ("povyszenno", Some("povyszeno")),
+            ("vojennyj", None),
+            ("strannyj", None),
+            ("korjennyj", None),
+            ("dobryj", None),
+        ] {
+            let found = super::participle_with_one_n(
+                word,
+                |verb| verbs.contains(&verb),
+                |noun| noun == "korjenj",
+            );
+            assert_eq!(found.as_deref(), one, "{word}");
         }
     }
 
