@@ -55,6 +55,8 @@ fn a_wrong_tree_names_its_mistake() {
         ("(hranitj)", "podljezzaszczego"),
         ("(hranitj zakon (mn a b))", "`mn`"),
         ("(hranitj zakon (slovo (novszij nov)))", "novszij"),
+        ("(vidjetj ja (voda gluboka))", "gluboka"),
+        ("(kakov dom novyj)", "novyj"),
         ("(davatj zakon (slovo (izze (davatj zakon forma))))", "izze"),
         ("smysl", "smysl"),
         ("()", "()"),
