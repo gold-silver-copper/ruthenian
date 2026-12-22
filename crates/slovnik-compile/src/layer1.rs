@@ -8,8 +8,8 @@ use std::io::{BufRead, BufReader};
 use std::path::Path;
 
 use slovnik_phonology::{
-    DerivationTrace, derive_psl, generate_ocs_doublet, is_valid_ruthenian_ascii, levenshtein_chars,
-    normalize_cyrillic_for_compare, normalize_psl, project_to_polish_approx,
+    DerivationTrace, derive_adjective, derive_psl, generate_ocs_doublet, is_valid_ruthenian_ascii,
+    levenshtein_chars, normalize_cyrillic_for_compare, normalize_psl, project_to_polish_approx,
     project_trace_to_russian, project_trace_to_ukrainian, ruthenian_to_be,
 };
 
@@ -275,6 +275,9 @@ fn adjectival_pronoun(
 /// cannot fall, or nothing could be pronounced: `*nъ` gives `no`. A preposition
 /// or an affix leans on its neighbour and loses the jer (`*vъ` gives `v`).
 fn derive_free_word(proto: &str, pos: &str) -> DerivationTrace {
+    if pos == "adj" && proto.trim_end().ends_with('ъ') && !proto.contains('-') {
+        return derive_adjective(proto);
+    }
     let trace = derive_psl(proto);
     let voiced = |w: &str| w.contains(['a', 'e', 'i', 'o', 'u', 'y']);
     if voiced(&trace.output) || matches!(pos, "prep" | "other") || proto.contains('-') {
@@ -477,7 +480,7 @@ pub fn run_layer1(
                 })
                 .or_else(|| initial_ja(&psl_norm, &words_by_lang))
             {
-                Some(form) => derive_psl(&form),
+                Some(form) => derive_free_word(&form, &pos),
                 None => derive_free_word(psl_raw, &pos),
             },
         };

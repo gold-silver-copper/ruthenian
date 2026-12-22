@@ -19,6 +19,7 @@ fn all_advertised_operations_are_deterministic() {
         "inflect_numeral":{"value":42},
         "analyze_form":{"surface":"domogo","known_lemmas":{"dom":["noun"]}},
         "derive_psl":{"proto":"*gordъ"},
+        "derive_adjective":{"proto":"*silьnъ"},
         "derive_psl_ablate":{"proto":"*lěsъ","skip":["yat_to_je"]},
         "ocs_doublet":{"word":"gorod"},
         "adapt_loan":{"source_lang":"latin","lemma":"natio","genitive":"nationis"},
@@ -79,6 +80,17 @@ fn ast_reader_works_over_json() {
         .find(|w| w["id"] == "biblija_in_1")
         .unwrap();
     assert!(!john["verses"].as_array().unwrap().is_empty());
+}
+
+#[test]
+fn an_ablated_adjective_is_cited_like_its_headword() {
+    let word = |skip: &[&str]| {
+        let data = call("derive_adjective", json!({"proto":"*pьstrъ","skip":skip}));
+        data["trace"]["output"].clone()
+    };
+    assert_eq!(word(&[]), "pjestr");
+    assert_eq!(word(&["Zapisj mjagkogo je"]), "pjestr");
+    assert_eq!(word(&["long_ending"]), "pjestryj");
 }
 
 #[test]

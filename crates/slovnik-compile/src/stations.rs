@@ -12,7 +12,8 @@ use slovnik_ling::{
     transduce_east_slavic,
 };
 use slovnik_phonology::{
-    derive_psl, is_valid_ruthenian_ascii, project_trace_to_russian, project_trace_to_ukrainian,
+    derive_adjective, derive_psl, is_valid_ruthenian_ascii, project_trace_to_russian,
+    project_trace_to_ukrainian,
 };
 
 use crate::CompileError;
@@ -859,7 +860,13 @@ pub(crate) fn build_mt_lexicon(lexicon: &CompiledLexicon) -> TransducerLexicon {
             .source_etymon
             .as_deref()
             .filter(|s| entry.provenance.layer == Layer::Layer1ProtoSlavic && s.starts_with('*'))
-            .map(|s| derive_psl(s.split_once('#').map_or(s, |(proto, _)| proto)));
+            .map(|s| {
+                let proto = s.split_once('#').map_or(s, |(proto, _)| proto);
+                match pos {
+                    Pos::Adjective => derive_adjective(proto),
+                    _ => derive_psl(proto),
+                }
+            });
         for (code, lang, seen) in &mut languages {
             let projected = trace.as_ref().map(|trace| match lang {
                 EastSlavicLang::Ru => project_trace_to_russian(trace),

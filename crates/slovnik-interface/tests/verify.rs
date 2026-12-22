@@ -8,7 +8,7 @@ use slovnik_interface::{
     render_strings_json,
 };
 use slovnik_ling::{Lexicon, Pos, check_sentence};
-use slovnik_phonology::{cited_neuter, derive_psl, generate_ocs_doublet};
+use slovnik_phonology::{cited_neuter, derive_adjective, derive_psl, generate_ocs_doublet};
 
 fn repo_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -174,6 +174,7 @@ fn yat_law_holds_and_no_russian_yat_variant_appears() {
     for lemma in all_lemmas() {
         let derive = |proto: &str| match lemma.spec.pos {
             LemmaPos::Noun => derive_psl(&cited_neuter(proto)),
+            LemmaPos::Adjective => derive_adjective(proto),
             _ => derive_psl(proto),
         };
         match lemma.spec.source {
@@ -720,6 +721,7 @@ fn site_files_contain_no_unconverted_interface_literals() {
         "inflect_",
         "analyze_form",
         "derive_psl",
+        "derive_adjective",
         "syllabify",
         "syntax_check",
         "Nominative",

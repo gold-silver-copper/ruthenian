@@ -156,7 +156,7 @@ export async function inspectClick(event, ctx) {
     const out = bar.querySelector('.ablate-out');
     if (!skip.length) { out.hidden = true; out.innerHTML = ''; return; }
     try {
-      const res = await ctx.wasm.call('derive_psl_ablate', { proto: bar.dataset.ablate, skip });
+      const res = await ctx.wasm.call(bar.dataset.op, { proto: bar.dataset.ablate, skip });
       const word = res.trace?.output || '—';
       const trail = (res.steps || []).map(s => `${s.before} → ${s.after}`).join(' · ');
       out.innerHTML = `<div class="said-box">${ctx.esc(bar.dataset.ablate)} → <b class="gold">${ctx.esc(word)}</b> <button type="button" class="mini-btn speak-btn" data-speak="${ctx.esc(word)}" aria-pressed="false" aria-label="${ctx.esc(word)}">♪</button>${trail ? ` <span class="dim mono">(${ctx.esc(trail)})</span>` : ''}</div>`;

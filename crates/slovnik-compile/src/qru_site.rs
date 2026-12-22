@@ -92,8 +92,9 @@ pub fn confidence_to_ruthenian(conf: Confidence) -> &'static str {
         .map_or("", String::as_str)
 }
 
-/// Convert a language-prefixed etymon (e.g. `ru:голова`, `la:natio`, `*golvà`)
-/// into pure ASCII Ruthenian with Ruthenian language prefix and zero Cyrillic/diacritics.
+/// Write a language-prefixed etymon (e.g. `ru:голова`, `la:natio`) in ASCII Ruthenian with
+/// a Ruthenian language prefix. A reconstructed root (`*silьnъ`) keeps its own spelling:
+/// the article derives the word from it, and ASCII has no jers.
 pub fn sanitize_etymon_ascii(etymon: &str) -> String {
     let trimmed = etymon.trim();
     if trimmed.is_empty() {
@@ -103,6 +104,9 @@ pub fn sanitize_etymon_ascii(etymon: &str) -> String {
         && n.parse::<u32>().is_ok()
     {
         return format!("{} ({n})", sanitize_etymon_ascii(root));
+    }
+    if trimmed.starts_with('*') {
+        return trimmed.to_owned();
     }
     if let Some((prefix, rest)) = trimmed.split_once(':') {
         let p_low = prefix.trim().to_ascii_lowercase();
@@ -478,7 +482,9 @@ pub fn audit_pure_ruthenian_json_value(
                 || path.ends_with(".id")
                 || path.ends_with(".compiler")
                 // A path to a root cites every source in its own spelling.
-                || path.contains(".origin.");
+                || path.contains(".origin.")
+                // So does the reconstructed root that the article derives the word from.
+                || (path.ends_with(".source_etymon") && s.starts_with('*'));
             if is_hash_or_id {
                 return;
             }
@@ -569,6 +575,30 @@ pub fn audit_pure_ruthenian_json_value(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_reconstructed_root_reaches_the_page_with_its_jers() {
+        for (root, page) in [
+            ("*silьnъ", "*silьnъ"),
+            ("*obьťь#1", "*obьťь (1)"),
+            ("ru:сила", "Russkij: sila"),
+        ] {
+            let page_lang = lang_name_to_ruthenian("ru");
+            let expected = page.replace("Russkij", page_lang);
+            assert_eq!(sanitize_etymon_ascii(root), expected);
+        }
+        // Only a reconstructed root may: a living word is still written in ASCII.
+        for (key, value, leaks) in [
+            ("source_etymon", "*silьnъ", 0),
+            ("source_etymon", "сильный", 1),
+            ("word", "*silьnъ", 1),
+        ] {
+            let mut found = Vec::new();
+            let entry = serde_json::json!({ key: value });
+            audit_pure_ruthenian_json_value(&entry, "entry", &mut found);
+            assert_eq!(found.len(), leaks, "{key} {value}");
+        }
+    }
 
     #[test]
     fn emitted_labels_share_catalog_keys_and_indices() {

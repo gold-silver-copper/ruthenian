@@ -161,6 +161,19 @@ pub fn long_adjective_citation(word: &str, pos: &str, provenance: &Provenance) -
             .iter()
             .any(|l| provenance.attested_sources.contains_key(*l))
     };
+    // Russian writes the one ending `*-ъjь` as `-ой` where it bears the stress.
+    let stressed = |sources: &Vec<String>| sources.iter().any(|w| w.ends_with("ой"));
+    if pos == "adj"
+        && !word.contains(' ')
+        && provenance.attested_sources.get("ru").is_some_and(stressed)
+        && let Some(stem) = word.strip_suffix("oj")
+        && stem.len() > 1
+        && !stem.ends_with(['a', 'e', 'i', 'o', 'u', 'y', 'j'])
+    {
+        let back =
+            stem.ends_with(['k', 'g', 'h']) || ["cz", "sz", "zz"].iter().any(|h| stem.ends_with(h));
+        return format!("{stem}{}", if back { "ij" } else { "yj" });
+    }
     let chars: Vec<char> = word.chars().collect();
     let ending = chars.len() >= 4
         && matches!(chars.last(), Some('y' | 'i'))
@@ -177,6 +190,28 @@ pub fn long_adjective_citation(word: &str, pos: &str, provenance: &Provenance) -
     } else {
         word.to_owned()
     }
+}
+
+/// The long form of an adjective whose last vowel is an old jer: `siljen` gives `siljnyj`,
+/// `krajen` gives `krajnyj`, `sladok` gives `sladkij`. The suffix is `*-ьn-` or `*-ъk-`, and
+/// the front jer softens `l`.
+pub fn long_stem(word: String) -> String {
+    if let Some(stem) = ["ok", "ak"].iter().find_map(|e| word.strip_suffix(e)) {
+        return format!("{stem}kij");
+    }
+    let Some(stem) = ["jen", "en", "an"]
+        .iter()
+        .find_map(|e| word.strip_suffix(e))
+    else {
+        return word;
+    };
+    let glide = if stem.ends_with(['a', 'e', 'i', 'o', 'u', 'y']) {
+        "j"
+    } else {
+        ""
+    };
+    let stem = ruthenian_orthography::before_front_jer(&format!("{stem}{glide}"), "nyj");
+    format!("{stem}nyj")
 }
 
 /// Restore the stem velar of an infinitive that a sister language fused.
@@ -413,6 +448,19 @@ fn is_yat_pair(ru_qru: &str, uk_qru: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::{loan_shape, same_consonants, same_loan_consonants, slavic_ortho_to_ruthenian};
+
+    #[test]
+    fn a_fallen_jer_leaves_the_long_stem() {
+        for (short, long) in [
+            ("siljen", "siljnyj"),
+            ("krajen", "krajnyj"),
+            ("opasan", "opasnyj"),
+            ("sladok", "sladkij"),
+            ("moralan", "moraljnyj"),
+        ] {
+            assert_eq!(super::long_stem(short.to_owned()), long);
+        }
+    }
 
     #[test]
     fn borrowers_spell_one_loan_in_one_shape() {

@@ -189,6 +189,8 @@ pub fn sound_law_label(rule: &str) -> &'static str {
         "Odino s vmjesto ss"
     } else if rule == "spelling" {
         "Pravilo pisjmogo (§3.8)"
+    } else if rule == "long_ending" {
+        "Okonczanije polnoj formy"
     } else {
         "Zvukovoj zakon"
     }
@@ -442,7 +444,8 @@ pub fn cited_neuter(proto: &str) -> String {
 ///     on dajet rozdjelitjelj `'` (`*obъjězdъ` → `ob'jezd`).
 ///     Slabyj jer ostavajet, gdje bjez jego naczalo slogogo nje sja vygovarivajet (`jer_*`):
 ///     pjerjed slogom siljnogo jerogo (`*pьpьrь` → `pjepjerj`), po szumnom i `r l m n v`
-///     (`*blъxa` → `bloha`, `*snъxa` → `snoha`), mjezzdu dvoma zvukami odinogo mjestogo
+///     (`*blъxa` → `bloha`, `*snъxa` → `snoha`), pjerjed szumnym i `r`, jesli slovo nje
+///     naczinajet `s` ili `z` (`*pьstrъ` → `pjestr`, no `*sъkryti` → `skrytj`), mjezzdu dvoma zvukami odinogo mjestogo
 ///     (`*sъsǫdъ` → `sosud`, `*dъťerь` → `dotczerj`), pjerjed dvojnym szipjaszczim
 ///     (`*tьšča` → `tjeszcza`). Cjena: `*šьvьcь` → `szevjec`.
 /// 12. **Infinitiv** (`infinitive_ti`, §7.3): `-ti` po glasnom → `-tj`
@@ -545,6 +548,7 @@ pub const PSL_LAWS: RuleSet<'static> = sound_laws! {
         ];
         SONORANT = ["l", "r", "m", "n", "v", "ľ", "ř", "ň"];
         WEAK = ["ᵂ", "ᵽ"];
+        NO_HISS = ["b", "p", "v", "m", "d", "t", "g", "k", "x", "r", "l", "n"];
         SOFT_KEEP_BEFORE = ["k", "g", "b", "m", "n", "p", "s", "t", "v", "z", "c", "č", "š", "ž"];
         PALATALIZABLE_C = ["p", "b", "t", "d", "k", "g", "f", "v", "s", "z", "x", "m", "n", "l", "r"];
         PALATALIZABLE_OR_HUSH = [
@@ -687,6 +691,10 @@ pub const PSL_LAWS: RuleSet<'static> = sound_laws! {
         jer_before_strong: "{j:WEAK}" => "{j|STAY}" / "^{C_NO_J*}" _ "{C_NO_J*}{[Ъ|Ь]}";
         // after an obstruent and a sonorant (*blъxa -> bloha, *slьza -> sljeza, *snъxa -> snoha),
         jer_after_sonorant: "{j:WEAK}" => "{j|STAY}" / "{OBST}{SONORANT}" _ "{C_NO_J}";
+        // before an obstruent and `r`, unless a hiss begins the word (*pьstrъ -> pjestr,
+        // *bъdrъ -> bodr, but *sъkryti -> skrytj, *sъtrava -> strava),
+        jer_before_tr: "{j:WEAK}" => "{j|STAY}" / "^{NO_HISS}" _ "{OBST}r";
+        jer_before_str: "{j:WEAK}" => "{j|STAY}" / "^{NO_HISS}" _ "{OBST}{OBST}r";
         // between two sounds of one place (*sъsǫdъ -> sosud, *dъťerь -> dotczerj),
         jer_in_sibilants: "{j:WEAK}" => "{j|STAY}" / "^{[s|z]}" _ "{[s|z]}";
         jer_in_dentals: "{j:WEAK}" => "{j|STAY}" / "^{[t|d]}" _ "{[t|d|ć|đ]}";
@@ -924,6 +932,70 @@ pub fn derive_psl_ablate(proto: &str, skip_laws: &[String]) -> DerivationTrace {
 /// Iskljuczenijev njet.
 pub fn derive_psl(proto: &str) -> DerivationTrace {
     step_program_with_yat_fork(psl_program(), proto, &[])
+}
+
+/// Vyvodit osnovu prilagatjeljnogo iz polnoj formy: `*silьnъ` + `*jь`. Po osnovi stojit polnyj
+/// glasnyj okonczanijego, i zakon Gavlikogo sczitajet jery ot jego: `siljn-`, `vojenn-`. Glasnyj,
+/// izze nikogda nje byl jerom, ostajet: `*zelenъ` → `zjeljen-`. Osnova bjez glasnogo nje stojit
+/// sama i hranit okonczanije: `*zъlъ` → `zlyj`.
+///
+/// ```
+/// use slovnik_phonology::derive_adjective;
+/// for (proto, stem) in [
+///     ("*silьnъ", "siljn"),
+///     ("*vojьnьnъ", "vojenn"),
+///     ("*korotъkъ", "korotk"),
+///     ("*zelenъ", "zjeljen"),
+///     ("*dobrъ", "dobr"),
+///     ("*zъlъ", "zlyj"),
+///     ("*pьstrъ", "pjestr"),
+///     ("*bъdrъ", "bodr"),
+///     ("*sъkromьnъ", "skromn"),
+/// ] {
+///     assert_eq!(derive_adjective(proto).output, stem);
+/// }
+/// ```
+pub fn derive_adjective(proto: &str) -> DerivationTrace {
+    derive_adjective_ablate(proto, &[])
+}
+
+/// Vyvodit osnovu prilagatjeljnogo, kak [`derive_adjective`], bjez vybranyh zakonov, kak
+/// [`derive_psl_ablate`].
+///
+/// ```
+/// use slovnik_phonology::derive_adjective_ablate;
+/// let bjez = |zakon: &str| derive_adjective_ablate("*pьstrъ", &[zakon.into()]).output;
+/// assert_eq!(bjez("Jer ostavajet v pjervom slogi"), "pstryj");
+/// assert_eq!(bjez("Okonczanije polnoj formy"), "pjestryj");
+/// ```
+pub fn derive_adjective_ablate(proto: &str, skip_laws: &[String]) -> DerivationTrace {
+    let normalized = normalize_psl(proto);
+    let Some(stem) = normalized.strip_suffix('ъ') else {
+        return derive_psl_ablate(proto, skip_laws);
+    };
+    let mut trace = derive_psl_ablate(&format!("{stem}ъjь"), skip_laws);
+    trace.input = proto.to_owned();
+    if skip_rule("long_ending", skip_laws) {
+        return trace;
+    }
+    let bare = |long: &str| {
+        let stem = long.strip_suffix("yj").or(long.strip_suffix("ij"));
+        stem.filter(|stem| stem.contains(['a', 'e', 'i', 'o', 'u', 'y']))
+            .unwrap_or(long)
+            .to_owned()
+    };
+    let output = bare(&trace.output);
+    if output != trace.output {
+        trace.steps.push(DerivationStep {
+            rule: "long_ending".to_owned(),
+            before: trace.output,
+            after: output.clone(),
+        });
+    }
+    trace.output = output;
+    trace.russian_yat_form = bare(&trace.russian_yat_form);
+    trace.ukrainian_yat_form = bare(&trace.ukrainian_yat_form);
+    trace
 }
 
 #[cfg(test)]

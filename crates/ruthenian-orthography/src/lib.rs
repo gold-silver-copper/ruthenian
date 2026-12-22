@@ -411,6 +411,8 @@ impl Ruthenian {
 ///
 /// ```
 /// use ruthenian_orthography::before_front_jer;
+/// assert_eq!(before_front_jer("vjesn", "nyj"), "vjesjen");
+/// assert_eq!(before_front_jer("vojn", "nyj"), "vojen");
 /// assert_eq!(before_front_jer("djel", "nyj"), "djelj");
 /// assert_eq!(before_front_jer("sjel", "sk"), "sjelj");
 /// assert_eq!(before_front_jer("pal", "ka"), "pal");
@@ -421,10 +423,20 @@ pub fn before_front_jer(stem: &str, suffix: &str) -> String {
         && ["n", "sk", "stv", "c"]
             .iter()
             .any(|s| suffix.starts_with(s));
-    match front && stem.ends_with('l') {
-        true => format!("{stem}j"),
-        false => stem.to_owned(),
+    if front && stem.ends_with('l') {
+        return format!("{stem}j");
     }
+    // `*-Cьn-` + `*-ьn-`: the second jer falls and the first stays (`*vojьnьnъ`).
+    let Some(head) = stem.strip_suffix('n').filter(|head| {
+        front
+            && suffix.starts_with('n')
+            && !head.is_empty()
+            && !head.ends_with(['a', 'e', 'i', 'o', 'u', 'y', 'n'])
+    }) else {
+        return stem.to_owned();
+    };
+    let hush = ["j", "cz", "sz", "zz"].iter().any(|h| head.ends_with(h));
+    format!("{head}{}", if hush { "en" } else { "jen" })
 }
 
 /// Kirillica → rusinskoje pisjmo.
