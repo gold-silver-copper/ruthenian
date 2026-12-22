@@ -168,6 +168,18 @@ const VERB_PREFIX_SPELLINGS: &[(&str, &str, &str)] = &[
     ("ru bg cu", "низ нис", "niz"),
 ];
 
+/// Prefixes that make no verbs, in the same form: `беспорядок`, `предлог`.
+const NOUN_PREFIX_SPELLINGS: &[(&str, &str, &str)] = &[
+    ("ru uk bg cu sh orv", "без бес", "bjez"),
+    ("be", "без бес бяз бяс", "bjez"),
+    ("pl cs sh", "bez bes", "bjez"),
+    ("ru uk bg cu sh orv", "пред перед", "pjerjed"),
+    ("be", "прад перад", "pjerjed"),
+    ("cs sh", "pred před", "pjerjed"),
+    ("pl", "przed", "pjerjed"),
+    ("ru bg", "обез обес", "objez"),
+];
+
 /// The verb prefixes of one language, `(spelling, Ruthenian prefix)`, longest first.
 fn verb_prefixes(lang: &str) -> Vec<(&'static str, &'static str)> {
     let mut out: Vec<_> = VERB_PREFIX_SPELLINGS
@@ -202,6 +214,146 @@ fn restore_orz_prefix(lang: &str, ortho: &str, is_tail: impl Fn(&str) -> bool) -
     // Serbo-Croatian and Belarusian write `raz-` + `s` with one `s`: `rasipati`.
     let full = format!("s{tail}");
     is_tail(&full).then(|| format!("roz{full}"))
+}
+
+/// The nearest built relatives of `source` in its own language: the Ruthenian words of those that
+/// share the most first letters with it: more than `letters`, or a whole word (`исход-ный`).
+fn relatives<'a>(
+    lang: &str,
+    source: &str,
+    letters: usize,
+    built: &'a BTreeMap<(String, String), Vec<EntryKey>>,
+    of_kind: impl Fn(&EntryKey) -> bool,
+) -> Vec<&'a str> {
+    let head: String = source.chars().take(letters).collect();
+    if head.chars().count() < letters {
+        return Vec::new();
+    }
+    let shared = |word: &str| {
+        let pairs = word.chars().zip(source.chars());
+        pairs.take_while(|(a, b)| a == b).count()
+    };
+    let mut nearest = (letters, Vec::new());
+    for ((l, word), keys) in built.range((lang.to_owned(), head.clone())..) {
+        if l != lang || !word.starts_with(&head) {
+            break;
+        }
+        let mut found = keys.iter().filter(|key| of_kind(key)).peekable();
+        let near = shared(word);
+        let related = near > letters || near == word.chars().count();
+        if word == source || !related || near < nearest.0 || found.peek().is_none() {
+            continue;
+        }
+        if near > nearest.0 {
+            nearest = (near, Vec::new());
+        }
+        nearest.1.extend(found.map(|(word, ..)| word.as_str()));
+    }
+    nearest.1
+}
+
+/// A respelled word written as if it had been built: `исчерпывать` is `iz` + `czerpyvatj`.
+///
+/// The language itself shows the prefix. Its nearest built relative has it (`исчерпать` is
+/// `izczerpatj`) or does not (`искра` against `искринка`). Without a relative, what follows the
+/// prefix must be a built word: `беспорядок` is `bjez` + `porjadok`, but `вступать` is `в` +
+/// `ступать`, for the longest rest decides. A prefix in a vowel keeps the vowel (`обогреть`), and
+/// a prefix of one letter shows too little.
+fn lawful_prefix(
+    lang: &str,
+    source: &str,
+    spelled: &str,
+    built: &BTreeMap<(String, String), Vec<EntryKey>>,
+    respelled: &BTreeMap<(String, String), Vec<usize>>,
+) -> Option<String> {
+    if source.contains([' ', '-']) {
+        return None;
+    }
+    let key = |rest: &str| (lang.to_owned(), rest.to_owned());
+    let is_word = |rest: &str| built.contains_key(&key(rest)) || respelled.contains_key(&key(rest));
+    let nominal = NOUN_PREFIX_SPELLINGS
+        .iter()
+        .filter(|(langs, ..)| langs.split(' ').any(|l| l == lang))
+        .flat_map(|&(_, spellings, qru)| spellings.split(' ').map(move |sp| (sp, qru)));
+    let mut prefixes = verb_prefixes(lang);
+    prefixes.extend(nominal);
+    prefixes.retain(|(spelling, _)| source.starts_with(spelling));
+    prefixes.sort_by_key(|(spelling, _)| spelling.chars().count());
+    let own = |spelling: &str| slavic_ortho_to_ruthenian(lang, spelling).to_lowercase();
+    let split = prefixes.iter().find(|(spelling, _)| {
+        let rest = source.strip_prefix(spelling).unwrap_or("");
+        rest.chars().count() >= 4 && is_word(rest)
+    });
+    let vowels = ['a', 'e', 'i', 'o', 'u', 'y'];
+    prefixes.iter().rev().find_map(|(spelling, qru)| {
+        let (length, own) = (spelling.chars().count(), own(spelling));
+        if length < 2 || own == *qru || own.ends_with(vowels) {
+            return None;
+        }
+        // `z` is written `s` only before a voiceless sound: `расовый` has no prefix.
+        let rest = spelled.strip_prefix(&own)?;
+        let voiceless = ['c', 'f', 'h', 'k', 'p', 's', 't'];
+        if own.ends_with('s') && qru.ends_with('z') && !rest.starts_with(voiceless) {
+            return None;
+        }
+        let near = relatives(lang, source, length + 3, built, |_| true);
+        let has = |words: &[&str]| {
+            words
+                .iter()
+                .any(|word| word.to_lowercase().starts_with(qru))
+        };
+        let shown = if near.is_empty() {
+            // `кринка` is a word by chance: `искра` speaks for `искринка`.
+            let far = relatives(lang, source, length + 1, built, |_| true);
+            (far.is_empty() || has(&far))
+                && split.is_some_and(|(found, _)| found == spelling)
+                && source
+                    .strip_prefix(spelling)
+                    .is_some_and(|tail| built.contains_key(&key(tail)))
+        } else {
+            has(&near)
+        };
+        if !shown {
+            return None;
+        }
+        Some(format!("{qru}{rest}"))
+    })
+}
+
+/// The `h` that East Slavic writes as `г` in a Greek or Latin word: `горизонтальный` stands
+/// beside `горизонт`, which is `horizont`; `германий` stands beside `Германия`, which is not.
+fn lawful_h(
+    lang: &str,
+    source: &str,
+    spelled: &str,
+    built: &BTreeMap<(String, String), Vec<EntryKey>>,
+) -> Option<String> {
+    let rest = spelled.strip_prefix('g')?;
+    let near = relatives(lang, source, 5, built, |_| true);
+    let classical =
+        |(_, _, etymon): &EntryKey| ["grc:", "la:"].iter().any(|donor| etymon.contains(donor));
+    let donors = relatives(lang, source, 5, built, classical);
+    let h = |words: &[&str]| {
+        words
+            .iter()
+            .any(|word| word.to_lowercase().starts_with('h'))
+    };
+    (h(&near) && h(&donors)).then(|| format!("h{rest}"))
+}
+
+/// `ss` between vowels is a seam, and no seam is left in a word that was read whole.
+fn single_s(word: String) -> String {
+    let vowels = ['a', 'e', 'i', 'o', 'u', 'y', 'A', 'E', 'I', 'O', 'U', 'Y'];
+    let mut out = String::with_capacity(word.len());
+    let mut rest = word.as_str();
+    while let Some((head, tail)) = rest.split_once("ss") {
+        let between =
+            head.ends_with(vowels) && tail.starts_with(['a', 'e', 'i', 'o', 'u', 'y', 'j']);
+        out.push_str(head);
+        out.push_str(if between { "s" } else { "ss" });
+        rest = tail;
+    }
+    out + rest
 }
 
 /// Can `raz…`, `ras…` be nothing but the prefix? The other words that begin so
@@ -2164,10 +2316,16 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
         // An aligned Ukrainian word is spelled as its Russian cognate.
         let native = item.loan.is_none() && !item.raw_word.starts_with(char::is_uppercase);
         let spelling = if was_aligned { "ru" } else { &item.lang };
+        let source = normalize_lookup_key(&item.lang, &item.raw_word);
         let qru_w = native
-            .then(|| own_prefix(spelling, &qru_w))
+            .then(|| {
+                lawful_prefix(&item.lang, &source, &qru_w, &slavic_to_qru, &pending_lookup)
+                    .or_else(|| own_prefix(spelling, &qru_w))
+            })
             .flatten()
             .unwrap_or(qru_w);
+        let qru_w = lawful_h(&item.lang, &source, &qru_w, &slavic_to_qru).unwrap_or(qru_w);
+        let qru_w = single_s(qru_w);
         let (layer, conf) = if was_aligned {
             (Layer::Layer5FallbackAligned, Confidence::CognateAligned)
         } else {
@@ -2598,6 +2756,36 @@ mod tests {
             ("cs", "úmyslný", "nyj", true),
         ] {
             assert_eq!(super::never_had_jer(lang, word, suffix), never, "{word}");
+        }
+    }
+
+    #[test]
+    fn a_respelled_word_shows_its_prefix_through_its_relatives() {
+        let key = |word: &str| vec![(word.to_owned(), "verb".to_owned(), String::new())];
+        let mut built = std::collections::BTreeMap::new();
+        for (source, word) in [
+            ("исчерпать", "izczerpatj"),
+            ("искра", "Iskra"),
+            ("порядок", "porjadok"),
+            ("ступать", "stupatj"),
+            ("кринка", "krinka"),
+            ("греть", "grjetj"),
+            ("овый", "ovyj"),
+        ] {
+            built.insert(("ru".to_owned(), source.to_owned()), key(word));
+        }
+        let respelled = std::collections::BTreeMap::new();
+        for (source, spelled, lawful) in [
+            ("исчерпывать", "isczerpyvatj", Some("izczerpyvatj")),
+            ("беспорядок", "bjesporjadok", Some("bjezporjadok")),
+            ("искринка", "iskrinka", None),
+            ("вступать", "vstupatj", None),
+            ("обогреть", "obogrjetj", None),
+            ("история", "istorija", None),
+            ("расовый", "rasovyj", None),
+        ] {
+            let found = super::lawful_prefix("ru", source, spelled, &built, &respelled);
+            assert_eq!(found.as_deref(), lawful, "{source}");
         }
     }
 
