@@ -72,7 +72,7 @@ fn a_tree_becomes_a_sentence() {
         ),
         (
             "(! (davatj (komu ja) prototip (^ (dlja (i zvuk obraz igra)))))",
-            "Dlja zvukogo, obrazogo i igry mi davaj prototip.",
+            "Dlja zvukogo, obrazogo i igry davaj mi prototip.",
         ),
         (
             "(rjecz (! (otdjeljatj smysl (ot forma))) (! (_otdjeljatj mjehanizm (ot politika))))",
