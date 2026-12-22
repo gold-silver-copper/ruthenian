@@ -498,6 +498,11 @@ impl<'g> Guesser<'g> {
                 if slavic(&next.root) && !slavic(&origin.root) {
                     continue;
                 }
+                // Starszij korjenj nje vyhodit iz mladszego slovogo.
+                let old = |root: &str| crate::origin::age(root.split(':').next().unwrap_or(""));
+                if old(&next.root) > old(&origin.root) {
+                    continue;
+                }
                 origin.root.clone_from(&next.root);
                 origin.deep.extend(next.deep.iter().cloned());
                 // Istocznik koncza sja zdjes: dalje vjedet rodnoje slovo. Mladszije
