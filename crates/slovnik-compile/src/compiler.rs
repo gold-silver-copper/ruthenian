@@ -23,8 +23,8 @@ use crate::model::{
 use crate::ortho::{
     apply_section_2_1_citation_form, cognate_aligned_fallback, consonants, east_slavic_l,
     lawful_spelling, lemma_ortho, loan_shape, long_adjective_citation, long_stem,
-    normalize_lookup_key, restore_velar_infinitive, same_consonants, same_loan_consonants,
-    sanitize_to_ruthenian_ascii, slavic_ortho_to_ruthenian,
+    normalize_lookup_key, participle_with_one_n, restore_velar_infinitive, same_consonants,
+    same_loan_consonants, sanitize_to_ruthenian_ascii, slavic_ortho_to_ruthenian,
 };
 use crate::paradigm::generate_entry_forms;
 use crate::raw::{
@@ -2437,6 +2437,11 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
     let mut rename_map: BTreeMap<EntryKey, String> = BTreeMap::new();
     let mut normalized_entries: BTreeMap<EntryKey, CompiledEntry> = BTreeMap::new();
     let heirs = inherited_marks(entries.keys(), &grammatical_hints);
+    let words = |kind: &str| -> BTreeSet<String> {
+        let of_kind = entries.keys().filter(|(_, pos, _)| pos == kind);
+        of_kind.map(|(word, ..)| word.to_lowercase()).collect()
+    };
+    let (verbs, nouns) = (words("verb"), words("noun"));
     for (key, mut entry) in entries {
         let (old_word, pos, id) = key.clone();
         let softened = (entry.provenance.layer > Layer::Layer1OcsDoublet)
@@ -2463,6 +2468,15 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
                 .iter()
                 .any(|lang| entry.provenance.attested_sources.contains_key(*lang));
         let new_word = lawful_spelling(new_word, &pos, real_y);
+        let new_word = match entry.provenance.layer {
+            Layer::Layer1ProtoSlavic => new_word,
+            _ => participle_with_one_n(
+                &new_word,
+                |verb| verbs.contains(verb),
+                |noun| nouns.contains(noun),
+            )
+            .unwrap_or(new_word),
+        };
         let new_word = if pos == "adj" {
             cited_adjective(new_word)
         } else {
