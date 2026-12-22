@@ -448,7 +448,7 @@ crate::dsl::paradigm! {
     /// jazykom», i `-u` pobjezzdajet i tam, i tam. Ono sozdajet sovpadjenije:
     /// datjeljnyj padjezz jedinstvjennogo czislogo `domu` = roditjeljnyj i
     /// mjestnyj dvojstvjennogo `domu`. To sovpadjenije jest nasljedovano iz
-    /// starocjerkovnoslavjanska jazyka, kotoryj imjejet toczno to zze.
+    /// starocjerkovnoslavjanskoga jazyka, kotoryj imjejet toczno to zze.
     pub const II_MASCULINE = [
         //   singular        dual      plural
         nom: "",             "a",      "y";
@@ -641,7 +641,7 @@ crate::dsl::paradigm! {
     /// Starocjerkovnoslavjanskij imjejet `земли`, `кони`, `поли`: mjagkije osnovy
     /// jesut prinjali mjestnyj padjezz `-i` iz `jo`-osnovam, a nje jatj iz
     /// `o`-osnovam. Tak starjejszij jazyk stojajet na storoni rusinskogo, a §1
-    /// prinimajet grammatiku iz starocjerkovnoslavjanska jazyka i zvuki iz russka.
+    /// prinimajet grammatiku iz starocjerkovnoslavjanskoga jazyka i zvuki iz russkoga.
     /// To jest grammatika.
     ///
     /// # Suszczestvitjeljnyje muzzskogo rodogo na `-a`
@@ -943,7 +943,7 @@ impl Noun {
     /// formov jest vidimo kak povtornyje formy, ono nje jest skryto propuskom: `doma`
     /// stojajet i kak otlozznyj padjezz jedinstvjennogo czislogo, i kak
     /// imjenitjeljnyj dvojstvjennogo. To jest nasljedovano iz
-    /// starocjerkovnoslavjanska jazyka i nje jest oszibka.
+    /// starocjerkovnoslavjanskoga jazyka i nje jest oszibka.
     ///
     /// ```
     /// use ruthenian_core::{Noun, Case, Number};

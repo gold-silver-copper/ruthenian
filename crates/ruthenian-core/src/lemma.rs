@@ -157,7 +157,7 @@ pub(crate) enum Declension {
 /// Citatnaja forma, proczitana.
 ///
 /// Ona suszczestvujet toljko v odnom vyzovi. Kazzdoje polje jest *funkcija* ot
-/// [`Nominal::stem`] i ot pjervonaczaljna napisanija. Struktura suszczestvujet,
+/// [`Nominal::stem`] i ot pjervonaczaljnoga napisanija. Struktura suszczestvujet,
 /// cztoby jih nje vyczisljatj czetyrje razy v odnoj jaczejci paradigmy, a nje
 /// cztoby jih pomnitj.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -181,7 +181,7 @@ pub(crate) struct Nominal {
     ///
     /// Potomu rusinskij jazyk imjejet njeizmjennyje osnovy: `son`, `sona`, `sonu`,
     /// `sonom`; `otjec`, `otjeca`, `otjecu`. To jest uporjadoczenije czerjez
-    /// ustranjenije, kak otkaz ot podvizzna udarjenija i ot raznosklonjajemym
+    /// ustranjenije, kak otkaz ot podvizznoga udarjenija i ot raznosklonjajemym
     /// slovam. Osnova sja czitajet prjamo iz citatnoj formy kazzdogo
     /// suszczestvitjeljnogo: niczego nje jest nudzzno vosstanavlivatj iz kosvjennoj
     /// formy, i ni odna statja slovarjego nje trjebujet pomjetki o bjeglom glasnom.

@@ -1,4 +1,4 @@
-//! Ot roli k padjezzu, ot glavna slovogo k soglasovaniju.
+//! Ot roli k padjezzu, ot glavnoga slovogo k soglasovaniju.
 use crate::*;
 use ruthenian_core as r;
 use ruthenian_orthography::{Ruthenian, to_cyrillic};
@@ -493,7 +493,15 @@ impl<R> Render<'_, R> {
             script: Script::Latin,
             capitalize: false,
         };
-        let plan = Plan::build(&rc.clause, self.lex, &cfg, subj_override, lead, false);
+        let plan = Plan::build(
+            &rc.clause,
+            self.lex,
+            &cfg,
+            subj_override,
+            lead,
+            false,
+            false,
+        );
         let mut embedded = plan.realize_emitted(&rc.clause.ordered_slots());
         let prefix = format!("{path}.rel_clause.");
         for e in &mut embedded {
@@ -960,12 +968,30 @@ pub(crate) struct Plan {
 impl Plan {
     /// Sklonjajet slova odin raz dlja vsjeh porjadkov.
     pub(crate) fn new<L, R: ResolveLexeme<L>>(c: &Clause<L>, lex: &R, cfg: &RealizeConfig) -> Self {
-        let mut plan = Self::build(c, lex, cfg, None, vec![], false);
+        Self::under(c, lex, cfg, false)
+    }
+    /// To samoje, kogda glavnyj glagol jest pod otricanijem: ono dostigajet dopolnjenije
+    /// infinitivogo, `nje mozzesz czitatj knigi`.
+    fn under<L, R: ResolveLexeme<L>>(
+        c: &Clause<L>,
+        lex: &R,
+        cfg: &RealizeConfig,
+        negated: bool,
+    ) -> Self {
+        let mut plan = Self::build(c, lex, cfg, None, vec![], false, negated);
         if c.subject
             .as_ref()
             .is_some_and(|np| np.coord.iter().any(|(conj, _)| conj.alternative()))
         {
-            plan.verb_first = Some(Box::new(Self::build(c, lex, cfg, None, vec![], true)));
+            plan.verb_first = Some(Box::new(Self::build(
+                c,
+                lex,
+                cfg,
+                None,
+                vec![],
+                true,
+                negated,
+            )));
         }
         plan
     }
@@ -977,7 +1003,9 @@ impl Plan {
         subj_override: Option<Agreement>,
         mut lead: Vec<Emitted>,
         verb_first: bool,
+        negated: bool,
     ) -> Self {
+        let negated = c.polarity == Polarity::Negative || negated;
         let render = Render {
             lex,
             register: cfg.register,
@@ -1037,10 +1065,7 @@ impl Plan {
         for (i, (role, arg)) in c.args.iter().enumerate() {
             let path = format!("args[{i}]");
             let mut case = frame.case_for(*role);
-            if *role == Role::DirectObject
-                && case == Case::Accusative
-                && c.polarity == Polarity::Negative
-            {
+            if *role == Role::DirectObject && case == Case::Accusative && negated {
                 case = Case::Genitive;
             }
             let role = Some(*role);
@@ -1056,7 +1081,15 @@ impl Plan {
                 }
                 Arg::Depictive(m) => render.predicate_adjective(m, f, &path, &mut out),
                 Arg::Clause(inner) => {
-                    let mut embedded = Self::new(inner.as_ref(), lex, cfg);
+                    let infinitive = inner.subordinator.is_none()
+                        && matches!(
+                            &inner.predicate,
+                            Predicate::Verbal {
+                                tense: TenseMood::Infinitive,
+                                ..
+                            }
+                        );
+                    let mut embedded = Self::under(inner.as_ref(), lex, cfg, negated && infinitive);
                     let gerund = matches!(
                         &inner.predicate,
                         Predicate::Verbal {

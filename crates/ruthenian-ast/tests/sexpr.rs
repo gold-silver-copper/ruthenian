@@ -111,6 +111,10 @@ fn a_tree_becomes_a_sentence() {
         ),
         ("(! (nje (pouczatj ja)))", "Nje pouczaj mjenjego."),
         (
+            "(nje (mogti/g _ja (inf (czitatj kniga))))",
+            "Nje mogu czitatj knigi.",
+        ),
+        (
             "(! (iskatj' (zakon moj) (djelaja (czitatj (mn slovo)))))",
             "Iszczi moj zakon, czitaja slova.",
         ),

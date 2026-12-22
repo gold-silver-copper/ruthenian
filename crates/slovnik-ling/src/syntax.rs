@@ -25,7 +25,7 @@
 //! Czitajet Ivan knigu.        Ivan is READING the book.
 //! ```
 //!
-//! Vinitjeljnyj padjezz `knigu` sja otliczajet ot imjenitjeljna `kniga`, potomu
+//! Vinitjeljnyj padjezz `knigu` sja otliczajet ot imjenitjeljnoga `kniga`, potomu
 //! kazzdyj porjadok jest jasn. V imjennoj gruppi porjadok jest tvjerd:
 //! ukazatjeljnoje mjestoimjenije, pritjazzatjeljnoje mjestoimjenije,
 //! prilagatjeljnoje, suszczestvitjeljnoje (`ta moja dobraja kniga`).
@@ -482,7 +482,7 @@ fn hosts(words: &[Word<'_>], i: usize) -> bool {
 /// svobodny**: klitiki mjestoimjenijev (§5.1a), vozvratnoje `sja` i
 /// voprositjeljnaja czastica `li` stojajut prjamo po pjervoj udarnoj gruppi
 /// prjedlozzenijego. To jest zakon `Wackernagel`, unasljedovan iz
-/// praindojevropjejska jazyka i sistjematiczesk v starocjerkovnoslavjanskom
+/// praindojevropjejskoga jazyka i sistjematiczesk v starocjerkovnoslavjanskom
 /// jazyci.
 ///
 /// ```text

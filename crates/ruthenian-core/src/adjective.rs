@@ -207,9 +207,9 @@ fn soften_after_j<'a>(stem: &str, ending: &'a str) -> Cow<'a, str> {
 /// | Padjezz | Muzz. rod, jed. cz. | Srjed. rod, jed. cz. | Zzen. rod, jed. cz. | Dvojstvjennoje | Mnozzestvjennoje |
 /// |---|---|---|---|---|---|
 /// | imjenitjeljnyj | `dobryj` | `dobroje` | `dobraja` | `dobraja` | `dobryje` |
-/// | vinitjeljnyj | `dobryj` / `dobra` `¹` | `dobroje` | `dobruju` | `dobraja` | `dobryje` / `dobryh` `¹` |
+/// | vinitjeljnyj | `dobryj` / `dobroga` `¹` | `dobroje` | `dobruju` | `dobraja` | `dobryje` / `dobryh` `¹` |
 /// | roditjeljnyj | `dobrogo` | `dobrogo` | `dobroj` | `dobroju` | `dobryh` |
-/// | **otlozznyj** | `dobra` | `dobra` | `dobroj` | `dobryma` | `dobrym` |
+/// | **otlozznyj** | `dobroga` | `dobroga` | `dobroj` | `dobryma` | `dobrym` |
 /// | datjeljnyj | `dobromu` | `dobromu` | `dobroj` | `dobryma` | `dobrym` |
 /// | tvoritjeljnyj | `dobrym` | `dobrym` | `dobroj` | `dobryma` | `dobrymi` |
 /// | mjestnyj | `dobrom` | `dobrom` | `dobroj` | `dobroju` | `dobryh` |
@@ -280,22 +280,18 @@ crate::dsl::table! {
     /// po oszibci, poka korpus toj oszibki nje jest pokazal.
     ///
     /// **«Okonczanija mjestoimjenijego `toj`» znaczit *tip* sklonjenijego, a nje
-    /// tje zze okonczanija.** 12 iz 17 rozlicznyh okonczanijev jesut inyje, jako
+    /// tje zze okonczanija.** 11 iz 17 rozlicznyh okonczanijev jesut inyje, jako
     /// polnoje prilagatjeljnoje jest stjanutaja forma «kratkaja forma + `jь`»:
     /// `dobryj` protiv `toj`, `dobryje` protiv `tje`, `dobrym` protiv `tjem`.
-    /// Sovpadajut pjatj okonczanijev: roditjeljnoje `-ogo`, datjeljnoje `-omu`,
+    /// Sovpadajut szestj okonczanijev: roditjeljnoje `-ogo`, otlozznoje `-oga`, datjeljnoje `-omu`,
     /// mjestnoje `-om`, kosvjennoje zzenskoje `-oj` i dvojstvjennoje `-oju`.
     ///
     /// **Gdje polnoje i kratkoje sklonjenije sovpadajetje.** V dvojstvjennom i v
     /// mnozzestvjennom czisli ona nikogda nje sovpadajetje. V jedinstvjennom
-    /// czisli ona sovpadajetje v czetyrjeh mjestah:
+    /// czisli ona sovpadajetje v dvuh mjestah:
     ///
     /// - roditjeljnyj padjezz muzzskogo i srjednogo rodogo (`dobrogo` — po §3.1
     ///   imjennoje sklonjenije jest vzjalo `-ogo` iz mjestoimjennogo);
-    /// - otlozznyj padjezz muzzskogo i srjednogo rodogo (`dobra` — oba rjady
-    ///   imjejut `-a`);
-    /// - vinitjeljnyj padjezz oduszevljennyh muzzskogo rodogo (`dobra` — po §3.7
-    ///   oba padjezza stojajetje v otlozznom);
     /// - tvoritjeljnyj padjezz zzenskogo rodogo (`dobroj` — okonczanije `-oj`
     ///   pjervogo sklonjenijego sovpadajet s kosvjennym `-oj` polnoj formy).
     ///
@@ -308,7 +304,7 @@ crate::dsl::table! {
         Case::Nominative   =>  "yj",   "oje",  "aja",  "aja",  "yje";
         Case::Accusative   =>  -,      -,      "uju",  -,      -;
         Case::Genitive     =>  "ogo",  "ogo",  "oj",   "oju",  "yh";
-        Case::Ablative     =>  "a",    "a",    "oj",   -,      -;
+        Case::Ablative     =>  "oga",  "oga",  "oj",   -,      -;
         Case::Dative       =>  "omu",  "omu",  "oj",   "yma",  "ym";
         Case::Instrumental =>  "ym",   "ym",   "oj",   "yma",  "ymi";
         Case::Locative     =>  "om",   "om",   "oj",   "oju",  "yh";
@@ -321,11 +317,7 @@ crate::dsl::table! {
 /// imjenitjeljnyj). Otlozznyj padjezz imjejet svoju formu toljko v jedinstvjennom
 /// czisli. Vinitjeljnyj padjezz jest po §3.7: svoja forma toljko v zzenskom
 /// rodi jedinstvjennogo czislogo (`-uju`), inacze imjenitjeljnyj, otlozznyj ili
-/// roditjeljnyj po czislu i oduszevljennosti. Zamjetka §4.2: v vinitjeljnom
-/// padjezzi oduszevljennyh muzzskogo rodogo jedinstvjennogo czislogo polnaja i
-/// kratkaja forma sovpadajetje (`dobra`), rjadom s roditjeljnym (`dobrogo`),
-/// otlozznym (`dobra`) i tvoritjeljnym zzenskogo rodogo (`dobroj`)
-/// jedinstvjennogo czislogo.
+/// roditjeljnyj po czislu i oduszevljennosti.
 ///
 /// # Obje formi oznaczajetje oduszevljennostj, i obje sja soglasujetje s suszczestvitjeljnym
 ///
@@ -343,13 +335,7 @@ crate::dsl::table! {
 /// Iz tablicam vyhoditje dva sljedstviji. Pjervoje — kratkaja forma takzze
 /// oznaczajet oduszevljennostj; to govorit [`short_adjective`]. Vtoroje jest tu.
 ///
-/// **Dvje formi sovpadajetje v vinitjeljnom padjezzi jedinstvjennogo czislogo
-/// oduszevljennyh**: obje davajetje `dobra`, jako ona uzze sovpadajetje v
-/// otlozznom. Potomu `vizzu dobra druga` jest pravilno i s oprjedjeljennym, i s
-/// njeoprjedjeljennym prilagatjeljnym. Rozliczije po oprjedjeljennosti jest
-/// snjato v tjeh jaczejkah jedinstvjennogo czislogo, gdje dvje paradigmi
-/// sovpadajetje (`dobrogo`, `dobra`, `dobroj`). Tak djelajet vsjakaja sistema
-/// padjezzov, i to nje jest oszibka.
+/// Polnaja forma govorit to samoje mjestoimjennym okonczanijem: `vizzu dobroga druga`.
 fn pronominal(
     case: Case,
     number: Number,
@@ -581,7 +567,6 @@ mod tests {
 
     #[test]
     fn long_and_short_coincide_in_exact_documented_singular_cells() {
-        use Animacy::*;
         use Case::*;
         use Gender::*;
         use Number::*;
@@ -598,9 +583,7 @@ mod tests {
                             let should_coincide = number == Singular
                                 && matches!(
                                     (case, gender, animacy),
-                                    (Genitive | Ablative, Masculine | Neuter, _)
-                                        | (Accusative, Masculine, Animate)
-                                        | (Instrumental, Feminine, _)
+                                    (Genitive, Masculine | Neuter, _) | (Instrumental, Feminine, _)
                                 );
                             assert_eq!(
                                 long == short,

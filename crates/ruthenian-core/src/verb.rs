@@ -224,7 +224,7 @@
 //! ## §7.2a Oprjedjeljenoje i njeoprjedjeljenoje dvizzenije
 //!
 //! Trjetjaja osj, kotoraja pjerjesjekajet vid; ona jest unasljedovana iz
-//! starocjerkovnoslavjanska jazyka. Oba czljena jestje **njesovjerszenna**; ona
+//! starocjerkovnoslavjanskoga jazyka. Oba czljena jestje **njesovjerszenna**; ona
 //! sja rozliczajetje napravljenijem.
 //!
 //! | oprjedjeljenyj — odin raz, odino napravljenije | njeoprjedjeljenyj — obycznoje ili raznonapravljenoje dvizzenije |
@@ -554,7 +554,7 @@ impl Verb {
     ///
     /// V skobkah jesut starocjerkovnoslavjanskije formy. Bjez togo pravilogo glagoly
     /// na `-ytj` by nje byli ni v odinom klasi, a `pitj` by byl czitan jako
-    /// czetvjertyj klas i daval `*p-` — osnovu iz odina soglasna.
+    /// czetvjertyj klas i daval `*p-` — osnovu iz odina soglasnoga.
     ///
     /// Glasnyje sczitajut sja bjez pristavok §8.5: `napitj` jest `na-` i `pitj`,
     /// poetomu `napiju`, `napijesz`. Granica pristavki nje jest zapisana;
@@ -1082,7 +1082,7 @@ pub fn infinitive_stem<'a>(word: impl Into<VerbLemma<'a>>) -> String {
 /// `jesi` jest `jes` + `-si`, i `ss` sja piszet odin raz. To slijanije nje jest
 /// iskljuczenije, a samoje staroje pravilo paradigmy: praindojevropjejskoje
 /// `*h₁és-si` sja jest juzze uprostilo v `*h₁ési`. Tak `jesi` jest rjezuljtat toj
-/// djerivacijy bjez izmjenjenijego, ot praindojevropjejska jazyka czerjez
+/// djerivacijy bjez izmjenjenijego, ot praindojevropjejskoga jazyka czerjez
 /// starocjerkovnoslavjanskij (`ѥси`) do starorusska (`еси`).
 ///
 /// Toliko dvje jaczejci jestje sobstvjenno rusinski. Trjetjeje lico

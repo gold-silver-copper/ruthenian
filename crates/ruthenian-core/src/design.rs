@@ -740,7 +740,7 @@ pub const DECISIONS: &[Decision] = &[
     Decision { section: "§5.1a", feature: "svobodnyje mjestoimjennyje klitiki", action: Restored, precedent: &[Ocs, Sanskrit, Interslavic], cost: "vtoroj rjad form" },
     Decision { section: "§5.2", feature: "vozvratnaja klitika", action: Kept, precedent: &[Ocs, Interslavic], cost: "otdjeljnoje slovo" },
     Decision { section: "§6", feature: "soglasovanije s dva", action: Restored, precedent: &[Ocs], cost: "dvojstvjennoje czislo objazatjeljno" },
-    Decision { section: "§6", feature: "tri i czetyrje s imjenitjeljnym mnozzestvjennogo czislogo", action: Kept, precedent: &[Ukrainian, Belarusian], cost: "otliczije ot russka upravljenija" },
+    Decision { section: "§6", feature: "tri i czetyrje s imjenitjeljnym mnozzestvjennogo czislogo", action: Kept, precedent: &[Ukrainian, Belarusian], cost: "otliczije ot russkoga upravljenija" },
     Decision { section: "§6", feature: "pjatj s roditjeljnym mnozzestvjennogo czislogo", action: Kept, precedent: &[Russian, Ukrainian], cost: "upravljenije vmjesto soglasovanijego" },
     Decision { section: "§7.1", feature: "aorist", action: Removed, precedent: &[Ocs], cost: "njet prostogo proszedszego vrjemjenjogo" },
     Decision { section: "§7.1", feature: "imperfekt", action: Removed, precedent: &[Ocs], cost: "njet protivopostavljenijego dvuh prostyh form" },

@@ -50,7 +50,7 @@ pub enum Pos {
 }
 
 /// Glagoly pjervogo klasa na soglasnyj, kotoryh citatnuju formu njeljzja
-/// vosstanovitj iz liczna okonczanija, i kotoryje `ruthenian_core` nje hranit v
+/// vosstanovitj iz licznoga okonczanija, i kotoryje `ruthenian_core` nje hranit v
 /// tablici skrytyh osnovov: `idti` (`id-`), `njesti` (`njes-`), `vjezti` (`vjez-`).
 /// Zadnjejazycznyje glagoly (`mogti`, `pjekti`, `tjekti`, `bjerjegti`) hranjat
 /// soglasnyj v infinitivi i rozbirajut sja obszczimi pravilami bjez spiska.

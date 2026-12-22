@@ -52,7 +52,7 @@ pub mod commuting;
 pub mod east_slavic_ortho;
 /// Stupjeni glasnogo v korjenji: `*tekti` → `*tokъ`, `*nesti` → `*nositi`.
 pub mod grade;
-/// Prisposobljenije zaimstvovanijev iz latinska i grjeczeska jazyka, iz
+/// Prisposobljenije zaimstvovanijev iz latinskoga i grjeczeska jazyka, iz
 /// sanskrita i iz novym jevropjejskim jazykom (§12.3).
 pub mod loans;
 /// Knizznyj dubljet: starocjerkovnoslavjanskaja forma rusinskogo slovogo po

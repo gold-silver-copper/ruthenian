@@ -1,4 +1,4 @@
-//! Ocziszczenije tjekstogo do normativna rusinska pisjma i rozbor anglijskogo
+//! Ocziszczenije tjekstogo do normativnoga rusinskoga pisjma i rozbor anglijskogo
 //! tolkovanija na korotkije varianty.
 
 use ruthenian_orthography::to_latin_mixed;
@@ -74,7 +74,7 @@ fn fold_diacritic(lower: char) -> Option<&'static str> {
 }
 
 /// Ocziszczajet stroku, uzze pisanuju po-rusinski (ili v zapisi istoriczeskih
-/// korjenjev), do czista normativna rusinska pisjma `ASCII`, bjez pravilov dlja
+/// korjenjev), do czista normativnoga rusinskoga pisjma `ASCII`, bjez pravilov dlja
 /// anglijskih digrafov (sohranjajet `cz`, `sz`, `zz`, `szcz`, `ja`, `je`, `jo`,
 /// `ju`, `'`).
 pub fn sanitize_ruthenian_ascii(raw: &str) -> String {
