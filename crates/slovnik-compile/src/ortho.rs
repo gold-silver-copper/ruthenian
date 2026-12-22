@@ -462,6 +462,72 @@ fn hard_latin_l(word: String) -> String {
     .fold(word, |word, (read, own)| word.replace(read, own))
 }
 
+/// The prefix `*sъ-` is `s-` before a voiced sound too: `*sъblaznь` is `sblaznj'`. In `*sъdorvъ`
+/// nobody sees a prefix: `is_root` tells whether another word begins with the rest.
+pub fn lawful_s_prefix(word: &str, etymon: &str, is_root: impl Fn(&str) -> bool) -> Option<String> {
+    let rest = word.strip_prefix('z')?;
+    let root: String = etymon.strip_prefix("*sъ")?.chars().take(4).collect();
+    (rest.starts_with(['b', 'd', 'g']) && root.chars().count() == 4 && is_root(&root))
+        .then(|| format!("s{rest}"))
+}
+
+/// A labial of a verb in `-itj` takes `l` before `-jen-`, as in its participle: `ustavljenije`
+/// from `ustavitj`; `tjerpjenije` is from `tjerpjetj`.
+pub fn with_labial_l(word: &str, is_verb: impl Fn(&str) -> bool) -> Option<String> {
+    [
+        "jenije", "jenyj", "jeni", "jenostj'", "jenostj", "jeno", "jenje",
+    ]
+    .iter()
+    .find_map(|end| {
+        let stem = word.strip_suffix(end)?;
+        let low = stem.to_lowercase();
+        (stem.ends_with(['b', 'p', 'v', 'm', 'f'])
+            && is_verb(&format!("{low}itj"))
+            && !is_verb(&format!("{low}jetj")))
+        .then(|| format!("{stem}l{end}"))
+    })
+}
+
+/// A word made from a verb in `-titj`, `-ditj` has the sound of its present in full: `platczu`,
+/// `doplatczivatj`; `sadzzu`, `usadzzivatj`. Russian writes `ч`, `ж`. Another base in the same
+/// letters leaves it undecided: `muczenije` is from `muczitj`. `is_prefixed` tells whether a verb is
+/// an inherited one under a prefix: `zakaczatj` follows `kaczatj`, `spoczivatj` `poczivatj`.
+pub fn with_full_iotation(
+    word: &str,
+    is_verb: impl Fn(&str) -> bool,
+    is_prefixed: impl Fn(&str) -> bool,
+) -> Option<String> {
+    const TAILS: [&str; 6] = ["atj", "ivatj", "atjsja", "ivatjsja", "enije", "enyj"];
+    [
+        (
+            "cz",
+            "titj",
+            "tcz",
+            ["czitj", "katj", "czatj'", "kitj", "kti"],
+        ),
+        (
+            "zz",
+            "ditj",
+            "dzz",
+            ["zzitj", "gatj", "zitj", "zatj", "gti"],
+        ),
+    ]
+    .into_iter()
+    .find_map(|(soft, base, full, others)| {
+        TAILS.iter().find_map(|tail| {
+            let stem = word.strip_suffix(tail)?.strip_suffix(soft)?;
+            let low = stem.to_lowercase();
+            let is = |end: &str| is_verb(&format!("{low}{end}"));
+            let hard = !low.ends_with(['s', 't', 'd', 'z', 'c']);
+            let inherited = ["atj", "ivatj"]
+                .iter()
+                .any(|end| is_prefixed(&format!("{low}{soft}{end}")));
+            (hard && is(base) && !inherited && !others.into_iter().any(is))
+                .then(|| format!("{stem}{full}{tail}"))
+        })
+    })
+}
+
 /// The suffix `-ok` after a hushing sound: Russian writes `ек` without stress (`цветочек`) and
 /// `ок` with it (`петушок`).
 pub fn with_ok(word: String) -> String {
@@ -935,5 +1001,30 @@ mod tests {
                 lawful
             );
         }
+    }
+
+    #[test]
+    fn a_labial_and_a_prefix_follow_their_laws() {
+        let verbs = ["ustavitj", "tjerpjetj", "tjerpitj"];
+        let is_verb = |verb: &str| verbs.contains(&verb);
+        let found = super::with_labial_l("ustavjenije", is_verb);
+        assert_eq!(found.as_deref(), Some("ustavljenije"));
+        assert_eq!(super::with_labial_l("tjerpjenije", is_verb), None);
+        let verbs = ["doplatitj", "usaditj", "muczitj", "mutitj", "zakatitj"];
+        let is_verb = |verb: &str| verbs.contains(&verb);
+        for (word, lawful) in [
+            ("doplaczivatj", Some("doplatczivatj")),
+            ("usazzivatj", Some("usadzzivatj")),
+            ("doplatczivatj", None),
+            ("muczenije", None),
+            ("zakaczatj", None),
+        ] {
+            let found = super::with_full_iotation(word, is_verb, |verb| verb == "zakaczatj");
+            assert_eq!(found.as_deref(), lawful, "{word}");
+        }
+        let is_root = |root: &str| root == "blaz";
+        let found = super::lawful_s_prefix("zblaznj'", "*sъblaznь", is_root);
+        assert_eq!(found.as_deref(), Some("sblaznj'"));
+        assert_eq!(super::lawful_s_prefix("zdorov", "*sъdorvъ", is_root), None);
     }
 }

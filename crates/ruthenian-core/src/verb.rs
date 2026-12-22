@@ -448,7 +448,8 @@ fn unprefixed(mut stem: &str) -> &str {
 /// §7.3. Skrytyje soglasnyje: citatnaja forma bjez pristavki, infinitivnaja
 /// osnova i nastojaszczaja osnova. Pristavka ostajet sja pri oboju osnovu.
 ///
-/// `zzitj` i `plytj` nje pokazyvajut `v` nastojaszczoj osnovy (`zzivu`, `plyvu`).
+/// `zzitj` i `plytj` nje pokazyvajut `v` nastojaszczoj osnovy (`zzivu`, `plyvu`), a `statj` jeje
+/// `n` (`stanu`, iz `*stanǫ`).
 /// `idti` pokazyvajet svoju osnovu `id-` v citatnoj formi i v tablici nje
 /// stojit. Zadnjejazycznyje glagoly hranjat svoju osnovu pjerjed `-ti`
 /// (`pjekti` → `pjek-`, `mogti` → `mog-`, `tjekti` → `tjek-`, `bjerjegti` → `bjerjeg-`),
@@ -458,7 +459,11 @@ fn unprefixed(mut stem: &str) -> &str {
 /// stojit `d`, a v `mjesti` i `pljesti` stojit `t`.
 /// `jesti` (`jed-`, iz `*ěsti` po zakonu `*ě → je` v korjenjah) i `idti` (`id-`)
 /// sja rozliczajetje v kazzdoj formi.
-const HIDDEN_STEMS: &[(&str, &str, &str)] = &[("zzitj", "zzi", "zziv"), ("plytj", "ply", "plyv")];
+const HIDDEN_STEMS: &[(&str, &str, &str)] = &[
+    ("zzitj", "zzi", "zziv"),
+    ("plytj", "ply", "plyv"),
+    ("statj", "sta", "stan"),
+];
 
 /// Korni na samo `-i`, pervyj klas (§7.3): `bitj` → `biju`. To jest zakrytyj
 /// unasljedovanyj klas. Vsjakij drugij glagol na `-itj` jest czetvjertogo
@@ -498,6 +503,26 @@ pub fn hidden_stem_verbs() -> Vec<&'static str> {
         .map(|&(lemma, ..)| lemma)
         .chain(STI_DEFAULTS.iter().map(|&(lemma, _)| lemma))
         .collect()
+}
+
+/// Korjenj na glasnyj, jesli vsjo pjerjed jim jesut pristavki. `o-` jest pristavka toljko tut:
+/// `ozzitj` jest `o-` i `zzitj`, a `solitj` nje jest `s-`, `o-` i `litj`.
+fn vocalic_root(stem: &str) -> Option<&'static str> {
+    fn prefixes(rest: &str) -> bool {
+        rest.is_empty()
+            || PREFIXES
+                .iter()
+                .any(|prefix| rest.strip_prefix(prefix).is_some_and(prefixes))
+    }
+    let hidden = HIDDEN_STEMS.iter().map(|row| row.1);
+    I_ROOTS.iter().copied().chain(hidden).find(|root| {
+        stem.strip_suffix(root).is_some_and(|before| {
+            // `s-` jest `so-` pjerjed `s` s soglasnym (§8.5): `sostatj`.
+            before == "so" && *root == "sta"
+                || prefixes(before.strip_prefix('o').unwrap_or(before))
+                || prefixes(before)
+        })
+    })
 }
 
 impl Verb {
@@ -593,7 +618,7 @@ impl Verb {
         if vowels(stem) == 0 {
             return None;
         }
-        let root = unprefixed(stem);
+        let root = vocalic_root(stem).unwrap_or_else(|| unprefixed(stem));
         let prefix = &stem[..stem.len() - root.len()];
         // `prosi-` i `uczi-` nje jesut `pro-` + `si-` i `u-` + `czi-`: takih
         // korjenjev njet, i `-i-` tu jest okonczanije osnovy.

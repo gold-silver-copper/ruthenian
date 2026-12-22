@@ -313,6 +313,10 @@ const POLISH_LAWS: RuleSet<'static> = sound_laws! {
         CONS = ["b", "p", "w", "f", "m", "t", "d", "s", "z", "n", "ń", "r", "l", "ł", "k", "g", "c", "ć", "h", "Č", "Š", "Ž"];
     }
     rules {
+        // Native `d`, `t`, `r` are `dzi`, `ci`, `rz` here: `di`, `ti`, `ri` keep a vowel of a loan.
+        pl_loan_ija: "ia" => "Ija" / "{[d|t|r|l|f|ch]}" _ "$";
+        pl_loan_ija_in_phrase: "ia" => "Ija" / "{[d|t|r|l|f|ch]}" _ " ";
+        pl_loan_i: "i" => "I" / "{[d|t|r|l|ch]}" _ "{[a|o|u]}";
         pl_prze: "prze" => "pierie" / "^" _ "";
         pl_rzy: "rzy" => "ri";
         pl_rz_nasal: "rz{[ą|ę]}" => "ria";
@@ -350,6 +354,7 @@ const POLISH_LAWS: RuleSet<'static> = sound_laws! {
         pl_ija: "ja" => "ija" / "{[c|s|z|d|t|n|r|f|p|g|k|b|v|m]}" _ "$";
         pl_glide: "i" => "j" / "{[b|p|v|f|m|t|d|s|z|n|r|l|k|g|h]}" _ "{[a|e|o|u]}";
         pl_e: "e" => "je" / "{PAIRED}" _ "";
+        pl_render_i: "I" => "i";
         pl_render_ch: "Č" => "cz";
         pl_render_sh: "Š" => "sz";
         pl_render_zh: "Ž" => "zz";
@@ -1004,6 +1009,12 @@ mod tests {
             ("pl", "aksamicicz", "aksamititj"),
             ("pl", "pracowacz", "pracovatj"),
             ("pl", "nieść", "njesti"),
+            ("pl", "mediana", "mjediana"),
+            ("pl", "radiowy", "radiovy"),
+            ("pl", "fotografia", "fotografija"),
+            ("pl", "dzień", "djenj"),
+            ("pl", "teoria gier", "tjeorija gjer"),
+            ("pl", "natrafiać", "natrafjatj"),
             ("cs", "aksiomatizovat", "aksiomatizovatj"),
             ("cs", "minouts'", "minutjsja"),
             ("cs", "péct", "pjeczj"),
