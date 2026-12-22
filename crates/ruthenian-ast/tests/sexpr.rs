@@ -63,10 +63,6 @@ fn a_tree_becomes_a_sentence() {
             "Davaj mi vyvod, jegozze mogu provjeritj.",
         ),
         (
-            "(! (davatj mi prototip (^ (dlja (i zvuk obraz)))))",
-            "Dlja zvukogo i obrazogo mi davaj prototip.",
-        ),
-        (
             "(zzitj smysl (v (a-nje drjevo spisok)))",
             "Smysl zzivjet v drjevi, a nje v spisoci.",
         ),

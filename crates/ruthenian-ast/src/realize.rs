@@ -1128,15 +1128,7 @@ impl Plan {
                     .iter()
                     .position(|s| s.eq_ignore_ascii_case(&t.surface))
             });
-            // Soczinjena gruppa jest odina opora: `dlja zvukogo i obrazogo mi davaj`.
-            let first = self.lead.len() + order.first().map_or(0, |s| self.group(s).len());
-            let joined =
-                |t: &Emitted| t.comma_before || t.colon_before || t.token.pos == Pos::Conjunction;
-            let coordinated = tokens.get(self.lead.len()..first);
-            let mut pos = placement.position.min(tokens.len());
-            if pos < first && coordinated.is_some_and(|g| g.iter().any(joined)) {
-                pos = first;
-            }
+            let pos = placement.position.min(tokens.len());
             tokens.splice(pos..pos, cluster.into_iter().map(Emitted::from));
         }
         tokens.splice(0..0, self.link.clone());
