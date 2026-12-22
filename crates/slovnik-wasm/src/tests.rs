@@ -227,3 +227,20 @@ fn witnesses_replay_and_mixed_spans_are_byte_offsets() {
     assert_eq!(mixed["strict_error"]["offset"], "дом ".len());
     assert_eq!(mixed["skipped"][0]["start"], "дом ".len());
 }
+
+#[test]
+fn a_slavic_loan_takes_the_gender_it_is_given() {
+    for (lang, lemma, pos, word) in [
+        ("pl", "przyjaźń", "noun fem inan", "prijaznj'"),
+        ("cs", "budoucnost", "noun", "buducnostj'"),
+        ("cs", "budoucnost", "noun fem inan", "buducnostj'"),
+        ("la", "natio", "noun fem inan", "nacija"),
+        ("de", "Zeitgeist", "noun", "cajtgajst"),
+    ] {
+        let data = call(
+            "adapt_loan",
+            json!({"source_lang": lang, "lemma": lemma, "pos": pos}),
+        );
+        assert_eq!(data["paradigm"]["lemma"], word, "{lemma} {pos}");
+    }
+}

@@ -290,8 +290,8 @@ async function renderPhonologySpecial(container, ctx, param) {
     { lang: 'grc', lemma: 'logos' },
     { lang: 'sa', lemma: 'yoga' },
     { lang: 'de', lemma: 'Zeitgeist' },
-    { lang: 'pl', lemma: 'przyjaźń' },
-    { lang: 'cs', lemma: 'budoucnost' },
+    { lang: 'pl', lemma: 'przyjaźń', pos: 'noun fem inan' },
+    { lang: 'cs', lemma: 'budoucnost', pos: 'noun fem inan' },
   ];
   const loanLangs = ['la', 'grc', 'sa', 'de', 'en', 'pl', 'cs', 'sk', 'uk', 'be', 'ru', 'bg', 'mk', 'sh', 'cu', 'sla-pro'];
 
@@ -305,6 +305,9 @@ async function renderPhonologySpecial(container, ctx, param) {
       <select id="ph-loan-lang" aria-label="${esc(t('appendix.typo.col_lang'))}">${loanLangs.map((l) => `<option value="${l}">${esc(t(`ui.lang.${l}`))}</option>`).join('')}</select>
       <select id="ph-loan-pos" aria-label="${esc(t('common.pos'))}">
         <option value="noun">${esc(t('gram.pos.Noun'))}</option>
+        <option value="noun fem inan">— ${esc(t('gram.gender.Feminine'))}</option>
+        <option value="noun masc">— ${esc(t('gram.gender.Masculine'))}, ${esc(t('gram.anim.Animate'))}</option>
+        <option value="noun fem">— ${esc(t('gram.gender.Feminine'))}, ${esc(t('gram.anim.Animate'))}</option>
         <option value="adj">${esc(t('gram.pos.Adjective'))}</option>
         <option value="verb">${esc(t('gram.pos.Verb'))}</option>
       </select>
@@ -429,7 +432,7 @@ async function renderPhonologySpecial(container, ctx, param) {
       const ad = res.adaptation || {};
       const outW = res.paradigm?.lemma || ad.ruthenian || '—';
       const paraHtml = res.paradigm
-        ? await buildLiveParadigmHtml(ctx, loanPos.value, res.paradigm.lemma, { table: res.paradigm, flash: true })
+        ? await buildLiveParadigmHtml(ctx, loanPos.value.split(' ')[0], res.paradigm.lemma, { table: res.paradigm, flash: true })
         : '';
       const steps = (ad.steps || []).map((st) => `${st.rule}: ${st.before} → ${st.after}`);
       const meta = [ad.gender && fmtFeature(ad.gender), ad.declension].filter(Boolean).join(' · ');
@@ -450,7 +453,7 @@ async function renderPhonologySpecial(container, ctx, param) {
       const p = loanPresets[Number(i)];
       loanLang.value = p.lang;
       loanIn.value = p.lemma;
-      loanPos.value = 'noun';
+      loanPos.value = p.pos || 'noun';
       runLoan();
     }
   };

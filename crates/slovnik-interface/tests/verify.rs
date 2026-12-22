@@ -893,6 +893,7 @@ fn site_files_contain_no_unconverted_interface_literals() {
         // Loanword & sound-law rule playground presets in grammar.js & special.js
         "natio",
         "Zeitgeist",
+        "noun fem inan",
         "przyjaźń",
         "budoucnost",
         "(jest (korjenj star) (istocznik (kogo (mn (slovo nov)))))\n\
