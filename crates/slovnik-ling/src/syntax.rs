@@ -87,7 +87,7 @@ use serde::{Deserialize, Serialize};
 ///
 /// Upravljenije jest slovarno, no nabor prjedlogov jest zakryt, potomu tu jest
 /// polnyj spisok. Otlozznyj padjezz prinimajet smysly istocznikogo, jihzze russkij
-/// jazyk vyrazzajet roditjeljnym padjezzom. Potomu jest sistjema jasnjejsza, a
+/// jazyk vyrazzajet roditjeljnym padjezzom. Potomu jest sistema jasnjejsza, a
 /// nje slozznjejsza.
 ///
 /// | Padjezz | Prjedlogi | Smysl |
@@ -415,7 +415,7 @@ fn host(words: &[Word<'_>], verbal: &[usize]) -> usize {
 /// svobodny**: klitiki mjestoimjenijev (§5.1a), vozvratnoje `sja` i
 /// voprositjeljnaja czastica `li` stojajut prjamo po pjervoj udarnoj gruppi
 /// prjedlozzenijego. To jest zakon `Wackernagel`, unasljedovan iz
-/// praindojevropjejska jazyka i sistjematiczn v starocjerkovnoslavjanskom
+/// praindojevropjejska jazyka i sistjematiczesk v starocjerkovnoslavjanskom
 /// jazyci.
 ///
 /// ```text

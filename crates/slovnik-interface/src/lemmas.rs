@@ -39,7 +39,7 @@ pub enum Mark {
     Inanimate,
     /// Oduszevljennoje suszczestvitjeljnoje (vjelikaja pjervaja bukva §2.1).
     Animate,
-    /// Znak citaty `'` na konjeci §2.1 (zzenskij rod III na `-j`, klass 6 glagologo).
+    /// Znak citaty `'` na konjeci §2.1 (zzenskij rod III na `-j`, klas 6 glagologo).
     Marked,
 }
 

@@ -114,7 +114,7 @@ pub const SCAN: &[(&str, usize, usize)] = &[
 
 /// Sostav (§12). Dlja praindojevropjejskogo jazykogo sczitajem tjematiczeskije
 /// i atjematiczeskije osnovy; dlja sanskritogo sklonjenija i dlja bjelorusskogo
-/// jazykogo klassy glagolov priblizitjeljny. Klass nje jest sprjazzenije.
+/// jazykogo klasy glagolov priblizitjeljny. Klas nje jest sprjazzenije.
 #[derive(Clone, Copy, Debug)]
 pub struct Inventory {
     /// Jazyk.
@@ -127,13 +127,13 @@ pub struct Inventory {
     pub genders: usize,
     /// Sklonjenija.
     pub declensions: usize,
-    /// Klassy glagolov.
+    /// Klasy glagolov.
     pub classes: usize,
     /// Udarjenije.
     pub accent: &'static str,
 }
 
-/// Ot istoriczeskogo koncogo osnovy k rodu. V russkom jazyci klass
+/// Ot istoriczeskogo koncogo osnovy k rodu. V russkom jazyci klas
 /// zadavajet posljednjaja bukva; v bjelorusskom jazyci ostajut sja
 /// njesklonjajemyje slova. V sanskriti ton jest vjediczeskij.
 #[rustfmt::skip]
@@ -602,7 +602,7 @@ pub const NUMERALS: &[(Language, u64, u64, &str)] = &[
 ];
 
 /// Istoriczeskije osnovy (§1.6–7, §5.3). Rod v slavjanskih jazykah
-/// postjepjenno zamjenjajet klass osnovy. Czerjedovanije `e/o/∅` i bjeglyj
+/// postjepjenno zamjenjajet klas osnovy. Czerjedovanije `e/o/∅` i bjeglyj
 /// glasnyj pokazyvajut, kak mjenjajet sja osnova pri slovoizminjeniji.
 pub const STEMS: &[(Language, &str, &[&str])] = &[
     (Pie, "noun", &["o", "consonant", "i", "u", "r", "n"]),
@@ -680,7 +680,7 @@ pub enum Action {
     Removed,
     /// Nje prinjata.
     NotAdopted,
-    /// Obrazjec rozprostranjen na cjelyj klass.
+    /// Obrazjec rozprostranjen na cjelyj klas.
     Regularized,
 }
 use Action::*;
@@ -749,8 +749,8 @@ pub const DECISIONS: &[Decision] = &[
     Decision { section: "§7.1", feature: "srjednij zalog", action: NotAdopted, precedent: &[Pie, Sanskrit], cost: "jego rabotu djelajet vozvratnaja forma" },
     Decision { section: "§7.2", feature: "vid", action: Kept, precedent: &[Russian, Ukrainian, Belarusian, Interslavic], cost: "para hranit sja v slovari" },
     Decision { section: "§7.2", feature: "dvuvidovyje glagoly i suppljetivnyje pary", action: Removed, precedent: &[Russian], cost: "otdjeljnyje statji" },
-    Decision { section: "§7.3", feature: "dve osnovy", action: Kept, precedent: &[Russian], cost: "vtoraja osnova po klassu" },
-    Decision { section: "§7.3", feature: "klassy ot pjervogo do szestogo", action: Regularized, precedent: &[Russian], cost: "ostaljnyje osnovy mjenjajut sja" },
+    Decision { section: "§7.3", feature: "dve osnovy", action: Kept, precedent: &[Russian], cost: "vtoraja osnova po klasu" },
+    Decision { section: "§7.3", feature: "klasy ot pjervogo do szestogo", action: Regularized, precedent: &[Russian], cost: "ostaljnyje osnovy mjenjajut sja" },
     Decision { section: "§7.4", feature: "dvojstvjennoje czislo glagologo", action: Restored, precedent: &[Ocs, Sanskrit], cost: "tri licznyje jaczejki" },
     Decision { section: "§7.7", feature: "pluskvamperfekt", action: Kept, precedent: &[Ocs], cost: "pribavljajet sja byl" },
     Decision { section: "§7.9", feature: "polnaja svjazka", action: Restored, precedent: &[Ocs], cost: "otdjeljnaja paradigma" },

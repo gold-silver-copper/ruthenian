@@ -29,7 +29,7 @@
 //! starocjerkovnoslavjanskoje `dobrъ` + `jь` → `dobrъjь`. Ottuda jest i
 //! roditjeljnyj padjezz na `-ogo` (§3.1). Tak prilagatjeljnoje jest istocznik
 //! novogo roditjeljnogo padjezzogo suszczestvitjeljnyh, i oba sklonjeniji jestje
-//! topjerj vidimo odina sistjema.
+//! topjerj vidimo odina sistema.
 //!
 //! Inacze, czem v russkom jazyci, kratkaja forma **nje** jest ograniczena
 //! skazujemym. Ona jest njeoprjedjeljennoje prilagatjeljnoje i imit polnoje
@@ -54,7 +54,7 @@
 //! Starocjerkovnoslavjanskij jazyk stavit kratkuju formu v skazujemoje, a
 //! russkij jazyk ograniczivajet ju skazujemym; no oba opisyvajetje pravilo
 //! *mjestogo*. Rusinskij jazyk jest sdjelal rozliczije smyslovym. Zaprjet odinoj
-//! formy v odinom mjesti by ubral rozliczije, kotoroje sistjema uzze imit.
+//! formy v odinom mjesti by ubral rozliczije, kotoroje sistema uzze imit.
 //! Skazujemoje jest prosto jeszcze odino mjesto, gdje jazyk vyrazzajet
 //! oprjedjeljennostj.
 //!
@@ -348,7 +348,7 @@ crate::dsl::table! {
 /// otlozznom. Potomu `vizzu dobra druga` jest pravilno i s oprjedjeljennym, i s
 /// njeoprjedjeljennym prilagatjeljnym. Rozliczije po oprjedjeljennosti jest
 /// snjato v tjeh jaczejkah jedinstvjennogo czislogo, gdje dvje paradigmi
-/// sovpadajetje (`dobrogo`, `dobra`, `dobroj`). Tak djelajet vsjakaja sistjema
+/// sovpadajetje (`dobrogo`, `dobra`, `dobroj`). Tak djelajet vsjakaja sistema
 /// padjezzov, i to nje jest oszibka.
 fn pronominal(
     case: Case,

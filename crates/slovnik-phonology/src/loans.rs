@@ -163,7 +163,7 @@ pub enum LoanGender {
 /// Sklonjenije, kotoroje zaimstvovanije poluczajet v rusinskom jazyci (§3.2, §12.3).
 ///
 /// V rusinskom jazyci nje jest njesklonjajemyh suszczestvitjeljnyh: kazzdoje zaimstvovanije sja
-/// sklonjajet, i **strogo**, kak svoje slovo togo zze klassogo. Primjer: `nacija`, roditjeljnyj
+/// sklonjajet, i **strogo**, kak svoje slovo togo zze klasogo. Primjer: `nacija`, roditjeljnyj
 /// `nacijy`, datjeljnyj `naciji`, tvoritjeljnyj `nacijej`. Sje jest mjagkoje sklonjenije I na
 /// osnovi `naci-`, kotoraja sja konczajet glasnym (§3.5). Russkij podtip na `-ия` sja nje
 /// zaimstvujet: okonczanija jesut tje zze, czto u slovogo `zjemlja`.
@@ -314,7 +314,7 @@ fn fold_latin_vowel(c: char) -> Option<char> {
 }
 
 /// Primjenjajet pravila programmy po odinomu i zapisyvajet kazzdoje pravilo, kotoroje jest
-/// izmjenilo stroku. Vozvraszczajet konjecznuju stroku i spisok szagov.
+/// izmjenilo stroku. Vozvraszczajet konczenuju stroku i spisok szagov.
 ///
 /// Pravilo, kotoroje stroki nje mjenjajet, v vyvod nje popadajet: tak vyvod pokazyvajet toljko
 /// nastojaszczije szagi.
@@ -417,6 +417,9 @@ fn parse_pos_hints(pos: &str) -> PosHints {
 ///   - bjez mjetki v `pos` oduszevljennostj sja nje ugadyvajet iz okonczanija (`doktor` i `motor`
 ///     imitje odinakovoje okonczanije `-or`), potomu suszczestvitjeljnoje bjez mjetki jest
 ///     njeoduszevljennoje.
+/// - **`-ia` → `-ija`**, iz kazzdogo istocznikogo: latinskoje `historia` → `historija`,
+///   anglijskoje `utopia` → `utopija`. Tak vsje slova na `-ija` imjut odin zapis i odno
+///   sklonjenije so slovami na `-cija` i `-sija`.
 /// - Dlja njekotoryh czastjev rjeczi (nje suszczestvitjeljnyh) znaki suszczestvitjeljnogo sja nje
 ///   stavjat.
 fn apply_citation_marks(word: &str, pos: &str) -> String {
@@ -427,6 +430,9 @@ fn apply_citation_marks(word: &str, pos: &str) -> String {
     }
 
     let bare = trimmed.trim_end_matches('\'');
+    // `i` pjerjed konczenym `-a` imjet `j`, kak v svojih slovah: `historija`, `historijy`.
+    let glided = bare.strip_suffix("ia").map(|stem| format!("{stem}ija"));
+    let bare = glided.as_deref().unwrap_or(bare);
     let lower = bare.to_ascii_lowercase();
     let ends_vowel = matches!(
         lower.as_bytes().last(),
@@ -444,7 +450,7 @@ fn apply_citation_marks(word: &str, pos: &str) -> String {
     } else if lower.ends_with("ostj") {
         format!("{bare}'")
     } else if trimmed.ends_with("j'") || trimmed.ends_with("a'") {
-        trimmed.to_owned()
+        format!("{bare}'")
     } else {
         bare.to_owned()
     };
@@ -480,19 +486,19 @@ fn apply_citation_marks(word: &str, pos: &str) -> String {
 /// | `-o`, `-u`, `-i`, `-e` | srjednij | II |
 /// | drugoj soglasnyj | muzzskoj | II |
 ///
-/// **Forma rjeszajet klass, potomu rod sljedujet iz okonczanija, a nje iz istocznika.**
+/// **Forma rjeszajet klas, potomu rod sljedujet iz okonczanija, a nje iz istocznika.**
 /// `universitet` sja konczajet prostym soglasnym; po §3.2 sje jest muzzskoj rod i sklonjenije
 /// II, hotja `universitas` imit zzenskij rod. `museum` imit muzzskoj rod i sklonjenije II po toj
 /// zze priczini, hotja latinskoje `museum` imit srjednij rod. Sje i znaczit «zaimstvovanije
-/// po prisposobljeniji sja sklonjajet kak svoje slovo svojego klassogo». Latinskij rod by trjeboval
-/// konjecznogo `j` i znakogo citaty (`universitetj'`). Sje jest slavjanskij znak na formi, cjelj
+/// po prisposobljeniji sja sklonjajet kak svoje slovo svojego klasogo». Latinskij rod by trjeboval
+/// konczenogo `j` i znakogo citaty (`universitetj'`). Sje jest slavjanskij znak na formi, cjelj
 /// kotoroj jest stojatj blizko k istoczniku.
 ///
 /// **Odino iskljuczenije jest prjedmjet, kotoryj imit pol.** Slovo dlja muzzcziny, samec
 /// zzivotnogo, slovo dlja zzenszcziny: tam rod jest svojstvo prjedmjetogo, a nje okonczanijego, i
 /// soglasovanije sljedujet za prjedmjetom. Novogo ustrojstvogo sje nje trjebujet: dva znaka §2.1
 /// uzze govoritje imjenno sje. Zaglavnaja pjervaja bukva znaczit oduszevljennostj (§3.7);
-/// konjecznyj `'` stoit tam, gdje okonczanije prjedskazyvajet njevjernyj rod (§3.2). Potomu
+/// konczenyj `'` stoit tam, gdje okonczanije prjedskazyvajet njevjernyj rod (§3.2). Potomu
 /// zaimstvovano muzzskoje slovo s polom na `-a` jest `Seneka'`, toczno kak svoje `sluga'`: po formi
 /// sklonjenije I, po soglasovaniju muzzskoj rod i oduszevljennostj; zzenskoje slovo s polom na
 /// soglasnyj jest `Madamj'` ili `Artemisj'` (sklonjenije III); a sanskritskoje `-tā` dajet
@@ -614,6 +620,7 @@ fn latin_program() -> &'static Program<'static> {
 /// | `-us` (vtoroje sklonjenije) | `-∅` | muzzskoj, II | `circus` → `cirk` |
 /// | `-um` (vtoroje sklonjenije) | `-um`, bjez izmjenjenijego | muzzskoj, II | `museum` → `muzeum` |
 /// | `-a` (pjervoje sklonjenije) | `-a` | zzenskij, I | `forma` → `forma` |
+/// | `-ia` | `-ija` | zzenskij, I | `historia` → `historija` |
 ///
 /// Kod znajet jeszcze tri sluczaja: `-sio`, `-xio` → `-sija`, `-ksija` (zzenskij, I); drugoje
 /// slovo trjetogo sklonjenijego dajet kosvjennuju osnovu iz roditjeljna padjezza na `-is`;
@@ -624,7 +631,7 @@ fn latin_program() -> &'static Program<'static> {
 /// Osnova jest latinskaja **kosvjennaja** osnova, a nje imjenitjeljnyj padjezz: `natio` sja
 /// zaimstvujet ot `natiōn-`, a nje ot `natio`, toczno kak slavjanskije jazyki jesut djelali
 /// vsjegda. Citatnaja forma jest `nacija`. Po prisposobljeniji zaimstvovanije sja sklonjajet kak
-/// svoje slovo svojego klassogo, i strogo ([`LoanDeclension`]).
+/// svoje slovo svojego klasogo, i strogo ([`LoanDeclension`]).
 ///
 /// Latinskoje okonczanije, kotoroje mozzno zapisatj rusinskimi bukvami, prosto ostavajet.
 /// `museum` jest `muzeum`, a nje `muzeo`: `-um` mozzno zapisatj i mozzno uznatj (russkij jazyk
@@ -898,7 +905,6 @@ const GREEK_PHONO_LAWS: RuleSet<'static> = sound_laws! {
         gk_y: "y" => "i";
         gk_c: "c" => "k";
         gk_ismos: "ismos" => "izm" / "" _ "$";
-        gk_ia: "ia" => "ija" / "" _ "$";
         gk_tes: "tes" => "t" / "" _ "$";
         gk_os: "os" => "" / "{[p|b|t|d|k|g|f|v|s|z|h|m|n|l|r]}" _ "$";
     }
@@ -972,7 +978,7 @@ pub fn adapt_greek(lemma: &str, pos: &str) -> LoanAdaptation {
 /// Dolgoje `ā` sja hranit kak `Ā`, cztoby `-ā` (zzenskij rod) i `-tā` nje sovpadali s `-a`
 /// (muzzskoj rod). Drugije dolgije glasnyje sja stanovjat kratkije. `ṛ` → `ri`; `ḷ` → `li`;
 /// `ṃ` → `m`; `ḥ` → `h`; kazzdyj nosovoj soglasnyj → `n`; `ṭ`, `ḍ` → `t`, `d`; `ś` i `ṣ` →
-/// vrjemjennyj znak `Š`. Konjecznyj djefis osnovy sja ubirajet.
+/// vrjemjennyj znak `Š`. Konczenyj djefis osnovy sja ubirajet.
 fn normalize_sanskrit_iast(s: &str) -> String {
     let composed = crate::compose_nfd(s.trim().trim_end_matches('-'));
     let mut out = String::with_capacity(composed.len());
@@ -1295,7 +1301,7 @@ fn strip_modern_spelling(spelling: &str) -> String {
 /// `markjeting`).
 ///
 /// Naczaljnoje `kəm` pri napisaniji `com-` sja stanovit `kom`, a `kən` pri `con-` sja stanovit
-/// `kon`. Konjecznoje `ɪtɪŋ` pri napisaniji `-eting` sja stanovit `etɪŋ`.
+/// `kon`. Konczenoje `ɪtɪŋ` pri napisaniji `-eting` sja stanovit `etɪŋ`.
 fn refine_ipa_with_spelling(ipa_clean: &str, sp: &str) -> String {
     let mut s = ipa_clean.to_owned();
     // Initial /kəm-/ spelled `com-` -> `kom-` (internationalism prefix `com-`).
@@ -1562,7 +1568,10 @@ mod tests {
         ] {
             assert_eq!(adapt_greek(source, "noun").ruthenian, expected, "{source}");
         }
-        assert_eq!(adapt_latin("monarchia", None, "noun").ruthenian, "monarhia");
+        assert_eq!(
+            adapt_latin("monarchia", None, "noun").ruthenian,
+            "monarhija"
+        );
         assert_eq!(adapt_latin("rhetorica", None, "noun").ruthenian, "retorika");
     }
 

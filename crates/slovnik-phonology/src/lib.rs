@@ -21,7 +21,7 @@
 //!
 //! | | sljedujet | potomu czto |
 //! |---|---|---|
-//! | **grammatika** | starocjerkovnoslavjanskomu jazyku | konsjervativnostj jest potraczena na katjegorijy: padjezzi, czisla, vrjemjy, sistjemu klitikov |
+//! | **grammatika** | starocjerkovnoslavjanskomu jazyku | konsjervativnostj jest potraczena na katjegorijy: padjezzi, czisla, vrjemjy, sistemu klitikov |
 //! | **fonologija** | russkomu jazyku | vjetvj jazykogo jest slyszna v jego refljeksah — `golova`, a nje `glava` |
 //! | **slovarj** | vostocznoslavjanskim jazykam s russkim v cjentri, i jeszcze knizznomu sloju | §12 |
 //!
@@ -37,8 +37,8 @@
 //!
 //! Vjesj kod pakjetogo jest bjez `unsafe` (`#![forbid(unsafe_code)]`) i nikogda
 //! nje padajet (bjez `panic`). On jest na 100% djetjerminirovan: toljko
-//! `BTreeMap`/`BTreeSet`, bjez `HashMap`, bjez sistjemnyh czasov i bjez
-//! sluczajnyh czislov operacionnoj sistjemy. On rabotajet v `WASM` i sovsjem nje
+//! `BTreeMap`/`BTreeSet`, bjez `HashMap`, bjez sistemnyh czasov i bjez
+//! sluczajnyh czislov operacionnoj sistemy. On rabotajet v `WASM` i sovsjem nje
 //! primjenjajet `std::fs`.
 
 #![forbid(unsafe_code)]

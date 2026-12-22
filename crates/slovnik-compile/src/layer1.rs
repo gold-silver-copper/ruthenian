@@ -239,9 +239,41 @@ pub(crate) fn levelled_infinitive<'a>(
         has("first-person") && has("singular") && has("present")
     })?;
     let present = normalize_psl(present.form.split([' ', ',']).next()?);
-    let soft = present.strip_suffix('ǫ')?.strip_prefix(onset)?.strip_prefix('i')?;
+    let soft = present
+        .strip_suffix('ǫ')?
+        .strip_prefix(onset)?
+        .strip_prefix('i')?;
     (soft.ends_with(SOFT) && !coda.contains(|c| "aeiouyěęǫъь".contains(c)))
         .then(|| format!("{onset}i{coda}ati"))
+}
+
+/// Whether a living reflex has the ending of a full adjective.
+fn adjectival_reflex(lang: &str, word: &str) -> bool {
+    match lang {
+        "ru" | "uk" => word.ends_with("ый") || word.ends_with("ий") || word.ends_with("ой"),
+        "be" => word.ends_with(['ы', 'і']),
+        "pl" => word.ends_with(['y', 'i']),
+        "cs" => word.ends_with(['ý', 'í']),
+        _ => false,
+    }
+}
+
+/// A pronoun that the living languages decline as an adjective: `*kažьde` is in
+/// Russian `каждый`, Polish `każdy`, Czech `každý`, so beside `kazzdje` stands
+/// `*kažьdъjь`. Most reflexes must agree, in at least two of the languages.
+fn adjectival_pronoun(
+    psl_norm: &str,
+    pos: &str,
+    reflexes: &BTreeMap<String, Vec<(String, bool)>>,
+) -> Option<String> {
+    let stem = psl_norm
+        .strip_suffix(['e', 'o'])
+        .filter(|_| pos == "pron")?;
+    let languages = reflexes.iter().filter(|(lang, words)| {
+        let full = words.iter().filter(|(w, _)| adjectival_reflex(lang, w));
+        full.count() * 2 > words.len()
+    });
+    (languages.count() >= 2).then(|| format!("{stem}ъjь"))
 }
 
 /// Derive a word that stands alone. When every vowel of it is a jer the last one
@@ -728,6 +760,9 @@ pub fn run_layer1(
             }
         }
 
+        let full_pronoun = adjectival_pronoun(&psl_norm, &pos, &words_by_lang)
+            .map(|full| (derive_psl(&full), full));
+
         // Skip affix-only entries (`-ьje`, `bez-`) for headword lexicon? Wait: keep them too or
         // allow them cleanly so every PSl root is preserved!
         let mut attested_sources: BTreeMap<String, Vec<String>> = BTreeMap::new();
@@ -746,7 +781,10 @@ pub fn run_layer1(
                             .entry((lang.to_owned(), lookup_key))
                             .or_default();
                         let link = PslDescendantLink {
-                            qru_word: qru.clone(),
+                            qru_word: full_pronoun
+                                .as_ref()
+                                .filter(|_| adjectival_reflex(lang, w))
+                                .map_or_else(|| qru.clone(), |(full, _)| full.output.clone()),
                             pos: pos.clone(),
                             via_ocs: *via_ocs,
                             psl_etymon: psl_display.clone(),
@@ -928,6 +966,25 @@ pub fn run_layer1(
         }
         merge_senses(&mut entry.senses, senses.clone());
 
+        if let Some((full, etymon)) = full_pronoun {
+            let mut variant = entry.clone();
+            variant.word = full.output.clone();
+            variant.word_family_root = Some(full.output.clone());
+            variant.provenance.derivation_steps =
+                vec![format!("adjectival_pronoun: {psl_display} -> *{etymon}")];
+            variant.provenance.derivation_steps.extend(
+                full.steps
+                    .iter()
+                    .map(|s| format!("{}: {} -> {}", s.rule, s.before, s.after)),
+            );
+            let key = (full.output, pos.clone(), psl_display.clone());
+            out.grammatical_hints
+                .entry(key.clone())
+                .or_default()
+                .merge(&psl_hints);
+            out.entries.entry(key).or_insert(variant);
+        }
+
         // Emit §2.6a OCS learned doublet entry if eligible
         if let Some(d) = doublet {
             out.commuting_report.ocs_doublets_generated += 1;
@@ -971,7 +1028,7 @@ pub fn run_layer1(
                     syllables: Vec::new(),
                     forms: Vec::new(),
                     word_family_root: Some(qru.clone()),
-            origin: None,
+                    origin: None,
                     derived_words: BTreeSet::new(),
                 });
             if d_entry.provenance.doublet_of.is_none()
@@ -1055,6 +1112,26 @@ mod reflex_tests {
         assert_eq!(super::derive_free_word("*tъ", "pron").output, "to");
         assert_eq!(super::derive_free_word("*vъ", "prep").output, "v");
         assert_eq!(super::derive_free_word("*domъ", "noun").output, "dom");
+    }
+
+    #[test]
+    fn a_pronoun_follows_its_reflexes_into_the_adjectives() {
+        let reflexes = |list: &[(&str, &str)]| {
+            let mut map: BTreeMap<String, Vec<(String, bool)>> = BTreeMap::new();
+            for (lang, word) in list {
+                let words = map.entry((*lang).to_owned()).or_default();
+                words.push(((*word).to_owned(), false));
+            }
+            map
+        };
+        let each = reflexes(&[("ru", "каждый"), ("pl", "każdy"), ("cu", "кажде")]);
+        let full = adjectival_pronoun("kažьde", "pron", &each).unwrap();
+        assert_eq!(derive_psl(&full).output, "kazzdyj");
+        // One language is not a pattern, and `*čьto` keeps its own shape.
+        let one = reflexes(&[("ru", "каждый"), ("cu", "кажде")]);
+        assert_eq!(adjectival_pronoun("kažьde", "pron", &one), None);
+        let what = reflexes(&[("ru", "что"), ("pl", "co"), ("cs", "co")]);
+        assert_eq!(adjectival_pronoun("čьto", "pron", &what), None);
     }
 
     #[test]

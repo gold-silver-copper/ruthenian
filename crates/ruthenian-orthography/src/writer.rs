@@ -4,7 +4,7 @@
 //! Rjeszenije o rozdjelitjelji jest *mjestno*. Najdlinnjejszij digraf imit
 //! czetyrje znaki, i ni odin digraf nje sodjerzzajet `j`, `i` ili `'` nje v
 //! naczali. Potomu to, trjebujet li granica rozdjelitjelj, rjeszajetje toljko
-//! dvje bukvi, kotoraja sja vstrjeczajetje na jej, i klass bukvy pjerjed jima
+//! dvje bukvi, kotoraja sja vstrjeczajetje na jej, i klas bukvy pjerjed jima
 //! (on jest nudzzn czitatjelju dlja rjeszenijego o `j`). Polnyj tjest vsjakih
 //! trojkov dokazyvajet, czto okno jest dovoljno vjeliko: jesli kogda-libo odina
 //! trojka nje projdjet, to malo jest okno, a nje pravilo jest njevjerno.
@@ -144,7 +144,7 @@ fn spelling(l: &Letter, after_hushing: bool) -> &'static str {
 /// Okno dostigajet odinu bukvu v vsjakuju storonu, i obje storoni jestje
 /// nudzzni:
 ///
-/// * `before` — klass bukvy pjerjed `prev`. On jest nudzzn czitatjelju, cztoby
+/// * `before` — klas bukvy pjerjed `prev`. On jest nudzzn czitatjelju, cztoby
 ///   rjeszitj, jest li odino `j` `ь` ili `й`;
 /// * `next` — **toljko kogda `cur` jest tvjerdyj znak**, jako `'` sja czitajet
 ///   kak tvjerdyj znak ili kak czistyj rozdjelitjelj po tomu, czto stojajet *za*

@@ -1,5 +1,5 @@
 //! Tipologiczeskoje sravnjenije jazykov, rozmjery rusinskih paradigmov (§11) i
-//! rozmjer avtomatogo, kotoryj po citatnoj formi oprjedjeljajet klass slovogo.
+//! rozmjer avtomatogo, kotoryj po citatnoj formi oprjedjeljajet klas slovogo.
 use super::*;
 use ruthenian_core::{Case, Noun, Number};
 
@@ -115,15 +115,15 @@ pub struct MachineSize {
     pub states: usize,
     /// Czislo oprjedjeljenyh pjerjehodov.
     pub transitions: usize,
-    /// Czislo sostojanijev-vyhodov, to jest klassov.
+    /// Czislo sostojanijev-vyhodov, to jest klasov.
     pub classes: usize,
 }
-/// Sravnjenije avtomatov, kotoryje oprjedjeljajut klass slovogo.
+/// Sravnjenije avtomatov, kotoryje oprjedjeljajut klas slovogo.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct FstComplexityReport {
     /// Rusinskije suszczestvitjeljnyje: sklonjenije po citatnoj formi.
     pub ruthenian_nouns: MachineSize,
-    /// Rusinskije glagoly: klass po citatnoj formi.
+    /// Rusinskije glagoly: klas po citatnoj formi.
     pub ruthenian_verbs: MachineSize,
     /// Russkije suszczestvitjeljnyje: 8 gotovyh mjetkov tipov.
     pub russian_nouns: MachineSize,
@@ -142,27 +142,27 @@ pub struct FstComplexityReport {
 enum State {
     /// Naczaljnoje sostojanije.
     Start,
-    /// Jest proczitan konjecznyj znak citaty `'`.
+    /// Jest proczitan konczenyj znak citaty `'`.
     Marked,
     /// Jest proczitano `j` infinitivogo; polje govorit, jest li slovo otmjeczeno
     /// znakom `'`.
     T(bool),
-    /// Jest proczitano `tj`; sljedujuszczaja bukva rjeszajet klass.
+    /// Jest proczitano `tj`; sljedujuszczaja bukva rjeszajet klas.
     Stem(bool),
     /// Jest proczitano `atj`.
     A(bool),
-    /// Jest proczitano `vatj`; `o` dajet klass 2 (`-ovatj`).
+    /// Jest proczitano `vatj`; `o` dajet klas 2 (`-ovatj`).
     O(bool),
-    /// Jest proczitano `utj`; `n` dajet klass 3 (`-nutj`).
+    /// Jest proczitano `utj`; `n` dajet klas 3 (`-nutj`).
     U,
     /// Jest proczitano `etj`; `j` dajet `-jetj`.
     E,
     /// Jest proczitano `itj`. Avtomat smotrit, jest li v osnovi glasnyj: bjez
-    /// glasnogo klass 1, s glasnym klass 4.
+    /// glasnogo klas 1, s glasnym klas 4.
     Vowel,
-    /// Jest proczitano `jetj`: bjez glasnogo v osnovi klass 1, s glasnym klass 5.
+    /// Jest proczitano `jetj`: bjez glasnogo v osnovi klas 1, s glasnym klas 5.
     VowelE,
-    /// Vyhod: nomjer sklonjenijego ili klassogo.
+    /// Vyhod: nomjer sklonjenijego ili klasogo.
     Class(u8),
 }
 use State::*;
@@ -170,8 +170,8 @@ use State::*;
 /// suszczestvitjeljnyh. `None` znaczit, czto pjerjehodogo nje jest.
 ///
 /// Suszczestvitjeljnoje: `-a` dajet sklonjenije I, `-j` s znakom `'` dajet
-/// sklonjenije III, vsje ostaljnoje dajet sklonjenije II (§3.2). Glagol: klass
-/// rjeszajet okonczanije infinitivogo, a `-atj` s znakom `'` jest klass 6 (§7.3).
+/// sklonjenije III, vsje ostaljnoje dajet sklonjenije II (§3.2). Glagol: klas
+/// rjeszajet okonczanije infinitivogo, a `-atj` s znakom `'` jest klas 6 (§7.3).
 fn step(s: State, c: char, verb: bool) -> Option<State> {
     Some(match s {
         Start if c == '\'' => Marked,
@@ -223,7 +223,7 @@ fn measure(alphabet: &str, delta: impl Fn(State, char) -> Option<State>) -> Mach
         classes: seen.iter().filter(|s| matches!(s, Class(_))).count(),
     }
 }
-/// Russkij klass v obszczem nje jest prjedskazujem po odinomu napisaniju.
+/// Russkij klas v obszczem nje jest prjedskazujem po odinomu napisaniju.
 /// Potomu dlja russkogo jazykogo funkcija sczitajet avtomat, kotoryj czitajet
 /// gotovyje mjetki tipov, a nje vymyszlenyj russkij slovarj.
 pub fn analyze_morph_complexity() -> FstComplexityReport {

@@ -4,7 +4,7 @@
 //! szovogo znaczit, czto pravilo stojit nje na svojem mjesti.
 //!
 //! Sji pravila pozvoljajut rusinskomu jazyku imjetj tri sklonjenija tam, kdje
-//! russkij imit osmj: klassy osnov na zadnjejazycznyj soglasnyj, na
+//! russkij imit osmj: klasy osnov na zadnjejazycznyj soglasnyj, na
 //! szipjaszczij, na `c` i na glasnyj nje jesut otdjeljnyje paradigmy, a tje
 //! zze okonczanija pod pravilami nizze (§3.2, §3.8).
 //!
@@ -107,14 +107,14 @@ crate::dsl::letters! {
     /// kotoraja jego jest trjebovala — pribavljenije `z` → `z'zz` — nje jest
     /// prinjata.
     ///
-    /// Czeredovanije sja primjenjajet **po klassu**, nikogda po vidu osnovy: glagol
-    /// klassogo 1 s osnovoj na gubnyj sovsjem nje prinimajet czeredovanijego. To
+    /// Czeredovanije sja primjenjajet **po klasu**, nikogda po vidu osnovy: glagol
+    /// klasogo 1 s osnovoj na gubnyj sovsjem nje prinimajet czeredovanijego. To
     /// jest provjerjeno na 1 977 russkih glagolah bjez iskljuczenijego
     /// (`ruthenian_core::design`). Pravilo s kljuczem *konczajet sja na
     /// gubnyj* by isportilo kazzdyj iz 1 977, i potomu [`mutate_present_stem`] sja
-    /// vyzyvajet toljko dlja klassov, kotoryje czeredujut.
+    /// vyzyvajet toljko dlja klasov, kotoryje czeredujut.
     ///
-    /// `ov` → `u` jest obrazovanije osnovy klassogo 2, a nje jotacija (§7.3), i
+    /// `ov` → `u` jest obrazovanije osnovy klasogo 2, a nje jotacija (§7.3), i
     /// poetomu jego tu nje jest. V `lovitj` soglasnyj `v` poluczajet obszczeje
     /// pravilo gubnyh: `lov` → `lovlj`, a nje `lu`.
     ///
@@ -162,7 +162,7 @@ crate::dsl::letters! {
     /// `c` jest tu, potomu czto ono samo jest vyvod staroj palatalizacijy i
     /// sja vozvraszczajet pjerjed pjerjednym glasnym, toczno kak
     /// starocjerkovnoslavjanskoje `otьcь` -> `otьče`; ono upravljajet cjelym
-    /// klassom na `-jec`.
+    /// klasom na `-jec`.
     pub const FIRST_PALATALIZATION = [ k => cz, g => zz, h => sz, c => cz ];
 
     /// §2.4 — **vtoraja** palatalizacija, pjerjed `-i` iz jatja. Pravilo 5 iz
@@ -213,8 +213,8 @@ pub fn palatalize(stem: &str, which: Palatal) -> String {
 
 /// Primjenjajet k osnovi czeredovanije nastojaszczej osnovy (§7.11).
 ///
-/// Vyzyvaj ju toljko dlja klassov, kotoryje czeredujut (§7.3: klass 4 v
-/// pjervom lici jedinstvjennogo czislogo, klass 6 vsjudu). Vybiratj po odnomu
+/// Vyzyvaj ju toljko dlja klasov, kotoryje czeredujut (§7.3: klas 4 v
+/// pjervom lici jedinstvjennogo czislogo, klas 6 vsjudu). Vybiratj po odnomu
 /// posljednomu soglasnomu osnovy — to jest oszibka, kotoroj sjej pakjet nje
 /// dolzzen djelatj.
 ///
@@ -385,7 +385,7 @@ crate::dsl::rewrites! {
     /// a `nozz` + `-je` tjerjajet svoj `j`.
     ///
     /// Pravilo 3b zakryvajet spisok: `j` v konjeci osnovy i `j` v naczali
-    /// okonczanijego sja piszetje odin raz. Nastojaszczaja osnova klassogo 1 sja
+    /// okonczanijego sja piszetje odin raz. Nastojaszczaja osnova klasogo 1 sja
     /// konczajet na `j` po postrojeniju (§7.3), potomu to jest kazzdaja forma
     /// kazzdogo takogo glagologo — `czitaj` + `-jesz` jest `czitajesz`.
     pub const SEAM = [

@@ -154,7 +154,7 @@ fn consonant_sonority(c: &str) -> u8 {
     }
 }
 
-/// Rozbivajet rusinskoje slovo (strocznymi bukvami, bjez konjecznogo znakogo citaty `'`) na
+/// Rozbivajet rusinskoje slovo (strocznymi bukvami, bjez konczenogo znakogo citaty `'`) na
 /// fonologiczeskije otrjezoki. `j` smjagczenijego sja svjazyvajet s soglasnym; glasnyj s `j`
 /// (`ja`/`je`/`ji`/`jo`/`ju`/`jy`) sja czitajet kak odin otrjezok.
 ///

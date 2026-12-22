@@ -401,6 +401,7 @@ fn derivation_step(step: &str, layer: Option<Layer>) -> String {
             formatted = format!("{} (§2.6a)", title(Layer::Layer1OcsDoublet));
             &formatted
         }
+        "adjectival_pronoun" => "Mjestoimjenije po obrazcu prilagatjeljnogo (§5.6)",
         "citation_norm" => "Citatnaja norma (§2.1)",
         "compound" => "Slozzjenije (§8.6)",
         "suffix" => "Suffiks (§8)",

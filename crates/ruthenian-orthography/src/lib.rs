@@ -60,7 +60,7 @@
 //! * **Formy slovoizmjenjenijego jesut vsjegda strocznyje**: `Drug` v
 //!   imjenitjeljnom padjezzi jest `drug`. Tot pakjet nje izmjenjajet slovov.
 //!
-//! Tolkovanije znaka citaty — klass glagologo ili rod suszczestvitjeljnogo —
+//! Tolkovanije znaka citaty — klas glagologo ili rod suszczestvitjeljnogo —
 //! takzze jest djelo morfologijy; tu jest toljko [`Ruthenian::is_marked`].
 
 #![forbid(unsafe_code)]
@@ -102,12 +102,12 @@ pub struct Cyrillic(String);
 ///
 /// | | prjedskazano | s znakom |
 /// |---|---|---|
-/// | glagol na `-atj` | klass 1 — `czitatj` → `czitaj-` | klass 6 — `pisatj'` → `pisz-` |
+/// | glagol na `-atj` | klas 1 — `czitatj` → `czitaj-` | klas 6 — `pisatj'` → `pisz-` |
 /// | suszczestvitjeljnoje na `-j` | muzzskoj rod — `konj` | zzenskij rod — `noczj'` |
 /// | suszczestvitjeljnoje na `-a` | zzenskij rod — `zzena` | muzzskoj rod — `sluga'` |
 ///
 /// Odin znak hvatajet, jako vsjakaja dvusmysljennostj jest **dvojiczna** i
-/// nikogda trojiczna. Glagol na `-atj` prinadljezzajet klassu 1 ili 6.
+/// nikogda trojiczna. Glagol na `-atj` prinadljezzajet klasu 1 ili 6.
 /// Suszczestvitjeljnoje na `-j` jest muzzskogo ili zzenskogo rodogo, jako ni
 /// odino slovo srjednogo rodogo sja nje konczajet na `j`. Suszczestvitjeljnoje
 /// na `-a` jest zzenskogo ili muzzskogo rodogo, jako ni odino slovo srjednogo
@@ -362,7 +362,7 @@ impl Ruthenian {
     ///
     /// Znak govorit, czto citatnaja forma **nje jest to, czto prjedskazyvajet
     /// jeje okonczanije**. Kakoje svojstvo to jest, zavisit ot czasti rjeczi, a
-    /// vyzyvajuszczij kod uzze znajet jeje: dlja glagologo na `-atj` to jest klass
+    /// vyzyvajuszczij kod uzze znajet jeje: dlja glagologo na `-atj` to jest klas
     /// 6, a nje 1 (`pisatj'`); dlja suszczestvitjeljnogo na `-j` zzenskij rod, a
     /// nje muzzskoj (`noczj'`); dlja suszczestvitjeljnogo na `-a` muzzskoj rod,
     /// a nje zzenskij (`sluga'`).

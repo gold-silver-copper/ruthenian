@@ -483,7 +483,7 @@ pub struct Clause<L> {
     #[serde(default)]
     pub subordinate: Vec<Clause<L>>,
 }
-/// Konjecznyj znak.
+/// Konczenyj znak.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Default, Copy)]
 pub enum Punctuation {
     /// Toczka.
@@ -494,13 +494,13 @@ pub enum Punctuation {
     /// Voskljicatjeljnyj znak.
     Exclamation,
 }
-/// Prjedlozzenije s konjecznym znakom.
+/// Prjedlozzenije s konczenym znakom.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(bound(deserialize = "L: Deserialize<'de>"))]
 pub struct Sentence<L> {
     /// Czasti.
     pub clauses: Vec<Clause<L>>,
-    /// Konjecznyj znak.
+    /// Konczenyj znak.
     #[serde(default)]
     pub punctuation: Punctuation,
 }

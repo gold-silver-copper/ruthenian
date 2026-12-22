@@ -85,7 +85,7 @@ pub struct DoubletResult {
 /// odino sootvjetstvije §2.6: iz vostocznoslavjanskoj formy ona djelajet
 /// starocjerkovnoslavjanskuju.
 ///
-/// Klassy: `C` — soglasnyje bukvy; `HUSH_TAIL` — szipjaszczije soglasnyje
+/// Klasy: `C` — soglasnyje bukvy; `HUSH_TAIL` — szipjaszczije soglasnyje
 /// `cz`, `sz`, `zz`, `szcz`.
 ///
 /// 1. **Korjenjy tipa `*TelT`** (`telt_*`). Vostocznoslavjanskije jazyki jesut

@@ -1075,7 +1075,7 @@ pub fn realize_np<L, R: ResolveLexeme<L>>(
     .np(np, case, "np", None, &mut out);
     RealizedText::project_emitted(out, cfg)
 }
-/// Strojit prostoje prjedlozzenije bjez konjecznogo znakogo.
+/// Strojit prostoje prjedlozzenije bjez konczenogo znakogo.
 pub fn realize_clause<L, R: ResolveLexeme<L>>(
     clause: &Clause<L>,
     lex: &R,
@@ -1084,7 +1084,7 @@ pub fn realize_clause<L, R: ResolveLexeme<L>>(
     let order = clause.ordered_slots();
     Plan::new(clause, lex, cfg).realize(&order, cfg)
 }
-/// Sojedinjajet czasti zapjatoj i stavit konjecznyj znak.
+/// Sojedinjajet czasti zapjatoj i stavit konczenyj znak.
 pub fn realize_sentence<L, R: ResolveLexeme<L>>(
     s: &Sentence<L>,
     lex: &R,
