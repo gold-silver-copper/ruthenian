@@ -353,6 +353,8 @@ const CZECH_LAWS: RuleSet<'static> = sound_laws! {
     classes {
         PAIRED = ["b", "p", "v", "f", "m", "t", "d", "s", "z", "n", "r", "l", "k", "g"];
         CONS = ["b", "p", "v", "f", "m", "t", "d", "ť", "ď", "s", "z", "n", "ň", "r", "ř", "l", "k", "g", "c", "x", "č", "š", "ž"];
+        VOWEL = ["a", "e", "ě", "i", "o", "u", "ů", "y"];
+        FRONT_JER = ["na", "ne", "ně", "ni", "no", "ny", "nostj", "nik", "nica", "ska", "ske", "ski", "sko", "sky", "stvo", "stvi", "ca", "ce"];
     }
     rules {
         cs_x: "ch" => "x";
@@ -362,6 +364,7 @@ const CZECH_LAWS: RuleSet<'static> = sound_laws! {
         cs_hush_e: "e" => "a" / "{[č|š|ž]}" _ "$";
         cs_ek: "ek" => "ok" / "{CONS}" _ "$";
         cs_ost: "ost" => "ostj" / "{[a|e|i|o|u|y]}{CONS*}" _ "$";
+        cs_front_jer: "l" => "lj" / "{VOWEL}" _ "{FRONT_JER}$";
         cs_tel: "tel" => "telj" / "" _ "$";
         cs_ou: "ou" => "u" / "{CONS}" _ "" unless "^{[p|d|z]}" _ "";
         cs_uo: "ů" => "o";
@@ -391,6 +394,7 @@ const SERBO_CROATIAN_LAWS: RuleSet<'static> = sound_laws! {
         PAIRED = ["b", "p", "v", "f", "m", "t", "d", "s", "z", "n", "r", "l", "k", "g"];
         CONS = ["b", "p", "v", "f", "m", "t", "d", "s", "z", "n", "r", "l", "k", "g", "c", "h", "ć", "č", "đ", "š", "ž"];
         VOWEL = ["a", "e", "i", "o", "u"];
+        FRONT_JER = ["na", "ne", "ni", "no", "nostj", "nik", "nica", "nice", "ska", "ske", "ski", "sko", "stvo", "stvi", "ca", "ce"];
     }
     rules {
         sh_yat: "ije" => "je" / "{[v|l|t|s|m|b|d|r|sn]}" _ "";
@@ -398,6 +402,7 @@ const SERBO_CROATIAN_LAWS: RuleSet<'static> = sound_laws! {
         sh_syllabic_r_back: "r" => "or" / "^{CONS*}{[k|g|h]}" _ "{CONS}";
         sh_syllabic_r: "r" => "er" / "^{CONS*}{CONS}" _ "{CONS}" unless "o" _ "";
         sh_ost: "ost" => "ostj" / "{VOWEL}{CONS*}" _ "$";
+        sh_front_jer: "l" => "lj" / "{VOWEL}" _ "{FRONT_JER}$";
         sh_e: "e" => "je" / "{PAIRED}" _ "";
         sh_tj: "ć" => "tcz" / "{VOWEL}" _ "{VOWEL}" unless "" _ "i$";
         sh_tj_edge: "ć" => "cz";
@@ -413,8 +418,12 @@ const BULGARIAN_LAWS: RuleSet<'static> = sound_laws! {
     classes {
         CONS = ["б", "в", "г", "д", "ж", "з", "к", "л", "м", "н", "п", "р", "с", "т", "ф", "х", "ц", "ч", "ш"];
         PAIRED = ["б", "в", "м", "п", "ф", "т", "д", "с", "з", "н", "р", "к", "г"];
+        VOWEL = ["а", "е", "и", "о", "у", "ю", "я"];
+        FRONT_JER = ["на", "не", "ни", "но", "ность", "ник", "ница", "ска", "ски", "ско", "ство", "ци", "ца", "це"];
     }
     rules {
+        bg_ost: "ост" => "ость" / "{[а|е|и|о|у|я|ъ]}{CONS*}" _ "$";
+        bg_front_jer: "л" => "ль" / "{VOWEL}" _ "{FRONT_JER}$";
         bg_jer_final: "ъ" => "" / "" _ "$";
         bg_syllabic_l: "{[ъл|лъ]}" => "ол" / "{CONS}" _ "{CONS}";
         bg_syllabic_r_back: "{[ър|ръ]}" => "ор" / "{[к|г|х]}" _ "{CONS}";
@@ -422,7 +431,6 @@ const BULGARIAN_LAWS: RuleSet<'static> = sound_laws! {
         bg_jer: "ъ" => "о";
         bg_yat: "я" => "е" / "^{CONS*}{PAIRED}" _ "{CONS}";
         bg_labial: "я" => "ля" / "{[б|в|м|п]}" _ "$";
-        bg_ost: "ост" => "ость" / "{[а|е|и|о|у|я]}{CONS*}" _ "$";
         bg_tj: "щ" => "тч" / "{[а|е|о|у|я]}" _ "{[а|е|и|о|у|я]}";
         bg_tj_final: "щ" => "чь" / "{[а|е|о|у|я]}" _ "$";
         bg_dj: "жд" => "дж";
@@ -1010,6 +1018,30 @@ mod tests {
             assert_eq!(super::lemma_ortho(lang, word, "verb"), expected, "{word}");
         }
         assert_eq!(super::lemma_ortho("cs", "automat", "noun"), "automat");
+    }
+
+    /// Czech, Serbian and Bulgarian do not write whether `l` is soft; the suffix tells it. A
+    /// syllabic `l` (`*pьlnъ`, `*vьlna`) has no vowel before it in the source, and `-ka` is `*-ъka`.
+    #[test]
+    fn a_front_jer_softens_l_where_the_source_does_not_write_it() {
+        for (lang, word, pos, expected) in [
+            ("cs", "nepálský", "adj", "njepaljskyj"),
+            ("cs", "digitální", "adj", "digitaljnij"),
+            ("cs", "plný", "adj", "polnyj"),
+            ("cs", "vlna", "noun", "volna"),
+            ("cs", "cihelka", "noun", "cigjelka"),
+            ("cs", "nahálnost", "noun", "nagaljnostj"),
+            ("cs", "dálnice", "noun", "daljnica"),
+            ("sh", "okolnost", "noun", "okoljnostj"),
+            ("bg", "околност", "noun", "okoljnostj"),
+            ("sh", "realno", "adv", "rjealjno"),
+            ("sh", "digitalni", "adj", "digitaljnyj"),
+            ("bg", "адмиралство", "noun", "admiraljstvo"),
+            ("bg", "пълно", "adv", "polno"),
+            ("bg", "пълност", "noun", "polnostj"),
+        ] {
+            assert_eq!(super::lemma_ortho(lang, word, pos), expected, "{word}");
+        }
     }
 
     #[test]

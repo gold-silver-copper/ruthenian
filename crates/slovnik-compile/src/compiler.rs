@@ -677,7 +677,7 @@ fn try_replay_derivation(
         for suf in &suffixes {
             // The spelling laws hold at this seam too: `stoj` + `janije` is `stojanije`.
             s = join(
-                &slovnik_ling::before_front_jer(before_suffix(&s, suf), suf),
+                &ruthenian_orthography::before_front_jer(before_suffix(&s, suf), suf),
                 suf,
             );
         }
