@@ -458,6 +458,7 @@ strings! {
     "phon.sub" => [np_an(&[am(Praslovinskij), am(Zvukovyj)], Zakon, Nominative, Plural, Cf), P(","), np_an(&[am(Normnyj)], Ortografija, Nominative, Singular, Cn), tk(T::Ascii), wd(I, Cn), np_n(Slog, Nominative, Plural, Cn)];
     "phon.psl_heading" => [np_an(&[am(Praslovinskij)], Vyvod, Nominative, Singular, Cf), P("("), np_an(&[am(Zvukovyj)], Zakon, Nominative, Plural, Cn), P(")")];
     "phon.psl_aria" => [np_an(&[am(Praslovinskij)], Korjenj, Nominative, Singular, Cf)];
+    "phon.adopt_heading" => [np_n(Zajmanije, Nominative, Singular, Cf), np_n(Slovo, Genitive, Singular, Cn)];
     "phon.derive_btn" => [vb(Vyvjesti, VerbForm::Infinitive, Cf)];
     "phon.doublet_lbl" => [np_an(&[am(Knizzen)], Dvojnik, Nominative, Singular, Cf), P("("), P("§2.6a"), P(")")];
     "phon.psl_err" => [np_n(Oszibka, Nominative, Singular, Cf), np_n(Vyvod, Genitive, Singular, Cn), np_n(Korjenj, Genitive, Singular, Cn), P(".")];
@@ -474,6 +475,7 @@ strings! {
     "phon.ortho_bad_dbl" => [P(" "), Glue, P("("), np_an(&[am(Dvojen)], Apostrof, Nominative, Singular, Cn), P(")")];
     "syntax.sub" => [np_n(Provirjenije, Nominative, Singular, Cf), np_n(Soglasovanije, Genitive, Singular, Cn), wd(I, Cn), np_n(Upravljenije, Genitive, Singular, Cn), np_n(Padjezz, Instrumental, Plural, Cn), P("("), P("§9.2"), P(")")];
     "syntax.heading" => [np_n(Sintaksis, Nominative, Singular, Cf), wd(I, Cn), np_n(Soglasovanije, Nominative, Singular, Cn), P("("), P("§9.2"), P(")")];
+    "syntax.tree_heading" => [np_n(Drjevo, Nominative, Singular, Cf), np_n(Prjedlozzenije, Genitive, Singular, Cn)];
     "syntax.input_aria" => [np_an(&[am(Rusinskij)], Prjedlozzenije, Nominative, Singular, Cf)];
     "syntax.misspelt" => [P("✗"), Ph("words"), P(":"), wd(Nje, Cn), np_an(&[am(Normnyj)], Napisanije, Nominative, Singular, Cn), P("§2"), P(";"), np_n(Provirjenije, Nominative, Singular, Cn), np_n(Sintaksis, Genitive, Singular, Cn), vb(Bytj, VerbForm::Copula(P3, Singular), Cn), adj_short(Njevozmozzenyj, Neuter, Singular, Cn), P(".")];
     "syntax.ok" => [P("✓"), np_n(Oszibka, Genitive, Plural, Cf), np_n(Soglasovanije, Genitive, Singular, Cn), wd(I, Cn), np_n(Upravljenije, Genitive, Singular, Cn), wd(Nje, Cn), vb(Bytj, VerbForm::Copula(P3, Singular), Cn), vb(Naidti, VerbForm::PassivePred(Neuter, Singular), Cn), P(".")];
@@ -661,6 +663,7 @@ strings! {
     "ui.lang.bg" => [adj_nom(Bolgarskij, Masculine, Cf)];
     "ui.lang.mk" => [adj_nom(Makjedonskij, Masculine, Cf)];
     "ui.lang.sk" => [adj_nom(Slovakskij, Masculine, Cf)];
+    "ui.lang.de" => [adj_nom(Njemczesk, Masculine, Cf)];
     "ui.lang.la" => [adj_nom(Latinskij, Masculine, Cf)];
     "ui.lang.grc" => [adj_nom(Starogrekskij, Masculine, Cf)];
     "ui.lang.sa" => [np_n(Samskrit, Nominative, Singular, Cf)];

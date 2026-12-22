@@ -261,6 +261,8 @@ define_lemmas! {
     Nizze: Invariable = psl("*niže");
     Tako: Invariable = psl("*tako");
     Slovo: Noun = psl("*slovo");
+    Drjevo: Noun = ocs("*dervo");
+    Njemczesk: Adjective = psl("*němьčьskъ");
     Slovnik: Noun = psl("*slovьnikъ");
     Slovarj: Noun = psl("*slovarь");
     Golova: Noun = psl("*golva");

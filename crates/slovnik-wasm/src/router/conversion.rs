@@ -8,21 +8,11 @@ pub(super) fn loan(
     ipa: Option<&str>,
     pos: &str,
 ) -> Response {
-    let adaptation = match lang.to_ascii_lowercase().as_str() {
-        "la" | "latin" => ph::adapt_latin(lemma, genitive, pos),
-        "el" | "grc" | "greek" => ph::adapt_greek(lemma, pos),
-        "sa" | "sanskrit" => ph::adapt_sanskrit(lemma, pos),
-        "modern" | "ipa" | "modern_ipa" => {
-            ph::adapt_modern_ipa(ipa.unwrap_or_default(), lemma, pos)
-        }
-        _ => return Err(format!("unsupported loan language: {lang}")),
-    };
+    let adaptation = ph::adopt(lang, lemma, genitive, ipa, pos)
+        .ok_or_else(|| format!("no laws for this spelling: {lang}"))?;
     let word = &adaptation.ruthenian;
-    if word.is_empty() {
-        return Err("empty adaptation".into());
-    }
-    let paradigm = match pos {
-        "noun" | "name" | "noun masc" => morphology::noun_table(word),
+    let paradigm = match pos.split_whitespace().next().unwrap_or("noun") {
+        "noun" | "name" => morphology::noun_table(word),
         "adj" | "adjective" => morphology::adj_table(word),
         // The phonological engine returns stems, not infinitives. Use the
         // productive -ovatj class unless the result is already an infinitive.

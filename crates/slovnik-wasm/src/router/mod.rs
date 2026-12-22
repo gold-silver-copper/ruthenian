@@ -133,7 +133,6 @@ routes! {
     } => conversion::loan(
         &source_lang, &lemma, genitive.as_deref(), ipa.as_deref(), pos.as_deref().unwrap_or("noun")
     ),
-    "generate_word_family" { root: String, pos: Pos } => Ok(json!(ling::generate_word_family(&root, pos))),
     "derive_root" { root: String, steps: usize } => {
         if !(1..=ling::MAX_ROOT_STEPS).contains(&steps) {
             return Err(format!("expected 1 <= steps <= {}", ling::MAX_ROOT_STEPS));
@@ -166,20 +165,14 @@ routes! {
     } => Ok(json!(ling::transduce_east_slavic(&text, source_lang, &lexicon.unwrap_or_default()))),
     "syntax_check" { sentence: String } => Ok(json!(ling::check_sentence(&sentence))),
     "syntax_fix" { sentence: String } => Ok(json!(ling::fix_sentence(&sentence))),
-    "realize_ast" {
-        clause: ast::Clause<ast::Lexeme>,
-        register: Option<ast::Register>,
-        script: Option<ast::Script>,
-        capitalize: Option<bool>
-    } => {
-        let cfg = ast::RealizeConfig {
-            register: register.unwrap_or(ast::Register::Plain),
-            script: script.unwrap_or(ast::Script::Latin),
-            capitalize: capitalize.unwrap_or(true),
-        };
-        let realized = ast::realize_clause(&clause, &ast::DirectLexicon, &cfg);
-        let check = ling::check_sentence(&realized.latin);
-        Ok(json!({ "realized": realized, "check": check }))
+    "write" { source: String } => {
+        let mut out = Vec::new();
+        for node in ast::sexpr::parse(&source)? {
+            let sentence = ast::sexpr::sentence(&node).map_err(|e| format!("{e}\n{node}"))?;
+            let text = ast::realize_sentence(&sentence, &ast::DirectLexicon, &ast::RealizeConfig::default());
+            out.push(text.latin);
+        }
+        Ok(json!(out))
     },
     "ast_reader" {
         register: Option<ast::Register>,

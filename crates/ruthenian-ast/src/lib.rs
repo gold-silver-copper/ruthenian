@@ -19,6 +19,8 @@ pub mod optics;
 pub mod reader;
 /// Soglasovanije i zapisj.
 pub mod realize;
+/// Zapis drjeva v `S-expressions`.
+pub mod sexpr;
 /// Strojenije prjedlozzenijego.
 pub mod syntax;
 

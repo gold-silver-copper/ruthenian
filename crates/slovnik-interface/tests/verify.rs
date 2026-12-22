@@ -892,6 +892,13 @@ fn site_files_contain_no_unconverted_interface_literals() {
         "dobrjejszij brata",
         // Loanword & sound-law rule playground presets in grammar.js & special.js
         "natio",
+        "Zeitgeist",
+        "przyjaźń",
+        "budoucnost",
+        "(jest (korjenj star) (istocznik (kogo (mn (slovo nov)))))\n\
+         (rjecz (hranitj drjevo smysl) (davatj grammatika (mn forma)))\n\
+         (jesli (kakov smysl njejasjen) (! (pokazyvatj (mn variant))))\n\
+         (byl (czitatj (zz ja) (knjiga (izze (byl (davatj ty izze))))))",
         "systema",
         "philosophia",
         "logos",
@@ -903,6 +910,7 @@ fn site_files_contain_no_unconverted_interface_literals() {
         "shift: k => g",
         "kolo ruka",
         "syntax_fix",
+        "write",
         "ast_reader",
         "orv",
         "zle",

@@ -217,7 +217,7 @@ impl LoanAdaptation {
 }
 
 /// Kompilirujet nabor zvukovyh pravilov ili vozvraszczajet pustuju programmu pri oszibci.
-fn compile_or_empty(laws: &RuleSet<'static>) -> Program<'static> {
+pub(crate) fn compile_or_empty(laws: &RuleSet<'static>) -> Program<'static> {
     laws.compile().unwrap_or_else(|_| Program::from_rules(&[]))
 }
 
@@ -318,7 +318,10 @@ fn fold_latin_vowel(c: char) -> Option<char> {
 ///
 /// Pravilo, kotoroje stroki nje mjenjajet, v vyvod nje popadajet: tak vyvod pokazyvajet toljko
 /// nastojaszczije szagi.
-fn step_program(program: &'static Program<'static>, input: &str) -> (String, Vec<DerivationStep>) {
+pub(crate) fn step_program(
+    program: &'static Program<'static>,
+    input: &str,
+) -> (String, Vec<DerivationStep>) {
     step_loan_stem(program, input, false)
 }
 
@@ -1282,6 +1285,168 @@ static MODERN_ORTHO_PROGRAM: OnceLock<Program<'static>> = OnceLock::new();
 /// vozvraszczajet pustuju programmu.
 fn modern_ortho_program() -> &'static Program<'static> {
     MODERN_ORTHO_PROGRAM.get_or_init(|| compile_or_empty(&MODERN_ORTHO_LAWS))
+}
+
+/// Njemeckije zakony po napisaniju: `z` jest `c`, `s` pjerjed glasnym jest `z`, `ei` jest `aj`,
+/// `eu` jest `oj`, `v` jest `f`, `sp-` i `st-` jesut `szp-` i `szt-`, a `h` po glasnom toljko
+/// oznaczajet dolgotu. Glasnyje sovpadajut s zakonami foneticzeskoj zapisi.
+const GERMAN_LAWS: RuleSet<'static> = sound_laws! {
+    classes {
+        V = ["a", "e", "i", "o", "u", "y", "ä", "ö", "ü"];
+        CONS = ["b", "c", "d", "f", "g", "k", "l", "m", "n", "p", "r", "s", "t", "v", "w", "z"];
+        PAIRED = ["b", "p", "t", "d", "k", "g", "f", "v", "s", "z", "m", "n", "l", "r"];
+    }
+    rules {
+        de_tion: "tion" => "cion";
+        de_ismus: "ismus" => "ism" / "" _ "$";
+        de_tsch: "tsch" => "Č";
+        de_sch: "sch" => "Š";
+        de_chs: "chs" => "ks";
+        de_ch: "ch" => "X";
+        de_ph: "ph" => "f";
+        de_th: "th" => "t";
+        de_sharp_s: "{[ß|ss]}" => "S";
+        de_st: "s" => "Š" / "^" _ "{[t|p]}";
+        de_voiced_s: "s" => "Z" / "^" _ "{V}";
+        de_voiced_s_medial: "s" => "Z" / "{V}" _ "{V}";
+        de_z: "{[tz|zz|z]}" => "C";
+        de_ck: "ck" => "k";
+        de_qu: "qu" => "kw";
+        de_c: "c" => "k";
+        de_x: "x" => "ks";
+        de_long_h: "h" => "" / "{V}" _ "{CONS}";
+        de_long_h_final: "h" => "" / "{V}" _ "$";
+        de_long_h_schwa: "h" => "" / "{V}" _ "e";
+        de_ie_final: "ie" => "ija" / "{CONS}" _ "$";
+        de_ie: "ie" => "i";
+        de_ei: "{[ei|ai|ey|ay]}" => "aj";
+        de_eu: "{[eu|äu]}" => "oj";
+        de_double_vowel: "{v:V}{=v}" => "{v}";
+        de_a_umlaut: "ä" => "e";
+        de_o_umlaut: "ö" => "o";
+        de_u_umlaut: "ü" => "u";
+        de_y: "y" => "i";
+        de_v: "v" => "f";
+        de_w: "w" => "v";
+        de_schwa_final: "e" => "a" / "" _ "$";
+        de_double: "{c:PAIRED}{=c}" => "{c}";
+        de_e_pal: "e" => "je" / "{PAIRED}" _ "";
+        de_e_pal_z: "e" => "je" / "{[S|Z]}" _ "";
+        de_render_x: "X" => "h";
+        de_render_s: "S" => "s";
+        de_render_z: "Z" => "z";
+        de_render_c: "C" => "c";
+        de_render_ch: "Č" => "cz";
+        de_render_sh: "Š" => "sz";
+    }
+};
+
+/// Prisposobljajet njemeckoje slovo po napisaniju. Glagol tjerjajet `-en` i poluczajet `-ovatj`
+/// (`-ieren` → `-irovatj`), prilagatjeljnoje poluczajet dolgu formu (`-isch` → `-iknyj`).
+///
+/// ```
+/// use slovnik_phonology::adapt_german;
+/// for (german, pos, ruthenian) in [
+///     ("Zeitgeist", "noun", "cajtgajst"),
+///     ("Straße", "noun", "sztrasa"),
+///     ("Philosophie", "noun", "filozofija"),
+///     ("studieren", "verb", "sztudirovatj"),
+///     ("logisch", "adj", "logiknyj"),
+/// ] {
+///     assert_eq!(adapt_german(german, pos).ruthenian, ruthenian);
+/// }
+/// ```
+pub fn adapt_german(lemma: &str, pos: &str) -> LoanAdaptation {
+    static PROGRAM: OnceLock<Program<'static>> = OnceLock::new();
+    let spelling = crate::compose_nfd(lemma.trim()).to_lowercase();
+    let verb = pos == "verb";
+    let adjective = matches!(pos, "adj" | "adjective");
+    let (stem, suffix) = if verb {
+        match spelling.strip_suffix("ieren") {
+            Some(stem) => (stem, "irovatj"),
+            None => {
+                let stem = spelling.strip_suffix("en").or(spelling.strip_suffix('n'));
+                (stem.unwrap_or(&spelling), "ovatj")
+            }
+        }
+    } else if adjective {
+        match spelling.strip_suffix("isch") {
+            Some(stem) => (stem, "iknyj"),
+            None if spelling.ends_with('n') => (spelling.as_str(), "yj"),
+            None => (spelling.as_str(), "nyj"),
+        }
+    } else {
+        (spelling.as_str(), "")
+    };
+    let program = PROGRAM.get_or_init(|| compile_or_empty(&GERMAN_LAWS));
+    let (stem, mut steps) = step_program(program, stem);
+    let sanitized = sanitize_ruthenian_ascii(&stem);
+    if !sanitized.chars().any(|c| c.is_ascii_alphabetic()) {
+        return LoanAdaptation::unadaptable(lemma, "de", "German: unadaptable input");
+    }
+    let ruthenian = apply_citation_marks(&format!("{sanitized}{suffix}"), pos);
+    if !suffix.is_empty() {
+        steps.push(DerivationStep {
+            rule: format!("de_{pos}_to_{suffix}"),
+            before: stem,
+            after: ruthenian.clone(),
+        });
+    }
+    let (gender, declension) = infer_gender_declension(&ruthenian, pos);
+    LoanAdaptation {
+        source: lemma.to_owned(),
+        source_lang: "de".to_owned(),
+        ruthenian,
+        gender,
+        declension,
+        rule_applied: "German spelling".to_owned(),
+        steps,
+    }
+}
+
+/// Odin vhod dlja slova iz ljubogo jazyka: kod jazyka vybirajet jego zakony.
+///
+/// Slavjanskije jazyki prohodjat czerjez [`crate::slavic`], praslavjanskij czerjez
+/// [`crate::derive_psl`], klasiczeskije jazyki i njemeckij czerjez svoji zakony, a inyje jazyki
+/// czerjez [`adapt_modern_ipa`]. `None` znaczit, czto pisjmo slova nje imit zakonov.
+pub fn adopt(
+    lang: &str,
+    word: &str,
+    genitive: Option<&str>,
+    ipa: Option<&str>,
+    pos: &str,
+) -> Option<LoanAdaptation> {
+    let base = pos.split_whitespace().next().unwrap_or("noun");
+    let native = |ruthenian: String, steps: Vec<DerivationStep>| {
+        let ruthenian = apply_citation_marks(&ruthenian, pos);
+        let (gender, declension) = infer_gender_declension(&ruthenian, pos);
+        LoanAdaptation {
+            source: word.to_owned(),
+            source_lang: lang.to_owned(),
+            ruthenian,
+            gender,
+            declension,
+            rule_applied: "Slavic sound correspondences".to_owned(),
+            steps,
+        }
+    };
+    let adapted = match lang {
+        "la" => adapt_latin(word, genitive, pos),
+        "grc" | "el" => adapt_greek(word, pos),
+        "sa" => adapt_sanskrit(word, pos),
+        "de" => adapt_german(word, pos),
+        "sla-pro" => {
+            let trace = crate::derive_psl(&format!("*{}", word.trim_start_matches('*')));
+            native(trace.output, trace.steps)
+        }
+        _ if crate::slavic::LANGUAGES.contains(&lang) => native(
+            crate::slavic::lemma_ortho(lang, word, base),
+            crate::slavic::steps(lang, word),
+        ),
+        _ if ipa.is_none() && word.chars().any(|c| c > '\u{024F}') => return None,
+        _ => adapt_modern_ipa(ipa.unwrap_or_default(), word, pos),
+    };
+    (!adapted.ruthenian.is_empty()).then_some(adapted)
 }
 
 /// Ubirajet diakriticzeskije znaki nad bukvami novogo slovogo i pjerjevodit bukvy v strocznyje.

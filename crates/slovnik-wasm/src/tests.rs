@@ -22,7 +22,6 @@ fn all_advertised_operations_are_deterministic() {
         "derive_psl_ablate":{"proto":"*lěsъ","skip":["yat_to_je"]},
         "ocs_doublet":{"word":"gorod"},
         "adapt_loan":{"source_lang":"latin","lemma":"natio","genitive":"nationis"},
-        "generate_word_family":{"root":"dom","pos":"noun"},
         "derive_root":{"root":"pjek-","steps":2},
         "derive_children":{"word":"pjekti","pos":"verb","path":["-ti"]},
         "grade_words":{"stem":"tek"},
@@ -33,12 +32,7 @@ fn all_advertised_operations_are_deterministic() {
         "syntax_fix":{"sentence":"iz domogo"}
     });
     let mut requests = requests.as_object().unwrap().clone();
-    let sample_clause = json!({
-        "subject": { "head": { "Noun": { "lemma": "Bog", "pos": "Noun" } } },
-        "predicate": { "Verbal": { "verb": { "lemma": "sotvoritj", "pos": "Verb" }, "tense": "Perfect" } },
-        "args": [["Location", { "Pp": { "prep": "VIn", "object": { "head": { "Noun": { "lemma": "naczalo", "pos": "Noun" } } } } }]]
-    });
-    requests.insert("realize_ast".into(), json!({ "clause": sample_clause }));
+    requests.insert("write".into(), json!({ "source": "(davatj zakon slovo)" }));
     requests.insert("ast_reader".into(), json!({}));
     let ping = call("ping", json!({}));
     let ops = ping["ops"].as_array().unwrap();

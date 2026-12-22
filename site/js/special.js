@@ -289,11 +289,29 @@ async function renderPhonologySpecial(container, ctx, param) {
     { lang: 'la', lemma: 'natio' },
     { lang: 'grc', lemma: 'logos' },
     { lang: 'sa', lemma: 'yoga' },
+    { lang: 'de', lemma: 'Zeitgeist' },
+    { lang: 'pl', lemma: 'przyjaźń' },
+    { lang: 'cs', lemma: 'budoucnost' },
   ];
+  const loanLangs = ['la', 'grc', 'sa', 'de', 'en', 'pl', 'cs', 'sk', 'uk', 'be', 'ru', 'bg', 'mk', 'sh', 'cu', 'sla-pro'];
 
   container.innerHTML = `
     <h1 class="article-title"><span>${esc(t('route.title.fonologija'))}</span><span class="layer-tag">§2 · VASM</span></h1>
     <div class="article-sub">${esc(t('phon.sub'))}</div>
+
+    <h2 class="wiki-h2">${esc(t('phon.adopt_heading'))}</h2>
+    <div class="chips" id="ph-loan-pre">${loanPresets.map((p, i) => `<button type="button" data-idx="${i}">${esc(p.lemma)}</button>`).join('')}</div>
+    <div class="form-row">
+      <select id="ph-loan-lang" aria-label="${esc(t('appendix.typo.col_lang'))}">${loanLangs.map((l) => `<option value="${l}">${esc(t(`ui.lang.${l}`))}</option>`).join('')}</select>
+      <select id="ph-loan-pos" aria-label="${esc(t('common.pos'))}">
+        <option value="noun">${esc(t('gram.pos.Noun'))}</option>
+        <option value="adj">${esc(t('gram.pos.Adjective'))}</option>
+        <option value="verb">${esc(t('gram.pos.Verb'))}</option>
+      </select>
+      <input id="ph-loan-in" type="text" value="${esc(loanPresets[0].lemma)}" aria-label="${esc(t('morph.citation_aria'))}" />
+      <button type="button" class="btn" id="ph-loan-go">${esc(t('phon.derive_btn'))}</button>
+    </div>
+    <div id="ph-loan-out"></div>
 
     <h2 class="wiki-h2">${esc(t('phon.psl_heading'))}</h2>
     <div class="chips" id="ph-psl-pre">${pslPresets.map((p, i) => `<button type="button" data-idx="${i}">${esc(p.label)}</button>`).join('')}</div>
@@ -311,22 +329,6 @@ async function renderPhonologySpecial(container, ctx, param) {
     </div>
     <div id="ph-ort-out"></div>
 
-    <details class="wiki-box">
-      <summary>${esc(t('ui.layer.Layer3LearnedLoan'))}</summary>
-      <div class="box-body">
-        <div class="chips" id="ph-loan-pre">${loanPresets.map((p, i) => `<button type="button" data-idx="${i}">${esc(p.lemma)}</button>`).join('')}</div>
-        <div class="form-row">
-          <select id="ph-loan-lang" aria-label="${esc(t('appendix.typo.col_lang'))}">
-            <option value="la">${esc(t('ui.lang.la'))}</option>
-            <option value="grc">${esc(t('ui.lang.grc'))}</option>
-            <option value="sa">${esc(t('ui.lang.sa'))}</option>
-          </select>
-          <input id="ph-loan-in" type="text" value="${esc(loanPresets[0].lemma)}" aria-label="${esc(t('morph.citation_aria'))}" />
-          <button type="button" class="btn" id="ph-loan-go">${esc(t('phon.derive_btn'))}</button>
-        </div>
-        <div id="ph-loan-out"></div>
-      </div>
-    </details>
 
   `;
 
@@ -413,6 +415,7 @@ async function renderPhonologySpecial(container, ctx, param) {
 
   const loanLang = container.querySelector('#ph-loan-lang');
   const loanIn = container.querySelector('#ph-loan-in');
+  const loanPos = container.querySelector('#ph-loan-pos');
   const loanOut = container.querySelector('#ph-loan-out');
   async function runLoan() {
     const lemma = loanIn.value.trim();
@@ -421,12 +424,12 @@ async function renderPhonologySpecial(container, ctx, param) {
       const res = await ctx.wasm.call('adapt_loan', {
         source_lang: loanLang.value,
         lemma,
-        pos: 'noun',
+        pos: loanPos.value,
       });
       const ad = res.adaptation || {};
       const outW = res.paradigm?.lemma || ad.ruthenian || '—';
       const paraHtml = res.paradigm
-        ? await buildLiveParadigmHtml(ctx, 'noun', res.paradigm.lemma, { table: res.paradigm, flash: true })
+        ? await buildLiveParadigmHtml(ctx, loanPos.value, res.paradigm.lemma, { table: res.paradigm, flash: true })
         : '';
       const steps = (ad.steps || []).map((st) => `${st.rule}: ${st.before} → ${st.after}`);
       const meta = [ad.gender && fmtFeature(ad.gender), ad.declension].filter(Boolean).join(' · ');
@@ -447,10 +450,12 @@ async function renderPhonologySpecial(container, ctx, param) {
       const p = loanPresets[Number(i)];
       loanLang.value = p.lang;
       loanIn.value = p.lemma;
+      loanPos.value = 'noun';
       runLoan();
     }
   };
   loanLang.onchange = runLoan;
+  loanPos.onchange = runLoan;
   container.querySelector('#ph-loan-go').onclick = runLoan;
   await runLoan();
 }
@@ -467,6 +472,10 @@ async function renderSyntaxSpecial(container, ctx, param) {
     '*dva doma jesut',
     'dobrjejszij brata',
   ];
+  const treePreset = `(jest (korjenj star) (istocznik (kogo (mn (slovo nov)))))
+(rjecz (hranitj drjevo smysl) (davatj grammatika (mn forma)))
+(jesli (kakov smysl njejasjen) (! (pokazyvatj (mn variant))))
+(byl (czitatj (zz ja) (knjiga (izze (byl (davatj ty izze))))))`;
   const mtPresets = [
     { lang: 'ru', text: 'город и человек в доме' },
     { lang: 'uk', text: 'місто і людина в домі' },
@@ -489,6 +498,12 @@ async function renderSyntaxSpecial(container, ctx, param) {
       <button type="button" class="btn" id="sx-go">${esc(t('phon.check_btn'))}</button>
     </div>
     <div id="sx-out"></div>
+
+    <h2 class="wiki-h2">${esc(t('syntax.tree_heading'))} (AST)</h2>
+    <div class="form-row">
+      <textarea id="sx-tree" rows="7" spellcheck="false" aria-label="${esc(t('syntax.tree_heading'))}">${esc(treePreset)}</textarea>
+    </div>
+    <div id="sx-tree-out"></div>
 
     <details class="wiki-box">
       <summary>${esc(t('ui.lang.ru'))} · ${esc(t('ui.lang.uk'))} · ${esc(t('ui.lang.be'))} → ${esc(t('ui.lang.qru'))}</summary>
@@ -578,6 +593,19 @@ async function renderSyntaxSpecial(container, ctx, param) {
   };
   container.querySelector('#sx-go').onclick = runSyntax;
   await runSyntax();
+
+  const treeIn = container.querySelector('#sx-tree');
+  const treeOut = container.querySelector('#sx-tree-out');
+  async function runTree() {
+    try {
+      const lines = await ctx.wasm.call('write', { source: treeIn.value });
+      treeOut.innerHTML = `<div class="said-box">${lines.map((l) => `<div>${wikilinkText(l, esc)}</div>`).join('')}</div>`;
+    } catch (err) {
+      treeOut.innerHTML = `<div class="err-box">${esc(err?.message || err)}</div>`;
+    }
+  }
+  treeIn.oninput = runTree;
+  await runTree();
 
   let mtLexiconPromise = null;
   const loadMtLexicon = () => {

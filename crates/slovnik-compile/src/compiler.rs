@@ -7,7 +7,7 @@ use std::io::{BufRead, BufReader};
 use rayon::prelude::*;
 use ruthenian_core::spelling::join;
 use slovnik_ling::{attach_prefix, compound, segment_slavic_word};
-use slovnik_phonology::{adapt_greek, adapt_latin, adapt_modern_ipa, adapt_sanskrit, syllabify};
+use slovnik_phonology::{adapt_modern_ipa, adopt, syllabify};
 
 use crate::CompileError;
 use crate::etym::{
@@ -697,6 +697,11 @@ fn try_replay_derivation(
         }
     }
 
+    // West and South Slavic and Belarusian suffixes end in `-y`: the long form is `-yj` (§5).
+    if pos == "adj" && formed.ends_with(['y', 'i']) {
+        formed.push('j');
+    }
+
     let final_qru = sanitize_to_ruthenian_ascii(&formed);
     // A replay that could not resolve every stem (`voda` + ? for Russian `водолей`)
     // or that reproduces its own root has derived nothing: the word must not be
@@ -795,58 +800,28 @@ fn adapt_classical_etymon(
     layer0: &Layer0Index,
 ) -> (String, String, Vec<String>) {
     let key = normalize_lookup_key(cl.prefix(), etymon_word);
-    match cl {
-        ClassicalLang::Latin => {
-            let genitive = layer0.latin_genitives.get(&key).map(String::as_str);
-            let adapted = adapt_latin(etymon_word, genitive, pos);
-            let qru = sanitize_to_ruthenian_ascii(&adapted.ruthenian);
-            let mut steps = vec![format!(
-                "adapt_latin(§12.3 {}): {} (gen={}) -> {}",
-                adapted.rule_applied,
-                etymon_word,
-                genitive.unwrap_or("none"),
-                qru
-            )];
-            for s in adapted.steps {
-                steps.push(format!("{}: {} -> {}", s.rule, s.before, s.after));
-            }
-            (qru, format!("la:{etymon_word}"), steps)
-        }
-        ClassicalLang::Greek => {
-            let input = layer0
-                .greek_romanizations
-                .get(&key)
-                .map(String::as_str)
-                .unwrap_or(etymon_word);
-            let adapted = adapt_greek(input, pos);
-            let qru = sanitize_to_ruthenian_ascii(&adapted.ruthenian);
-            let mut steps = vec![format!(
-                "adapt_greek(§12.3 {}): {} -> {}",
-                adapted.rule_applied, etymon_word, qru
-            )];
-            for s in adapted.steps {
-                steps.push(format!("{}: {} -> {}", s.rule, s.before, s.after));
-            }
-            (qru, format!("grc:{etymon_word}"), steps)
-        }
-        ClassicalLang::Sanskrit => {
-            let input = layer0
-                .sanskrit_stems
-                .get(&key)
-                .map(String::as_str)
-                .unwrap_or(etymon_word);
-            let adapted = adapt_sanskrit(input, pos);
-            let qru = sanitize_to_ruthenian_ascii(&adapted.ruthenian);
-            let mut steps = vec![format!(
-                "adapt_sanskrit(§12.3 {}): {} -> {}",
-                adapted.rule_applied, etymon_word, qru
-            )];
-            for s in adapted.steps {
-                steps.push(format!("{}: {} -> {}", s.rule, s.before, s.after));
-            }
-            (qru, format!("sa:{etymon_word}"), steps)
-        }
+    let find = |index: &BTreeMap<String, String>| index.get(&key).cloned();
+    let (law, input, genitive) = match cl {
+        ClassicalLang::Latin => ("latin", None, find(&layer0.latin_genitives)),
+        ClassicalLang::Greek => ("greek", find(&layer0.greek_romanizations), None),
+        ClassicalLang::Sanskrit => ("sanskrit", find(&layer0.sanskrit_stems), None),
+    };
+    let input = input.as_deref().unwrap_or(etymon_word);
+    let adapted = adopt(cl.prefix(), input, genitive.as_deref(), None, pos);
+    let word = adapted.as_ref().map_or("", |a| a.ruthenian.as_str());
+    let qru = sanitize_to_ruthenian_ascii(word);
+    let genitive = match (cl, genitive) {
+        (ClassicalLang::Latin, form) => format!(" (gen={})", form.as_deref().unwrap_or("none")),
+        _ => String::new(),
+    };
+    let rule = adapted.as_ref().map_or("", |a| a.rule_applied.as_str());
+    let mut steps = vec![format!(
+        "adapt_{law}(§12.3 {rule}): {etymon_word}{genitive} -> {qru}"
+    )];
+    for s in adapted.into_iter().flat_map(|a| a.steps) {
+        steps.push(format!("{}: {} -> {}", s.rule, s.before, s.after));
     }
+    (qru, format!("{}:{etymon_word}", cl.prefix()), steps)
 }
 
 impl CompiledLexicon {
@@ -1744,12 +1719,22 @@ pub fn compile_lexicon(config: &CompileConfig) -> Result<CompiledLexicon, Compil
                                 entries.get(k).map_or(0, |e| e.gloss_support(&raw_word))
                             };
                             let best = candidates.iter().map(|k| support(k)).max().unwrap_or(0);
-                            matched_qru_keys.extend(
+                            let layer = |k: &EntryKey| entries.get(k).map(|e| e.provenance.layer);
+                            let first = candidates.iter().filter_map(|k| layer(k)).min();
+                            let (glossed, inherited): (Vec<_>, Vec<_>) = (
                                 candidates
-                                    .into_iter()
+                                    .iter()
                                     .filter(|k| best > 0 && support(k) == best)
-                                    .cloned(),
+                                    .collect(),
+                                candidates.iter().filter(|k| layer(k) == first).collect(),
                             );
+                            // No gloss decides: the one best sourced homonym takes the word.
+                            let chosen = if best > 0 || inherited.len() != 1 {
+                                glossed
+                            } else {
+                                inherited
+                            };
+                            matched_qru_keys.extend(chosen.into_iter().map(|k| (*k).clone()));
                         } else {
                             matched_qru_keys.extend(candidates.into_iter().cloned());
                         }

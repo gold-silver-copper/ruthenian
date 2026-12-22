@@ -62,6 +62,8 @@ pub mod ocs_doublet;
 pub mod phonetics;
 /// Vyvod rusinskoj formy iz praslavjanskoj po zvukovym zakonam (§2.6).
 pub mod psl;
+/// Kak slova drugih slavjanskih jazykov vhodjat v rusinskij jazyk.
+pub mod slavic;
 
 pub use commuting::{
     levenshtein_chars, normalize_cyrillic_for_compare, project_to_polish_approx,
@@ -73,8 +75,8 @@ pub use east_slavic_ortho::{
 };
 pub use grade::{GradeWord, YatSource, grade_words, yat_source};
 pub use loans::{
-    LoanAdaptation, LoanDeclension, LoanGender, adapt_greek, adapt_latin, adapt_modern_ipa,
-    adapt_sanskrit,
+    LoanAdaptation, LoanDeclension, LoanGender, adapt_german, adapt_greek, adapt_latin,
+    adapt_modern_ipa, adapt_sanskrit, adopt,
 };
 pub use ocs_doublet::{DoubletResult, generate_ocs_doublet, is_eligible_for_ocs_doublet};
 pub use phonetics::{PhonotacticReport, syllabify, validate_phonotactics};
