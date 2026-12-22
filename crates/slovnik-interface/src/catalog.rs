@@ -587,7 +587,7 @@ strings! {
     "article.cat_animate" => [np_sa(Oduszenyj, Masculine, Nominative, Plural, Cf), P("("), P("§2.1"), P(")")];
     "article.cat_marked" => [np_an(&[am(Otmitjenyj)], Citacija, Nominative, Plural, Cf), P("("), P("§2.1"), P(")")];
     "article.sections_count" => [np_n(Rozdil, Nominative, Plural, Cf), P(":"), Ph("n")];
-    "article.toc_title" => [np_n(Sdjerzzanije, Nominative, Singular, Cf)];
+    "article.toc_title" => [np_n(Sodjerzzanije, Nominative, Singular, Cf)];
     "article.inflect_link" => [vb(Izminitj, VerbForm::Infinitive, Cf)];
     "article.sound_laws_link" => [np_an(&[am(Zvukovyj)], Zakon, Nominative, Plural, Cf)];
     "article.categories" => [np_n(Kategorija, Nominative, Plural, Cf), P(":")];

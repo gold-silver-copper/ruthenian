@@ -73,8 +73,10 @@ pub fn hidden_stem(raw: &RawEntry, lemma: &str) -> Option<char> {
         .iter()
         .filter(|form| form.tags.iter().any(|t| t == "l-participle"))
         .find_map(|form| {
+            // `*orstlъ`: a stem in `-st` hides nothing but what the grammar knows (`rosti`).
             slovnik_phonology::normalize_psl(&form.form)
-                .strip_suffix("lъ")?
+                .strip_suffix("lъ")
+                .filter(|stem| !stem.ends_with("st"))?
                 .chars()
                 .last()
                 .filter(|c| matches!(c, 's' | 'd' | 't'))

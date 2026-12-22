@@ -273,7 +273,7 @@
 
 use crate::fallback::{ABSENT, UNREADABLE};
 use crate::grammar::{Gender, Number, Person};
-use crate::spelling::{Palatal, join, mutate_present_stem, palatalize};
+use crate::spelling::{Palatal, ends_with_hushing, join, mutate_present_stem, palatalize};
 
 /// Szestj klasov §7.3, nazvany po tomu, czto oni djelajut s osnovoj.
 ///
@@ -283,11 +283,13 @@ use crate::spelling::{Palatal, join, mutate_present_stem, palatalize};
 /// | 2 | `ova` → `uj` | `-ovatj` | pjervoje | `njegodovatj` → `njegoduj-` |
 /// | 3 | tjematiczeskij glasnyj otpadajet | `-nutj` | pjervoje | `dvinutj` → `dvin-` |
 /// | 4 | tjematiczeskij glasnyj otpadajet, pjervoje lico jedinstvjennogo czislogo mutirujet | mnogoslozznyje `-itj` | vtoroje | `govoritj` → `govor-` |
-/// | 5 | tjematiczeskij glasnyj otpadajet | mnogoslozznyje `-jetj` | vtoroje | `vidjetj` → `vid-` |
+/// | 5 | tjematiczeskij glasnyj otpadajet | mnogoslozznyje `-jetj`; `-atj` s znakom citaty po szipjaszczom i po `oj` | vtoroje | `vidjetj` → `vid-`, `djerzzatj'` → `djerzz-` |
 /// | 6 | tjematiczeskij glasnyj otpadajet, osnova mutirujet | `-atj` s znakom citaty | pjervoje | `pisatj'` → `pisz-` |
 ///
 /// Klas jest oprjedjeljen opjeracijej nad osnovoj, a nje okonczanijem
-/// infinitivogo: klasy 1 i 6 imitje oba `-atj`.
+/// infinitivogo: klasy 1, 5 i 6 imjat `-atj`. Znak citaty govorit, czto glasnyj otpadajet, a osnova
+/// govorit, kotoryj to jest glasnyj: po szipjaszczom i po `j` staroje `*ě` jest `a`, i `*dьržěti`,
+/// `*stojěti` jesut togo zze klasogo, czto `*viděti`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Class {
     /// Osnova jest sohranjena: `njesti` → `njes-`; po glasnom prisojedinjajet sja
@@ -300,7 +302,7 @@ pub(crate) enum Class {
     /// Tjematiczeskij glasnyj otpadajet, pjervoje lico jedinstvjennogo czislogo
     /// mutirujet: `govoritj` → `govor-`.
     Four,
-    /// Tjematiczeskij glasnyj otpadajet: `vidjetj` → `vid-`.
+    /// Tjematiczeskij glasnyj otpadajet: `vidjetj` → `vid-`, `djerzzatj'` → `djerzz-`.
     Five,
     /// Tjematiczeskij glasnyj otpadajet, osnova mutirujet v kazzdoj formi:
     /// `pisatj'` → `pisz-`.
@@ -342,6 +344,8 @@ pub enum Sti {
     D,
     /// `mjet-` → `mjesti`.
     T,
+    /// `rost-` → `rosti`: `t` otpadajet pjerjed `-ti`, i `s` jest svoj.
+    St,
 }
 
 impl TryFrom<char> for Sti {
@@ -474,6 +478,7 @@ const STI_DEFAULTS: &[(&str, Sti)] = &[
     ("klasti", Sti::D),
     ("pljesti", Sti::T),
     ("krasti", Sti::D),
+    ("rosti", Sti::St),
 ];
 
 /// Citatnyje formy glagolov so skrytym soglasnym osnovy (§7.3), bjez pristavok.
@@ -611,9 +616,10 @@ impl Verb {
                 })
                 .unwrap_or(Sti::S);
             let last = match c {
-                Sti::S => 's',
-                Sti::D => 'd',
-                Sti::T => 't',
+                Sti::S => "s",
+                Sti::D => "d",
+                Sti::T => "t",
+                Sti::St => "st",
             };
             let infinitive = format!("{base}{last}");
             return Some(Self {
@@ -649,7 +655,12 @@ impl Verb {
             Class::One
         } else if infinitive.ends_with('a') {
             // The one ending that cannot decide for itself; the mark decides.
-            if marked { Class::Six } else { Class::One }
+            let bare = &infinitive[..infinitive.len() - 1];
+            match marked {
+                false => Class::One,
+                true if ends_with_hushing(bare) || bare.ends_with("oj") => Class::Five,
+                true => Class::Six,
+            }
         } else {
             Class::One
         };
@@ -657,7 +668,11 @@ impl Verb {
             Class::One if ending == "ti" => infinitive.clone(),
             Class::One => format!("{stem}j"),
             Class::Two => format!("{}uj", stem.strip_suffix("ova").unwrap_or(stem)),
-            Class::Five => stem.strip_suffix("je").unwrap_or(stem).to_string(),
+            Class::Five => stem
+                .trim_end_matches('a')
+                .strip_suffix("je")
+                .unwrap_or(&stem[..stem.len() - 1])
+                .to_string(),
             Class::Three | Class::Four => stem[..stem.len() - 1].to_string(),
             Class::Six => mutate_present_stem(&stem[..stem.len() - 1]),
         };
@@ -1403,6 +1418,7 @@ pub fn present_passive_participle<'a>(word: impl Into<VerbLemma<'a>>) -> String 
 /// ```
 pub fn past_passive_participle<'a>(word: impl Into<VerbLemma<'a>>) -> String {
     present_or_passive(word, |v| match v.class {
+        Class::Five if v.infinitive.ends_with('a') => join(&v.infinitive, "n"),
         Class::Four | Class::Five if v.present.ends_with(['p', 'b', 'm', 'v']) => {
             join(&mutate_present_stem(&v.present), "jen")
         }

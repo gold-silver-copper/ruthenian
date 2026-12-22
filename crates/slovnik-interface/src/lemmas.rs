@@ -13,8 +13,8 @@ use ruthenian_core::{
 };
 use slovnik_ling::{Pos, compound, generate_word_family};
 use slovnik_phonology::{
-    DerivationTrace, adapt_greek, adapt_latin, adapt_modern_ipa, adapt_sanskrit, derive_psl,
-    generate_ocs_doublet,
+    DerivationTrace, adapt_greek, adapt_latin, adapt_modern_ipa, adapt_sanskrit, cited_neuter,
+    derive_psl, generate_ocs_doublet,
 };
 
 /// Czastj rjeczi objavljenogo slovogo intjerfjejsogo.
@@ -371,7 +371,7 @@ define_lemmas! {
     Dilitj: Verb = psl("*děliti");
     Opridilitj: Verb = psl("*oprěděliti");
     Trjebovatj: Verb = ocs("*terbovati");
-    Stojatj: Verb = psl("*stojati");
+    Stojatj: Verb = psl("*stojati") => Marked;
     Kazatj: Verb = psl("*kazati") => Marked;
     Mititj: Verb = psl("*mětiti");
     Pustitj: Verb = psl("*pustiti");
@@ -386,8 +386,8 @@ define_lemmas! {
     Klonitj: Verb = psl("*kloniti");
     Ravnitj: Verb = psl("*ravьniti");
     Gruzitj: Verb = psl("*gruziti");
-    Ljezzatj: Verb = psl("*ležati");
-    Sdjerzzatj: Verb = psl("*sъdьržati");
+    Ljezzatj: Verb = psl("*ležati") => Marked;
+    Djerzzatj: Verb = psl("*dьržati") => Marked;
     Znaczitj: Verb = psl("*značiti");
     Szipjetj: Verb = psl("*šipěti");
     Dokazatj: Verb = psl("*dokazati") => Marked;
@@ -543,7 +543,7 @@ define_lemmas! {
     Soglasovanije: Noun = aff(LemmaId::Soglasovatj, "-nije", Pos::Noun);
     Upravitj: Verb = aff(LemmaId::Pravitj, "u-", Pos::Verb);
     Upravljenije: Noun = aff(LemmaId::Upravitj, "-nije", Pos::Noun);
-    Podljezzatj: Verb = aff(LemmaId::Ljezzatj, "pod-", Pos::Verb);
+    Podljezzatj: Verb = aff(LemmaId::Ljezzatj, "pod-", Pos::Verb) => Marked;
     Podljezzaszczij: Adjective = part(LemmaId::Podljezzatj, ParticipleKind::PresentActive);
     Szipjaszczij: Adjective = part(LemmaId::Szipjetj, ParticipleKind::PresentActive);
     Naidjenyj: Adjective = part(LemmaId::Naidti, ParticipleKind::PastPassive);
@@ -582,7 +582,8 @@ define_lemmas! {
     Svidjetjelstvo: Noun = aff(LemmaId::Svidjetj, "-tjeljstvo", Pos::Noun);
     Dokazatjelstvo: Noun = aff(LemmaId::Dokazatj, "-tjeljstvo", Pos::Noun);
     Znaczenije: Noun = aff(LemmaId::Znaczitj, "-nije", Pos::Noun);
-    Sdjerzzanije: Noun = aff(LemmaId::Sdjerzzatj, "-nije", Pos::Noun);
+    Djerzzanije: Noun = aff(LemmaId::Djerzzatj, "-nije", Pos::Noun);
+    Sodjerzzanije: Noun = aff(LemmaId::Djerzzanije, "so-", Pos::Noun);
     Sovpadanije: Noun = aff(LemmaId::Sovpadatj, "-nije", Pos::Noun);
     Otricanije: Noun = aff(LemmaId::Otricatj, "-nije", Pos::Noun);
     Vyrazzenije: Noun = aff(LemmaId::Vyrazitj, "-nije", Pos::Noun);
@@ -742,16 +743,24 @@ fn apply_mark(raw: &str, pos: LemmaPos, mark: Mark) -> String {
     }
 }
 
+/// Vyvodit praslavjanskoje slovo iz formy, v jakoj ono stojit v slovarji.
+fn derive_cited(proto: &str, pos: LemmaPos) -> DerivationTrace {
+    match pos {
+        LemmaPos::Noun => derive_psl(&cited_neuter(proto)),
+        _ => derive_psl(proto),
+    }
+}
+
 /// Vyvodit odino slovo po jego pravilam i vozvraszczajet `ResolvedLemma`.
 pub fn resolve_lemma(id: LemmaId) -> ResolvedLemma {
     let sp = find_spec(id);
     let (base_form, psl_trace) = match sp.source {
         Source::Psl(proto) => {
-            let trace = derive_psl(proto);
+            let trace = derive_cited(proto, sp.pos);
             (trace.output.clone(), Some(trace))
         }
         Source::PslOcs(proto) => {
-            let trace = derive_psl(proto);
+            let trace = derive_cited(proto, sp.pos);
             let doublet = generate_ocs_doublet(&trace.output);
             assert!(
                 doublet.eligible,

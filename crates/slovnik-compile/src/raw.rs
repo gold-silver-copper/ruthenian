@@ -333,7 +333,8 @@ pub struct GrammaticalHints {
     /// The Ruthenian spelling of the stem that the genitive of a neuter in `-я` shows:
     /// `имени`, `теляти` give `imjen`, `tjeljat`.
     pub stem: Option<String>,
-    /// The present softens the root (`писать`, `пишут`), or it does not.
+    /// The present drops the theme vowel after a soft sound (`писать`, `пишут`; `держать`,
+    /// `держат`; `сеять`, `сеют`), or it does not.
     pub softened: u32,
     pub unsoftened: u32,
 }
@@ -378,19 +379,41 @@ impl GrammaticalHints {
     }
 }
 
-/// Whether an East Slavic verb in `-ать` builds its present on a softened root:
-/// `писать`, `пишут`, but `рвать`, `рвут`, `слышать`, `слышат`, `читать`,
-/// `читают`. Class 6 (§7.3) is exactly the first kind.
-fn softens_in_present(entry: &RawEntry) -> Option<bool> {
+/// Whether an East Slavic verb in `-ать` drops that vowel in the present and leaves a soft
+/// sound: `писать`, `пишут`; `слышать`, `слышат`; `стоять`, `стоят`; but `рвать`, `рвут`,
+/// `читать`, `читают`. These verbs are cited with the mark (§7.3).
+fn drops_theme_vowel(entry: &RawEntry) -> Option<bool> {
     let plain = |word: &str| -> String {
         word.chars()
             .filter(|c| !matches!(c, '\u{0300}' | '\u{0301}'))
             .collect()
     };
-    let infinitive = plain(&entry.word);
-    let stem = ["ать", "ати", "аць"]
+    let own_verb = |word: &str| -> String {
+        let word = plain(word);
+        let bare = word.strip_suffix("ся").or_else(|| word.strip_suffix("сь"));
+        bare.map_or(word.clone(), str::to_owned)
+    };
+    if entry.lang_code == "sla-pro" {
+        return drops_inherited_vowel(entry);
+    }
+    if entry.word.is_ascii()
+        || entry
+            .word
+            .chars()
+            .any(|c| ('\u{00e0}'..='\u{017f}').contains(&c))
+    {
+        return drops_vowel_in_latin_script(entry);
+    }
+    let infinitive = own_verb(&entry.word);
+    let after_a = ["ать", "ати", "аць"]
         .iter()
-        .find_map(|end| infinitive.strip_suffix(end))?;
+        .find_map(|end| infinitive.strip_suffix(end));
+    let after_j = ["ять", "яти", "яць"]
+        .iter()
+        .find_map(|end| infinitive.strip_suffix(end))
+        .filter(|stem| stem.ends_with(['а', 'е', 'є', 'и', 'і', 'о', 'у', 'я']));
+    let stem = after_a.or(after_j)?;
+    let is_soft = after_j.is_some() || stem.ends_with(['ж', 'ч', 'ш', 'щ', 'ј']);
     let present = entry.forms.iter().find(|f| {
         let has = |tag: &str| f.tags.iter().any(|t| t == tag);
         has("third-person")
@@ -399,7 +422,15 @@ fn softens_in_present(entry: &RawEntry) -> Option<bool> {
             && !f.form.contains(' ')
             && f.form.chars().count() > 2
     })?;
-    let present = plain(&present.form);
+    let present = own_verb(&present.form);
+    if is_soft {
+        let ending = present.strip_prefix(stem)?;
+        return match ending.trim_end_matches(['ь', 'ц']).trim_end_matches('т') {
+            "у" | "ю" | "а" | "я" | "е" => Some(true),
+            kept if kept.starts_with(['а', 'я']) => Some(false),
+            _ => None,
+        };
+    }
     let Some(own) = ["ут", "ют", "уть", "ють", "уць", "юць"]
         .iter()
         .find_map(|end| present.strip_suffix(end))
@@ -432,6 +463,55 @@ fn softens_in_present(entry: &RawEntry) -> Option<bool> {
     Some(softened)
 }
 
+/// The same question to Polish, Czech and Serbo-Croatian Latin, only after a soft sound: Czech
+/// and Polish moved many verbs like `czesać` to `-a-`, but `streszcza`, `leprša` keep an old one.
+/// Serbo-Croatian `nj`, `lj` are single letters, not a stem in `j`.
+fn drops_vowel_in_latin_script(entry: &RawEntry) -> Option<bool> {
+    let stem = match entry.lang_code.as_str() {
+        "pl" => entry.word.strip_suffix("ać"),
+        "cs" => entry.word.strip_suffix("at"),
+        "sh" => entry.word.strip_suffix("ati"),
+        _ => None,
+    }?;
+    if !["ż", "cz", "sz", "rz", "ž", "č", "š", "j"]
+        .iter()
+        .any(|soft| stem.ends_with(soft))
+        || stem.ends_with("nj")
+        || stem.ends_with("lj")
+    {
+        return None;
+    }
+    let present = entry.forms.iter().find(|f| {
+        let has = |tag: &str| f.tags.iter().any(|t| t == tag);
+        has("third-person") && has("singular") && (has("present") || has("future"))
+    })?;
+    match present.form.strip_prefix(stem)? {
+        "a" | "á" => Some(false),
+        "e" | "i" | "í" | "y" => Some(true),
+        _ => None,
+    }
+}
+
+/// The same question to a Proto-Slavic paradigm: `*běžati`, `*běžitь` and `*lajati`, `*lajetь`
+/// drop the vowel, `*slušati`, `*slušajetь` keeps it.
+fn drops_inherited_vowel(entry: &RawEntry) -> Option<bool> {
+    let word = slovnik_phonology::normalize_psl(&entry.word);
+    let stem = word
+        .trim_start_matches('*')
+        .strip_suffix("ati")
+        .filter(|stem| stem.ends_with(['ž', 'č', 'š', 'j']))?;
+    let present = entry.forms.iter().find(|f| {
+        let has = |tag: &str| f.tags.iter().any(|t| t == tag);
+        has("third-person") && has("singular") && has("present")
+    })?;
+    let present = slovnik_phonology::normalize_psl(present.form.split([' ', ',']).next()?);
+    let ending = present.trim_start_matches('*').strip_prefix(stem)?;
+    if ending.starts_with("aje") {
+        return Some(false);
+    }
+    ending.starts_with(['i', 'e']).then_some(true)
+}
+
 /// The stem behind a neuter in `*-ę`: `имя`, `имени`; `теля`, `теляти`; Polish `cielę`, `imię`.
 fn neuter_stem(entry: &RawEntry) -> Option<String> {
     let spell = |form: &str| crate::ortho::slavic_ortho_to_ruthenian(&entry.lang_code, form);
@@ -458,7 +538,7 @@ fn neuter_stem(entry: &RawEntry) -> Option<String> {
 pub fn extract_grammatical_hints(entry: &RawEntry, weight: u32) -> GrammaticalHints {
     let mut hints = GrammaticalHints::default();
     if canonical_pos(&entry.pos) == "verb" {
-        match softens_in_present(entry) {
+        match drops_theme_vowel(entry) {
             Some(true) => hints.softened = weight,
             Some(false) => hints.unsoftened = weight,
             None => {}
@@ -630,5 +710,56 @@ mod tests {
         assert!(is_inflectional_form_of_entry(&entry));
         entry.senses.clear();
         assert!(is_inflectional_form_of_entry(&entry));
+    }
+}
+
+#[cfg(test)]
+mod theme_vowel_tests {
+    use super::*;
+
+    #[test]
+    fn a_verb_that_drops_its_theme_vowel_after_a_soft_sound_is_marked() {
+        for (code, infinitive, plural, marked) in [
+            ("ru", "писа́ть", "пи́шут", Some(true)),
+            ("ru", "держа́ть", "де́ржат", Some(true)),
+            ("uk", "лежа́ти", "лежа́ть", Some(true)),
+            ("ru", "боя́ться", "боя́тся", Some(true)),
+            ("uk", "стоя́ти", "стоя́ть", Some(true)),
+            ("ru", "се́ять", "се́ют", Some(true)),
+            ("ru", "слу́шать", "слу́шают", Some(false)),
+            ("ru", "влия́ть", "влия́ют", Some(false)),
+            ("ru", "рвать", "рвут", Some(false)),
+            ("ru", "жать", "жмут", None),
+            ("sh", "причати", "причају", Some(false)),
+            ("sh", "држати", "држе", Some(true)),
+            ("sh", "стојати", "стоје", Some(true)),
+            ("ru", "бежа́ть", "бегу́т", None),
+            ("ru", "гуля́ть", "гуля́ют", None),
+        ] {
+            let entry: RawEntry = serde_json::from_value(serde_json::json!({
+                "word": infinitive,
+                "pos": "verb",
+                "lang_code": code,
+                "forms": [{ "form": plural, "tags": ["present", "third-person", "plural"] }],
+            }))
+            .unwrap();
+            assert_eq!(drops_theme_vowel(&entry), marked, "{infinitive}");
+        }
+        for (code, infinitive, singular, marked) in [
+            ("pl", "streszczać", "streszcza", Some(false)),
+            ("pl", "obciążać", "obciąża", Some(false)),
+            ("sh", "lajati", "laje", Some(true)),
+            ("cs", "načesat", "načesá", None),
+            ("sh", "napinjati", "napinje", None),
+        ] {
+            let entry: RawEntry = serde_json::from_value(serde_json::json!({
+                "word": infinitive,
+                "pos": "verb",
+                "lang_code": code,
+                "forms": [{ "form": singular, "tags": ["present", "third-person", "singular"] }],
+            }))
+            .unwrap();
+            assert_eq!(drops_theme_vowel(&entry), marked, "{infinitive}");
+        }
     }
 }
