@@ -390,9 +390,8 @@ fn lawful_orz_root(
     })
 }
 
-/// A word shows the root consonant its nearest inherited relative shows (§7.3): `числить` has the
-/// root of `czitslo`, `известный` that of `vjedstj'`, `маслобойня` that of `mazslo`. Verbs say
-/// nothing here: `вести` is no relative of `весть`. Where a verb has a root in `s` itself, the
+/// A word shows the root consonant its nearest inherited relative shows (§7.3): `известный` has the
+/// root of `vjedstj'`, `пристрастие` that of `stradstj'`. Verbs say nothing here: `вести` is no relative of `весть`. Where a verb has a root in `s` itself, the
 /// letters do not tell the two roots apart: `пастырь` is from `pasti`, not from `padstj'`.
 fn lawful_root(
     lang: &str,
@@ -418,8 +417,8 @@ fn lawful_root(
             .into_iter()
             .filter_map(|word| {
                 let word = word.to_lowercase();
-                // `stradst`: before `st`, `sl` stands the consonant the sources lost.
-                let at = ["st", "sl"].iter().find_map(|seam| word.find(seam))?;
+                // `stradst`: before `st` stands the consonant the sources lost.
+                let at = word.find("st")?;
                 let head = word.get(..at)?.strip_suffix(['d', 't', 'z'])?;
                 Some((
                     format!("{head}{}", word.get(at..at + 2)?),
@@ -435,7 +434,7 @@ fn lawful_root(
         if own_s(plain) {
             return None;
         }
-        // The prefix is spelled one way too: `исчислять` is `izczitsljatj`.
+        // The prefix is spelled one way too: `исповедь` and `izpovjedstj`.
         let before = spelled.get(..at)?;
         let read = slavic_ortho_to_ruthenian(lang, spelling);
         let before = match before.to_lowercase() == read && before.len() == prefix.len() {

@@ -127,9 +127,9 @@ pub fn rooted_infinitive(
     }
 }
 
-/// An inherited noun with the root its suffix `*-tь`, `*-slo`, `*-sla` hides (§7.3). Its own page
+/// An inherited noun with the root its suffix `*-tь` hides (§7.3). Its own page
 /// names the relative that shows it: `*strastь` is from `*stradati`, `*mastь` from `*mazati`,
-/// `*veslo` from `*vezti`, `*volstь` from `*volsti` with `*voldlъ`. A bare root counts only when it
+/// `*volstь` from `*volsti` with `*voldlъ`. A bare root counts only when it
 /// is long enough to be no accident: `*sold-`, but not `*myd-` for `*myslь`. A prefixed noun
 /// follows its base in `nouns`: `*napastь`, `*pastь`.
 pub fn rooted_noun(
@@ -145,10 +145,9 @@ pub fn rooted_noun(
     if of_base.is_some() {
         return of_base;
     }
-    let (base, suffix) = ["stь", "slo", "sla"]
-        .iter()
-        .find_map(|end| Some((proto.strip_suffix(end)?, *end)))
-        .filter(|(base, _)| !base.ends_with('o'))?;
+    let base = proto
+        .strip_suffix("stь")
+        .filter(|base| !base.ends_with('o'))?;
     let text = raw.etymology_text.as_deref().unwrap_or_default();
     let named = raw
         .etymology_templates
@@ -185,15 +184,16 @@ pub fn rooted_noun(
                     .filter(|_| rest.len() > 1 && whole || word.chars().count() >= 4)
             })
     })?;
-    match (shown, suffix) {
-        ("s", _) => None,
-        ("z", "stь") => Some(format!("{base}ztь")),
-        _ => Some(format!("{base}{shown}{suffix}")),
+    // The law of the infinitive: `-stь` after `d`, `t`, `b`, `-tь` after another consonant.
+    match shown {
+        "s" => None,
+        "z" => Some(format!("{base}ztь")),
+        _ => Some(format!("{base}{shown}stь")),
     }
 }
 
-/// An inherited word made from such a noun keeps its root: `*čisliti` from `*čislo` is
-/// `czitslitj`. `*pastyřь` may be from `*pasti`, "graze", so the letters decide nothing there.
+/// An inherited word made from such a noun keeps its root: `*strastьnъ` from `*strastь` is
+/// `stradstn`. `*pastyřь` may be from `*pasti`, "graze", so the letters decide nothing there.
 pub fn rooted_derivative(
     proto: &str,
     roots: &Roots,
