@@ -512,29 +512,6 @@ fn cite_noun(mut word: String, gender: Gender, declension: u8, animate: bool) ->
     word
 }
 
-/// Osnova na `l` pjerjed suffiksom, izze jest imjel `ь` v naczali (`*-ьnъ`, `*-ьnikъ`, `*-ьskъ`,
-/// `*-ьstvo`, `*-ьcь`): tot `ь` jest umjagczil `l`, i mjagkostj ostajet: `djelo` → `djeljnyj`,
-/// `sjelo` → `sjeljskij`. `-ka` jest `*-ъka` i nje mjagczit: `palka`. Glagoljnoje `-nu-` jest
-/// `*-nǫ-`, bjez `ь`. `polnyj` jest `*pьlnъ`: tam suffiksa njet.
-///
-/// ```
-/// use slovnik_ling::before_front_jer;
-/// assert_eq!(before_front_jer("djel", "nyj"), "djelj");
-/// assert_eq!(before_front_jer("sjel", "sk"), "sjelj");
-/// assert_eq!(before_front_jer("pal", "ka"), "pal");
-/// assert_eq!(before_front_jer("dom", "nyj"), "dom");
-/// ```
-pub fn before_front_jer(stem: &str, suffix: &str) -> String {
-    let front = !suffix.starts_with("nu")
-        && ["n", "sk", "stv", "c"]
-            .iter()
-            .any(|s| suffix.starts_with(s));
-    match front && stem.ends_with('l') {
-        true => format!("{stem}j"),
-        false => stem.to_owned(),
-    }
-}
-
 /// Ot glagola s osnovoj na soglasnyj (`pjekti`, `vjesti`, `idti`):
 ///
 /// - pjerjed pjerjednym glasnym korjenj prinimajet pjervuju palatalizaciju
@@ -629,7 +606,7 @@ fn suffix_word(s: &str, source: Pos, target: Pos, suffix: &str) -> (String, Vec<
             _ => s.to_owned(),
         }
     };
-    let soft = before_front_jer(&base, suffix);
+    let soft = ruthenian_orthography::before_front_jer(&base, suffix);
     note(&mut changes, "front_jer", &base, &soft);
     let mut seam = |stem: &str, ending: &str| {
         let word = join(stem, ending);
@@ -1023,6 +1000,9 @@ fn cuts_letter(before: &str, after: &str) -> bool {
 /// Ona takzze probujet korjenj, skryt pjervoj palatalizacijej (`cz` ot `k` ili
 /// `c`, `zz` ot `g`, `sz` ot `h`).
 ///
+/// Osnova na `lj` pjerjed suffiksom s bylym `ь` mozzet imjetj korjenj na `l`: `kriljnyj` jest
+/// `kril` + `nyj`.
+///
 /// Ostatok po korjenji jest dopustim, jesli on jest:
 ///
 /// - pustaja stroka;
@@ -1063,6 +1043,12 @@ pub fn segment_slavic_word(word: &str, known_roots: &BTreeSet<String>) -> Option
                 if let Some(b) = base.strip_suffix(to) {
                     roots.insert(format!("{b}{from}"));
                 }
+            }
+            // `kriljnyj` is `kril` + `nyj`: the suffix has softened the `l`.
+            if let Some(hard) = base.strip_suffix('j')
+                && ruthenian_orthography::before_front_jer(hard, suffix) == base
+            {
+                roots.insert(hard.to_owned());
             }
             for root in roots {
                 if !known_roots.contains(&root) {
@@ -1289,6 +1275,15 @@ mod tests {
             assert_eq!(compound(l, r), w);
         }
     }
+    #[test]
+    fn segments_undo_the_front_jer() {
+        let roots = BTreeSet::from(["kril".to_owned(), "poln".to_owned()]);
+        let root = |w: &str| segment_slavic_word(w, &roots).map(|s| s.root);
+        assert_eq!(root("kriljnyj").as_deref(), Some("kril"));
+        assert_eq!(root("polnyj").as_deref(), Some("poln"));
+        assert_eq!(root("kriljka"), None);
+    }
+
     #[test]
     fn segments() {
         let roots = BTreeSet::from(["uk".into(), "dom".into(), "domn".into()]);

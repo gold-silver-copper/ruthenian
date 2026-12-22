@@ -140,6 +140,7 @@
 //!   paradigmy. Podvizznyh shemov nje jest nikogda. Sjej modulj udarjenijego nje czitajet i nje
 //!   hranit.
 
+use ruthenian_orthography::before_front_jer;
 use std::sync::OnceLock;
 
 use serde::{Deserialize, Serialize};
@@ -1465,7 +1466,11 @@ pub fn adapt_german(lemma: &str, pos: &str) -> LoanAdaptation {
     if !sanitized.chars().any(|c| c.is_ascii_alphabetic()) {
         return LoanAdaptation::unadaptable(lemma, "de", "German: unadaptable input");
     }
-    let ruthenian = finish(&format!("{sanitized}{suffix}"), pos, &mut steps);
+    let ruthenian = finish(
+        &format!("{}{suffix}", before_front_jer(&sanitized, suffix)),
+        pos,
+        &mut steps,
+    );
     if !suffix.is_empty() {
         steps.push(DerivationStep {
             rule: format!("de_{pos}_to_{suffix}"),
@@ -1779,7 +1784,7 @@ pub fn adapt_modern_ipa(ipa: &str, spelling: &str, pos: &str) -> LoanAdaptation 
         } else {
             "nyj"
         };
-        let after = format!("{sanitized}{suffix}");
+        let after = format!("{}{suffix}", before_front_jer(&sanitized, suffix));
         steps.push(DerivationStep {
             rule: format!("modern_adjective_to_{suffix}"),
             before: sanitized,
