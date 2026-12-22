@@ -56,7 +56,7 @@ fn a_tree_becomes_a_sentence() {
         ),
         (
             "(i (! (hranitj (slovo (izze (znatj _ty izze))))) (! (kakov (zz _ty) igriv)))",
-            "Hrani slovo, jezze znajesz, i budj igriva.",
+            "Hrani slovo, jegozze znajesz, i budj igriva.",
         ),
         // Tjema i fokus.
         (
