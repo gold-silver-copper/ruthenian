@@ -493,7 +493,7 @@ pub fn render_phrase(parts: &[Part]) -> String {
                     PronKind::Who => who(case),
                     PronKind::What => what(case),
                     PronKind::NegWhat => format!("ni{}", what(case)),
-                    PronKind::Relative => relative(case, number, gender),
+                    PronKind::Relative => relative(case, number, gender, animacy),
                     PronKind::Possessive(p, pn, pg) => {
                         possessive(p, pn, pg, case, number, gender, animacy)
                     }

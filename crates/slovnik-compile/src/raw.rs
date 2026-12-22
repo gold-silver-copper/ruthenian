@@ -504,6 +504,52 @@ fn third_plural(entry: &RawEntry) -> Option<String> {
     Some(form.form.clone())
 }
 
+/// Whether the `i` of a Polish noun in `-ia` is a vowel: a loan has `-ii` in the genitive
+/// (`fotografii`), and a word with a soft consonant has one `i` (`kuchni`).
+pub fn has_vowel_before_a(entry: &RawEntry) -> bool {
+    entry.lang_code == "pl"
+        && entry.word.strip_suffix('a').is_some_and(|stem| {
+            stem.ends_with('i')
+                && entry.forms.iter().any(|f| {
+                    f.tags.iter().any(|t| t == "genitive")
+                        && f.tags.iter().any(|t| t == "singular")
+                        && f.form.strip_suffix('i') == Some(stem)
+                })
+                && !entry.word.starts_with('-')
+        })
+}
+
+/// Whether a Polish verb in a labial and `-iać` is a derived imperfective: `wyrabiać`, `wyrabia`,
+/// but `wiać`, `wieje`.
+pub fn is_labial_iterative(entry: &RawEntry) -> bool {
+    entry.lang_code == "pl"
+        && entry.word.strip_suffix('ć').is_some_and(|present| {
+            ["bia", "pia", "wia", "mia", "fia"]
+                .iter()
+                .any(|end| present.ends_with(end))
+                && entry
+                    .forms
+                    .iter()
+                    .any(|f| f.form == present && f.tags.iter().any(|t| t == "third-person"))
+        })
+}
+
+/// Whether the `у` of Ukrainian `-увати` belongs to the root: `забувати`, `забуває` from `бути`,
+/// but `купувати`, `купує`.
+pub fn keeps_uva(entry: &RawEntry) -> bool {
+    let word = entry.word.strip_suffix("ся").unwrap_or(&entry.word);
+    entry.lang_code == "uk"
+        && word.strip_suffix("увати").is_some_and(|stem| {
+            entry.forms.iter().any(|f| {
+                f.tags.iter().any(|t| t == "third-person")
+                    && f.form
+                        .replace('\u{301}', "")
+                        .strip_prefix(stem)
+                        .is_some_and(|rest| rest.starts_with("уває") || rest.starts_with("увають"))
+            })
+        })
+}
+
 /// Whether the present of a verb in `-евать` has `-uj-` in place of `-ev-`: `воевать`, `воюют`;
 /// `*pľьvati`, `*pľujetь`. `успевать`, `успевают` keeps it.
 pub fn contracts_to_uj(entry: &RawEntry) -> bool {
@@ -565,6 +611,12 @@ fn drops_theme_vowel(entry: &RawEntry) -> Option<bool> {
         let bare = present.trim_end_matches(['ь', 'ц', 'т']);
         return if present.starts_with(kept) && bare.ends_with('ю') {
             Some(false)
+        } else if kept
+            .strip_suffix("ере")
+            .is_some_and(|root| bare == format!("{root}ру"))
+        {
+            // `тереть`, `трут`: the root is `*ter-`, and the vowel of pleophony drops.
+            Some(true)
         } else {
             bare.ends_with(['я', 'а']).then_some(true)
         };
@@ -633,6 +685,8 @@ fn drops_vowel_in_latin_script(entry: &RawEntry) -> Option<bool> {
             has("third-person") && has("singular") && (has("present") || has("future"))
         })?;
         return match present.form.strip_prefix(stem)? {
+            // `trzeć`, `trze` from `*terti`, but `umieć`, `umie`.
+            "e" if stem.ends_with("rz") => Some(true),
             "eje" | "e" => Some(false),
             "" | "i" | "y" => Some(true),
             _ => None,
@@ -953,7 +1007,7 @@ mod theme_vowel_tests {
             ("ru", "красне́ть", "красне́ют", Some(false)),
             ("uk", "черво́ніти", "черво́ніють", Some(false)),
             ("ru", "хоте́ть", "хотя́т", Some(true)),
-            ("ru", "тере́ть", "трут", None),
+            ("ru", "тере́ть", "трут", Some(true)),
             ("cs", "vidět", "vidí", Some(true)),
             ("cs", "umět", "umějí", Some(false)),
         ] {
@@ -1025,5 +1079,26 @@ mod theme_vowel_tests {
             .unwrap();
             assert_eq!(proto_pos(&entry), pos, "{word}");
         }
+    }
+
+    #[test]
+    fn the_forms_of_a_polish_word_show_its_i() {
+        let entry = |word: &str, form: &str, tags: [&str; 2]| -> RawEntry {
+            serde_json::from_value(serde_json::json!({
+                "word": word, "pos": "noun", "lang_code": "pl",
+                "forms": [{ "form": form, "tags": tags }],
+            }))
+            .unwrap()
+        };
+        let genitive = ["genitive", "singular"];
+        assert!(has_vowel_before_a(&entry(
+            "fotografia",
+            "fotografii",
+            genitive
+        )));
+        assert!(!has_vowel_before_a(&entry("kuchnia", "kuchni", genitive)));
+        let present = ["third-person", "present"];
+        assert!(is_labial_iterative(&entry("wyrabiać", "wyrabia", present)));
+        assert!(!is_labial_iterative(&entry("wiać", "wieje", present)));
     }
 }

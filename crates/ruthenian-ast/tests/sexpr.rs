@@ -56,11 +56,11 @@ fn a_tree_becomes_a_sentence() {
         ),
         (
             "(i (! (hranitj (slovo (izze (znatj _ty izze))))) (! (kakov (zz _ty) igriv)))",
-            "Hrani slovo, jegazze znajesz, i budj igriva.",
+            "Hrani slovo, jezze znajesz, i budj igriva.",
         ),
         (
             "(! (davatj (komu ja) (vyvod (izze (mogti/g _ja (inf (provjeritj izze)))))))",
-            "Davaj mi vyvod, jegazze mogu provjeritj.",
+            "Davaj mi vyvod, izze mogu provjeritj.",
         ),
         (
             "(zzitj smysl (v (a-nje drjevo spisok)))",
@@ -97,7 +97,7 @@ fn a_tree_becomes_a_sentence() {
         ),
         (
             "(! (iskatj' (zakon odin) (v (drjevo odin))))",
-            "Iskczi odin zakon v odinom drjevi.",
+            "Iszczi odin zakon v odinom drjevi.",
         ),
         // Tjema i fokus.
         (
@@ -112,7 +112,7 @@ fn a_tree_becomes_a_sentence() {
         ("(! (nje (pouczatj ja)))", "Nje pouczaj mjenjego."),
         (
             "(! (iskatj' (zakon moj) (djelaja (czitatj (mn slovo)))))",
-            "Iskczi moj zakon, czitaja slova.",
+            "Iszczi moj zakon, czitaja slova.",
         ),
         (
             "(! (provjeritj (li (hranitj slovo smysl))))",

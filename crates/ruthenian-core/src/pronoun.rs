@@ -818,20 +818,31 @@ const RELATIVE_BASES: [[&str; Gender::ALL.len()]; Number::ALL.len()] =
 /// | dvojstvjennoje | `jazze` | `izze` | `izze` |
 /// | mnozzestvjennoje | `izze` | `jazze` | `jazze` |
 ///
-/// Zvatjeljnyj padjezz jest ravnyj imjenitjeljnomu. V kosvjennyh padjezzah
+/// Zvatjeljnyj padjezz jest ravnyj imjenitjeljnomu, i vinitjeljnyj njeoduszevljennogo slovogo
+/// tozze, kak u samogo slovogo: `to, jezze proszu`. V kosvjennyh padjezzah
 /// k formi trjetjego licogo (§5.1) sja pribavljajet `-zze`.
 ///
 /// ```
-/// use ruthenian_core::{relative, Case, Gender, Number};
-/// use Gender::Masculine as M;
+/// use ruthenian_core::{relative, Animacy::{Animate, Inanimate}, Case, Gender, Number};
+/// use Gender::{Masculine as M, Neuter};
 ///
-/// assert_eq!(relative(Case::Nominative, Number::Singular, M), "izze");
-/// assert_eq!(relative(Case::Accusative, Number::Singular, M), "jegazze");
-/// assert_eq!(relative(Case::Genitive, Number::Singular, M), "jegozze");
-/// assert_eq!(relative(Case::Dative, Number::Singular, M), "jemuzze");
+/// assert_eq!(relative(Case::Nominative, Number::Singular, M, Animate), "izze");
+/// assert_eq!(relative(Case::Accusative, Number::Singular, M, Animate), "jegazze");
+/// assert_eq!(relative(Case::Accusative, Number::Singular, M, Inanimate), "izze");
+/// assert_eq!(relative(Case::Accusative, Number::Singular, Neuter, Inanimate), "jezze");
+/// assert_eq!(relative(Case::Genitive, Number::Singular, M, Animate), "jegozze");
+/// assert_eq!(relative(Case::Dative, Number::Singular, M, Animate), "jemuzze");
 /// ```
-pub fn relative(case: Case, number: Number, gender: Gender) -> String {
+pub fn relative(case: Case, number: Number, gender: Gender, animacy: Animacy) -> String {
+    // The accusative of the noun it stands for (§3.7): only a feminine singular has its own.
+    let own = match number {
+        Number::Singular if gender == Gender::Feminine => true,
+        Number::Singular => gender == Gender::Masculine && animacy == Animacy::Animate,
+        Number::Dual => false,
+        Number::Plural => animacy == Animacy::Animate,
+    };
     let base = match case {
+        Case::Accusative if !own => RELATIVE_BASES[number as usize][gender as usize].to_string(),
         Case::Nominative | Case::Vocative => {
             RELATIVE_BASES[number as usize][gender as usize].to_string()
         }

@@ -449,8 +449,8 @@ fn totality_no_panic() {
                     for animacy in Animacy::ALL {
                         assert!(!pronominal(s, case, number, gender, animacy).is_empty());
                     }
-                    assert!(!relative(case, number, gender).is_empty());
                     for animacy in Animacy::ALL {
+                        assert!(!relative(case, number, gender, animacy).is_empty());
                         assert!(!that(case, number, gender, animacy).is_empty());
                         assert!(!this(case, number, gender, animacy).is_empty());
                     }

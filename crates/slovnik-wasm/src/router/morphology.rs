@@ -164,12 +164,14 @@ pub(super) fn pronouns(
             | "svoj"
             | "nasz"
             | "vasz"
+            | "relative"
             | "whose"
             | "which"
             | "what_kind" => {
                 for a in Animacy::ALL {
                     let form = match kind {
                         "this" => this(c, n, g, a),
+                        "relative" => relative(c, n, g, a),
                         "that" => that(c, n, g, a),
                         "possessive" => possessive(p, Number::Singular, g, c, n, g, a),
                         "short_possessive" => short_possessive(p, Number::Singular, g, c, n, g, a),
@@ -215,7 +217,6 @@ pub(super) fn pronouns(
             }
             "who" => who(c),
             "what" => what(c),
-            "relative" => relative(c, n, g),
             _ => return Err(format!("invalid pronoun kind: {kind}")),
         };
         paradigm.push(json!({"case":label(c),"form":form}));
