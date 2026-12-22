@@ -600,6 +600,10 @@ fn international_verb_stem(stem: &str) -> String {
 
 fn slavic_infinitive(lang: &str, form: &str) -> String {
     if lang == "uk" {
+        // The second suffix of `-ovuvaty` marks the imperfective: it is `-yva-`.
+        if let Some(stem) = form.strip_suffix("ovuvaty") {
+            return format!("{}ovyvatj", international_verb_stem(stem));
+        }
         if let Some(stem) = form.strip_suffix("uvaty") {
             return format!("{}ovatj", international_verb_stem(stem));
         }
@@ -878,6 +882,8 @@ mod tests {
     fn fallback_verbs_normalize_infinitives_before_reflexives() {
         for (lang, word, expected) in [
             ("uk", "акцентувати", "akcjentovatj"),
+            ("uk", "організовувати", "organizovyvatj"),
+            ("uk", "роз'ясовуватися", "roz'jasovyvatjsja"),
             ("uk", "amerykanizuvaty", "amjerikanizovatj"),
             ("uk", "dokuczyty", "dokuczitj"),
             ("uk", "blagoslovljaty", "blagoslovljatj"),
