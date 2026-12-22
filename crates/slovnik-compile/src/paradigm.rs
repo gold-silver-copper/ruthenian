@@ -2,6 +2,8 @@
 //! and PCFP (`compute_pcfp`) paradigm table extraction for Ruthenian vs
 //! real Wiktionary Russian, Ukrainian, and Polish noun paradigms.
 
+use std::collections::BTreeMap;
+
 use ruthenian_core::{
     Animacy, Case, Gender, Number, Person, adjective, comparative, fallback, imperative,
     infinitive, l_participle, noun, past_active_participle, past_gerund, past_passive_participle,
@@ -79,8 +81,24 @@ pub fn root_consonant(raw: &RawEntry) -> Option<&'static str> {
 }
 
 /// The consonants the inherited infinitives in `*-sti` show, by infinitive: `*krasti` has `d`,
-/// `*pasti`, "graze" and "fall", has both `s` and `d`.
-pub type Roots = std::collections::BTreeMap<String, std::collections::BTreeSet<&'static str>>;
+/// `*pasti` has `s` with the meaning "graze" and `d` with the meaning "fall".
+pub type Roots = BTreeMap<String, BTreeMap<&'static str, String>>;
+
+/// The prefixes of inherited words.
+const PREFIXES: [&str; 20] = [
+    "bez", "u", "na", "za", "po", "vy", "vъ", "sъ", "ob", "o", "otъ", "ot", "orz", "jьz", "per",
+    "pro", "pri", "do", "podъ", "vъz",
+];
+
+/// The first meaning of a page.
+pub fn first_meaning(raw: &RawEntry) -> String {
+    let gloss = raw.senses.iter().find_map(|sense| sense.glosses.first());
+    gloss
+        .and_then(|gloss| gloss.split([',', ';', '(']).next())
+        .unwrap_or_default()
+        .trim()
+        .to_owned()
+}
 
 /// An inherited infinitive with its root (§7.3): `*pasti` with `*padlъ` is `padsti`, with `*paslъ`
 /// it is `pasti`. A prefixed verb without a participle has the root of its base, if the base has
@@ -91,10 +109,6 @@ pub fn rooted_infinitive(
     infinitive: String,
     roots: &Roots,
 ) -> String {
-    const PREFIXES: [&str; 19] = [
-        "u", "na", "za", "po", "vy", "vъ", "sъ", "ob", "o", "otъ", "ot", "orz", "jьz", "per",
-        "pro", "pri", "do", "podъ", "vъz",
-    ];
     let Some(base) = infinitive.strip_suffix("sti") else {
         return infinitive;
     };
@@ -103,13 +117,78 @@ pub fn rooted_infinitive(
         let shown = PREFIXES
             .iter()
             .find_map(|prefix| roots.get(word.strip_prefix(prefix)?))?;
-        shown.first().copied().filter(|_| shown.len() == 1)
+        shown.keys().next().copied().filter(|_| shown.len() == 1)
     };
     match own.or_else(inherited) {
         Some(last) if !matches!(last, "s" | "z") => {
             ruthenian_core::verb::citation(&format!("{base}{last}"))
         }
         _ => infinitive,
+    }
+}
+
+/// An inherited noun with the root its suffix `*-tь`, `*-slo`, `*-sla` hides (§7.3). Its own page
+/// names the relative that shows it: `*strastь` is from `*stradati`, `*mastь` from `*mazati`,
+/// `*veslo` from `*vezti`, `*volstь` from `*volsti` with `*voldlъ`. A bare root counts only when it
+/// is long enough to be no accident: `*sold-`, but not `*myd-` for `*myslь`. A prefixed noun
+/// follows its base in `nouns`: `*napastь`, `*pastь`.
+pub fn rooted_noun(
+    raw: &RawEntry,
+    proto: &str,
+    roots: &Roots,
+    nouns: &BTreeMap<String, String>,
+) -> Option<String> {
+    let of_base = PREFIXES.iter().find_map(|prefix| {
+        let base = nouns.get(proto.strip_prefix(prefix)?)?;
+        Some(format!("{prefix}{base}"))
+    });
+    if of_base.is_some() {
+        return of_base;
+    }
+    let (base, suffix) = ["stь", "slo", "sla"]
+        .iter()
+        .find_map(|end| Some((proto.strip_suffix(end)?, *end)))
+        .filter(|(base, _)| !base.ends_with('o'))?;
+    let text = raw.etymology_text.as_deref().unwrap_or_default();
+    let named = raw
+        .etymology_templates
+        .iter()
+        .flat_map(|t| t.args.keys().filter_map(|key| t.arg_str(key)))
+        .chain(text.split([' ', ',', '(', ')', '.', ';', ':']))
+        .filter(|word| word.starts_with('*'))
+        .map(slovnik_phonology::normalize_psl)
+        // An Indo-European form, `*tetḱ-`, has letters no Slavic word has.
+        .filter(|word| {
+            let word = word.trim_end_matches('-');
+            word.chars()
+                .all(|c| c.is_ascii_lowercase() || "čšžěęǫьъľňřťď".contains(c))
+        });
+    let shown = named.into_iter().find_map(|word| {
+        let whole = !word.ends_with('-');
+        let word = word.trim_end_matches('-');
+        // `*zavistь` is `*za-` and `*viděti`: the base may stand after a prefix.
+        (0..base.len())
+            .filter(|at| base.is_char_boundary(*at))
+            .filter_map(|at| base.get(at..))
+            .filter(|tail| tail.chars().count() >= 2)
+            .find_map(|tail| {
+                let rest = word.strip_prefix(tail)?;
+                if let Some(roots) = roots.get(word).filter(|_| rest == "sti") {
+                    return roots
+                        .iter()
+                        .find(|(_, meaning)| roots.len() == 1 || text.contains(meaning.as_str()))
+                        .map(|(last, _)| *last);
+                }
+                ["d", "t", "z", "b"]
+                    .into_iter()
+                    .find(|last| rest.starts_with(last))
+                    .filter(|_| rest.len() > 1 && whole || word.chars().count() >= 4)
+            })
+    })?;
+    match (shown, suffix) {
+        ("s", _) => None,
+        ("z", "stь") => Some(format!("{base}ztь")),
+        _ => Some(format!("{base}{shown}{suffix}")),
     }
 }
 

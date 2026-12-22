@@ -425,6 +425,7 @@ pub fn run_layer1(
         })
     };
     // A base may stand after its prefixed verb, so the roots are read first.
+    let mut pages = Vec::new();
     for line in BufReader::new(open()?).lines().map_while(Result::ok) {
         let Ok(raw) = serde_json::from_str::<RawEntry>(&line) else {
             continue;
@@ -432,8 +433,18 @@ pub fn run_layer1(
         if let Some(last) = crate::paradigm::root_consonant(&raw) {
             let word = normalize_psl(&raw.word);
             if word.ends_with("sti") {
-                out.roots.entry(word).or_default().insert(last);
+                let meaning = crate::paradigm::first_meaning(&raw);
+                out.roots.entry(word).or_default().insert(last, meaning);
             }
+        }
+        pages.push(raw);
+    }
+    let mut nouns = BTreeMap::new();
+    for raw in pages {
+        let word = normalize_psl(&raw.word);
+        let own = crate::paradigm::rooted_noun(&raw, &word, &out.roots, &BTreeMap::new());
+        if let Some(own) = own.filter(|_| raw.pos == "noun") {
+            nouns.insert(word, own);
         }
     }
     let file = open()?;
@@ -490,6 +501,10 @@ pub fn run_layer1(
                 trace
             }
             None => match levelled_infinitive(&psl_norm, &raw.forms)
+                .or_else(|| {
+                    let noun = pos == "noun";
+                    noun.then(|| crate::paradigm::rooted_noun(&raw, &psl_norm, &out.roots, &nouns))?
+                })
                 .or_else(|| {
                     let noun = pos == "noun";
                     noun.then(|| {
