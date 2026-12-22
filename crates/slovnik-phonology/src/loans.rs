@@ -469,7 +469,7 @@ fn strip_latin_diacritics(s: &str) -> String {
 /// Zvukovyje pravila dlja latinskogo slovogo (§12.3): latinskoje pisjmo sja stanovit rusinskije
 /// bukvy.
 ///
-/// `ae`, `oe` → `e`; `qu` → `kv`; `ph` → `f`; `th` → `t`; `ch` → `h`; `rh` → `r`; `x` → `ks`;
+/// `ae`, `oe` → `e`; `qu` → `kv`; `ph` → `f`; `th` → `t`; `rh` → `r`; `ch` → `h`; `x` → `ks`;
 /// `w` → `v`; `y` → `i`; `ti` pjerjed `a`, `o`, `u` → `ci`; `c` pjerjed `e`, `i`, `y` ostavajet
 /// `c`, inaczeje `k`; odinokoje `s` mjezzdu glasnymi → `z` (`visio` → `vizija`, `rosa` → `roza`);
 /// udvojenyj soglasnyj sja piszet odin raz.
@@ -501,8 +501,8 @@ const LATIN_PHONO_LAWS: RuleSet<'static> = sound_laws! {
         lat_qu: "qu" => "kv";
         lat_ph: "ph" => "f";
         lat_th: "th" => "t";
-        lat_ch: "ch" => "h";
         lat_rh: "rh" => "r";
+        lat_ch: "ch" => "h";
         lat_x: "x" => "ks";
         lat_w: "w" => "v";
         lat_y: "y" => "i";
@@ -689,7 +689,7 @@ pub fn adapt_latin(lemma: &str, genitive: Option<&str>, pos: &str) -> LoanAdapta
 /// latinskije bukvy. Prinimajet i grjeczeskoje slovo, kotoroje uzze jest zapisano latinicoj.
 ///
 /// `γ` pjerjed `γ`, `κ`, `ξ`, `χ` → `n`; `ου` → `u`; `υ` → `i`; `η`, `ε` → `e`; `ω` → `o`;
-/// `θ` → `t`; `φ` → `f`; `χ` → `h`; `ξ` → `ks`; `ψ` → `ps`. Ostatocznyje sostavnyje znaki sja
+/// `θ` → `t`; `φ` → `f`; `χ` → `kh`; `ξ` → `ks`; `ψ` → `ps`. Ostatocznyje sostavnyje znaki sja
 /// ubirajut, cztoby bukvy digrafa (`ο` + `υ`) stojali rjadom.
 fn greek_to_roman_base(s: &str) -> String {
     let composed = crate::compose_nfd(s.trim());
@@ -746,7 +746,7 @@ fn greek_to_roman_base(s: &str) -> String {
             'υ' | 'Υ' | 'ύ' | 'Ύ' | 'ϋ' | 'ΰ' | 'ὐ' | 'ὑ' | 'ὒ' | 'ὓ' | 'ὔ' | 'ὕ' | 'ὖ' | 'ὗ'
             | 'ὺ' | 'ῦ' => Some("i"),
             'φ' | 'Φ' => Some("f"),
-            'χ' | 'Χ' => Some("h"),
+            'χ' | 'Χ' => Some("kh"),
             'ψ' | 'Ψ' => Some("ps"),
             'ω' | 'Ω' | 'ώ' | 'Ώ' | 'ὠ' | 'ὡ' | 'ὢ' | 'ὣ' | 'ὤ' | 'ὥ' | 'ὦ' | 'ὧ' | 'ὼ' | 'ῶ'
             | 'ῳ' => Some("o"),
@@ -776,7 +776,7 @@ fn greek_to_roman_base(s: &str) -> String {
 ///
 /// Kod znajet jeszcze odino okonczanije: `-os` po soglasnom sja otbrasyvajet (muzzskoj, II).
 ///
-/// Bukvy: `ph` → `f`; `th` → `t`; `kh`, `ch` → `h`; `rh` → `r`; `x` → `ks`; `ou` → `u`;
+/// Bukvy: `ph` → `f`; `th` → `t`; `rh` → `r`; `kh`, `ch` → `h`; `x` → `ks`; `ou` → `u`;
 /// `oie` → `oje`; `y` → `i`; `c` → `k`. Kak i latinskij nabor, sjej nabor hranit `e` istocznikogo
 /// i nje smjagczajet soglasnogo: knizznyj sloj stoit blizko k istoczniku.
 const GREEK_PHONO_LAWS: RuleSet<'static> = sound_laws! {
@@ -786,8 +786,8 @@ const GREEK_PHONO_LAWS: RuleSet<'static> = sound_laws! {
     rules {
         gk_ph: "ph" => "f";
         gk_th: "th" => "t";
-        gk_kh: "{[kh|ch]}" => "h";
         gk_rh: "rh" => "r";
+        gk_kh: "{[kh|ch]}" => "h";
         gk_x: "x" => "ks";
         gk_ou: "ou" => "u";
         gk_oi_e: "oie" => "oje";
@@ -1439,7 +1439,25 @@ pub fn adapt_modern_ipa(ipa: &str, spelling: &str, pos: &str) -> LoanAdaptation 
 
 #[cfg(test)]
 mod tests {
-    use super::adapt_modern_ipa;
+    use super::{adapt_greek, adapt_latin, adapt_modern_ipa};
+
+    /// `rh` jest odna bukva `ῥ`; `r` pjerjed `χ` jest drugoje, i jego `h` ostavajet.
+    #[test]
+    fn chi_survives_after_a_consonant() {
+        for (source, expected) in [
+            ("μοναρχία", "monarhija"),
+            ("monarkhia", "monarhija"),
+            ("ἱεραρχία", "ierarhija"),
+            ("ἀρχή", "arhe"),
+            ("ῥυθμός", "ritm"),
+            ("rhythmos", "ritm"),
+            ("χαρακτήρ", "harakter"),
+        ] {
+            assert_eq!(adapt_greek(source, "noun").ruthenian, expected, "{source}");
+        }
+        assert_eq!(adapt_latin("monarchia", None, "noun").ruthenian, "monarhia");
+        assert_eq!(adapt_latin("rhetorica", None, "noun").ruthenian, "retorika");
+    }
 
     #[test]
     fn modern_verbs_take_productive_infinitives() {
