@@ -20,7 +20,7 @@
 //!
 //! **Czastj.** `(glagol podljezzaszczeje dopolnjenije …)`; `_` znaczit, czto podljezzaszczego nje
 //! jest. `(jest x y)` jest svjazka s imjenem, `(kakov x a)` s prilagatjeljnym. Dopolnjenija:
-//! `(komu x)`, `(czem x)`, `(czego x)`, `(kak narjeczije)`, `(inf c)`, prjedlogi, klitiki `mi`, `mja`,
+//! `(komu x)`, `(czem x)`, `(czego x)`, `(kak narjeczije)`, `(kako sam)`, `(inf c)`, prjedlogi, klitiki `mi`, `mja`,
 //! `go`, djejepriczastija `(djelaja c)`, `(djelav c)` i pridatocznaja czastj na konjeci `(kogda c)`,
 //! `(li c)`. V `(kakov x (i a b))` stojat njeskoljko prilagatjeljnyh.
 //!
@@ -353,6 +353,26 @@ fn modified(mut np: Np<Lexeme>, modifiers: &[Sexpr]) -> Read<Np<Lexeme>> {
     Ok(np)
 }
 
+/// Vynimajet pustoje mjesto iz dopolnjenijev, takzze iz infinitiva: `vyvod, jegozze mogu provjeritj`.
+fn take_gap(
+    clause: &mut Clause<Lexeme>,
+    is_gap: &impl Fn(&Np<Lexeme>) -> bool,
+) -> Option<(Role, Option<Prep>)> {
+    let at = clause.args.iter().position(|(_, arg)| match arg {
+        Arg::Np(np) => is_gap(np),
+        Arg::Pp(pp) => is_gap(&pp.object),
+        _ => false,
+    });
+    match at.map(|i| clause.args.remove(i)) {
+        Some((role, Arg::Pp(pp))) => Some((role, Some(pp.prep))),
+        Some((role, _)) => Some((role, None)),
+        None => clause.args.iter_mut().find_map(|(_, arg)| match arg {
+            Arg::Clause(inner) => take_gap(inner, is_gap),
+            _ => None,
+        }),
+    }
+}
+
 /// Slovo otnositjeljnogo mjestoimjenijego.
 fn relative_word(pron: RelPron) -> &'static str {
     match pron {
@@ -371,16 +391,8 @@ fn relative(pron: RelPron, rest: &[Sexpr]) -> Read<RelClause<Lexeme>> {
         inner.subject = None;
         (Role::Subject, None)
     } else {
-        let at = inner.args.iter().position(|(_, arg)| match arg {
-            Arg::Np(np) => is_gap(np),
-            Arg::Pp(pp) => is_gap(&pp.object),
-            _ => false,
-        });
-        match at.map(|i| inner.args.remove(i)) {
-            Some((role, Arg::Pp(pp))) => (role, Some(pp.prep)),
-            Some((role, _)) => (role, None),
-            None => return Err(format!("v `{node}` nje jest mjesta `{gap}`")),
-        }
+        take_gap(&mut inner, &is_gap)
+            .ok_or_else(|| format!("v `{node}` nje jest mjesta `{gap}`"))?
     };
     // Nomjery dopolnjenijev sja sut izmjenili: porjadok ostavajet njejtraljnyj.
     inner.order = ClauseOrder::Default;
@@ -537,6 +549,11 @@ fn argument(node: &Sexpr) -> Read<(Role, Arg<Lexeme>)> {
         if let Some(role) = role {
             return Ok((role, Arg::Np(noun_phrase(only(head, rest)?)?)));
         }
+        if head == "kako" {
+            let mut adj = adjective(only(head, rest)?)?;
+            adj.style = AdjStyle::Short;
+            return Ok((Role::Adverbial, Arg::Depictive(adj)));
+        }
         if head == "kak" {
             return Ok(adverb(word(head, rest)?, Pos::Adverb));
         }
@@ -565,7 +582,11 @@ fn split_subordinate(items: &[Sexpr]) -> Read<(Vec<&Sexpr>, Vec<Clause<Lexeme>>)
     for node in items {
         match call(node).map(|(head, rest)| (subordinator(head), rest)) {
             Some((Some(link), [one])) => {
-                subordinate.push(clause(one, TenseMood::Present)?.with_subordinator(link));
+                let mut clauses = sentence(one)?.clauses;
+                if let Some(first) = clauses.first_mut() {
+                    first.subordinator = Some(link);
+                }
+                subordinate.append(&mut clauses);
             }
             _ => match call(node) {
                 Some(("li", [one])) => {
@@ -602,6 +623,14 @@ fn verbal(items: &[Sexpr], tense: TenseMood) -> Read<Clause<Lexeme>> {
         let (place, first) = placed(first)?;
         subject_place = place;
         who = subject(first)?;
+        rest = args;
+    }
+    // Prikaz obraszcza sja k `ty`; `(zz _ty)` dajet jemu zzenskij rod.
+    if !personal
+        && let Some((first, args)) = rest.split_first()
+        && let Ok((Some(np), true)) = subject(first)
+    {
+        who = (Some(np), true);
         rest = args;
     }
     let (rest, subordinate) = split_subordinate(rest)?;

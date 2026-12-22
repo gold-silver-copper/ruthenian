@@ -58,6 +58,22 @@ fn a_tree_becomes_a_sentence() {
             "(i (! (hranitj (slovo (izze (znatj _ty izze))))) (! (kakov (zz _ty) igriv)))",
             "Hrani slovo, jegozze znajesz, i budj igriva.",
         ),
+        (
+            "(! (davatj mi (vyvod (izze (mogti/g _ja (inf (provjeritj izze)))))))",
+            "Davaj mi vyvod, jegozze mogu provjeritj.",
+        ),
+        (
+            "(! (davatj mi prototip (^ (dlja (i zvuk obraz)))))",
+            "Dlja zvukogo i obrazogo mi davaj prototip.",
+        ),
+        (
+            "(zzitj smysl (v (a-nje drjevo spisok)))",
+            "Smysl zzivjet v drjevi, a nje v spisoci.",
+        ),
+        (
+            "(! (proidti (zz _ty) (kako sam) putj))",
+            "Proidi sama putj.",
+        ),
         // Tjema i fokus.
         (
             "(! (izvljekatj (mn pravilo) (^ (iz (mn slovo)))))",

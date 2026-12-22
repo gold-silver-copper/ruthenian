@@ -406,6 +406,19 @@ impl<R> Render<'_, R> {
             &mut obj,
         );
         let base = pp.prep.word();
+        // Protivopostavljenije povtorjajet prjedlog: `v mysli, a nje v privjeti`.
+        for (i, (conj, _)) in pp.object.coord.iter().enumerate() {
+            let at = format!("{path}.object.coord[{i}].0");
+            if *conj == Conj::ANje
+                && let Some(at) = obj.iter().position(|t| t.token.ast_path == at)
+                && let Some(next) = obj.get(at + 1)
+            {
+                let surf = euphonic_preposition(base, &next.token.surface, self.register);
+                let again =
+                    RealizedToken::new(surf, base, Pos::Preposition, &format!("{path}.prep"), role);
+                obj.insert(at + 1, again.into());
+            }
+        }
         let surf = obj.first().map_or(base, |t| {
             euphonic_preposition(base, &t.token.surface, self.register)
         });
@@ -1005,6 +1018,7 @@ impl Plan {
                     let s = render.word(id).lemma;
                     out.push(RealizedToken::new(&s, &s, Pos::Adverb, &path, role).into());
                 }
+                Arg::Depictive(m) => render.predicate_adjective(m, f, &path, &mut out),
                 Arg::Clause(inner) => {
                     let mut embedded = Self::new(inner.as_ref(), lex, cfg);
                     let gerund = matches!(
@@ -1073,6 +1087,14 @@ impl Plan {
         }
         plan
     }
+    /// Slova odinoj czasti.
+    fn group(&self, slot: &Slot) -> &[Emitted] {
+        match slot {
+            Slot::Subject => &self.subject,
+            Slot::Predicate => &self.predicate,
+            Slot::Arg(i) => self.args.get(*i).map_or(&[], Vec::as_slice),
+        }
+    }
     /// Sobirajet slova s klitikami na vtorom mjesti.
     fn realize_emitted(&self, order: &[Slot]) -> Vec<Emitted> {
         let place = |slot| order.iter().position(|s| *s == slot);
@@ -1085,15 +1107,7 @@ impl Plan {
         }
         let mut tokens = self.lead.clone();
         for slot in order {
-            let group = match slot {
-                Slot::Subject => &self.subject,
-                Slot::Predicate => &self.predicate,
-                Slot::Arg(i) => match self.args.get(*i) {
-                    Some(a) => a,
-                    None => continue,
-                },
-            };
-            tokens.extend_from_slice(group);
+            tokens.extend_from_slice(self.group(slot));
         }
         if !self.cluster.is_empty() {
             let words: Vec<_> = tokens.iter().map(|t| t.token.surface.as_str()).collect();
@@ -1114,7 +1128,15 @@ impl Plan {
                     .iter()
                     .position(|s| s.eq_ignore_ascii_case(&t.surface))
             });
-            let pos = placement.position.min(tokens.len());
+            // Soczinjena gruppa jest odina opora: `dlja zvukogo i obrazogo mi davaj`.
+            let first = self.lead.len() + order.first().map_or(0, |s| self.group(s).len());
+            let joined =
+                |t: &Emitted| t.comma_before || t.colon_before || t.token.pos == Pos::Conjunction;
+            let coordinated = tokens.get(self.lead.len()..first);
+            let mut pos = placement.position.min(tokens.len());
+            if pos < first && coordinated.is_some_and(|g| g.iter().any(joined)) {
+                pos = first;
+            }
             tokens.splice(pos..pos, cluster.into_iter().map(Emitted::from));
         }
         tokens.splice(0..0, self.link.clone());

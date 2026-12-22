@@ -454,6 +454,8 @@ pub enum Arg<L> {
     },
     /// Narjeczije.
     Adverb(L),
+    /// Prilagatjeljnoje, soglasovano s podljezzaszczim: `proidi sama`.
+    Depictive(AdjMod<L>),
     /// Prjedlozzenije na mjestji dopolnjenijego, obyczno infinitiv so svojimi dopolnjenijami:
     /// `mogu pisatj knigu`. Bjez podczinitjeljnogo sojuzogo jego klitiki idut ko glavnomu
     /// glagolu: `ja sja mogu uczitj`.
