@@ -2,12 +2,10 @@
 //!
 //! Kazzdyj uzl imjejet mnozzestvo vozmozznyh znaczenijev kazzdogo priznakogo. Zakon toljko
 //! udaljajet znaczenija, poetomu rjezuljtat nje zavisit od porjadokogo zakonov.
-use crate::closed::{About, Point, Scope};
-use crate::root::{Pos, roots};
+use crate::closed::{About, Det, Point, Scope};
+use crate::tree::{Clause, LINKS, Link, Phrase, Relation, Time, Who};
 use crate::word::Word;
 use ruthenian_core::{Animacy, Case, Gender, Number, Person};
-use std::collections::HashMap;
-use std::sync::{LazyLock, Mutex};
 
 /// Priznak uzlogo.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -117,7 +115,7 @@ pub struct Solved {
     pub open: Vec<Ambiguity>,
     /// Protivorjeczija.
     pub clashes: Vec<Clash>,
-    /// Czasti vhodogo, jih biblioteka nje jest ponjala.
+    /// Slova zapisogo, jih biblioteka nje znajet.
     pub unknown: Vec<String>,
 }
 
@@ -174,169 +172,29 @@ enum Law {
     Same(Var, Var, String),
 }
 
-/// Vhod: `(verb subject object …)`, gdje slovo jest anglijskij smysl ili rusinskaja ljema.
-#[derive(Clone, Debug)]
-enum Tree {
-    Atom(String),
-    List(Vec<Tree>),
-}
-
-fn read_tree(source: &str) -> Tree {
-    let mut stack = vec![Vec::new()];
-    let spaced = source.replace('(', " ( ").replace(')', " ) ");
-    for token in spaced.split_whitespace() {
-        match token {
-            "(" => stack.push(Vec::new()),
-            ")" => {
-                if stack.len() > 1
-                    && let Some(done) = stack.pop()
-                    && let Some(outer) = stack.last_mut()
-                {
-                    outer.push(Tree::List(done));
-                }
-            }
-            word => {
-                if let Some(open) = stack.last_mut() {
-                    open.push(Tree::Atom(word.to_owned()));
-                }
-            }
-        }
-    }
-    while stack.len() > 1 {
-        if let (Some(done), Some(outer)) = (stack.pop(), stack.last_mut()) {
-            outer.push(Tree::List(done));
-        }
-    }
-    let mut top = stack.pop().unwrap_or_default();
-    match top.len() {
-        1 => top.remove(0),
-        _ => Tree::List(top),
-    }
-}
-
-/// Slova dlja anglijskogo smyslogo ili ljemy.
-fn lookup(name: &str, pos: Pos, prefer: &[(String, usize)]) -> Vec<Word> {
-    let mut words = candidates(name, pos);
-    if let Some((_, first)) = prefer.iter().find(|(node, _)| node == name)
-        && *first < words.len()
-    {
-        words.rotate_left(*first);
-    }
-    words
-}
-
-/// Rozobrany slova.
-type Known = HashMap<(&'static str, Pos), Option<Word>>;
-
-/// Drjevo slovogo, jezze biblioteka strojit sama. Rozbor jest dolg, poetomu sja djelajet odin raz.
-fn built_word(form: &'static str, pos: Pos) -> Option<Word> {
-    static KNOWN: LazyLock<Mutex<Known>> = LazyLock::new(Mutex::default);
-    let known = KNOWN
-        .lock()
-        .ok()
-        .and_then(|known| known.get(&(form, pos)).cloned());
-    known.unwrap_or_else(|| {
-        let word = crate::word::read(form)
-            .into_iter()
-            .find(|w| w.class().pos == pos);
-        if let Ok(mut known) = KNOWN.lock() {
-            known.insert((form, pos), word.clone());
-        }
-        word
-    })
-}
-
-fn candidates(name: &str, pos: Pos) -> Vec<Word> {
-    let bare = name.replace('_', " ");
-    let mut known: Vec<Word> = roots()
-        .iter()
-        .filter(|r| {
-            r.pos == pos
-                && (r.glosses().any(|g| g == bare) || r.form.trim_end_matches('\'') == name)
-        })
-        .map(Word::Root)
-        .collect();
-    known.sort_by_key(|w| w.root().gloss != bare);
-    // Potom slova, jih biblioteka strojit sama: `czitatj`, `gorodsk`.
-    let built = crate::root::today().iter().filter(|(form, kind, gloss)| {
-        *kind == pos && (*gloss == bare || form.trim_end_matches('\'') == name)
-    });
-    let built = built.filter_map(|(form, ..)| built_word(form, pos));
-    let known: Vec<Word> = known.into_iter().chain(built.take(4)).collect();
-    if !known.is_empty() {
-        return known;
-    }
-    let read = crate::word::read(name)
-        .into_iter()
-        .filter(|w| w.class().pos == pos);
-    read.take(1).collect()
-}
-
-pub(crate) const PREPOSITIONS: [(&str, &str, Case); 26] = [
-    ("in", "v", Case::Locative),
-    ("on", "na", Case::Locative),
-    ("into", "v", Case::Accusative),
-    ("onto", "na", Case::Accusative),
-    ("to", "", Case::Dative),
-    ("toward", "k", Case::Dative),
-    ("with", "s", Case::Instrumental),
-    ("by", "", Case::Instrumental),
-    ("without", "bjez", Case::Genitive),
-    ("from", "ot", Case::Ablative),
-    ("of", "", Case::Genitive),
-    ("under", "pod", Case::Instrumental),
-    ("across", "czerjez", Case::Accusative),
-    ("through", "skvozj", Case::Accusative),
-    ("over", "nad", Case::Instrumental),
-    ("before", "pjerjed", Case::Instrumental),
-    ("behind", "za", Case::Instrumental),
-    ("between", "mjezzdu", Case::Instrumental),
-    ("out_of", "iz", Case::Ablative),
-    ("up_to", "do", Case::Ablative),
-    ("near", "okolo", Case::Genitive),
-    ("at", "u", Case::Genitive),
-    ("for", "dlja", Case::Genitive),
-    ("against", "protiv", Case::Genitive),
-    ("instead_of", "vmjesto", Case::Genitive),
-    ("about", "o", Case::Locative),
-];
-
-/// Slovo sjetky po anglijskomu smyslu ili po pisjmu.
-fn grid(name: &str) -> Option<crate::Closed> {
-    let bare = name.replace('_', " ");
-    crate::closed()
-        .into_iter()
-        .find(|w| w.english() == bare || w.spell() == name)
-}
-
-/// Sojuzy: anglijskoje slovo i rusinskoje so zapjatojej, jesli ona nuzzna.
-pub(crate) const LINKS: [(&str, &str); 7] = [
-    ("that", ", czto"),
-    ("if", ", jesli"),
-    ("because", ", potomu czto"),
-    ("when", ", kogda"),
-    ("and", " i"),
-    ("but", ", no"),
-    ("or", " ili"),
-];
-
-/// Anglijskije glagoly, u kotoryh `in` i `on` jesut cjelj putjego: `put on` jest `put onto`. Glagol
-/// `go` govorit `into` sam, a `go in the night` jest mjesto ili vrjemjeno.
+/// Anglijskije glagoly, u kotoryh mjesto jest cjelj putjego: `put on` jest `put onto`.
 const MOVING: [&str; 8] = [
     "put", "lay", "throw", "place", "set", "hang", "drop", "pour",
 ];
 
+/// Czem czastj jest svjazana s prjedyduszczej.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Joint {
+    /// Glavna czastj.
+    Main,
+    /// Otnositjeljna: ona stojit pri svojem imjeni, a nje v konjeci.
+    Relative,
+    /// Sojuz.
+    Link(Link),
+}
+
 struct Builder {
     nodes: Vec<Node>,
     laws: Vec<Law>,
-    unknown: Vec<String>,
-    /// Slovo, jezze jest vybrano vmjesto pjervogo.
-    prefer: Vec<(String, usize)>,
-    /// Nomjer tjekuszczej czasti i koliko jih jest.
+    /// Nomjer tjekuszczej czasti.
     clause: usize,
-    clauses: usize,
-    /// Sojuzy czastjev po porjadoku.
-    links: Vec<String>,
+    /// Vsje czasti i jih svjazji.
+    joints: Vec<Joint>,
     /// Imja, jego otnositjeljna czastj opisyvajet, i jego oduszevljennostj.
     described: Option<(usize, Animacy)>,
 }
@@ -344,6 +202,8 @@ struct Builder {
 fn bit<T: PartialEq>(all: &[(&str, T)], value: T) -> u32 {
     all.iter().position(|x| x.1 == value).map_or(0, |i| 1 << i)
 }
+
+const AGREE: [Feature; 3] = [Feature::Case, Feature::Number, Feature::Gender];
 
 impl Builder {
     fn node(&mut self, name: &str, head: Head, words: Vec<Word>) -> usize {
@@ -369,340 +229,212 @@ impl Builder {
         self.laws.push(Law::Is(var, set, why.into()));
     }
 
-    fn noun(&mut self, tree: &Tree) -> Option<usize> {
-        let (name, rest): (&str, &[Tree]) = match tree {
-            Tree::Atom(name) => (name, &[]),
-            Tree::List(items) => match items.split_first() {
-                Some((Tree::Atom(name), rest)) => (name, rest),
-                _ => return None,
-            },
-        };
-        if name == "which"
-            && let Some((noun, life)) = self.described
-        {
-            let id = self.node(name, Head::Relative(life), Vec::new());
-            self.is((id, Feature::Person), 1, "it stands for a noun");
-            for f in [Feature::Number, Feature::Gender] {
-                let why = "\"which\" agrees with the noun it describes".to_owned();
-                self.laws.push(Law::Same((id, f), (noun, f), why));
-            }
-            return Some(id);
+    fn same(&mut self, a: usize, b: usize, features: &[Feature], why: &str) {
+        for f in features {
+            self.laws.push(Law::Same((a, *f), (b, *f), why.to_owned()));
         }
-        // `_she`: podljezzaszcze jest izvjestno i nje jest napisano.
-        let (name, silent) = match name.strip_prefix('_') {
-            Some(bare) => (bare, true),
-            None => (name, false),
-        };
-        let pronoun = match name {
-            "I" => Some((1, 0)),
-            "we" => Some((1, 1)),
-            "you" => Some((2, 0)),
-            "he" | "she" | "it" => Some((0, 0)),
-            "they" => Some((0, 1)),
-            _ => None,
-        };
-        if let Some((person, number)) = pronoun {
-            let id = self.node(name, Head::Pronoun, Vec::new());
-            if let Some(node) = self.nodes.get_mut(id) {
-                node.silent = silent;
+    }
+
+    /// Novaja czastj: jeje uzly sut otdjeljny.
+    fn part(&mut self, joint: Joint, clause: &Clause) -> usize {
+        let outer = self.clause;
+        self.clause = self.joints.len();
+        self.joints.push(joint);
+        let own = self.clause;
+        self.clause(clause);
+        self.clause = outer;
+        own
+    }
+
+    fn phrase(&mut self, phrase: &Phrase) -> usize {
+        match &phrase.who {
+            Who::Which => {
+                let life = self.described.map_or(Animacy::Inanimate, |d| d.1);
+                let id = self.node("izze", Head::Relative(life), Vec::new());
+                self.is((id, Feature::Person), 1, "it stands for a noun");
+                if let Some((noun, _)) = self.described {
+                    let why = "a relative agrees with the noun it describes";
+                    self.same(id, noun, &[Feature::Number, Feature::Gender], why);
+                }
+                id
             }
-            self.is(
-                (id, Feature::Person),
-                1 << person,
-                format!("the word \"{name}\""),
-            );
-            self.is(
-                (id, Feature::Number),
-                1 << number,
-                format!("the word \"{name}\""),
-            );
-            let gender = match name {
-                "he" => Some(Gender::Masculine),
-                "she" => Some(Gender::Feminine),
-                "it" => Some(Gender::Neuter),
-                _ => None,
-            };
-            if let Some(gender) = gender {
+            Who::Person(person, number, gender) => {
+                let name = crate::notation::PERSONS
+                    .iter()
+                    .find(|p| (p.2, p.3) == (*person, *number))
+                    .map_or("", |p| p.1);
+                let id = self.node(name, Head::Pronoun, Vec::new());
+                if let Some(node) = self.nodes.get_mut(id) {
+                    node.silent = phrase.silent;
+                }
+                self.is(
+                    (id, Feature::Person),
+                    bit(&PERSONS, *person),
+                    "the person itself",
+                );
+                self.is(
+                    (id, Feature::Number),
+                    bit(&NUMBERS, *number),
+                    "the person itself",
+                );
+                if let Some(gender) = gender {
+                    self.is(
+                        (id, Feature::Gender),
+                        bit(&GENDERS, *gender),
+                        "the person itself",
+                    );
+                }
+                id
+            }
+            Who::Asked(word) => {
+                let id = self.node(&word.spell(), Head::Asked(*word), Vec::new());
+                self.is((id, Feature::Person), 1, "it asks for a third person");
+                self.is((id, Feature::Number), 1, "it has no plural");
+                let gender = match word.about {
+                    About::Person => Gender::Masculine,
+                    _ => Gender::Neuter,
+                };
                 self.is(
                     (id, Feature::Gender),
                     bit(&GENDERS, gender),
-                    format!("the word \"{name}\""),
+                    "its own gender",
                 );
+                id
             }
-            return Some(id);
+            Who::Thing(word) => self.thing(phrase, word),
         }
-        if let Some(word) = grid(name).filter(|w| !w.is_adverb() && w.point == Point::Which) {
-            let id = self.node(name, Head::Asked(word), Vec::new());
-            self.is((id, Feature::Person), 1, "it asks for a third person");
-            self.is((id, Feature::Number), 1, "it has no plural");
-            let gender = match word.about {
-                About::Person => Gender::Masculine,
-                _ => Gender::Neuter,
-            };
-            self.is(
-                (id, Feature::Gender),
-                bit(&GENDERS, gender),
-                "its own gender",
-            );
-            return Some(id);
-        }
-        let words = lookup(name, Pos::Noun, &self.prefer);
-        if words.is_empty() {
-            self.unknown.push(name.to_owned());
-            return None;
-        }
-        let id = self.node(name, Head::Noun, words.clone());
+    }
+
+    fn thing(&mut self, phrase: &Phrase, word: &Word) -> usize {
+        let class = word.class();
+        let id = self.node(&word.lemma(), Head::Noun, vec![word.clone()]);
         self.is((id, Feature::Person), 1, "a noun is third person");
-        if let Some(word) = words.first() {
-            let gender = word.class().gender;
+        self.is(
+            (id, Feature::Gender),
+            bit(&GENDERS, class.gender),
+            "the noun itself",
+        );
+        if let Some(number) = phrase.number {
             self.is(
-                (id, Feature::Gender),
-                bit(&GENDERS, gender),
-                format!("{} itself", word.lemma()),
+                (id, Feature::Number),
+                bit(&NUMBERS, number),
+                "the number is given",
             );
         }
-        for item in rest {
-            match item {
-                Tree::Atom(mark) if mark.parse::<u64>().is_ok() => {
-                    let value = mark.parse().unwrap_or(1);
-                    let set = match value {
-                        1 => 1,
-                        2 => 4,
-                        _ => 2,
-                    };
-                    self.is((id, Feature::Number), set, format!("\"{mark}\" things"));
-                    let count = crate::closed::Det::Count(value);
-                    let det = self.node(mark, Head::Det(count), Vec::new());
-                    for f in [Feature::Case, Feature::Number, Feature::Gender] {
-                        let why = format!("\"{mark}\" agrees with its noun");
-                        self.laws.push(Law::Same((det, f), (id, f), why));
-                    }
-                }
-                Tree::Atom(mark) if mark == "many" => self.is((id, Feature::Number), 2, "\"many\""),
-                Tree::Atom(mark) if mark == "one" => self.is((id, Feature::Number), 1, "\"one\""),
-                Tree::Atom(mark) if mark == "two" => self.is((id, Feature::Number), 4, "\"two\""),
-                Tree::Atom(name) if name == "the" => {
-                    self.nodes.get_mut(id)?.name = format!("the {}", self.nodes.get(id)?.name);
-                }
-                Tree::Atom(name) if crate::closed::DETS.iter().any(|d| d.0 == name) => {
-                    let Some((_, det)) = crate::closed::DETS.iter().find(|d| d.0 == name) else {
-                        continue;
-                    };
-                    let det = self.node(name, Head::Det(*det), Vec::new());
-                    for f in [Feature::Case, Feature::Number, Feature::Gender] {
-                        let why = format!("\"{name}\" agrees with its noun");
-                        self.laws.push(Law::Same((det, f), (id, f), why));
-                    }
-                }
-                Tree::Atom(name) => {
-                    let words = lookup(name, Pos::Adjective, &self.prefer);
-                    if words.is_empty() {
-                        self.unknown.push(name.clone());
-                        continue;
-                    }
-                    let adj = self.node(name, Head::Adjective, words);
-                    // Po `moj`, `sjej`, `kazzdyj` vjeszczj jest izvjestna: forma jest dolga.
-                    let known = rest.iter().any(|t| {
-                        matches!(t, Tree::Atom(a) if a == "the" || a != "a_certain"
-                            && crate::closed::DETS.iter().any(|d| d.0 == a))
-                    });
-                    if known {
-                        self.is((adj, Feature::Style), 2, "\"the\"");
-                    }
-                    for f in [Feature::Case, Feature::Number, Feature::Gender] {
-                        let why =
-                            format!("\"{name}\" agrees with \"{}\"", self.nodes.get(id)?.name);
-                        self.laws.push(Law::Same((adj, f), (id, f), why));
-                    }
-                }
-                Tree::List(parts)
-                    if parts
-                        .iter()
-                        .any(|p| matches!(p, Tree::Atom(a) if a == "which")) =>
-                {
-                    let life = self.nodes.get(id).and_then(|n| n.words.first());
-                    let life = match life.is_some_and(|w| w.class().animate) {
-                        true => Animacy::Animate,
-                        false => Animacy::Inanimate,
-                    };
-                    let (outer, before) = (self.clause, self.described.replace((id, life)));
-                    self.clause = self.clauses;
-                    self.clauses += 1;
-                    self.links.push(RELATIVE.to_owned());
-                    if let Some(node) = self.nodes.get_mut(id) {
-                        node.relative = Some(self.clause);
-                    }
-                    // `(which sing)` i `(sing which)` jesut odno.
-                    let mut parts = parts.clone();
-                    if matches!(parts.first(), Some(Tree::Atom(a)) if a == "which")
-                        && parts.len() > 1
-                    {
-                        parts.swap(0, 1);
-                    }
-                    self.clause(&Tree::List(parts));
-                    self.clause = outer;
-                    self.described = before;
-                }
-                Tree::List(_) => self.adjunct(item, false),
-            }
-        }
-        Some(id)
-    }
-
-    /// Czastj v prjedlozzenji: `(that …)`, `(if …)`, `(because …)`, `(and …)`.
-    fn inner(&mut self, tree: &Tree) -> bool {
-        let Tree::List(items) = tree else {
-            return false;
-        };
-        let Some((Tree::Atom(head), rest)) = items.split_first() else {
-            return false;
-        };
-        let Some((_, link)) = LINKS.iter().find(|l| l.0 == head) else {
-            return false;
-        };
-        let body = match rest {
-            [Tree::List(inner)] => Tree::List(inner.clone()),
-            _ => Tree::List(rest.to_vec()),
-        };
-        let outer = self.clause;
-        self.clause = self.clauses;
-        self.clauses += 1;
-        self.links.push((*link).to_owned());
-        self.clause(&body);
-        self.clause = outer;
-        true
-    }
-
-    fn adjunct(&mut self, tree: &Tree, moving: bool) {
-        if let Tree::List(items) = tree
-            && let [Tree::Atom(name), inner] = &items[..]
-            && let Some((_, word, case)) = PREPOSITIONS.iter().find(|p| p.0 == name)
-            && let Some(id) = self.noun(inner)
-        {
-            if let Some(node) = self.nodes.get_mut(id) {
-                node.preposition = word;
-            }
-            // `kladu na stol`, no `ljezzit na stoli`: glagol dvizzenijego trjebujet cjelj.
-            let (case, why) = match (*case, moving) {
-                (Case::Locative, true) => (Case::Accusative, "the verb moves it there".to_owned()),
-                (case, _) => (case, format!("\"{name}\" takes this case")),
+        if let Some(count) = phrase.count {
+            let set = match count {
+                1 => 1,
+                2 => 4,
+                _ => 2,
             };
-            self.is((id, Feature::Case), bit(&CASES, case), why);
-        } else {
-            self.unknown.push(format!("{tree:?}"));
+            self.is((id, Feature::Number), set, format!("{count} things"));
+            let det = self.node(&count.to_string(), Head::Det(Det::Count(count)), Vec::new());
+            self.same(det, id, &AGREE, "a numeral agrees with its noun");
         }
-    }
-
-    fn clause(&mut self, tree: &Tree) {
-        let items = match tree {
-            Tree::List(items) => items.clone(),
-            atom => vec![atom.clone()],
-        };
-        let mut items = items.into_iter().peekable();
-        let (mut negative, mut tense) = (false, None);
-        let mut head = None;
-        let mut first = Vec::new();
-        for item in items.by_ref() {
-            match item {
-                Tree::Atom(word) => match word.as_str() {
-                    "not" => negative = true,
-                    "past" | "did" => tense = Some(1),
-                    "will" => tense = Some(2),
-                    "do" | "!" => tense = Some(3),
-                    // `(where go you)`: vopros mozzet stojatj pjerjed glagolom.
-                    _ if grid(&word).is_some() => first.push(Tree::Atom(word)),
-                    _ => {
-                        head = Some(word);
-                        break;
-                    }
-                },
-                Tree::List(_) => break,
+        for mark in &phrase.marks {
+            let det = self.node(&word.lemma(), Head::Det(*mark), Vec::new());
+            self.same(det, id, &AGREE, "it agrees with its noun");
+        }
+        // Po `moj`, `sjej`, `kazzdyj` vjeszczj jest izvjestna: forma jest dolga.
+        let known = phrase.known || phrase.marks.iter().any(|m| *m != Det::One);
+        for quality in &phrase.qualities {
+            let adj = self.node(&quality.lemma(), Head::Adjective, vec![quality.clone()]);
+            if known {
+                self.is((adj, Feature::Style), 2, "the thing is known");
+            }
+            self.same(adj, id, &AGREE, "an adjective agrees with its noun");
+        }
+        for (relation, inner) in &phrase.with {
+            self.related(*relation, inner, false);
+        }
+        if let Some(clause) = &phrase.described {
+            let life = if class.animate {
+                Animacy::Animate
+            } else {
+                Animacy::Inanimate
+            };
+            let before = self.described.replace((id, life));
+            let own = self.part(Joint::Relative, clause);
+            self.described = before;
+            if let Some(node) = self.nodes.get_mut(id) {
+                node.relative = Some(own);
             }
         }
-        let Some(name) = head else { return };
-        let items: Vec<Tree> = first.into_iter().chain(items).collect();
-        // `ni-` jest otricanije cjelogo prjedlozzenijego.
-        negative |= items.iter().any(
-            |item| matches!(item, Tree::Atom(a) if grid(a).is_some_and(|w| w.scope == Scope::None)),
-        );
-        let words = lookup(&name, Pos::Verb, &self.prefer);
-        if words.is_empty() {
-            self.unknown.push(name.clone());
+        id
+    }
+
+    fn related(&mut self, relation: Relation, phrase: &Phrase, moving: bool) {
+        let id = self.phrase(phrase);
+        let (preposition, case) = relation.governs();
+        if let Some(node) = self.nodes.get_mut(id) {
+            node.preposition = preposition;
         }
-        let verb = self.node(&name, Head::Verb, words);
+        // `kladu na stol`, no `ljezzit na stoli`: glagol dvizzenijego trjebujet cjelj.
+        let (case, why) = match (case, moving) {
+            (Case::Locative, true) => (Case::Accusative, "the verb moves it there"),
+            (case, _) => (case, "the relation takes this case"),
+        };
+        self.is((id, Feature::Case), bit(&CASES, case), why);
+    }
+
+    fn clause(&mut self, clause: &Clause) {
+        // `ni-` jest otricanije cjelogo prjedlozzenijego.
+        let none = |p: &Phrase| matches!(p.who, Who::Asked(w) if w.scope == Scope::None);
+        let negative = clause.negative
+            || clause.grid.iter().any(|w| w.scope == Scope::None)
+            || clause.subject.iter().chain(&clause.object).any(none);
+        let name = clause.act.as_ref().map(Word::lemma).unwrap_or_default();
+        let verb = self.node(&name, Head::Verb, clause.act.iter().cloned().collect());
         if let Some(node) = self.nodes.get_mut(verb) {
             node.negative = negative;
         }
-        if let Some(tense) = tense {
-            self.is((verb, Feature::Tense), 1 << tense, "the mark of time");
-        } else {
-            self.is((verb, Feature::Tense), 1, "no mark of time: the present");
-        }
-        let moving = self
-            .nodes
-            .get(verb)
-            .and_then(|n| n.words.first())
-            .is_some_and(|word| {
-                let gloss = crate::root::today()
-                    .iter()
-                    .find(|t| t.0 == word.lemma())
-                    .map(|t| t.2);
-                MOVING.contains(&gloss.unwrap_or(word.root().gloss))
-            });
-        let mut place = usize::from(tense == Some(3));
-        if place == 1 {
+        let tense = match clause.time {
+            Time::Present => 1,
+            Time::Past => 2,
+            Time::Future => 4,
+            Time::Command => 8,
+        };
+        self.is((verb, Feature::Tense), tense, "the time is given");
+        if clause.time == Time::Command {
             self.is(
                 (verb, Feature::Person),
                 bit(&PERSONS, Person::Second),
                 "a command",
             );
         }
-        for item in items {
-            let adjunct = matches!(&item, Tree::List(parts)
-                if matches!(parts.first(), Some(Tree::Atom(p)) if PREPOSITIONS.iter().any(|x| x.0 == p)));
-            if adjunct {
-                self.adjunct(&item, moving);
-                continue;
-            }
-            if let Tree::Atom(name) = &item
-                && let Some(word) = grid(name).filter(|w| w.is_adverb())
-            {
-                self.node(name, Head::Adverb(word), Vec::new());
-                continue;
-            }
-            if self.inner(&item) {
-                continue;
-            }
-            // `domoj` nje jest imja, no moglo by bytj: snaczala iszczem imja.
-            if let Tree::Atom(name) = &item
-                && lookup(name, Pos::Noun, &[]).is_empty()
-                && let Some(word) = lookup(name, Pos::Adverb, &[]).first()
-            {
-                self.node(name, Head::Plain(word.lemma()), Vec::new());
-                continue;
-            }
-            let Some(id) = self.noun(&item) else { continue };
-            match place {
-                0 => {
-                    self.is(
-                        (id, Feature::Case),
-                        bit(&CASES, Case::Nominative),
-                        "it is the subject",
-                    );
-                    for f in [Feature::Person, Feature::Number, Feature::Gender] {
-                        let why = format!("\"{name}\" agrees with its subject");
-                        self.laws.push(Law::Same((verb, f), (id, f), why));
-                    }
-                }
-                _ => {
-                    let (case, why) = match negative {
-                        true => (Case::Genitive, "the object of a negated verb"),
-                        false => (Case::Accusative, "it is the object"),
-                    };
-                    self.is((id, Feature::Case), bit(&CASES, case), why);
-                }
-            }
-            place += 1;
+        let moving = clause.act.as_ref().is_some_and(|word| {
+            let gloss = crate::root::today()
+                .iter()
+                .find(|t| t.0 == word.lemma())
+                .map(|t| t.2);
+            MOVING.contains(&gloss.unwrap_or(word.root().gloss))
+        });
+        for word in &clause.grid {
+            self.node(&word.spell(), Head::Adverb(*word), Vec::new());
+        }
+        if let Some(subject) = &clause.subject {
+            let id = self.phrase(subject);
+            let set = bit(&CASES, Case::Nominative);
+            self.is((id, Feature::Case), set, "it is the subject");
+            let features = [Feature::Person, Feature::Number, Feature::Gender];
+            self.same(verb, id, &features, "a verb agrees with its subject");
+        }
+        if let Some(object) = &clause.object {
+            let id = self.phrase(object);
+            let (case, why) = match negative {
+                true => (Case::Genitive, "the object of a negated verb"),
+                false => (Case::Accusative, "it is the object"),
+            };
+            self.is((id, Feature::Case), bit(&CASES, case), why);
+        }
+        for (relation, phrase) in &clause.with {
+            self.related(*relation, phrase, moving);
+        }
+        for word in &clause.how {
+            self.node(&word.lemma(), Head::Plain(word.lemma()), Vec::new());
+        }
+        for (link, inner) in &clause.links {
+            self.part(Joint::Link(*link), inner);
         }
     }
 }
@@ -735,65 +467,25 @@ fn shown(feature: Feature, node: &Node, set: u32) -> Vec<String> {
         .collect()
 }
 
-/// Rjeszajet prjedlozzenije, dano jako `(verb subject object …)`.
+/// Rjeszajet prjedlozzenije: drjevo dajet malo, a zakony nahodjat ostaljno.
 ///
-/// ```
-/// let solved = ruthenian::solve("(vjedsti I (cow young))");
-/// assert_eq!(solved.text, "Vjedu molodu korovu.");
-/// ```
-pub fn solve(source: &str) -> Solved {
-    let (mut out, words) = solve_with(source, Vec::new());
-    // Drugoje slovo mozzet imjetj inyj rod, poetomu dlja njego vsjo sja rjeszajet znovu.
-    for (name, choices) in words {
-        let mut others = Vec::new();
-        for (at, word) in choices.iter().enumerate().skip(1).take(3) {
-            let (other, _) = solve_with(source, vec![(name.clone(), at)]);
-            if other.text != out.text {
-                let label = format!("{} \"{}\"", word.lemma(), word.mean().english());
-                others.push((label, other.text));
-            }
-        }
-        if let (Some(first), false) = (choices.first(), others.is_empty()) {
-            out.open.insert(
-                0,
-                Ambiguity {
-                    node: name,
-                    feature: Feature::Word,
-                    taken: first.lemma(),
-                    others,
-                },
-            );
-        }
-    }
-    out
-}
-
-/// Uzly s njeskoljkom vozmozznom slovom.
-type Choices = Vec<(String, Vec<Word>)>;
-
-fn solve_with(source: &str, prefer: Vec<(String, usize)>) -> (Solved, Choices) {
+/// Drjevo mozzno strojitj samo ili czitatj iz zapisogo ([`crate::notation`]).
+pub fn solve(clause: &Clause) -> Solved {
     let mut b = Builder {
         nodes: Vec::new(),
         laws: Vec::new(),
-        unknown: Vec::new(),
-        prefer,
         clause: 0,
-        clauses: 1,
-        links: vec![String::new()],
+        joints: vec![Joint::Main],
         described: None,
     };
-    b.clause(&read_tree(source));
+    b.clause(clause);
     let Builder {
         mut nodes,
         laws,
-        unknown,
-        links,
+        joints: links,
         ..
     } = b;
-    let mut out = Solved {
-        unknown,
-        ..Solved::default()
-    };
+    let mut out = Solved::default();
     let mut changed = true;
     let mut refused = Vec::new();
     while changed {
@@ -884,13 +576,7 @@ fn solve_with(source: &str, prefer: Vec<(String, usize)>) -> (Solved, Choices) {
         .filter_map(|n| n.words.first())
         .map(|w| format!("{} = {}", w.lemma(), w.mean().english()));
     out.literal = literal.collect::<Vec<_>>().join("; ");
-    let words = nodes.into_iter().filter(|n| n.words.len() > 1);
-    (
-        out,
-        words
-            .map(|n| (n.name.trim_start_matches("the ").to_owned(), n.words))
-            .collect(),
-    )
+    out
 }
 
 fn pick<T: Copy>(node: &Node, feature: Feature, all: &[(&str, T)], default: T) -> T {
@@ -906,11 +592,8 @@ fn index(node: &Node, feature: Feature) -> usize {
         .map_or(0, |s| s.1.trailing_zeros() as usize)
 }
 
-/// Znak otnositjeljnoj czasti: ona stojit pri svojem imjeni, a nje v konjeci.
-const RELATIVE: &str = "\u{0}";
-
 /// Vsje czasti po porjadoku, kazzdaja so svojim sojuzom.
-fn render_all(nodes: &[Node], links: &[String]) -> String {
+fn render_all(nodes: &[Node], links: &[Joint]) -> String {
     let mut text = String::new();
     let mut asks = false;
     for (clause, link) in links.iter().enumerate() {
@@ -919,9 +602,11 @@ fn render_all(nodes: &[Node], links: &[String]) -> String {
             .filter(|n| n.clause == clause)
             .cloned()
             .collect();
-        if link == RELATIVE {
-            continue;
-        }
+        let link = match link {
+            Joint::Relative => continue,
+            Joint::Main => "",
+            Joint::Link(link) => LINKS.iter().find(|l| l.0 == *link).map_or("", |l| l.3),
+        };
         let part = render(&own, nodes);
         let bare = part.trim_end_matches(['.', '?']);
         asks |= clause == 0 && part.ends_with('?');

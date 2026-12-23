@@ -2,8 +2,10 @@
 //! tje zze slova.
 use crate::closed::{DETS, Point, closed};
 use crate::english::{Form as English, article, verb as english_verb};
+use crate::notation::{Notation, mark_name, read};
 use crate::root::{Pos, roots, today};
-use crate::solve::{LINKS, PREPOSITIONS, solve};
+use crate::solve::solve;
+use crate::tree::{Clause, LINKS, Link, RELATIONS};
 use ruthenian_core::{Animacy, Case, Gender, Number, Person};
 use std::collections::HashMap;
 use std::sync::LazyLock;
@@ -11,10 +13,25 @@ use std::sync::LazyLock;
 /// Odno cztjenije tjekstogo.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Reading {
-    /// Zapis, iz jejego [`solve`] piszet tot zze tjekst.
-    pub tree: String,
+    /// Drjevo, iz jejego [`solve`] piszet tje zze slova.
+    pub tree: Clause,
     /// Anglijskij pjerjevod iz togo zze drjevogo.
     pub english: String,
+}
+
+/// Cztjenije pjerjed dokazatjeljstvom: rusinskij zapis i pjerjevod.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Draft {
+    tree: String,
+    english: String,
+}
+
+/// Rusinskoje lico po anglijskomu.
+fn person_name(english: &str) -> &'static str {
+    crate::notation::PERSONS
+        .iter()
+        .find(|p| p.0 == english)
+        .map_or("on", |p| p.1)
 }
 
 /// Forma slovogo i to, czto ona govorit.
@@ -220,7 +237,7 @@ fn names(tokens: &[String]) -> Vec<(usize, Item)> {
                 out.push((
                     1,
                     Item::Name {
-                        tree: name.into(),
+                        tree: person_name(name).into(),
                         english: english.into(),
                         case,
                         number,
@@ -245,7 +262,7 @@ fn names(tokens: &[String]) -> Vec<(usize, Item)> {
             };
             if form == *first {
                 let name = word.english();
-                let (tree, number) = (name.replace(' ', "_"), Number::Singular);
+                let (tree, number) = (word.spell(), Number::Singular);
                 out.push((
                     1,
                     Item::Name {
@@ -311,13 +328,13 @@ fn names(tokens: &[String]) -> Vec<(usize, Item)> {
                         .iter()
                         .any(|life| det.form(case, number, gender, *life) == *adj)
                 });
-                if let Some((name, _)) = det {
+                if let Some((name, own)) = det {
                     let word = name.replace("a_certain", "one");
                     paths = paths
                         .into_iter()
                         .map(|(tree, english, long, _)| {
                             (
-                                format!("{tree} {name}"),
+                                format!("{tree} {}", mark_name(*own)),
                                 format!("{word} {english}"),
                                 long,
                                 true,
@@ -358,10 +375,10 @@ fn names(tokens: &[String]) -> Vec<(usize, Item)> {
                 let mark = match number {
                     _ if counted => "",
                     Number::Singular => "",
-                    Number::Plural => " many",
-                    Number::Dual => " two",
+                    Number::Plural => " mn",
+                    Number::Dual => " dv",
                 };
-                let the = if long && !det { " the" } else { "" };
+                let the = if long && !det { " izv" } else { "" };
                 let name = entry.lemma.trim_end_matches('\'');
                 let noun = match number {
                     Number::Singular => entry.gloss.to_owned(),
@@ -427,9 +444,8 @@ fn items(tokens: &[String]) -> Vec<(usize, Item)> {
     {
         out.push((1, Item::When(word.english())));
     }
-    for (english, prep, case) in PREPOSITIONS
-        .iter()
-        .filter(|p| !p.1.is_empty() && p.1 == first)
+    for (_, english, own_name, prep, case) in
+        RELATIONS.iter().filter(|r| !r.3.is_empty() && r.3 == first)
     {
         let rest = tokens.get(1..).unwrap_or_default();
         for (used, item) in names(rest) {
@@ -444,7 +460,7 @@ fn items(tokens: &[String]) -> Vec<(usize, Item)> {
                 && !prep.is_empty()
             {
                 let english_phrase = format!("{english} {phrase}");
-                let link = Some(*english);
+                let link = Some(*own_name);
                 out.push((
                     used + 1,
                     Item::Name {
@@ -536,7 +552,7 @@ fn with_relative(tokens: &[String], used: usize, item: &Item) -> Vec<(usize, Ite
             continue;
         }
         let which = Item::Name {
-            tree: "which".into(),
+            tree: "izze".into(),
             english: "which".into(),
             case: own,
             number: *number,
@@ -639,7 +655,7 @@ const ALONE: [&str; 16] = [
 ];
 
 /// Zapis i pjerjevod iz czastjev, jesli ona dajut odno prjedlozzenije.
-fn build(items: &[Item]) -> Option<Reading> {
+fn build(items: &[Item]) -> Option<Draft> {
     let (lemma, gloss, person, number, time) = items.iter().find_map(|i| match i {
         Item::Act {
             lemma,
@@ -652,7 +668,7 @@ fn build(items: &[Item]) -> Option<Reading> {
     })?;
     let not = items.iter().any(|i| matches!(i, Item::Not));
     let (mut subject, mut object, mut rest, mut whens) = (None, None, Vec::new(), Vec::new());
-    let never = |tree: &str| ["nobody", "nothing"].contains(&tree);
+    let never = |tree: &str| ["nikto", "niczto"].contains(&tree);
     let mut nobody = false;
     for item in items {
         match item {
@@ -678,10 +694,10 @@ fn build(items: &[Item]) -> Option<Reading> {
                         object = Some((tree.clone(), english.clone()));
                     }
                     (Case::Dative, _) => {
-                        rest.push((format!("(to {tree})"), format!("to {english}")))
+                        rest.push((format!("(komu {tree})"), format!("to {english}")))
                     }
                     (Case::Instrumental, _) => {
-                        rest.push((format!("(by {tree})"), format!("with {english}")));
+                        rest.push((format!("(czem {tree})"), format!("with {english}")));
                     }
                     _ => return None,
                 }
@@ -701,17 +717,17 @@ fn build(items: &[Item]) -> Option<Reading> {
             (Person::Third, _) => ("_", own.0),
             _ => ("", own.0),
         };
-        subject = Some((format!("{silent}{}", own.0), who.into()));
+        subject = Some((format!("{silent}{}", person_name(own.0)), who.into()));
     }
     let mut tree = String::from("(");
     tree.push_str(
-        ["", "past ", "will ", "do "]
+        ["", "byl ", "budu ", "! "]
             .get(usize::from(time))
             .copied()
             .unwrap_or(""),
     );
     if not && !nobody {
-        tree.push_str("not ");
+        tree.push_str("nje ");
     }
     tree.push_str(lemma.trim_end_matches('\''));
     let third = person == Person::Third && number == Number::Singular;
@@ -763,12 +779,15 @@ fn build(items: &[Item]) -> Option<Reading> {
         }
     }
     for when in &whens {
-        tree.push_str(&format!(" {}", when.replace(' ', "_")));
+        let own = closed()
+            .into_iter()
+            .find(|w| w.is_adverb() && w.english() == *when);
+        tree.extend(own.map(|w| format!(" {}", w.spell())));
     }
     tree.push(')');
     {
         let end = if question || about_subject { "?" } else { "" };
-        Some(Reading {
+        Some(Draft {
             tree,
             english: english.join(" ") + end,
         })
@@ -803,17 +822,17 @@ fn same_words(a: &str, b: &str) -> bool {
     a == b
 }
 
-fn clause(tokens: &[String]) -> Vec<Reading> {
+fn clause(tokens: &[String]) -> Vec<Draft> {
     let mut all = Vec::new();
     split(tokens, &mut Vec::new(), &mut all);
-    let mut out: Vec<Reading> = Vec::new();
+    let mut out: Vec<Draft> = Vec::new();
     for reading in all.iter().filter_map(|items| build(items)) {
         if !out.contains(&reading) {
             out.push(reading);
         }
     }
     // Sojuzy: prjed jimi jest odna czastj, po jih druga.
-    for (english, link) in LINKS {
+    for (_, english, own, link) in LINKS.iter().filter(|l| l.0 != Link::Next) {
         let link: Vec<String> = words(link);
         for at in 1..tokens.len().saturating_sub(link.len()) {
             if tokens.get(at..at + link.len()) != Some(&link[..]) {
@@ -826,8 +845,8 @@ fn clause(tokens: &[String]) -> Vec<Reading> {
             for right in clause(tokens.get(at + link.len()..).unwrap_or_default()) {
                 for left in &left {
                     let head = left.tree.strip_suffix(')').unwrap_or(&left.tree);
-                    out.push(Reading {
-                        tree: format!("{head} ({english} {}))", right.tree),
+                    out.push(Draft {
+                        tree: format!("{head} ({own} {}))", right.tree),
                         english: format!("{} {english} {}", left.english, right.english),
                     });
                 }
@@ -844,35 +863,58 @@ fn clause(tokens: &[String]) -> Vec<Reading> {
 /// assert_eq!(read[0].english, "a woman reads a new book");
 /// ```
 pub fn parse(text: &str) -> Vec<Reading> {
-    let whole = proven(text);
-    if !whole.is_empty() {
-        return whole;
-    }
-    // Dvje misli czerjez zapjataju: kazzdaja sja czitajet sama.
-    let parts: Vec<Vec<Reading>> = text.split(',').map(proven).collect();
-    if parts.len() < 2 || parts.iter().any(Vec::is_empty) {
-        return whole;
-    }
-    let first: Vec<&Reading> = parts.iter().filter_map(|part| part.first()).collect();
-    let join = |f: &dyn Fn(&Reading) -> &str, between: &str| {
-        first.iter().map(|r| f(r)).collect::<Vec<_>>().join(between)
-    };
-    vec![Reading {
-        tree: join(&|r| &r.tree, " , "),
-        english: join(&|r| &r.english, ", "),
-    }]
-}
-
-fn proven(text: &str) -> Vec<Reading> {
-    let mut out: Vec<Reading> = Vec::new();
-    for reading in clause(&words(text)).into_iter().take(LIMIT) {
-        if out.iter().all(|r| r.english != reading.english)
-            && same_words(&solve(&reading.tree).text, text)
+    let mut found = proven(text, clause(&words(text)));
+    if found.is_empty() {
+        // Dvje misli czerjez zapjataju: kazzdaja sja czitajet sama.
+        let parts: Vec<Vec<Draft>> = text.split(',').map(|part| clause(&words(part))).collect();
+        let first = parts.iter().map(|part| {
+            let known = |d: &&Draft| solved(d).is_some();
+            part.iter()
+                .filter(known)
+                .min_by_key(|d| d.tree.matches(" dv").count())
+        });
+        let first: Option<Vec<&Draft>> = first.collect();
+        if let Some([head, rest @ ..]) = first.as_deref()
+            && !rest.is_empty()
         {
-            out.push(reading);
+            let mut all = (*head).clone();
+            for next in rest {
+                all.tree.pop();
+                all.tree.push_str(&format!(" (dalje {}))", next.tree));
+                all.english.push_str(&format!(", {}", next.english));
+            }
+            found = proven(text, vec![all]);
         }
     }
-    // Dvojstvjennoje czislo jest rjedko: takoje cztjenije stojit poslje.
-    out.sort_by_key(|r| r.tree.matches(" two").count());
-    out
+    found
+}
+
+/// Drjevo i tekst, jezze ono piszet.
+fn solved(draft: &Draft) -> Option<(Clause, String)> {
+    let input = read(&draft.tree, Notation::Ruthenian);
+    let text = solve(&input.clause).text;
+    (input.unknown.is_empty() && !text.is_empty()).then_some((input.clause, text))
+}
+
+fn proven(text: &str, drafts: Vec<Draft>) -> Vec<Reading> {
+    let mut out: Vec<(usize, Reading)> = Vec::new();
+    for draft in drafts.into_iter().take(LIMIT) {
+        if out.iter().any(|(_, r)| r.english == draft.english) {
+            continue;
+        }
+        if let Some((tree, own)) = solved(&draft).filter(|(_, own)| same_words(own, text)) {
+            debug_assert!(!own.is_empty());
+            // Dvojstvjennoje czislo jest rjedko: takoje cztjenije stojit poslje.
+            let rare = draft.tree.matches(" dv").count();
+            out.push((
+                rare,
+                Reading {
+                    tree,
+                    english: draft.english,
+                },
+            ));
+        }
+    }
+    out.sort_by_key(|r| r.0);
+    out.into_iter().map(|r| r.1).collect()
 }
