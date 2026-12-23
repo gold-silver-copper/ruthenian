@@ -312,10 +312,10 @@ pub(crate) const LINKS: [(&str, &str); 7] = [
     ("or", " ili"),
 ];
 
-/// Anglijskije glagoly, u kotoryh `in` i `on` jesut cjelj putjego.
-const MOVING: [&str; 16] = [
-    "put", "lay", "go", "come", "throw", "lead", "carry", "run", "ride", "fall", "fly", "send",
-    "drive", "climb", "place", "bring",
+/// Anglijskije glagoly, u kotoryh `in` i `on` jesut cjelj putjego: `put on` jest `put onto`. Glagol
+/// `go` govorit `into` sam, a `go in the night` jest mjesto ili vrjemjeno.
+const MOVING: [&str; 8] = [
+    "put", "lay", "throw", "place", "set", "hang", "drop", "pour",
 ];
 
 struct Builder {

@@ -153,4 +153,7 @@ fn what_the_library_writes_it_can_read() {
         }
     }
     assert!(ruthenian::parse("Zzzyx blorp.").is_empty());
+    // Dolgo prjedlozzenije s mnogom podobnom okonczanijem.
+    let long = "V odinoj notczi moloda lisica idjet czerjez bjelo polje k holodni rjeci.";
+    assert!(!ruthenian::parse(long).is_empty());
 }

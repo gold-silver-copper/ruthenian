@@ -447,6 +447,15 @@ fn items(tokens: &[String]) -> Vec<(usize, Item)> {
     out
 }
 
+/// Bjez povtorov: odna forma mozzet stojatj v tablici njeskoljko raz.
+fn distinct(items: Vec<(usize, Item)>) -> Vec<(usize, Item)> {
+    let mut seen = std::collections::BTreeSet::new();
+    items
+        .into_iter()
+        .filter(|(used, item)| seen.insert(format!("{used}{item:?}")))
+        .collect()
+}
+
 fn split(tokens: &[String], items_so_far: &mut Vec<Item>, out: &mut Vec<Vec<Item>>) {
     if out.len() >= LIMIT {
         return;
@@ -455,7 +464,31 @@ fn split(tokens: &[String], items_so_far: &mut Vec<Item>, out: &mut Vec<Vec<Item
         out.push(items_so_far.clone());
         return;
     }
-    for (used, item) in items(tokens) {
+    for (used, item) in distinct(items(tokens)) {
+        // Odna czastj imjejet odino podljezzaszczeje i odin objekt bjez prjedlogogo.
+        let role = |item: &Item| match item {
+            Item::Name {
+                case: Case::Nominative,
+                link: None,
+                ..
+            } => 1,
+            Item::Name {
+                case: Case::Accusative | Case::Genitive,
+                link: None,
+                ..
+            } => 2,
+            Item::Name {
+                case: Case::Dative | Case::Instrumental,
+                link: None,
+                ..
+            } => 3,
+            Item::Name { link: None, .. } => 9,
+            _ => 0,
+        };
+        let own = role(&item);
+        if own == 9 || own > 0 && items_so_far.iter().any(|i| role(i) == own) {
+            continue;
+        }
         // Odna czastj imjejet odin glagol.
         let second = matches!(item, Item::Act { .. })
             && items_so_far.iter().any(|i| matches!(i, Item::Act { .. }));
