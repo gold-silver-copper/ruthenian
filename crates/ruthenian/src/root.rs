@@ -29,6 +29,28 @@ pub struct Root {
     pub etymon: &'static str,
 }
 
+/// Slova, jih biblioteka strojit sama, s jih sjegodnjesznjim smyslom: forma, czastj rjeczi, smysl.
+///
+/// Gramatika jih nje trjebujet: jih tolkovanije jest bukvaljno. Tut jest to, czto zakony nje znajut.
+pub fn today() -> &'static [(&'static str, Pos, &'static str)] {
+    static TODAY: LazyLock<Vec<(&'static str, Pos, &'static str)>> = LazyLock::new(|| {
+        include_str!("today.tsv")
+            .lines()
+            .filter_map(|line| {
+                let mut cells = line.split('\t');
+                let (form, pos, gloss) = (cells.next()?, cells.next()?, cells.next()?);
+                let pos = match pos {
+                    "verb" => Pos::Verb,
+                    "adj" => Pos::Adjective,
+                    _ => Pos::Noun,
+                };
+                Some((form, pos, gloss))
+            })
+            .collect()
+    });
+    &TODAY
+}
+
 /// Vsje korjenjy biblioteky.
 pub fn roots() -> &'static [Root] {
     static ROOTS: LazyLock<Vec<Root>> = LazyLock::new(|| {

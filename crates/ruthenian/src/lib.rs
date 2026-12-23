@@ -19,6 +19,6 @@ pub mod word;
 pub use affix::{AFFIXES, Affix, Sense};
 pub use closed::{Closed, closed};
 pub use meaning::Meaning;
-pub use root::{Pos, Root, roots};
+pub use root::{Pos, Root, roots, today};
 pub use solve::{Ambiguity, Clash, Reason, Solved, solve};
 pub use word::{Class, Word, plain, read};

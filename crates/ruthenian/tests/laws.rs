@@ -87,3 +87,34 @@ fn an_unknown_word_or_a_clash_still_gives_text() {
     assert!(!s.text.is_empty());
     assert_eq!(solve("").text, "");
 }
+
+#[test]
+fn a_verb_of_motion_turns_a_place_into_a_goal() {
+    let goal = solve("(put I (book one) (on (table white)))").text;
+    let place = solve("(read I (book one) (on (table white)))").text;
+    assert!(goal.ends_with("na bjel stol."), "{goal}");
+    assert!(place.ends_with("na bjeli stoli."), "{place}");
+}
+
+#[test]
+fn a_clause_stands_inside_a_clause() {
+    let s = solve("(know I (that (love he she)))");
+    assert!(s.text.contains(", czto on "), "{}", s.text);
+    // `ni-` v odinoj czasti nje otricajet drugoj.
+    let s = solve("(know I (that (sleep nobody)))");
+    assert!(
+        !s.text.starts_with("Nje") && s.text.contains("nikto nje"),
+        "{}",
+        s.text
+    );
+}
+
+#[test]
+fn the_grid_has_no_two_words_for_one_cell() {
+    let all = ruthenian::closed();
+    for (at, word) in all.iter().enumerate() {
+        for other in all.iter().skip(at + 1) {
+            assert_ne!(word.english(), other.english());
+        }
+    }
+}

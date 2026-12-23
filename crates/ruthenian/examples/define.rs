@@ -1,5 +1,5 @@
 //! Rozbor slovogo i jego smysl: `cargo run --release -p ruthenian --example define -- rozumnyj`.
-use ruthenian::{Pos, read};
+use ruthenian::{Pos, plain, read};
 
 fn main() {
     for text in std::env::args().skip(1) {
@@ -36,6 +36,12 @@ fn main() {
                 root.etymon,
                 path.join(" ")
             );
+            if let Some((.., gloss)) = ruthenian::today()
+                .iter()
+                .find(|t| plain(t.0, t.1) == plain(&word.lemma(), class.pos) && t.1 == class.pos)
+            {
+                println!("      today it means \"{gloss}\"");
+            }
             for other in word.meanings().iter().skip(1).take(2) {
                 println!("      or: {}", other.english());
             }

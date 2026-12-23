@@ -8,7 +8,7 @@ bratj'	verb	take	1	*bьrati
 padsti	verb	fall	1	*pasti#2
 bitj	verb	beat	1	*biti
 rjekti	verb	say	1	*reťi#1
-Bog	noun	share	1	*bogъ#2
+Bog	noun	god	1	*bogъ#2
 njesti	verb	carry	1	*nesti
 ruka	noun	arm	1	*rǫka
 voda	noun	water	1	*voda
@@ -26,13 +26,13 @@ myslj'	noun	thought	1	*myslь
 ljeto	noun	summer	1	*lěto
 kladsti	verb	put	1	*klasti
 nov	adj	new	1	*novъ
-statj	verb	stand	1	*stati
+statj	verb	become	1	*stati
 djenj	noun	day	1	*dьnь
 vitj	verb	bend	1	*viti
 svjet	noun	world	1	*světъ
-djesjatj	noun	right	1	*desętь
-kazatj'	verb	go	1	*kazati
-roditj	verb	give birth	1	*roditi#1
+djesjatj	noun	ten	1	*desętь
+kazatj'	verb	show	1	*kazati
+roditj	verb	bear	1	*roditi#1
 czas	noun	time	1	*časъ
 kon	noun	beginning	1	*konъ
 mjera	noun	measure	1	*měra
@@ -44,15 +44,15 @@ ljet	noun	flight	1	*letъ
 rovn	adj	equal	1	*orvьnъ
 cjel	adj	whole	1	*cělъ
 mal	adj	small	1	*malъ
-Djetj'	noun	place	1	*děti#3
+Djetj'	noun	children	1	*děti#3
 igra	noun	game	1	*jьgra
-djelo	noun	deed	1	*dělo
+djelo	noun	act	1	*dělo
 golos	noun	voice	1	*golsъ
-gorod	noun	castle	1	*gordъ
+gorod	noun	city	1	*gordъ
 pjekti	verb	bake	1	*peťi
 tvoritj	verb	create	1	*tvoriti
 pjat	adj	fifth	1	*pętъ
-vjera	noun	faith	1	*věra
+vjera	noun	belief	1	*věra
 noga	noun	leg	1	*noga
 dobr	adj	good	1	*dobrъ
 mjena	noun	exchange	1	*měna
@@ -90,16 +90,16 @@ kusatj	verb	bite	1	*kǫsati
 krasa	noun	beauty	1	*krasa
 roststi	verb	grow	1	*orsti
 tjerjetj'	verb	rub	1	*terti
-krytj	verb	cover	1	*kryti
+krytj	verb	hide	1	*kryti
 tjekti	verb	flow	1	*teťi
 pljetsti	verb	weave	1	*plesti
 rvatj'	verb	tear	1	*rъvati
 djerzzatj'	verb	hold	1	*dьržati
 goditj	verb	please	1	*goditi
-grjetj	verb	row	1	*greti
+grjetj	verb	dig	1	*greti
 rod	noun	genus	1	*rodъ
 tkatj'	verb	weave	1	*tъkati
-pol	noun	floor	1	*polъ#1
+pol	noun	side	1	*polъ#1
 pratj'	verb	wash	1	*pьrati#1
 volokti	verb	drag	1	*velťi
 Drug	noun	friend	1	*drugъ
@@ -108,11 +108,11 @@ svjat	adj	holy	1	*svętъ
 vidjetj'	verb	see	1	*viděti
 krut	adj	steep	1	*krǫtъ
 lomitj	verb	break	1	*lomiti
-govor	noun	call	1	*govorъ
+govor	noun	prattle	1	*govorъ
 ljes	noun	forest	1	*lěsъ
 pjerjetj'	verb	push	1	*perti
 saditj	verb	plant	1	*saditi
-vozitj	verb	ride	1	*voziti
+vozitj	verb	lead	1	*voziti
 dom	noun	house	1	*domъ#1
 mjetsti	verb	sweep	1	*mesti
 buditj	verb	awaken	1	*buditi
@@ -127,14 +127,15 @@ czin	noun	rank	1	*činъ
 grjetj	verb	warm	1	*grěti
 vjetr	noun	wind	1	*větrъ
 szitj	verb	sew	1	*šiti
-bjezzatj'	verb	flee	1	*běžati
+bjezzatj'	verb	go	1	*běžati
 baba	noun	woman	1	*baba
 kniga	noun	book	1	*kъňiga
 tiskatj	verb	press	1	*tiskati
-boljetj'	verb	hurt	1	*bolěti#1
+boljetj'	verb	suffer	1	*bolěti#1
 storona	noun	side	1	*storna
 god	noun	suitable	1	*godъ
 zub	noun	tooth	1	*zǫbъ
+davatj	verb	give	1	*davati
 ljubitj	verb	love	1	*ľubiti
 czist	adj	clean	1	*čistъ
 imjetj	verb	have	1	*jьměti
@@ -145,17 +146,17 @@ mytj	verb	wash	1	*myti
 pjetj	verb	sing	1	*pěti
 Sluga'	noun	servant	1	*sluga
 zziv	adj	alive	1	*živъ
-toczitj	verb	turn	1	*točiti
-Czelovjek	noun	man	1	*čelověkъ
+toczitj	verb	cause to flow	1	*točiti
+Czelovjek	noun	human	1	*čelověkъ
 gorjetj'	verb	burn	1	*gorěti
 Pjes	noun	dog	1	*pьsъ
 kolotj	verb	stab	1	*kolti
 vjertjetj'	verb	turn	1	*vьrtěti
 rjezatj'	verb	cut	1	*rězati
-motczj'	noun	power	1	*moťь
+motczj'	noun	force	1	*moťь
 prost	adj	simple	1	*prostъ
 duh	noun	spirit	1	*duxъ
-jasn	adj	clear	1	*ěsnъ
+jasn	adj	lucid	1	*ěsnъ
 mil	adj	nice	1	*milъ
 plytj	verb	swim	1	*plyti
 vjedsti	verb	lead	1	*vesti
@@ -171,18 +172,18 @@ njem	adj	mute	1	*němъ
 rjutj	verb	roar	1	*řuti
 sjelo	noun	village	1	*selo
 mjesitj	verb	mix	1	*měsiti
-hyl	adj	curved	1	*xylъ
-sam	adj	single	1	*samъ
+hyl	adj	crooked	1	*xylъ
+sam	adj	self	1	*samъ
 ljezzatj'	verb	lie	1	*ležati
-Djeva	noun	maiden	1	*děva
+Djeva	noun	maid	1	*děva
 ljezti	verb	crawl	1	*lězti
 slatj'	verb	send	1	*sъlati
 doroga	noun	track	1	*dorga
 gotov	adj	ready	1	*gotovъ
-Holop	noun	bondman	1	*xolpъ
+Holop	noun	peasant	1	*xolpъ
 mnog	adj	many	1	*mъnogъ
 kostj'	noun	bone	1	*kostь
-sto	noun	table	1	*sъto
+sto	noun	hundred	1	*sъto
 Kot	noun	cat	1	*kotъ
 spatj'	verb	sleep	1	*sъpati
 tma	noun	dark	1	*tьma#1
@@ -212,13 +213,13 @@ molod	adj	young	1	*moldъ
 uho	noun	ear	1	*uxo
 moroz	noun	frost	1	*morzъ
 topitj	verb	heat up	1	*topiti#1
-topitj	verb	heat up	1	*topiti#2
+topitj	verb	plunge	1	*topiti#2
 vid	noun	sight	1	*vidъ
 gryzti	verb	gnaw	1	*gryzti
 boj	noun	battle	1	*bojь
 cvjet	noun	flower	1	*květъ
 ugol	noun	angle	1	*ǫgъlъ
-zoloto	noun	darling	1	*zolto
+zoloto	noun	gold	1	*zolto
 gol	adj	naked	1	*golъ
 list	noun	leaf	1	*listъ
 sjedsti	verb	sit down	1	*sěsti
@@ -229,7 +230,7 @@ hovatj	verb	raise	1	*xovati
 javitj	verb	reveal	1	*aviti
 krjest	noun	baptism	1	*krьstъ
 mnjetj'	verb	think	1	*mьněti
-pjatj'	verb	climb	1	*pęti
+pjatj'	verb	stretch	1	*pęti
 sjetj'	verb	sow	1	*sěti#1
 tysutcza	noun	thousand	1	*tysǫti
 vina	noun	guilt	1	*vina
@@ -240,13 +241,13 @@ ognj	noun	fire	1	*ogňь
 stol	noun	table	1	*stolъ
 ljud	noun	people	1	*ľudъ
 tih	adj	silent	1	*tixъ
-varitj	verb	boil	1	*variti#1
+varitj	verb	cook	1	*variti#1
 pytatj	verb	ask	1	*pytati
 sjedjetj'	verb	sit	1	*sěděti
 ostr	adj	sharp	1	*ostrъ
-dol	noun	bottom	1	*dolъ
+dol	noun	hole	1	*dolъ
 solj'	noun	salt	1	*solь
-bjeda	noun	trouble	1	*běda
+bjeda	noun	misery	1	*běda
 Djed	noun	grandfather	1	*dědъ
 huj	noun	dick	1	*xujь
 njebo	noun	sky	1	*nebo
@@ -264,10 +265,10 @@ dumatj	verb	ponder	1	*dumati
 dutj	verb	blow	1	*dǫti
 in	adj	other	1	*jьnъ
 sud	noun	tribunal	1	*sǫdъ
-sjekti	verb	cut	1	*sěťi
+sjekti	verb	mow	1	*sěťi
 zzar	noun	glow	1	*žarъ
 britj	verb	shave	1	*briti
-Cjesarj	noun	emperor	1	*cěsařь
+Cjesarj	noun	king	1	*cěsařь
 lih	adj	bad	1	*lixъ
 prjadsti	verb	spin	1	*pręsti
 prositj	verb	ask	1	*prositi
@@ -275,22 +276,22 @@ Vorog	noun	enemy	1	*vorgъ#1
 zzelt	adj	yellow	1	*žьltъ
 dorog	adj	dear	1	*dorgъ
 hljeb	noun	bread	1	*xlěbъ
-ljepitj	verb	stick	1	*lěpiti
-puditj	verb	tear	1	*pǫditi
+ljepitj	verb	smear	1	*lěpiti
+puditj	verb	chase	1	*pǫditi
 rozn	adj	various	1	*orzьnъ
-czudo	noun	miracle	1	*čudo
-mjetitj	verb	believe	1	*mětiti
+czudo	noun	wonder	1	*čudo
+mjetitj	verb	measure	1	*mětiti
 Sudija'	noun	judge	1	*sǫdi
 vino	noun	wine	1	*vino
 gonitj	verb	chase	1	*goniti
 volos	noun	hair	1	*volsъ
-bolog	adj	light	1	*bolgъ
+bolog	adj	good	1	*bolgъ
 moloko	noun	milk	1	*melko
 sypatj'	verb	pour	1	*sypati
 tajitj	verb	hide	1	*tajiti
 nic	adj	lying face downwards	1	*nicь
 rad	adj	glad	1	*radъ
-rubitj	verb	cut	1	*rǫbiti
+rubitj	verb	chop	1	*rǫbiti
 Syn	noun	son	1	*synъ
 kljucz	noun	spanner	1	*kľučь
 Slon	noun	elephant	1	*slonъ#1
@@ -299,7 +300,7 @@ Gostj	noun	guest	1	*gostь
 vjeczer	noun	evening	1	*večerъ
 czesatj'	verb	scratch	1	*česati
 pila	noun	saw	1	*pila
-torg	noun	bazaar	1	*tъrgъ
+torg	noun	commodity	1	*tъrgъ
 volodjetj	verb	rule	1	*volděti
 gnitj	verb	rot	1	*gňiti
 phatj	verb	push	1	*pьxati
@@ -319,7 +320,7 @@ Korolj	noun	king	1	*korľь
 kuritj	verb	smoke	1	*kuriti
 sljep	adj	blind	1	*slěpъ
 zorja	noun	dawn	1	*zořa
-zvon	noun	ring	1	*zvonъ
+zvon	noun	sound	1	*zvonъ
 kvas	noun	leaven	1	*kvasъ
 tczudzz	adj	foreign	1	*ťuďь
 zzegti	verb	burn	1	*žeťi
@@ -331,7 +332,7 @@ tolokti	verb	beat	1	*telťi
 kradsti	verb	steal	1	*krasti
 kriv	adj	crooked	1	*krivъ
 poroh	noun	dust	1	*porxъ
-prijatj	verb	dream	1	*prijati
+prijatj	verb	please	1	*prijati
 sratj'	verb	shit	1	*sьrati
 mjetatj	verb	throw	1	*metati
 utro	noun	inside	1	*ǫtro
@@ -340,21 +341,21 @@ Gospodj	noun	Lord	1	*gospodь
 sjevjer	noun	north	1	*sěverъ
 suh	adj	dry	1	*suxъ
 vjejatj'	verb	blow	1	*vějati
-kos	adj	blackbird	1	*kosъ#2
+kos	adj	skew	1	*kosъ#2
 sjer	adj	gray	1	*śěrъ
 slyszatj'	verb	hear	1	*slyšati
 iskatj'	verb	look for	1	*jьskati
-zzalj	noun	grief	1	*žalь
+zzalj	noun	burial monument	1	*žalь
 gnatj'	verb	chase	1	*gъnati
 lad	noun	order	1	*ladъ
 moczitj	verb	wet	1	*močiti
 pizda	noun	vulva	1	*pizda
 porotj	verb	unstitch	1	*porti
-puh	noun	pong	1	*puxъ#2
+puh	noun	fluff	1	*puxъ#2
 son	noun	dream	1	*sъnъ
 stan	noun	stand	1	*stanъ
 kyj	noun	stick	1	*kyjь
-luczitj	verb	link	1	*lǫčiti
+luczitj	verb	separate	1	*lǫčiti
 pjero	noun	feather	1	*pero
 sje	adj	this	1	*sь
 zzeljezo	noun	iron	1	*želězo
@@ -367,8 +368,8 @@ zzadatj	verb	wish	1	*žędati
 czar	noun	sorcery	1	*čarъ
 mjaso	noun	meat	1	*męso
 pjerjek	adj	direct	1	*perkъ
-raditj	verb	advise	1	*raditi
-vjerjed	noun	ulcer	1	*verdъ
+raditj	verb	care about	1	*raditi
+vjerjed	noun	wound	1	*verdъ
 Mjedvjedj	noun	bear	1	*medvědь
 Myszj'	noun	mouse	1	*myšь#1
 rjeszitj	verb	untie	1	*rěšiti
@@ -381,7 +382,7 @@ tup	adj	dull	1	*tǫpъ
 davitj	verb	press	1	*daviti
 dvor	noun	court	1	*dvorъ
 dyhatj	verb	breathe	1	*dyxati
-hmara	noun	cloud	1	*xmara
+hmara	noun	dusky	1	*xmara
 mnij	adj	smaller	1	*mьňьjь
 czelo	noun	forehead	1	*čelo
 grub	adj	coarse	1	*grǫbъ
@@ -416,7 +417,7 @@ Muha	noun	fly	1	*muxa
 rjeka	noun	river	1	*rěka
 us	noun	beard	1	*ǫsъ
 zzaba	noun	frog	1	*žaba
-lob	noun	forehead	1	*lъbъ
+lob	noun	skull	1	*lъbъ
 lupitj	verb	peel	1	*lupiti
 maslo	noun	oil	1	*maslo
 muczitj	verb	torture	1	*mǫčiti
@@ -425,7 +426,7 @@ trjetj	adj	third	1	*tretь
 vjesjel	adj	merry	1	*veselъ
 vjezti	verb	lead	1	*vezti
 boroda	noun	beard	1	*borda
-jed	noun	poison	1	*ědъ#1
+jed	noun	venom	1	*ědъ#1
 krik	noun	cry	1	*krikъ
 ljev	adj	left	1	*lěvъ
 plosk	adj	flat	1	*ploskъ
@@ -441,9 +442,9 @@ voz	noun	cart	1	*vozъ
 golod	noun	hunger	1	*goldъ
 grabitj	verb	grab	1	*grabiti
 kosa	noun	hair	1	*kosa#1
-kosa	noun	hair	1	*kosa#2
+kosa	noun	scythe	1	*kosa#2
 mahatj	verb	wave	1	*maxati
-molitj	verb	ask	1	*modliti
+molitj	verb	beg	1	*modliti
 skor	adj	fast	1	*skorъ
 szczit	noun	shield	1	*ščitъ
 bjeg	noun	flight	1	*běgъ
@@ -454,19 +455,19 @@ luczitj	verb	happen	1	*lučiti
 migatj	verb	blink	1	*migati
 norov	noun	character	1	*norvъ
 scatj'	verb	piss	1	*sьcati
-tljetj	verb	smother	1	*tьlěti
+tljetj	verb	decay	1	*tьlěti
 travitj	verb	etch	1	*traviti
 zzivot	noun	life	1	*životъ
-Czert	noun	demon	1	*čьrtъ
+Czert	noun	devil	1	*čьrtъ
 kljatj'	verb	swear	1	*klęti
-ljada	noun	floor	1	*lędo
+ljada	noun	heath	1	*lędo
 ljep	adj	better	1	*lěpъ#2
 oratj'	verb	plough	1	*orati
 rak	noun	crayfish	1	*rakъ
 zjerno	noun	grain	1	*zьrno
 zobj	noun	fodder	1	*zobь
 glubok	adj	deep	1	*glǫbokъ
-gnjetsti	verb	knead	1	*gnesti
+gnjetsti	verb	press	1	*gnesti
 kropitj	verb	besprinkle	1	*kropiti
 mjed	noun	honey	1	*medъ
 Orjel	noun	eagle	1	*orьlъ
@@ -476,7 +477,7 @@ vitatj	verb	dwell	1	*vitati
 Baran	noun	ram	1	*baranъ
 boloto	noun	swamp	1	*bolto
 gromada	noun	pile	1	*gromada
-jar	adj	fierce	1	*jarъ#1
+jar	adj	anger	1	*jarъ#1
 lapa	noun	paw	1	*lapa
 mjertv	adj	dead	1	*mьrtvъ
 pyhatj	verb	breath heavily	1	*pyxati
@@ -486,7 +487,7 @@ cjena	noun	price	1	*cěna
 dym	noun	smoke	1	*dymъ
 kora	noun	bark	1	*kora
 Mama	noun	mummy	1	*mama
-mjatj'	verb	crumple	1	*męti
+mjatj'	verb	crease	1	*męti
 molot	noun	hammer	1	*moltъ#1
 rost	noun	growth	1	*orstъ
 trup	noun	corpse	1	*trupъ
@@ -517,7 +518,7 @@ soczitj	verb	point	1	*sočiti
 sok	noun	juice	1	*sokъ#1
 styd	noun	shame	1	*stydъ
 brid	noun	edge	1	*bridъ
-hapatj	verb	suffice	1	*xapati
+hapatj	verb	seize	1	*xapati
 kasza	noun	ground cereal	1	*kaša
 korjenj	noun	root	1	*kory
 pjepjel	noun	ash	1	*pepelъ
@@ -553,11 +554,12 @@ Sjestra	noun	sister	1	*sestra
 stlatj'	verb	spread	1	*stьlati
 szum	noun	noise	1	*šumъ
 vytj	verb	howl	1	*vyti
+bujatj	verb	thrive	1	*bujati
 czerpatj	verb	draw	1	*čьrpati
 govno	noun	shit	1	*govьno
 Lobudj	noun	swan	1	*olbǫdь
 priroda	noun	nature	1	*priroda
-prjetj	verb	quarrel	1	*pьrěti#2
+prjetj	verb	rot	1	*pьrěti#2
 uzk	adj	narrow	1	*ǫzъkъ
 czerjeda	noun	herd	1	*čerda
 Gad	noun	reptile	1	*gadъ
@@ -568,17 +570,17 @@ mutitj	verb	stir	1	*mǫtiti
 polomjenj	noun	flame	1	*polmy
 rjedk	adj	rare	1	*rědъkъ
 siv	adj	gray	1	*sivъ
-tjenj'	noun	shade	1	*těnь
+tjenj'	noun	shadow	1	*těnь
 Voloh	noun	gelding	1	*volxъ
 cjerkovj'	noun	church	1	*cьrky
 gorlo	noun	throat	1	*gъrdlo
 grozitj	verb	threaten	1	*groziti
 kypjetj'	verb	boil	1	*kypěti
 ljestj'	noun	ruse	1	*lьstь
-polk	noun	flock	1	*pъlkъ
-smola	noun	blood	1	*smola
-cvitsti	verb	bloom	1	*kvisti
-doba	noun	day	1	*doba
+polk	noun	troop	1	*pъlkъ
+smola	noun	black pitch	1	*smola
+cvitsti	verb	flower	1	*kvisti
+doba	noun	time	1	*doba
 hvost	noun	tail	1	*xvostъ
 lipa	noun	lime tree	1	*lipa
 plutatj	verb	entangle	1	*plǫtati
@@ -610,7 +612,7 @@ kolzatj	verb	slide	1	*kъlzati
 ozjero	noun	lake	1	*ezero
 piskatj	verb	squeak	1	*piskati
 pjena	noun	foam	1	*pěna
-pjersj'	noun	chest	1	*pьrsь
+pjersj'	noun	breast	1	*pьrsь
 raj	noun	paradise	1	*rajь
 sjera	noun	sulfur	1	*sěra
 Storozz	noun	guard	1	*storžь
@@ -632,22 +634,22 @@ jestj	verb	there be	1	*estь
 lgatj'	verb	lie	1	*lъgati
 mjedj'	noun	copper	1	*mědь
 staratj	verb	try	1	*starati
-stupjenj	noun	rung	1	*stǫpenь
+stupjenj	noun	step	1	*stǫpenь
 tolitj	verb	calm	1	*toliti
 topor	noun	axe	1	*toporъ
 Zmija	noun	snake	1	*zmьja
 zzila	noun	vein	1	*žila
 horkatj	verb	snore	1	*xъrkati
-istba	noun	cellar	1	*jьstъba
-klub	noun	wreath	1	*klǫbъ
+istba	noun	bath	1	*jьstъba
+klub	noun	clod	1	*klǫbъ
 ljnutj	verb	stick	1	*lьnǫti
-mjeh	noun	fur	1	*měxъ
+mjeh	noun	leather bag	1	*měxъ
 nitj'	noun	thread	1	*nitь
-nuditj	verb	compel	1	*nuditi
+nuditj	verb	force	1	*nuditi
 osj'	noun	axis	1	*osь
 Soroka	noun	magpie	1	*sorka#1
 stav	noun	state	1	*stavъ
-Szut	noun	fool	1	*šutъ
+Szut	noun	person	1	*šutъ
 Uzz	noun	snake	1	*ǫžь
 bystr	adj	quick	1	*bystrъ
 glotatj	verb	swallow	1	*glъtati
@@ -668,7 +670,7 @@ boltatj	verb	mix	1	*bьltati
 bukva	noun	book	1	*buky
 groza	noun	horror	1	*groza
 hvoja	noun	needles	1	*xvoja
-hvorost	noun	oak	1	*xvorstъ
+hvorost	noun	rustling	1	*xvorstъ
 kotjel	noun	kettle	1	*kotьlъ
 Losj	noun	moose	1	*olsь
 mlin	noun	mill	1	*mъlinъ
@@ -681,7 +683,7 @@ tvarj'	noun	creature	1	*tvarь
 vabitj	verb	lure	1	*vabiti
 Vdova	noun	widow	1	*vьdova
 vologa	noun	moisture	1	*volga
-buk	noun	echo	1	*bukъ#2
+buk	noun	beech	1	*bukъ#2
 czerjevo	noun	intestine	1	*červo
 dolja	noun	fate	1	*doľa
 gorij	adj	worse	1	*gořьjь
@@ -690,7 +692,7 @@ kopr	noun	dill	1	*koprъ
 mgla	noun	fog	1	*mьgla
 olha	noun	alder	1	*olьxa
 osjenj'	noun	autumn	1	*esenь
-pora	noun	time	1	*pora
+pora	noun	force	1	*pora
 rjeszeto	noun	colander	1	*rešeto
 rosa	noun	dew	1	*rosa
 rud	adj	red	1	*rudъ
@@ -708,7 +710,7 @@ gasnutj	verb	go out	1	*gasnǫti
 glina	noun	clay	1	*glina
 kljetj'	noun	cage	1	*klětь
 mogyla	noun	mound	1	*mogyla
-odoljetj	verb	manage	1	*odolěti
+odoljetj	verb	defeat	1	*odolěti
 pjastj'	noun	fist	1	*pęstь
 pjetczj'	noun	oven	1	*peťь
 puhnutj	verb	swell	1	*puxnǫti
@@ -717,7 +719,7 @@ Svat	noun	matchmaker	1	*svatъ
 vihor	noun	whirlwind	1	*vixъrъ
 zjevatj	verb	yawn	1	*zěvati
 bjedro	noun	thigh	1	*bedro
-Bljadj'	noun	slut	1	*blędь
+Bljadj'	noun	blasphemous	1	*blędь
 broditj	verb	wade	1	*broditi
 griva	noun	mane	1	*griva
 halupa	noun	hut	1	*xalupa
@@ -727,9 +729,9 @@ jaczmjenj	noun	barley	1	*ęčьmy
 kol	noun	stake	1	*kъlъ
 mokr	adj	wet	1	*mokrъ
 Porosjato	noun	piglet	1	*porsę
-post	noun	stand	1	*postъ
+post	noun	fast	1	*postъ
 roj	noun	swarm	1	*rojь
-rydzz	adj	ginger	1	*ryďь
+rydzz	adj	red	1	*ryďь
 Rysj'	noun	lynx	1	*rysь
 sjerp	noun	sickle	1	*sьrpъ
 trjestj'	noun	reed	1	*trьstь
@@ -771,21 +773,21 @@ pszeno	noun	millet	1	*pьšeno
 pup	noun	bud	1	*pǫpъ
 ronitj	verb	shed	1	*roniti
 sito	noun	sieve	1	*sito
-skutj	verb	chain	1	*skuti
+skutj	verb	pluck	1	*skuti
 stydnutj	verb	cool	1	*stydnǫti
 Szczur	noun	playful	1	*ščurъ
 Vjeljblud	noun	camel	1	*velьb(l)ǫdъ
 borszcz	noun	hogweed	1	*bъrščь
 czad	noun	smoke	1	*čadъ
 don	noun	don	1	*donъ
-duma	noun	call	1	*duma
+duma	noun	breath	1	*duma
 hrom	adj	lame	1	*xromъ
 kasatj	verb	kiss	1	*kasati
 Kobyla	noun	mare	1	*kobyla
-kruh	noun	bread	1	*kruxъ
+kruh	noun	chunk	1	*kruxъ
 osm	adj	eighth	1	*osmъ
 polotno	noun	linen	1	*poltьno
-polov	adj	blue	1	*polvъ
+polov	adj	pale yellow	1	*polvъ
 Skot	noun	livestock	1	*skotъ
 skrinja	noun	chest	1	*skrini
 surov	adj	raw	1	*surovъ
@@ -813,13 +815,13 @@ Oljenj	noun	deer	1	*ely
 Pjerjepjel	noun	quail	1	*perpelъ
 porhatj	verb	flit	1	*pъrxati
 rjemjenj	noun	belt	1	*remy
-sjedlo	noun	village	1	*sedъlo
+sjedlo	noun	seat	1	*sedъlo
 smjerdjetj'	verb	stink	1	*smьrděti
 strjekatj	verb	pierce	1	*strěkati
-studitj	verb	damp	1	*studiti
+studitj	verb	cool	1	*studiti
 supitj	verb	sulk	1	*sǫpiti
 vir	noun	whirlpool	1	*virъ#1
-volokno	noun	thread	1	*volkъno
+volokno	noun	fiber	1	*volkъno
 zzito	noun	grain	1	*žito
 brjehatj'	verb	bark	1	*brexati
 czapatj	verb	seize	1	*čapati
@@ -832,14 +834,14 @@ kom	noun	clod	1	*komъ
 kutcza	noun	house	1	*kǫťa
 lug	noun	meadow	1	*lǫgъ
 malina	noun	raspberry	1	*malina
-muka	noun	torment	1	*mǫka#1
-muka	noun	torment	1	*mǫka#2
-rot	noun	lip	1	*rъtъ
+muka	noun	flour	1	*mǫka#2
+muka	noun	torture	1	*mǫka#1
+rot	noun	tooth	1	*rъtъ
 rumjen	adj	ruddy	1	*ruměnъ
 smorod	noun	stench	1	*smordъ
 Szczenjato	noun	young animal	1	*ščenę
 tjapatj	verb	smack	1	*tępati
-topnutj	verb	stamp	1	*topnǫti
+topnutj	verb	plunge	1	*topnǫti
 Vjeprj	noun	wild boar	1	*veprь
 vjerjes	noun	heather	1	*versъ
 Zzuk	noun	beetle	1	*žukъ
@@ -851,12 +853,12 @@ luczj'	noun	ray	1	*lučь
 moj	adj	my	1	*mojь
 morda	noun	muzzle	1	*mъrda
 morkovj'	noun	carrot	1	*mъrky
-myto	noun	custom	1	*myto
+myto	noun	tax	1	*myto
 obolok	noun	cloud	1	*obolkъ
 ocjet	noun	vinegar	1	*ocьtъ
 slina	noun	saliva	1	*slina
 soha	noun	forked stick	1	*soxa
-sor	noun	garbage	1	*sorъ
+sor	noun	dirt	1	*sorъ
 storczatj'	verb	jut	1	*(s)tъrčati
 suk	noun	bough	1	*sǫkъ
 szepot	noun	whisper	1	*šьpъtъ
@@ -866,7 +868,7 @@ brovj'	noun	eyebrow	1	*bry
 brus	noun	grindstone	1	*brusъ
 duga	noun	arc	1	*dǫga
 gnjezdo	noun	nest	1	*gnězdo
-jazva	noun	ulcer	1	*jazva
+jazva	noun	wound	1	*jazva
 kljaczatj'	verb	kneel	1	*klęčati
 kljeszcze	noun	claw	1	*klěšča
 Kum	noun	godfather	1	*kumъ
@@ -876,7 +878,7 @@ polotj	verb	weed	1	*pelti
 prjesn	adj	fresh	1	*prěsnъ
 rozzj'	noun	rye	1	*rъžь
 Tjetjerjevj	noun	grouse	1	*tetervь
-toloka	noun	bee	1	*tolka
+toloka	noun	crowd	1	*tolka
 Tur	noun	aurochs	1	*turъ
 vonjatj	verb	smell	1	*voňati
 blizna	noun	scar	1	*blizna
@@ -884,11 +886,11 @@ bljuszcz	noun	ivy	1	*bľuščь
 czeznutj	verb	disappear	1	*čeznǫti
 gatj'	noun	dam	1	*gatь
 gorstj'	noun	cupped hand	1	*gъrstь
-govjado	noun	cattle	1	*govędo
+govjado	noun	ox	1	*govędo
 gumno	noun	threshing floor	1	*gumьno
 guz	noun	ass	1	*gǫzъ
 Hort	noun	hound	1	*xъrtъ
-jama	noun	pit	1	*jama
+jama	noun	hole	1	*jama
 kopyto	noun	hoof	1	*kopyto
 kyvatj	verb	nod	1	*kyvati
 lata	noun	lath	1	*lata
@@ -919,7 +921,7 @@ kucza	noun	heap	1	*kuča
 kupitj	verb	buy	1	*kupiti#2
 kupitj	verb	pile	1	*kupiti#1
 Lososj	noun	salmon	1	*lososь
-luka	noun	meadow	1	*lǫka
+luka	noun	low-lying meadow	1	*lǫka
 mjaknutj	verb	become soft	1	*męknǫti
 mzzuritj	verb	squint	1	*mьžuriti
 nogotj	noun	nail	1	*nogъtь
@@ -935,13 +937,13 @@ szelom	noun	helmet	1	*šelmъ
 tjesto	noun	dough	1	*těsto
 Zubr	noun	wisent	1	*zǫbrъ
 Byvol	noun	buffalo	1	*byvolъ
-czeljadj'	noun	family	1	*čeľadь
-czerjen	noun	stalk	1	*černъ
+czeljadj'	noun	hird	1	*čeľadь
+czerjen	noun	trunk	1	*černъ
 czerjeppsti	verb	scoop	1	*čerpti
 Czmjelj	noun	bumblebee	1	*čьmeľь
 dolonj'	noun	hand	1	*dolnь
 holjeva	noun	bootleg	1	*xoľeva
-holost	adj	single	1	*xolstъ
+holost	adj	idle	1	*xolstъ
 jasjenj	noun	ash tree	1	*asenь
 Kokoszj'	noun	hen	1	*kokošь
 krjesatj'	verb	strike fire	1	*kresati
@@ -950,7 +952,7 @@ lono	noun	lap	1	*lono
 Polh	noun	dormouse	1	*pьlxъ
 port	noun	port	1	*pъrtъ
 topolj	noun	poplar	1	*topolь
-uzitj	verb	narrow	1	*ǫziti
+uzitj	verb	constrain	1	*ǫziti
 zabitj	verb	set	1	*zabiti
 Zmij	noun	snake	1	*zmьjь
 zzeludj	noun	acorn	1	*želǫdь
@@ -972,7 +974,7 @@ molj	noun	moth	1	*moľь
 notczva	noun	tray	1	*nъťьvy
 pakostj'	noun	vicissitude	1	*pakostь
 pjetjel	noun	loop	1	*petьlъ
-rinutj	verb	shovel	1	*rinǫti
+rinutj	verb	force	1	*rinǫti
 rus	adj	fair	1	*rusъ
 rzatj'	verb	neigh	1	*rъzati
 slutj	verb	express in words	1	*sluti
@@ -983,7 +985,7 @@ strog	adj	stern	1	*strogъ
 studjenjec	noun	cold source	1	*studenьcь
 Sup	noun	vulture	1	*sǫpъ
 tis	noun	yew	1	*tisъ
-torkatj	verb	rub	1	*tъrkati
+torkatj	verb	shove	1	*tъrkati
 trjeska	noun	sliver	1	*trěska
 Ugorj	noun	eel	1	*ǫgořь
 vasz	adj	your	1	*vašь
@@ -1013,31 +1015,31 @@ stjervj	noun	carcass	1	*stьrvь
 svorob	noun	itch	1	*svorbъ
 zzalo	noun	stinger	1	*žędlo
 balakatj	verb	speak	1	*balakati
-cjep	noun	chain	1	*cěpъ
-czerstv	adj	fresh	1	*čьrstvъ
+cjep	noun	stick	1	*cěpъ
+czerstv	adj	firm	1	*čьrstvъ
 czihatj	verb	sneeze	1	*čixati
 galitj	verb	fondle	1	*galiti
 Glist	noun	worm	1	*glistъ
-grjada	noun	beam	1	*gręda
+grjada	noun	garden bed	1	*gręda
 horom	noun	shrine	1	*xormъ
 kljen	noun	maple	1	*klenъ
-koloda	noun	block	1	*kolda
+koloda	noun	log	1	*kolda
 kolyhatj'	verb	rock	1	*kolyxati
 loza	noun	rod	1	*loza
 mjerknutj	verb	become dark	1	*mьrknǫti
-riza	noun	shirt	1	*riza
+riza	noun	clothe	1	*riza
 rolo	noun	ard	1	*ordlo
-rozga	noun	twig	1	*rozga
+rozga	noun	branch	1	*rozga
 rub	noun	rim	1	*rǫbъ
 Sjerszenj	noun	hornet	1	*sьrxy
-tupatj	verb	stamp	1	*tupati
+tupatj	verb	beat	1	*tupati
 tvoj	adj	your	1	*tvojь
 vjetcze	noun	council	1	*věťe
 Zjatj	noun	son-in-law	1	*zętь
 czerjemha	noun	hagberry	1	*čermъxa
 czerjesznja	noun	sweet cherry	1	*čeršьňa
 gortanj	noun	larynx	1	*gъrtanь
-guzzevj'	noun	crowd	1	*gǫži
+guzzevj'	noun	pleach	1	*gǫži
 gvozdj	noun	wooden peg	1	*gvozdь
 hobot	noun	trunk	1	*xobotъ
 horugva	noun	banner	1	*xorǫgy
@@ -1053,7 +1055,7 @@ sluka	noun	woodcock	1	*slǫka
 stog	noun	stack	1	*stogъ
 strjemjeno	noun	stirrup	1	*stremę
 trud	noun	labour	1	*trǫdъ
-tucza	noun	cloud	1	*tǫča
+tucza	noun	condensation	1	*tǫča
 tuk	noun	fat	1	*tukъ
 vjedro	noun	bucket	1	*vědro
 bitva	noun	battle	1	*bitva
@@ -1061,8 +1063,8 @@ bjerjest	noun	elm	1	*berstъ
 bljejatj'	verb	bleat	1	*blějati
 Djevjerj	noun	best man	1	*děverь
 dristatj'	verb	have diarrhea	1	*dristati
-drjahl	adj	sad	1	*dręx(ъ)lъ
-gaj	noun	squeak	1	*gajь#2
+drjahl	adj	gloomy	1	*dręx(ъ)lъ
+gaj	noun	grove	1	*gajь#2
 gnida	noun	nit	1	*gňida
 Goronostaj	noun	ermine	1	*gornostajь
 hljev	noun	stable	1	*xlěvъ
@@ -1072,7 +1074,7 @@ ljeszcz	noun	bream	1	*leščь
 lub	noun	bast	1	*lubъ
 Nana	noun	nurse	1	*nana
 poidti	verb	do	1	*pojьti
-poloz	noun	reptile	1	*polzъ
+poloz	noun	sledge	1	*polzъ
 polstj'	noun	felt	1	*pьlstь
 proso	noun	broomcorn millet	1	*proso
 rov	noun	ditch	1	*rovъ
@@ -1086,10 +1088,10 @@ stupa	noun	mortar	1	*stǫpa
 ulij	noun	hive	1	*ulьjь
 vjaz	noun	elm	1	*vęzъ
 zola	noun	muddy	1	*zola
-zyk	noun	loud scream	1	*zykъ
+zyk	noun	noise	1	*zykъ
 braga	noun	yeast	1	*braga
 czemjer	noun	false hellebore	1	*čemerъ
-gomola	noun	crowd	1	*gomola
+gomola	noun	lump	1	*gomola
 guna	noun	coarse fur clothing	1	*guna
 inij	noun	hoar frost	1	*jьnьjь
 kakatj	verb	shit	1	*kakati
@@ -1106,7 +1108,7 @@ pazduha	noun	bosom	1	*pazduxa
 pjadj'	noun	span	1	*pędь
 pugva	noun	button	1	*pǫgy
 sadzza	noun	soot	1	*saďa
-sljakotj'	noun	slush	1	*slękъtь
+sljakotj'	noun	mud	1	*slękъtь
 slota	noun	bad weather	1	*slota
 snop	noun	sheaf	1	*snopъ
 strop	noun	roof	1	*stropъ
@@ -1130,26 +1132,26 @@ mjakyna	noun	chaff	1	*mękyna
 mjetjelj'	noun	blizzard	1	*metělь
 moloto	noun	malt	1	*molto
 motyka	noun	hoe	1	*motyka
-njerjest	noun	vice	1	*nerstъ
+njerjest	noun	spawning	1	*nerstъ
 omjeg	noun	monkshood	1	*oměgъ
-pjestovatj	verb	grow	1	*pěstovati
+pjestovatj	verb	nurse	1	*pěstovati
 Pliska	noun	wagtail	1	*pliska
-raczitj	verb	wish	1	*račiti
+raczitj	verb	want	1	*račiti
 skrjegtatj'	verb	grate	1	*skrьgъtati
 skula	noun	cheekbone	1	*skula
 solomjeno	noun	top	1	*selmę
 stjegno	noun	thigh	1	*stegno
-stolp	noun	post	1	*stъlpъ
+stolp	noun	pole	1	*stъlpъ
 svorjenj	noun	bolt	1	*sъvorьnь
 trjepjetatj'	verb	tremble	1	*trepetati
-zzerdj'	noun	perch	1	*žьrdь
+zzerdj'	noun	pole	1	*žьrdь
 zzernovj	noun	millstone	1	*žьrny
 buba	noun	larva	1	*bǫba
 Dada'	noun	the man	1	*dada
 doidti	verb	arrive	1	*dojьti
 dokazatj'	verb	prove	1	*dokazati
 gnus	noun	filth	1	*gnusъ
-gorkatj	verb	roar	1	*gъrkati
+gorkatj	verb	coo	1	*gъrkati
 Got	noun	goat	1	*gъtъ
 gudba	noun	humming	1	*gǫdьba
 homut	noun	hames	1	*xomǫtъ
@@ -1162,12 +1164,12 @@ Laz	noun	trapdoor	1	*lazъ
 ljeljejatj'	verb	rock	1	*lelějati
 loboda	noun	goosefoot	1	*loboda
 mator	adj	old	1	*matorъ
-mig	noun	blink	1	*migъ
+mig	noun	moment	1	*migъ
 niva	noun	field	1	*ňiva
 okrug	noun	ring	1	*okrǫgъ
 omjela	noun	mistletoe	1	*emela
 otava	noun	aftergrass	1	*otava
-pikatj	verb	prick	1	*pikati#2
+pikatj	verb	peep	1	*pikati#2
 placz	noun	crying	1	*plačь
 Svjekr	noun	father-in-law	1	*svekrъ
 svjerbjetj'	verb	itch	1	*svьrběti
@@ -1175,9 +1177,9 @@ tjativa	noun	sinew	1	*tętiva
 tyn	noun	fence	1	*tynъ
 ugr	noun	bug	1	*ǫgrъ
 vila	noun	fork	1	*vila
-vjeno	noun	vein	1	*věno
+vjeno	noun	bride-price	1	*věno
 vjerjesk	noun	scream	1	*verskъ#2
-vjertop	noun	nest	1	*vьrtъpъ
+vjertop	noun	whirlpool	1	*vьrtъpъ
 Vorobij	noun	sparrow	1	*vorbьjь
 zapalitj	verb	burn	1	*zapaliti
 zjenica	noun	pupil	1	*zěnica
@@ -1205,7 +1207,7 @@ mjenitj	verb	change	1	*měniti#1
 obtok	noun	reflux	1	*o(b)tokъ#1
 obuvatj	verb	shoe	1	*obuvati
 ocza	noun	nominative	1	*oči
-oje'	noun	beam	1	*oje
+oje'	noun	thill	1	*oje
 pjeklo	noun	hell	1	*pьkъlo
 pjerjedavatj	verb	grass	1	*perdavati
 Sjabr	noun	friend	1	*sębrъ
@@ -1213,12 +1215,13 @@ sklad	noun	harmony	1	*sъkladъ
 skubatj	verb	pluck	1	*skubati
 smjetana	noun	feminine nominative	1	*sъmetana
 smorczek	noun	morel	1	*smъrčьkъ
+Sojka	noun	jay	1	*sojьka
 strugatj	verb	feign	1	*strugati
 stublj	noun	well	1	*stublь
 Ukljeja	noun	bleak	1	*uklěja
 Vijun	noun	loach	1	*vijunъ
 vjeczerja	noun	dining	1	*večeřa
-vjergatj	verb	pelt	1	*vьrgati
+vjergatj	verb	cast	1	*vьrgati
 Vjevjerica	noun	squirrel	1	*věverica
 Vyz	noun	beluga	1	*vyzъ
 zabratj'	verb	take	1	*zabьrati
@@ -1230,11 +1233,13 @@ zjabnutj	verb	suffer from cold	1	*zębnǫti#1
 zzeravlj	noun	crane	1	*žeravľь#1
 bajka	noun	fable	1	*bajьka
 balovatj	verb	spoil	1	*badlovati
-Batjato'	noun	father	1	*batę
+Batjato'	noun	older brother	1	*batę
 Batko'	noun	father	1	*batьko
 bavitj	verb	amuse	1	*baviti
 bicz	noun	whip	1	*bičь
-biratj	verb	pick up	1	*birati
+bilo	noun	bilo	1	*bidlo
+biratj	verb	take	1	*birati
+bitka	noun	fight	1	*bitъka
 bjedrjenjec	noun	burnet saxifrage	1	*bedrьnьcь
 bjegatj	verb	flee	1	*běgati
 bjelitj	verb	whiten	1	*běliti
@@ -1243,7 +1248,7 @@ bjeljmo	noun	leucoma	1	*bělьmo
 bjelonog	adj	white-legged	1	*bělonogъ
 bjelovolos	adj	white-haired	1	*bělovolsъ
 bjerlog	noun	den	1	*bьrlogъ
-bjesjeda	noun	feast	1	*besěda
+bjesjeda	noun	symposium	1	*besěda
 bjezborod	adj	beardless	1	*bezbordъ
 bjezdjetn	adj	childless	1	*bezdětьnъ
 bjezdna	noun	abyss	1	*bezdъna
@@ -1264,17 +1269,17 @@ brjakatj	verb	clatter	1	*brękati
 brjevno	noun	beam	1	*brьvьno
 brojitj	verb	count	1	*brojiti
 bubjen	noun	drum	1	*bǫbьnъ
-bylije	noun	plant	1	*bylьje
+bylije	noun	herb	1	*bylьje
 bytije	noun	existence	1	*bytьje
 capatj	verb	catch	1	*capati
-cjelitj	verb	heal	1	*cěliti
+cjelitj	verb	cure	1	*cěliti
 cucjek	noun	puppy	1	*cucьkъ
 cvjetjenj	noun	pollen	1	*květьňь
 Czarodjej	noun	wizard	1	*čarodějь
 czarovatj	verb	flirt	1	*čarovati
 czarovn	adj	magic	1	*čarovьnъ
 czastj'	noun	part	1	*čęstь
-czekatj	verb	wait	1	*čekati
+czekatj	verb	await	1	*čekati
 czeljustj'	noun	jaw	1	*čeľustь
 czerjevij	noun	shoe	1	*červьjь
 czernobylj	noun	mugwort	1	*čьrnobylь
@@ -1283,21 +1288,21 @@ czij	adj	whose	1	*čьjь
 czislo	noun	number	1	*čislo
 czistitj	verb	clean	1	*čistiti
 daljek	adj	far	1	*dalekъ
-daritj	verb	bestow	1	*dariti
+daritj	verb	gift	1	*dariti
 darovatj	verb	bestow	1	*darovati
 davn	adj	ancient	1	*davьnъ
 divn	adj	amazing	1	*divьnъ
-divo	noun	wonder	1	*divo
-divovatj	verb	wonder	1	*divovati
+divo	noun	delight	1	*divo
+divovatj	verb	admire something	1	*divovati
 Djatjel	noun	woodpecker	1	*dętelъ
-djejatj'	verb	act	1	*dějati
+djejatj'	verb	place	1	*dějati
 djelatj	verb	do	1	*dělati
 djerjeza	noun	branchy covering	1	*dereza
 djerzzava	noun	state	1	*dьržava
 Djetjato	noun	child	1	*dětę
 djevatj	verb	place	1	*děvati
 djevjasil	noun	composite medicinal plant	1	*devęsilъ
-dojitj	verb	milk	1	*dojiti
+dojitj	verb	give milk	1	*dojiti
 dolbatj	verb	chisel	1	*dьlbati
 dolina	noun	valley	1	*dolina
 Domasjed	noun	homebody	1	*domasědъ
@@ -1305,7 +1310,7 @@ dozzdzzitj	verb	rain	1	*dъždžiti
 drapatj	verb	scratch	1	*drapati
 draznitj	verb	tease	1	*drazniti
 drjevn	adj	ancient	1	*drevьnъ
-drovo	noun	wood	1	*drъva
+drovo	noun	firewood	1	*drъva
 drozzdzzija	noun	dregs	1	*droždžьja
 dubov	adj	oak	1	*dǫbovъ
 durn	adj	stupid	1	*durьnъ
@@ -1313,21 +1318,22 @@ duszevn	adj	psychic	1	*duševьnъ
 dvojak	adj	double	1	*dъvojakъ
 dvojn	adj	double	1	*dъvojьnъ
 dybatj	verb	meander	1	*dybati
-gajka	noun	nut	1	*gajьka
+gajka	noun	that which connects	1	*gajьka
 Galka	noun	jackdaw	1	*galъka
+gatitj	verb	tramp	1	*gatiti
 gavjazj	noun	comfrey	1	*gavęzь
 gavjedj'	noun	disordered state	1	*gavědь
-gladitj	verb	iron	1	*gladiti
+gladitj	verb	make smooth	1	*gladiti
 glyba	noun	lump	1	*glyba
 gnil	adj	rotten	1	*gňilъ
 gnjev	noun	anger	1	*gněvъ
 godina	noun	hour	1	*godina
-golositj	verb	read	1	*golsiti
+golositj	verb	voice	1	*golsiti
 golub	adj	blue	1	*golǫbъ
-gorazd	adj	skilful	1	*gorazdъ
+gorazd	adj	capable	1	*gorazdъ
 gorjatcz	adj	burning	1	*goręťь
 Gorjen	noun	highlander	1	*gorěnъ
-gorjestj'	noun	sorrow	1	*gořestь
+gorjestj'	noun	bitterness	1	*gořestь
 gork	adj	bitter	1	*gorьkъ
 gorn	adj	upper	1	*gorьnъ
 gostitj	verb	host	1	*gostiti
@@ -1343,9 +1349,9 @@ gromitj	verb	thunder	1	*gromiti
 gruzitj	verb	sink	1	*grǫziti
 Gusak	noun	gander	1	*gǫsakъ
 guslj'	noun	gusle	1	*gǫsli
-gustjetj	verb	thicken	1	*gǫstěti
+gustjetj	verb	dense	1	*gǫstěti
 haluga	noun	fence	1	*xalǫga
-hmuritj	verb	dim	1	*xmuriti
+hmuritj	verb	cloud	1	*xmuriti
 hodjatcz	adj	walking	1	*xodęťь
 hodulja	noun	stilt	1	*xoduľa
 hohol	noun	crest	1	*xoxolъ
@@ -1355,10 +1361,10 @@ horonitj	verb	feed	1	*xorniti
 hotjetj'	verb	want	1	*xotěti
 hrjebjet	noun	back	1	*xrьbьtъ
 Hruszcz	noun	cockchafer	1	*xrǫščь
-hudoba	noun	cattle	1	*xudoba
+hudoba	noun	leanness	1	*xudoba
 hulitj	verb	offend	1	*xuliti
-hvatatj	verb	grasp	1	*xvatati
-hvatitj	verb	grasp	1	*xvatiti
+hvatatj	verb	catch	1	*xvatati
+hvatitj	verb	catch	1	*xvatiti
 hvojina	noun	hemlock	1	*xvojina
 hvojn	adj	coniferous	1	*xvojьnъ
 hvoszcz	noun	horsetail	1	*xvoščь
@@ -1388,17 +1394,17 @@ kaljatj	verb	dirty	1	*kaľati
 Kaluga	noun	puddle	1	*kaluga
 kapka	noun	droplet	1	*kapъka
 Kavka	noun	kava	1	*kavъka
-kliknutj	verb	call	1	*kliknǫti
+kliknutj	verb	cry out	1	*kliknǫti
 klin	noun	wedge	1	*klinъ
 kljatva	noun	vow	1	*klętva
 kljej	noun	glue	1	*klějь
 kljetka	noun	cage	1	*klětъka
 klonitj	verb	incline	1	*kloniti
-klopot	noun	care	1	*klopotъ
+klopot	noun	noise	1	*klopotъ
 klyk	noun	fang	1	*kъlykъ
 Knjagynja	noun	princess	1	*kъnęgyni
 Knoroz	noun	barrow	1	*kъnorzъ
-kolacz	noun	type of bread	1	*kolačь
+kolacz	noun	pastry	1	*kolačь
 kolbasa	noun	sausage	1	*kъlbasa
 koljesn	adj	wheel	1	*kolesьnъ
 kolomyja	noun	rut	1	*kolomyja
@@ -1411,7 +1417,7 @@ Konjuh	noun	horsekeeper	1	*koňuxъ
 konn	adj	equine	1	*konьnъ
 konsk	adj	horsy	1	*konьskъ
 kopanica	noun	engraving	1	*kopanica
-koptitj	verb	smoke	1	*kopъtiti
+koptitj	verb	soot	1	*kopъtiti
 korablj	noun	ship	1	*korabľь
 korczma	noun	inn	1	*kъrčьma
 korica	noun	bark	1	*korica
@@ -1421,8 +1427,8 @@ korotitj	verb	shorten	1	*kortiti
 korovj	adj	cow	1	*korvь
 korpatj	verb	patch	1	*kъrpati
 kosat	adj	hairy	1	*kosatъ#1
-kosm	noun	hair	1	*kosmъ
-kostur	noun	stick	1	*kosturъ
+kosm	noun	lock	1	*kosmъ
+kostur	noun	bone tool	1	*kosturъ
 Kotjato	noun	kitten	1	*kotę
 Kovalj	noun	blacksmith	1	*kovaľь
 Kozjel	noun	buck	1	*kozьlъ
@@ -1430,28 +1436,28 @@ kozza	noun	skin	1	*koža
 kraj	noun	edge	1	*krajь
 krajina	noun	country	1	*krajina
 krajn	adj	last	1	*krajьnъ
-krasitj	verb	color	1	*krasiti
+krasitj	verb	decorate	1	*krasiti
 kriczatj'	verb	shout	1	*kričati
 krilo	noun	wing	1	*kridlo
-krinica	noun	origin	1	*krinica
+krinica	noun	slough	1	*krinica
 krutitj	verb	turn	1	*krǫtiti
 krysza	noun	roof	1	*kryša
 kudjelj'	noun	spun thread	1	*kǫdělь
 Kunica	noun	marten	1	*kunica
 kupalo	noun	bathing place	1	*kǫpadlo
 kupatj	verb	bathe	1	*kǫpati
-Kupjec	noun	trader	1	*kupьcь
+Kupjec	noun	buyer	1	*kupьcь
 kupljatj	verb	buy	1	*kupľati
 kuropotva	noun	partridge	1	*kuropъty
 Kurva	noun	slut	1	*kury
-kuszatj	verb	eat	1	*kušati
+kuszatj	verb	degustate	1	*kušati
 kuznj'	noun	forge	1	*kuznь
 Kvoczka	noun	brooding hen	1	*kvočьka
 kydnutj	verb	throw	1	*kydnǫti
-kyjek	noun	club	1	*kyjьkъ
+kyjek	noun	stick	1	*kyjьkъ
 kysnutj	verb	become	1	*kysnǫti
-kyta	noun	dick	1	*kyta
-lagoda	noun	accord	1	*lagoda
+kyta	noun	bundle	1	*kyta
+lagoda	noun	pleasure	1	*lagoda
 lajno	noun	shit	1	*lajьno
 lamatj	verb	break	1	*lamati
 lipjenj	noun	grayling	1	*lipьňь
@@ -1472,7 +1478,7 @@ Lovjec	noun	hunter	1	*lovьcь
 luditj	verb	delude	1	*luditi
 lukav	adj	cunning	1	*lǫkavъ
 lupjezzj	noun	robbery	1	*lupežь
-mah	noun	swing	1	*maxъ
+mah	noun	wave	1	*maxъ
 mahnutj	verb	wave	1	*maxnǫti
 majak	noun	signalling post	1	*majakъ
 mak	noun	poppy	1	*makъ
@@ -1536,9 +1542,9 @@ obrucz	noun	hoop	1	*obrǫčь
 obscatj	verb	piss on something	1	*o(b)sьcati
 obsratj'	verb	shit on something	1	*o(b)sьrati
 obtczina	noun	community	1	*obьťina
-obutj	verb	shoe	1	*obuti
+obutj	verb	put on footwear	1	*obuti
 obuvj'	noun	footwear	1	*obuvь
-obvida	noun	abuse	1	*obvida
+obvida	noun	resentment	1	*obvida
 obvod	noun	oblast	1	*obvodъ
 obyjmatj	verb	hug	1	*obъjьmati
 odjedzza	noun	clothes	1	*odeďa
@@ -1554,35 +1560,36 @@ otbitj	verb	refuse	1	*otъbiti
 otboj	noun	resistance	1	*otъbojь
 otbor	noun	board	1	*otъborъ
 Otczim	noun	stepfather	1	*otьčimъ
-otczina	noun	patrimony	1	*otьčina
+otczina	noun	homeland	1	*otьčina
 Otjec	noun	father	1	*otьcь
 otjecz	adj	paternal	1	*otьčь
-Otrok	noun	boy	1	*otrokъ
+Otrok	noun	child	1	*otrokъ
 Ovad	noun	biting insect	1	*ovadъ
 Ovca	noun	ewe	1	*ovьca
 padatj	verb	fall	1	*padati
 palica	noun	stick	1	*palica
 palitj	verb	burn	1	*paliti
 paljec	noun	thumb	1	*palьcь
-palka	noun	cane	1	*palъka
+palka	noun	stick	1	*palъka
 para	noun	steam	1	*para
 pasjeka	noun	apiary	1	*pasěka
 Pastyrj	noun	herder	1	*pastyřь
 Pauk	noun	spider	1	*paǫkъ
+pijan	adj	drunk	1	*pьjanъ
 pirog	noun	pastry	1	*pirogъ
 Piskorj	noun	gudgeon	1	*piskořь
 pismo	noun	letter	1	*pisьmo
 pitije	noun	drinking	1	*pitьje
 pivo	noun	beer	1	*pivo
 pjalo	noun	loom	1	*pędlo
-pjeczatj'	noun	seal	1	*pečatь
+pjeczatj'	noun	stamp	1	*pečatь
 pjehota	noun	infantry	1	*pěxota
 pjerdnutj	verb	fart	1	*pьrdnǫti
 pjerga	noun	arnica	1	*pьrga
 pjerjatj'	verb	take over	1	*peręti
-pjerjebytj	verb	stay	1	*perbyti
+pjerjebytj	verb	remain	1	*perbyti
 pjerjedatj	verb	hand over	1	*perdati
-pjerjepona	noun	obstacle	1	*perpona
+pjerjepona	noun	impediment	1	*perpona
 pjerstjenj	noun	ring	1	*pьrsty
 pjesj	adj	canine	1	*pьsь
 pjetczera	noun	cave	1	*peťera
@@ -1595,7 +1602,8 @@ plot	noun	fence	1	*plotъ
 plytk	adj	shallow	1	*plytъkъ
 poczatj'	verb	begin	1	*počęti
 pod	noun	floor	1	*podъ#2
-podl	adj	bad	1	*podьlъ
+podkova	noun	horseshoe	1	*podъkova
+podl	adj	inferior	1	*podьlъ
 pojas	noun	belt	1	*pojasъ
 pokazatj'	verb	demonstrate	1	*pokazati
 pokoj	noun	rest	1	*pokojь
@@ -1614,7 +1622,7 @@ Potomok	noun	descendant	1	*potomъkъ
 potomstvo	noun	offspring	1	*potomьstvo
 potop	noun	deluge	1	*potopъ
 pozdn	adj	late	1	*pozdьnъ
-pravitj	verb	act	1	*praviti
+pravitj	verb	straighten	1	*praviti
 pravo	noun	right	1	*pravo
 priidti	verb	arrive	1	*prijьti
 priliczn	adj	similar	1	*priličьnъ
@@ -1641,7 +1649,7 @@ Rodzzanica	noun	birther	1	*roďanica
 rogacz	noun	stag	1	*rogačь
 rogat	adj	horned	1	*rogatъ
 rogoz	noun	reed	1	*rogozъ
-rok	noun	fate	1	*rokъ
+rok	noun	time	1	*rokъ
 romjeno	noun	shoulder	1	*ormę
 rostitj	verb	grow	1	*orstiti
 rozboj	noun	break	1	*orzbojь
@@ -1652,14 +1660,14 @@ rozumjetj	verb	understand	1	*orzuměti
 rozutj	verb	take off	1	*orzuti
 rubjezz	noun	border	1	*rǫbežь
 ruczaj	noun	brook	1	*ručajь
-rugatj	verb	abuse	1	*rǫgati
+rugatj	verb	offend	1	*rǫgati
 rukav	noun	sleeve	1	*rǫkavъ
 rukojatj'	noun	butt	1	*rǫkojętь
 runo	noun	fleece	1	*runo
 ruszitj	verb	move	1	*rušiti
 Rybarj	noun	fisherman	1	*rybařь
 salo	noun	lard	1	*sadlo
-Samjec	noun	male	1	*samьcь
+Samjec	noun	single man	1	*samьcь
 sbor	noun	gathering	1	*sъborъ
 sczava'	noun	tanning liquor	1	*sьčava
 siljn	adj	strong	1	*silьnъ
@@ -1667,16 +1675,16 @@ Sinica	noun	titmouse	1	*sinica
 Sirota	noun	orphan	1	*sirota
 sjagatj	verb	reach for	1	*sęgati
 sjagnutj	verb	reach for	1	*sęgnǫti
-sjelitj	verb	house	1	*sedliti
+sjelitj	verb	settlement	1	*sedliti
 sjerdcje	noun	heart	1	*sьrdьce
-sjerdit	adj	angry	1	*sьrditъ
+sjerdit	adj	cross	1	*sьrditъ
 sjerdjeczn	adj	cordial	1	*sьrdьčьnъ
 skakatj'	verb	leap	1	*skakati
 skljen	adj	glass	1	*stьklěnъ
 skorupa	noun	blot	1	*skorupa
 skup	adj	expensive	1	*skǫpъ
 skvjerczatj'	verb	squeak	1	*(s)kvьrčěti
-slavitj	verb	glorify	1	*slaviti
+slavitj	verb	celebrate	1	*slaviti
 sljeza	noun	tear	1	*slьza
 Slovjenin	noun	Slav	1	*slověninъ
 slovjensk	adj	Slavic	1	*slověnьskъ
@@ -1685,7 +1693,7 @@ smjertnostj'	noun	mortality	1	*sъmьrtьnostь
 smjetj	verb	dare	1	*sъměti
 smorkatj	verb	blow	1	*smъrkati
 smotritj	verb	watch	1	*sъmotriti
-snjatj'	verb	take	1	*sъnęti
+snjatj'	verb	take away	1	*sъnęti
 snjedatj	verb	eat up	1	*sъnědati
 snuz	noun	bundle	1	*sъ(n)ǫzъ
 soja	noun	jay	1	*soja
@@ -1697,8 +1705,8 @@ spjeh	noun	haste	1	*spěxъ
 spokojn	adj	calm	1	*sъpokojьnъ
 sposob	noun	way	1	*sъposobъ
 srjebrjen	adj	silver	1	*sьrebrьnъ
-stblo	noun	stem	1	*stьblo
-stigatj	verb	pursue	1	*stigati
+stblo	noun	trunk	1	*stьblo
+stigatj	verb	chase	1	*stigati
 strug	noun	plane	1	*strugъ
 struna	noun	string	1	*struna
 suditj	verb	judge	1	*sǫditi
@@ -1712,10 +1720,10 @@ syjem	noun	gathering	1	*sъjьmъ
 szczetina	noun	bristle	1	*(š)četina
 szczetka	noun	brush	1	*(š)četъka
 szilo	noun	awl	1	*šidlo
-szip	noun	arrow	1	*šipъ
+szip	noun	acuminate projection	1	*šipъ
 szirok	adj	wide	1	*širokъ
 sziszka	noun	cone	1	*šišьka
-szumjetj'	verb	noise	1	*šuměti
+szumjetj'	verb	make a noise	1	*šuměti
 tajn	adj	secret	1	*tajьnъ
 thnutj	verb	breathe	1	*dъxnǫti
 Thorj	noun	polecat	1	*dъxořь
@@ -1728,20 +1736,20 @@ tjesatj'	verb	hew	1	*tesati
 Tkacz	noun	weaver	1	*tъkačь
 tolmaczitj	verb	interpret	1	*tъlmačiti
 torgovatj	verb	trade	1	*tъrgovati
-Tovariszcz	noun	friend	1	*tovariščь
-tratitj	verb	burn	1	*tratiti
+Tovariszcz	noun	comrade	1	*tovariščь
+tratitj	verb	shatter	1	*tratiti
 trjebuh	noun	stomach	1	*trьbuxъ
 trjeskatj	verb	slam	1	*trěskati
 trjevoga	noun	alarm	1	*trьvoga
 trubitj	verb	blow	1	*trǫbiti
-Trus	noun	chicken	1	*trǫsъ
+Trus	noun	shaking	1	*trǫsъ
 tuga	noun	grief	1	*tǫga
 tupitj	verb	dull	1	*tǫpiti
 tvarog	noun	quark	1	*tvarogъ
-ubog	adj	poor	1	*ubogъ
+ubog	adj	pathetic	1	*ubogъ
 ulica	noun	street	1	*ulica
 umjetj	verb	can	1	*uměti
-urodzzaj	noun	crop	1	*uroďajь
+urodzzaj	noun	harvest	1	*uroďajь
 urok	noun	lesson	1	*urokъ
 usat	adj	moustached	1	*ǫsatъ
 ustije	noun	mouth	1	*ustьje
@@ -1763,7 +1771,7 @@ vnutrjen	adj	interior	1	*vъnǫtrьnъ
 Vojevoda'	noun	chief	1	*vojevoda
 Vojin	noun	soldier	1	*vojinъ
 vojna	noun	war	1	*vojьna
-vojovatj	verb	fight	1	*vojevati
+vojovatj	verb	war	1	*vojevati
 vojsko	noun	army	1	*vojьsko
 volcz	adj	wolfish	1	*vьlčь
 voljn	adj	free	1	*voľьnъ
@@ -1778,12 +1786,12 @@ zaczatj'	verb	begin	1	*začęti
 zadnica	noun	butt	1	*zadьnica
 zamok	noun	lock	1	*zamъkъ
 zanovjetj	noun	broom	1	*zanovětь
-zapovjedj'	noun	order	1	*zapovědь
+zapovjedj'	noun	command	1	*zapovědь
 zarazitj	verb	ram	1	*zaraziti
 zatopn	noun	bay	1	*zatopnъ
 zavada	noun	impediment	1	*zavada
 zdorovije	noun	health	1	*sъdorvьje
-zimn	adj	cold	1	*zimьnъ
+zimn	adj	winter	1	*zimьnъ
 Zjaba'	noun	chaffinch	1	*zęba
 zjelije	noun	vegetation	1	*zelьje
 zjemn	adj	terrestrial	1	*zemьnъ
@@ -1797,7 +1805,7 @@ zvjeno	noun	link	1	*zveno
 zvonitj	verb	ring	1	*zvoniti
 zzaritj	verb	roast	1	*žariti
 zzelknutj	verb	yellow	1	*žьlknǫti
-zzeltjetj	verb	yellow	1	*žьltěti
+zzeltjetj	verb	turn yellow	1	*žьltěti
 Zzenih	noun	bridegroom	1	*ženixъ
 zzerlo	noun	crater	1	*žьrdlo
 zzir	noun	grease	1	*žirъ
@@ -1808,13 +1816,13 @@ Bog	noun	share	2	*bogъ
 zzitj	verb	live	2	*žiti
 djetj	verb	place	2	*děti#2
 gljadjetj'	verb	watch	2	*ględěti
-pol	noun	base	2	*polъ#2
-tma	noun	dark	2	*tьma#2
+pol	noun	extent	2	*polъ#2
+tma	noun	myriad	2	*tьma#2
 czatj	verb	begin	2	*čęti
 Kpan	noun	gentleman	2	*gъpanъ
-sjetj'	verb	sow	2	*sěti#2
+sjetj'	verb	sift	2	*sěti#2
 gorje	noun	misery	2	*goře
-vaditj	verb	argue	2	*vaditi#3
+vaditj	verb	harm	2	*vaditi#3
 tjatj'	verb	cut	2	*tęti
 bolij	adj	greater	2	*boľьjь
 hvor	adj	ill	2	*xvorъ
@@ -1826,21 +1834,20 @@ korm	noun	food	2	*kъrmъ
 skora	noun	skin	2	*skora
 katatj	verb	roll	2	*katati
 stjerjegti	verb	guard	2	*sterťi
-duszitj	verb	smother	2	*dušiti#2
-kohatj	verb	love	2	*koxati
+duszitj	verb	sniff	2	*dušiti#2
+kohatj	verb	make love to	2	*koxati
 Lisa	noun	fox	2	*lisa
 pyl	noun	dust	2	*pylъ
 bjerjegti	verb	protect	2	*berťi
 sorok	noun	clothing item	2	*sorkъ
-gul	verb	boom	2	*gulъ
 vjetczatj	verb	say	2	*věťati
 polosti	verb	creep	2	*pelsti
 tomitj	verb	torment	2	*tomiti
-duzz	adj	big	2	*dužь
-poloh	noun	danger	2	*polxъ#2
-tolk	noun	benefit	2	*tъlkъ
+duzz	adj	strong	2	*dužь
+poloh	noun	fear	2	*polxъ#2
+tolk	noun	interpretation	2	*tъlkъ
 skalitj	verb	chop	2	*skaliti
-hopitj	verb	suffice	2	*xopiti
+hopitj	verb	grasp	2	*xopiti
 skrjetj	verb	scrape	2	*skreti
 klikatj'	verb	call	2	*klikati
 szczelj'	noun	crack	2	*ščelь
@@ -1862,12 +1869,12 @@ dostatj	verb	acquire	2	*dostati
 morgatj	verb	blink	2	*mъrgati
 suka	noun	bitch	2	*suka
 jun	adj	young	2	*junъ
-volgk	adj	moist	2	*vьlgъkъ
+volgk	adj	damp	2	*vьlgъkъ
 czub	noun	forelock	2	*čubъ
 kopotj'	noun	soot	2	*kopъtь
 brjedsti	verb	wade	2	*bresti
 bortj'	noun	carving	2	*bъrtь
-dzzupa	noun	can	2	*ďupa
+dzzupa	noun	hole	2	*ďupa
 szczerba	noun	chip	2	*ščьrba
 djeszev	adj	cheap	2	*deševъ
 Lonija	noun	doe	2	*olni#1
@@ -1887,8 +1894,8 @@ sosna	noun	pine tree	2	*sosna
 luczij	adj	better	2	*lučьjь
 sikatj	verb	piss	2	*sikati#1
 szata	noun	robe	2	*šata
-kutatj	verb	muffle up	2	*kǫtati
-puzo	noun	stomach	2	*puzo
+kutatj	verb	conceal	2	*kǫtati
+puzo	noun	belly	2	*puzo
 rtutj'	noun	mercury	2	*rьtǫtь
 slizj	noun	slime	2	*slizь#1
 rjemjeslo	noun	craft	2	*remeslo
@@ -1923,7 +1930,7 @@ skoronj'	noun	temple	2	*skornь
 skovoroda	noun	frying pan	2	*skovorda
 Slimak	noun	snail	2	*slimakъ
 smoktatj'	verb	suck	2	*smokъtati
-strybatj	verb	jump	2	*strybati
+strybatj	verb	flow	2	*strybati
 Sudak	noun	zander	2	*sǫdakъ
 vjerjezti	verb	tie	2	*verzti
 vjervj'	noun	rope	2	*vьrvь
@@ -1940,10 +1947,10 @@ javj'	noun	event	2	*avь
 kolodjazj	noun	well	2	*koldędzь
 kosnutj	verb	touch	2	*kosnǫti
 maratj	verb	sully	2	*marati
-pritcza	noun	tale	2	*pritъča
+pritcza	noun	occurrence	2	*pritъča
 silo	noun	snare	2	*sidlo
 sjerjen	noun	hoarfrost	2	*sernъ
-strjezzenj	noun	core	2	*strьžьnь
+strjezzenj	noun	nucleus	2	*strьžьnь
 strumjenj	noun	stream	2	*strumy
 svaritj	verb	argue	2	*svariti
 djaglj	noun	angelica	2	*dęgľь
@@ -1975,15 +1982,15 @@ ovin	noun	barn	2	*jevinъ
 pljesk	noun	splash	2	*pleskъ
 pokupka	noun	purchase	2	*pokupъka
 poskonj'	noun	male cannabis	2	*poskonь
-rokot	noun	thunder	2	*rokotъ
+rokot	noun	roar	2	*rokotъ
 sudno	noun	ship	2	*sǫdьno
 szczikokolotka	noun	ankle	2	*ščikokoltъka
 szibjenica	noun	gallows	2	*šibenica
-szulo	noun	post	2	*šulo
+szulo	noun	pole	2	*šulo
 szustr	adj	quick	2	*šustrъ
 tolokti	verb	pound	2	*telkti
 vyhoditj	verb	lead	2	*vyxoditi
-zolok	noun	cereal	2	*zolkъ
+zolok	noun	young	2	*zolkъ
 zzemjenj'	noun	handful	2	*žьmьnь
 bgatj	verb	bend	2	*bъgati
 bug	noun	bug	2	*bugъ
@@ -1998,7 +2005,7 @@ igolka	noun	quill	2	*jьgъlъka
 jajko	noun	egg	2	*ajьko
 jelbjadj	noun	swan	2	*elbędь
 kalokaluga	noun	bird cherry	2	*kalokalǫga
-komjaga	noun	type of vessel	2	*komęga
+komjaga	noun	boat	2	*komęga
 kudla	noun	tuft	2	*kǫdьlo
 ljetatj	verb	fly	2	*lětati
 mana	noun	decoy	2	*mana
@@ -2025,7 +2032,7 @@ Turok	noun	thurrock	2	*turъkъ
 tyjzzedjenj	noun	week	2	*tъjьžedьnь
 udka	noun	rod	2	*ǫdъka
 utva	noun	duck	2	*ǫty
-vada	noun	impediment	2	*vada#1
+vada	noun	argument	2	*vada#1
 vjernutj	verb	return	2	*vьrnǫti
 vybratj'	verb	name	2	*vybrati
 vyidti	verb	rise	2	*vyjьti
@@ -2034,7 +2041,7 @@ vynositj	verb	bear	2	*vynositi
 Zajka'	noun	bunny	2	*zajьka
 zzovatj	verb	chew	2	*žьvati
 bakatj	verb	rattle	2	*bakati#1
-batog	noun	whip	2	*batogъ
+batog	noun	stick	2	*batogъ
 bjelous	adj	white-moustached	2	*běloǫsъ
 boczka	noun	barrel	2	*bъčьka
 Botijan	noun	stork	2	*botьjanъ
@@ -2044,7 +2051,7 @@ burjelom	noun	windfall	2	*buřelomъ
 Czerjepaha	noun	turtle	2	*čerpaxa
 czutije	noun	sensation	2	*čutьje
 dadin	adj	uncle	2	*dadinъ
-djervnja	noun	country	2	*dьrvьňa
+djervnja	noun	ploughed field	2	*dьrvьňa
 dmuhatj	verb	blow	2	*dъmuxati
 dnjetj	verb	dawn	2	*dьněti
 dobljestj'	noun	bravery	2	*dobľestь
@@ -2054,7 +2061,7 @@ duhmjen	adj	fragrant	2	*duxmenъ
 gaditj	verb	creep out	2	*gaditi
 gadk	adj	disgusting	2	*gadъkъ
 garj'	noun	something burnt	2	*garь
-godzz	adj	suitable	2	*goďь
+godzz	adj	pleasant	2	*goďь
 goljek	noun	jug	2	*gъľьkъ
 gomon	noun	uproar	2	*gomonъ
 gorbylj	noun	hillock	2	*gъrbyľь
@@ -2085,7 +2092,7 @@ Krjeczet	noun	gyrfalcon	2	*krečetъ
 Ktyrj	noun	robber fly	2	*kъtyrь
 kuczerav	adj	curly	2	*kučeravъ
 Kurczato	noun	chick	2	*kurъčę
-kurjec	noun	capon	2	*kurьcь#2
+kurjec	noun	smoker	2	*kurьcь#2
 Kuropotka	noun	partridge	2	*kuropъtъka
 kvapitj	verb	set loose	2	*kvapiti
 Kyjanka	noun	wooden hammer	2	*kyjanъka
@@ -2107,7 +2114,7 @@ Malyszka	noun	little child	2	*malyšьka
 mdljetj	verb	delay	2	*mъd(ь)lěti
 miritj	verb	reconcile	2	*miriti
 miska	noun	bowl	2	*misъka
-mjeszkatj	verb	live	2	*mešьkati
+mjeszkatj	verb	mix	2	*mešьkati
 mlin	noun	pancake	2	*mlinъ
 morgnutj	verb	blink	2	*mъrgnǫti
 Morjak	noun	sailor	2	*mořakъ
@@ -2118,15 +2125,15 @@ nazola	noun	anguish	2	*nazola
 njuhatj	verb	sniff	2	*ňuxati
 notczljeg	noun	lodging	2	*noťьlěgъ
 nyrnutj	verb	dive	2	*nyrnǫti
+obora	noun	enclosure	2	*obora#2
 obora	noun	string	2	*obora#1
-obora	noun	string	2	*obora#2
 obrotj'	noun	bridle	2	*obrъtь
 obuh	noun	butt	2	*obuxъ
 Oljenjato'	noun	fawn	2	*elenę
 onutcza	noun	footwear	2	*onuťa
-Paorbok	noun	youth	2	*paorbъkъ
+Paorbok	noun	young servant	2	*paorbъkъ
 Pasynok	noun	stepson	2	*pasynъkъ
-Paszczeka	noun	muzzle	2	*paščeka
+Paszczeka	noun	mouth	2	*paščeka
 piljn	adj	urgent	2	*pilьnъ
 pir	noun	feast	2	*pirъ
 pjeczalj'	noun	sorrow	2	*pečalь
@@ -2138,31 +2145,31 @@ podoszva	noun	sole	2	*podъšьva
 pogoda	noun	weather	2	*pogoda
 Poljanin	noun	field dweller	2	*poľaninъ
 porozdjenj	adj	empty	2	*porzdьňь
-posag	noun	wedding	2	*posagъ
+posag	noun	marriage	2	*posagъ
 posuda	noun	tableware	2	*posǫda
-potuga	noun	might	2	*potǫga
-povn	adj	confident	2	*pъvьnъ
+potuga	noun	pulling	2	*potǫga
+povn	adj	reliable	2	*pъvьnъ
 pozzitczitj	verb	borrow	2	*požitъčiti
 pravjedn	adj	righteous	2	*pravьdьnъ
-prikr	adj	steep	2	*prikrъ
+prikr	adj	abrupt	2	*prikrъ
 prjadnutj	verb	spring up	2	*prędnǫti
 prokaza	noun	lark	2	*prokaza
 providjetj'	verb	foresee	2	*providěti
 ptica	noun	bird	2	*pъtica
 puhl	adj	plump	2	*puxlъ
 rjezv	adj	sharp	2	*rězvъ
-Robjato'	noun	boy	2	*orbę
+Robjato'	noun	child	2	*orbę
 Robotjaga	noun	hard-working person	2	*orbotęga
 rodzzstvo	noun	birth	2	*roďьstvo
 rolija	noun	field	2	*orlьja
-rozoritj	verb	break	2	*orzoriti
+rozoritj	verb	destroy	2	*orzoriti
 sdoba	noun	decoration	2	*sъdoba
-sjag	noun	gait	2	*sęgъ
-Sjeljanin	noun	villager	2	*seľaninъ
+sjag	noun	measure of length	2	*sęgъ
+Sjeljanin	noun	peasant	2	*seľaninъ
 sjemija	noun	family	2	*sěmьja
 sjemijn	adj	household	2	*sěmьjьnъ
 sjerstj'	noun	fur	2	*sьrstь
-smaga	noun	thirst	2	*smaga
+smaga	noun	heat	2	*smaga
 Smjerd	noun	smerd	2	*smьrdъ
 Snjegyrj	noun	bullfinch	2	*sněgyřь
 sopjetj'	verb	wheeze	2	*sopěti
@@ -2177,8 +2184,8 @@ Supjernik	noun	rival	2	*sǫpьrьnikъ
 svjet	noun	world	2	*sъvětъ
 svyczaj	noun	habit	2	*sъvyčajь
 szczebtatj'	verb	chirp	2	*ščьbьtati
-szczupatj	verb	feel	2	*ščupati
-szczupl	adj	slim	2	*ščuplъ
+szczupatj	verb	touch	2	*ščupati
+szczupl	adj	touched	2	*ščuplъ
 szir	adj	wide	2	*širъ
 tajna	noun	secret	2	*tajьna
 Tjez	noun	namesake	2	*tьzъ
@@ -2191,7 +2198,7 @@ vira	noun	blood money	2	*vira
 Vjedma	noun	witch	2	*vědьma
 vjerhjenj	adj	upper	2	*vьrxьňь
 vydatj	verb	give away	2	*vydati
-vydavatj	verb	publish	2	*vydavati
+vydavatj	verb	give away	2	*vydavati
 vyslatj'	verb	send out	2	*vysъlati
 zathl	adj	musty	2	*zatъxlъ
 zork	adj	sharp-eyed	2	*zorъkъ
@@ -2200,19 +2207,19 @@ zzalitj	verb	sting	2	*žędliti
 zzara	noun	heat	2	*žara
 Zzegzulja	noun	cuckoo	2	*žegъzuľa
 Zzenszczina	noun	woman	2	*ženьščina
-zzestk	adj	rigid	2	*žestъkъ
-zzestok	adj	fierce	2	*žestokъ
+zzestk	adj	hard	2	*žestъkъ
+zzestok	adj	stern	2	*žestokъ
 zzirovatj	verb	grow fat	2	*žirovati
 pasti	verb	pasture	3	*pasti#1
 czitsti	verb	count	3	*čisti
 djel	noun	part	3	*dělъ
-zrjetj	verb	observe	3	*zьrěti#2
-zrjetj'	verb	see	3	*zьrěti#1
+zrjetj	verb	ripen	3	*zьrěti#2
+zrjetj'	verb	observe	3	*zьrěti#1
 val	noun	roll	3	*valъ
-otj	verb	fuck	3	*jeti
+otj	verb	copulate	3	*jeti
 plat	noun	fabric	3	*platъ
 vysj	noun	height	3	*vysь
-boljetj	verb	hurt	3	*bolěti#2
+boljetj	verb	suffer	3	*bolěti#2
 Kur	noun	rooster	3	*kurъ
 Czervj	noun	worm	3	*čьrvь
 ruh	noun	movement	3	*ruxъ
@@ -2221,19 +2228,19 @@ objetcz	adj	common	3	*obьťь#1
 granj'	noun	verge	3	*granь#1
 bliz	adj	near	3	*blizъ
 klon	noun	slope	3	*klonъ#1
-divitj	verb	look	3	*diviti
-imatj	verb	have	3	*jьmati
+divitj	verb	look in awe	3	*diviti
+imatj	verb	take	3	*jьmati
 borotj	verb	fight	3	*borti
 djerjetj'	verb	tear	3	*derti
-czajatj'	verb	wait	3	*čajati
+czajatj'	verb	expect	3	*čajati
 trud	noun	labour	3	*trudъ
 doh	noun	breath	3	*dъxъ
-bologo	noun	benefit	3	*bolgo
+bologo	noun	good	3	*bolgo
 skok	noun	leap	3	*skokъ
-molk	noun	silence	3	*mьlkъ
+molk	noun	quietness	3	*mьlkъ
 vtor	adj	second	3	*vъtorъ
 jug	noun	south	3	*jugъ
-kal	noun	dung	3	*kalъ
+kal	noun	dirt	3	*kalъ
 drobitj	verb	crumble	3	*drobiti
 kritj	verb	turn	3	*kriti
 usto	noun	mouth	3	*usta
@@ -2242,13 +2249,13 @@ glup	adj	stupid	3	*glupъ
 stradatj	verb	suffer	3	*stradati
 Jezz	noun	hedgehog	3	*ežь
 prug	noun	locust	3	*prǫgъ#1
-prug	noun	locust	3	*prǫgъ#2
-glaz	noun	eye	3	*glazъ
-patritj	verb	look	3	*patriti
+prug	noun	tool	3	*prǫgъ#2
+glaz	noun	stone	3	*glazъ
+patritj	verb	feed	3	*patriti
 prjem	adj	right	3	*prěmъ
 morovj'	noun	ant	3	*morvь
-durj	noun	force	3	*durь
-koristj'	noun	benefit	3	*koristь
+durj	noun	stupidity	3	*durь
+koristj'	noun	spoils of war	3	*koristь
 pjerst	noun	finger	3	*pьrstъ
 stigti	verb	attain	3	*stiťi
 bodsti	verb	stab	3	*bosti
@@ -2260,18 +2267,17 @@ trovatj	verb	last	3	*trъvati
 trjesk	noun	bang	3	*trěskъ
 Vorobj	noun	sparrow	3	*vorbь
 torgatj	verb	tear	3	*tъrgati
-jar	adj	furious	3	*jarъ#2
 volatj	verb	call	3	*volati
 lyzgatj	verb	slide	3	*lyzgati
-mjerzjetj'	verb	hate	3	*mьrzěti
-gologol	noun	verb	3	*golgolъ
+mjerzjetj'	verb	freeze	3	*mьrzěti
+gologol	noun	speech	3	*golgolъ
 drazzitj	verb	provoke	3	*dražiti
 oljej	noun	oil	3	*olějь
-ovotcze'	noun	fruit	3	*ovoťe
+ovotcze'	noun	flowering plant	3	*ovoťe
 ist	adj	true	3	*jьstъ
 uhatj	verb	smell	3	*ǫxati
 zzeljetj	verb	regret	3	*želěti#1
-zzeljetj'	verb	desire	3	*želěti#2
+zzeljetj'	verb	want	3	*želěti#2
 milostj'	noun	mercy	3	*milostь
 szczipatj'	verb	pinch	3	*ščipati
 trutj	verb	poison	3	*truti
@@ -2280,57 +2286,57 @@ kij	adj	which	3	*kъjь
 tul	noun	quiver	3	*tulъ
 pjenjazj	noun	money	3	*pěnędzь
 pukatj	verb	pop	3	*pǫkati
-gnobitj	verb	hurt	3	*gnobiti
+gnobitj	verb	deject	3	*gnobiti
 stjepjenj	noun	degree	3	*stepy
 bronja	noun	armor	3	*brъňa
 stopa	noun	foot	3	*stopa
 czstitj	verb	honor	3	*čьstiti
 solov	adj	yellowish-gray	3	*solvъ
 topot	noun	stomp	3	*tъpъtъ
-gudsti	verb	make a sound	3	*gǫsti
-ljakatj	verb	fear	3	*lękati
+gudsti	verb	sing	3	*gǫsti
+ljakatj	verb	lay snares	3	*lękati
 ov	adj	this	3	*ovъ
-toszcz	adj	thin	3	*tъščь
+toszcz	adj	hollow	3	*tъščь
 skvjerna	noun	stain	3	*skvьrna
 vjetczj'	noun	thing	3	*veťь
 kork	noun	neck	3	*kъrkъ
-kuka	noun	hook	3	*kuka#2
+kuka	noun	goblin	3	*kuka#2
 zatoka	noun	bay	3	*zatoka
 glubj'	noun	depth	3	*glǫbь
 marn	adj	forlorn	3	*marьnъ
 trutitj	verb	jostle	3	*trǫtiti
 zvjak	noun	sound	3	*zvękъ
-bodatj	verb	stick	3	*bodati
-pahatj	verb	sweep	3	*paxati#2
+bodatj	verb	sting	3	*bodati
+pahatj	verb	till	3	*paxati#2
 pjestr	adj	variegated	3	*pьstrъ
 sjaknutj	verb	dry out	3	*sęknǫti
 sjedatj	verb	board	3	*sědati
 uditj	verb	angle	3	*ǫditi
-zzas	noun	horror	3	*žasъ
+zzas	noun	fright	3	*žasъ
 Buk	noun	buzzer	3	*bǫkъ
 luna	noun	radiance	3	*luna
 czerjetj	verb	cut	3	*čerti
 jelj'	noun	spruce	3	*edlь
 koljebatj'	verb	rock	3	*kolěbati
-kus	adj	brief	3	*kǫsъ
+kus	adj	truncated	3	*kǫsъ
 ljenj'	noun	laziness	3	*lěnь
 tor	noun	pen	3	*torъ
 vjeljetj'	verb	want	3	*velěti
-bodnja	noun	trunk	3	*bъdьňa
+bodnja	noun	tub	3	*bъdьňa
 hajatj'	verb	care for	3	*xajati
 plast	noun	layer	3	*plastъ
 sanj'	noun	sleigh	3	*sanь
 sjed	adj	gray	3	*śědъ
 smykatj	verb	drag	3	*smykati
 sotj	verb	wheeze	3	*soti
-div	adj	astonishment	3	*divъ#3
+div	adj	delightful	3	*divъ#3
 krjatatj	verb	move	3	*krętati
 skomitj	verb	compress	3	*skomiti
 mudo	noun	testicle	3	*mǫdo
 tolpa	noun	crowd	3	*tъlpa
 babratj	verb	dabble	3	*babrati
 bork	noun	whisker	3	*bъrkъ
-brud	noun	dirt	3	*brudъ
+brud	noun	mud	3	*brudъ
 Kravjec	noun	dressmaker	3	*kravьcь
 morszczitj	verb	crease	3	*mъrščiti
 skorbj'	noun	grief	3	*skъrbь
@@ -2346,16 +2352,16 @@ krupa	noun	hail	3	*krupa
 kudrj	noun	curl	3	*kǫdrь
 sutj	verb	pour	3	*suti
 bagr	adj	purple	3	*bagrъ#1
+bagr	noun	gaff	3	*bagrъ#3
 bagr	noun	purple	3	*bagrъ#2
-bagr	noun	purple	3	*bagrъ#3
-bjerlatj	verb	disturb	3	*bьrlati
+bjerlatj	verb	burden	3	*bьrlati
 hljestatj'	verb	whip	3	*xlestati
-korn	adj	truncated	3	*kъrnъ
+korn	adj	cut	3	*kъrnъ
 ljutovatj	verb	rue	3	*ľutovati
 poropor	noun	flag	3	*porporъ
 uda	noun	fishing rod	3	*ǫda
 boroszno	noun	flour	3	*boršьno
-drok	noun	broom	3	*drokъ
+drok	noun	creature	3	*drokъ
 holm	noun	hill	3	*xъlmъ
 mzda	noun	payment	3	*mьzda
 niszcz	adj	poor	3	*niščь
@@ -2370,16 +2376,16 @@ obil	adj	abundant	3	*obilъ
 znamjeno	noun	sign	3	*znamę
 gatczata	noun	underwear	3	*gaťę
 hljebatj	verb	slurp	3	*xlebati
-jaga	noun	sore	3	*ęga#2
+jaga	noun	death	3	*ęga#2
 skytatj	verb	roam	3	*skytati
-Slizj	noun	slime	3	*slizь#2
+Slizj	noun	slug	3	*slizь#2
 snaga	noun	figure	3	*snaga
 Szczuka	noun	pike	3	*ščuka
 tajatj'	verb	melt	3	*tajati
 tmitj	verb	dim	3	*tьmiti
 vonj'	noun	smell	3	*voňь
 brjaczatj'	verb	buzz	3	*bręčati
-czerjes	noun	over	3	*čersъ#2
+czerjes	noun	money belt	3	*čersъ#2
 jut	noun	shelter	3	*jǫtъ
 ljen	adj	lazy	3	*lěnъ
 lovk	adj	dexterous	3	*lovъkъ
@@ -2388,17 +2394,17 @@ okolica	noun	region	3	*okolica
 posjetitj	verb	visit	3	*posětiti
 Rotaj	noun	ploughman	3	*ortajь
 Smok	noun	snake	3	*smokъ
-brusitj	verb	whet	3	*brusiti
+brusitj	verb	shake off	3	*brusiti
 juditj	verb	instigate	3	*juditi
-korma	noun	feed	3	*kъrma#2
+korma	noun	fodder	3	*kъrma#2
 kslo	noun	sign	3	*gъslo
 njedro	noun	bosom	3	*nědra
 noritj	verb	immerse	3	*noriti
 podobatj	verb	become	3	*podobati
 smuga	noun	lane	3	*smuga
 urod	adj	stupid	3	*ǫrodъ
-zzupa	noun	cavity	3	*župa#1
-zzupa	noun	cavity	3	*župa#2
+zzupa	noun	area	3	*župa#2
+zzupa	noun	hole	3	*župa#1
 burczatj'	verb	growl	3	*burčati
 grozd	noun	cluster	3	*grozdъ
 kava	noun	jackdaw	3	*kava
@@ -2409,14 +2415,14 @@ stupatj	verb	rise	3	*stǫpati
 tjerzatj	verb	tear	3	*tьrzati
 tjetj	verb	beat	3	*teti
 zzuzzatj'	verb	hum	3	*žužati
-brjed	noun	bread	3	*brědъ
-cjepitj	verb	cleave	3	*cěpiti
+brjed	noun	fruit	3	*brědъ
+cjepitj	verb	hang	3	*cěpiti
 djerjen	noun	thorn bush	3	*dernъ
 grohot	noun	rumble	3	*groxotъ
 har	adj	gloomy	3	*xarъ
 jaczatj'	verb	moan	3	*ęčati
 kojitj	verb	soothe	3	*kojiti
-Korzno	noun	fur	3	*kъrzьno
+Korzno	noun	fur coat	3	*kъrzьno
 lihva	noun	interest	3	*lixva
 palub	noun	deck	3	*palubъ
 sjepatj	verb	jerk	3	*śěpati
@@ -2431,10 +2437,10 @@ zzerjeb	noun	something cut off	3	*žerbъ
 bormotatj'	verb	babble	3	*bъrmotati
 brjezgatj	verb	disdain	3	*brězgati#1
 cjeva	noun	shin-bone	3	*cěva
-drab	noun	step	3	*drabъ#1
+drab	noun	staircase	3	*drabъ#1
 gukatj	verb	hoot	3	*gukati
 hohotatj'	verb	laugh loudly	3	*xoxotati
-kljuka	noun	stick	3	*kľuka
+kljuka	noun	hook	3	*kľuka
 kolokol	noun	bell	3	*kolkolъ
 kuzlo	noun	magic	3	*kuzlo
 mjerzitj	verb	hate	3	*mьrziti
@@ -2454,17 +2460,16 @@ drobj'	noun	small piece	3	*drobь
 droga	noun	rail	3	*droga
 glodatj'	verb	gnaw	3	*glodati
 golov	adj	headed	3	*golvъ
-gon	noun	hunt	3	*gonъ
+gon	noun	chase	3	*gonъ
 grjadsti	verb	go	3	*gręsti
 kobluk	noun	heel	3	*koblǫkъ
 krov	noun	roof	3	*krovъ
 kub	noun	beaker	3	*kubъ
 mokva	noun	wetland	3	*moky
-mrjetj	verb	dream	3	*mьrěti
+mrjetj	verb	barely visible	3	*mьrěti
 Navj'	noun	corpse	3	*navь
 pjelun	noun	absinthe	3	*pelunъ
 pohva	noun	case	3	*poxъva
-skrip	verb	creak	3	*skripъ
 smutitj	verb	roil	3	*sъmǫtiti
 Snoha	noun	daughter-in-law	3	*snъxa
 tjeljega	noun	cart	3	*telěga
@@ -2476,7 +2481,7 @@ czaszczij	adj	more frequent	3	*čęsťьjь
 gaj	noun	squeak	3	*gajь#1
 gliva	noun	fungus	3	*gliva
 Gylj	noun	bullfinch	3	*gylь
-hala	noun	dress	3	*xala#1
+hala	noun	something torn	3	*xala#1
 iva	noun	willow	3	*jьva
 kaplja	noun	drop	3	*kapľa
 kapnutj	verb	drip	3	*kapnǫti
@@ -2555,9 +2560,9 @@ bahatj	verb	brag	3	*baxati
 blukatj	verb	roam	3	*blǫkati
 bojk	adj	feisty	3	*bojьkъ
 czit	adj	integral	3	*čitъ
-dira	noun	hole	3	*dira
+dira	noun	crack	3	*dira
 dobyvatj	verb	acquire	3	*dobyvati
-drjazga	noun	forest	3	*dręzga#2
+drjazga	noun	small forest	3	*dręzga#2
 dvojka	noun	two	3	*dъvojьka
 gmyz	noun	swarming insect	3	*gъmyzъ
 grjadjelj	noun	beam	3	*grędeľь
@@ -2568,7 +2573,7 @@ habitj	verb	spoil	3	*xabiti
 Holuj	noun	lackey	3	*xolujь
 juszka	noun	blood	3	*jušьka
 kaczatj	verb	wag	3	*kačati
-kaka	noun	sister	3	*kaka
+kaka	noun	excrement	3	*kaka
 kobjel	noun	pail	3	*kъbьlъ
 koljcje	noun	ring	3	*kolьce
 Komonj	noun	horse	3	*komoňь
@@ -2594,7 +2599,7 @@ Pobratim	noun	blood brother	3	*pobratimъ
 pristanj'	noun	dock	3	*pristanь
 pyr	noun	couch grass	3	*pyrъ
 rann	adj	early	3	*ranьnъ
-skut	noun	edge	3	*skutъ
+skut	noun	train	3	*skutъ
 solodzzij	adj	sweeter	3	*solďьjь
 storobitj	verb	relieve	3	*storbiti
 stza	noun	path	3	*stьdza
@@ -2603,14 +2608,14 @@ szczebjenj	noun	rubble	3	*ščebьňь
 szest	noun	pole	3	*šьstъ
 Szurj	noun	brother-in-law	3	*šurь
 Talj	noun	hostage	3	*talь
-tinja	noun	slime	3	*tiňa
+tinja	noun	mud	3	*tiňa
 tjerjebovatj	verb	demand	3	*terbovati
 tobola	noun	bag	3	*tobola
 tuhl	adj	stale	3	*tǫxlъ
 umiratj	verb	die	3	*umirati
 varjenije	noun	jam	3	*vařenьje
 vinovat	adj	guilty	3	*vinovatъ
-volotj'	noun	panicle	3	*voltь
+volotj'	noun	ear	3	*voltь
 Vorobjelj	noun	sparrow	3	*vorbьľь
 vorozzij	adj	adverse	3	*voržьjь
 vyszitj	verb	work	3	*vyšiti
@@ -2622,16 +2627,15 @@ zzivitj	verb	feed	3	*živiti
 bagatije	noun	fortune	3	*bagatьje
 bagva	noun	wetland	3	*bagy
 balka	noun	beam	3	*balъka
-bazzitj	verb	yearn	3	*bažiti
+bazzitj	verb	strongly desire	3	*bažiti
 biczovatj	verb	whip	3	*bičevati
 Bjednjak	noun	pauper	3	*bědьňakъ
-by	verb	would	3	*by
 cica	noun	breast	3	*cica
 czehatj	verb	scratch	3	*čexati
 czertopoloh	noun	thistle	3	*čьrtopolxъ
-czvan	adj	cunning	3	*čьvanъ#2
+czvan	adj	presumptuous	3	*čьvanъ#2
 danina	noun	tribute	3	*danina
-divj	adj	intact	3	*divь
+divj	adj	wild	3	*divь
 djerzatj	verb	dare	3	*dьrzati
 dlij	adj	longer	3	*dьľьjь
 dob	adj	good	3	*dobъ
@@ -2663,7 +2667,7 @@ jasa	noun	food	3	*ěsa
 jebatj	verb	fuck	3	*jěbati
 jepa	noun	burl	3	*ěpa
 jerjec	noun	billy goat	3	*jěrьcь
-kalitj	verb	muddle	3	*kaliti#2
+kalitj	verb	temper	3	*kaliti#2
 kopnutj	verb	dig	3	*kopnǫti
 korystj'	noun	profit	3	*korystь
 Kotka	noun	cat	3	*kotъka#1
@@ -2745,7 +2749,7 @@ Smjertnik	noun	suicide bomber	3	*sъmьrtьnikъ
 soloditj	verb	sugar	3	*solditi
 starjetj	verb	age	3	*starěti
 stgna	noun	path	3	*stьgna
-stobor	noun	trunk	3	*stoborъ
+stobor	noun	column	3	*stoborъ
 strjem	adj	steep	3	*strьmъ
 Stryjec	noun	codger	3	*strъjьcь
 stryjek	noun	uncle	3	*strъjьkъ
@@ -2763,7 +2767,7 @@ udilo	noun	bit	3	*ǫdidlo
 unositj	verb	lift	3	*unositi
 ustanovitj	verb	plant	3	*ustanoviti
 ustatj	verb	rise	3	*ustati
-vada	noun	argument	3	*vada#3
+vada	noun	irrigation channel	3	*vada#3
 vapa	noun	body of water	3	*vapa#1
 var	noun	boiling	3	*varъ#1
 vilka	noun	fork	3	*vidlъka
@@ -2791,7 +2795,7 @@ bahoritj	verb	concoct	3	*baxoriti
 bajda	noun	chatterbox	3	*bajьda
 bask	adj	beautiful	3	*basъkъ
 basnj'	noun	tale	3	*basnь
-bat	noun	whip	3	*batъ
+bat	noun	striking	3	*batъ
 bjekatj	verb	bleat	3	*běkati
 bjesitj	verb	enrage	3	*běsiti
 bjesjedovatj	verb	talk	3	*besědovati
@@ -2799,11 +2803,12 @@ bjezumn	adj	insane	3	*bezumьnъ
 blaznitj	verb	lure	3	*blazniti
 blizozorok	adj	near-sighted	3	*blizozorkъ
 bljesknutj	verb	flash	3	*blьsknǫti
-bljuzgatj	verb	curse	3	*bľuzgati
+bljuzgatj	verb	jet	3	*bľuzgati
 bobyrj	noun	kind of fish	3	*bobyrь
+Bojec	noun	fighter	3	*bojьcь
 bojev	adj	militant	3	*bojevъ
 bojn	adj	military	3	*bojьnъ
-bolj	noun	pain	3	*bolь#2
+bolj	noun	ill	3	*bolь#2
 borba	noun	fight	3	*borьba
 Borjec	noun	fighter	3	*borьcь
 borkatj	verb	trim	3	*bъrkati
@@ -2820,14 +2825,15 @@ Czudoviszcze	noun	monster	3	*čudovišče
 czuh	noun	growl	3	*čuxъ#1
 czuk	noun	knock	3	*čukъ
 czukatj	verb	knock	3	*čukati
-Divak	noun	crazy	3	*divakъ#1
+danj'	noun	tax	3	*danь
+Divak	noun	astonishing person	3	*divakъ#1
 djebjeljetj	verb	become fat	3	*debelěti
 djern	noun	piece	3	*dьrnъ
-djetjatcz	adj	childish	3	*dětęťь
+djetjatcz	adj	child	3	*dětęťь
 dlina	noun	length	3	*dьlina
 dobrjatcz	adj	good	3	*dobręťь
-dobytcza	noun	catch	3	*dobyťa
-dobytok	noun	cattle	3	*dobytъkъ
+dobytcza	noun	supply	3	*dobyťa
+dobytok	noun	property	3	*dobytъkъ
 duhnutj	verb	blow	3	*duxnǫti
 duhovit	adj	high-spirited	3	*duxovitъ
 duplo	noun	hollow	3	*duplo
@@ -2836,14 +2842,14 @@ dvigatj	verb	lift	3	*dvigati
 dvignutj	verb	lift	3	*dvignǫti
 galuzj'	noun	branch	3	*galǫzь
 gliba'	noun	mud	3	*gliba
-gljadatj	verb	look at	3	*ględati
+gljadatj	verb	watch	3	*ględati
 gljak	noun	fright	3	*gъľakъ
 globa	noun	fine	3	*globa
 gluhnutj	verb	become deaf	3	*gluxnǫti
-goljenj'	noun	leg	3	*golěnь
+goljenj'	noun	shinbone	3	*golěnь
 golota	noun	nakedness	3	*golota
-goroditj	verb	build	3	*gorditi
-goruha	noun	bitterness	3	*goruxa#2
+goroditj	verb	fence	3	*gorditi
+goruha	noun	big grief	3	*goruxa#2
 grjehovn	adj	sinful	3	*grěxovьnъ
 Gusynja	noun	female goose	3	*gǫsyni
 gybk	adj	flexible	3	*gybъkъ
@@ -2863,16 +2869,16 @@ izvor	noun	spring	3	*jьzvorъ
 jablok	noun	apple	3	*ablъkъ
 jagnjatcz	adj	lamb	3	*agnęťь
 jajeczna	noun	omelette	3	*ajьčьna
-jak	adj	stern	3	*jakъ
+jak	adj	of this kind	3	*jakъ
 jaritj	verb	enrage	3	*jariti
 jebjec	noun	fucker	3	*jebьcь
-jeblja	noun	fuck	3	*jebľa
+jeblja	noun	sexual intercourse	3	*jebľa
 jedivo	noun	food	3	*ědivo
 jelo	noun	meal	3	*ědlo
 jestva	noun	eating	3	*ěstva
 jezda	noun	ride	3	*jězda
 jezzitj	verb	bristle	3	*ežiti
-Junak	noun	youth	3	*junakъ
+Junak	noun	young lad	3	*junakъ
 kaljuh	noun	viscera	3	*kaľuxъ
 kaznitj	verb	punish	3	*kazniti
 kljevjeta	noun	slander	3	*kleveta
@@ -2880,28 +2886,29 @@ kljevjetatj'	verb	slander	3	*klevetati
 kljuv	noun	beak	3	*kľuvъ
 Knjazzitcz	noun	moon	3	*kъnęžiťь
 komol	adj	hornless	3	*komolъ
+konotop	noun	trampled by horses	3	*konotopъ#2
 kopije	noun	javelin	3	*kopьje
 korovaj	noun	ritual bread	3	*korvajь
 kotva	noun	anchor	3	*koty
-kovarn	adj	crafty	3	*kovarьnъ
+kovarn	adj	cunning	3	*kovarьnъ
+kovk	adj	malleable	3	*kovъkъ
 kozj	adj	goatish	3	*kozь
 krjepitj	verb	support	3	*krěpiti
 krosznja	noun	treetop	3	*krošňa
 krotostj'	noun	meekness	3	*krotostь
-kukatj'	verb	cuckoo	3	*kukati#2
+kukatj'	verb	squat	3	*kukati#2
 kukoba	noun	thrift	3	*kukoba
 kunj	adj	marten	3	*kunь
 kupina	noun	shrub	3	*kǫpina
 kupjelj'	noun	place for swimming	3	*kǫpělь
 Kurica	noun	hen	3	*kurica
-kyjak	noun	club	3	*kyjakъ
+kyjak	noun	stick	3	*kyjakъ
 Lastka	noun	swallow	3	*lastъka
 lastovica	noun	swallow	3	*lastovica
-licjemjer	verb	hypocrite	3	*liceměrъ
 linjetj	verb	wither	3	*liněti
 linutj	verb	pour	3	*linǫti
 lisin	adj	fox	3	*lisinъ
-liska	noun	leaf	3	*lisъka
+liska	noun	female fox	3	*lisъka
 lisov	adj	fox	3	*lisovъ
 loviszcze	noun	hunting ground	3	*lovišče
 lovitva	noun	catching	3	*lovitva
@@ -2912,18 +2919,18 @@ Maljczik	noun	boy	3	*malьčikъ
 moritj	verb	kill	3	*moriti
 myslitj	verb	think	3	*mysliti
 mytva	noun	washing	3	*mytva
-nadjedzzn	adj	faithful	3	*nadeďьnъ
+nadjedzzn	adj	hopeful	3	*nadeďьnъ
 napad	noun	attack	3	*napadъ
 nasilovatj	verb	rape	3	*nasilovati
-njehatj	verb	let	3	*nexati
+njehatj	verb	leave be	3	*nexati
 njeugasim	adj	inextinguishable	3	*neugasimъ
 Njeuk	noun	ignorant	3	*neukъ
 njeuspjeszn	adj	unsuccessful	3	*neuspěšьnъ
 njeutolim	adj	inappeasable	3	*neutolimъ
 obczerjet	noun	reed	3	*o(b)čertъ
 obitjelj'	noun	abode	3	*obitělь
-objet	noun	pledge	3	*obětъ
-obkraj	noun	lip	3	*o(b)krajь
+objet	noun	promise	3	*obětъ
+obkraj	noun	outskirts	3	*o(b)krajь
 oblik	noun	face	3	*oblikъ
 obpyt	noun	trial	3	*o(b)pytъ
 obtjek	noun	edema	3	*o(b)tekъ
@@ -2935,7 +2942,7 @@ opsika	noun	aspen	3	*opsika
 oruzzije	noun	weapon	3	*orǫžьje
 oskord	noun	pickaxe	3	*oskъrdъ
 ostroga	noun	prison	3	*ostroga
-otjagczatj	verb	become heavy	3	*otęgъčati#2
+otjagczatj	verb	make heavy	3	*otęgъčati#2
 otjagczitj	verb	make heavy	3	*otęgъčiti
 otljek	noun	remains	3	*otъlěkъ
 otvjet	noun	answer	3	*otъvětъ
@@ -2947,15 +2954,15 @@ pisk	noun	scream	3	*piskъ
 pitn	adj	potable	3	*pitьnъ
 pjatno	noun	trace	3	*pętьno
 pjecza	noun	care	3	*peča
-pjeprjen	adj	bloody	3	*pьpьrěnъ
+pjeprjen	adj	peppery	3	*pьpьrěnъ
 pjerhotj	noun	dandruff	3	*pьrxotь
-pjerjezzivatj	verb	know	3	*perživati
+pjerjezzivatj	verb	munch	3	*perživati
 plavitj	verb	float	3	*plaviti
 pluszczitj	verb	whip	3	*pluščiti
 pogrjeb	noun	funeral	3	*pogrebъ
 pohotj'	noun	lust	3	*poxotь
 pola	noun	skirt	3	*pola
-poljza	noun	benefit	3	*polьdza
+poljza	noun	relief	3	*polьdza
 polka	noun	shelf	3	*polъka
 polotjencje	noun	linen	3	*poltьnьce
 porohno	noun	something rotten	3	*porxъno
@@ -2967,17 +2974,17 @@ prijaznj'	noun	amity	3	*prijaznь
 prisn	adj	eternal	3	*pris(ь)nъ
 prjaslo	noun	span	3	*pręslo
 psanije	noun	writing	3	*pьsanьje
-psjato	noun	dog	3	*pьsę
+psjato	noun	puppy	3	*pьsę
 Ptak	noun	bird	3	*pъtakъ
 Putnik	noun	wayfarer	3	*pǫtьnikъ
-rjaditj	verb	manage	3	*ręditi
+rjaditj	verb	arrange	3	*ręditi
 rjasa	noun	edge	3	*ręsa
 rjebrjecje	noun	little rib	3	*rebrьce
 robotatj	verb	work	3	*orbotati
 rokotatj'	verb	roar	3	*rokotati
 roptatj'	verb	murmur	3	*rъpъtati
-rozzinutj	verb	gape	3	*orz(ъ)zinǫti
-sbozzije	noun	corn	3	*sъbožьje
+rozzinutj	verb	open	3	*orz(ъ)zinǫti
+sbozzije	noun	grain	3	*sъbožьje
 scaka	noun	urine	3	*sьcaka
 skala	noun	crack	3	*skala
 sloj	noun	layer	3	*sъlojь
@@ -2990,7 +2997,7 @@ srok	noun	due date	3	*sъrokъ
 stignutj	verb	attain	3	*stignǫti
 strjemjetj'	verb	jut	3	*strьměti
 struga	noun	wave front	3	*struga
-sugub	adj	twofold	3	*sǫgubъ
+sugub	adj	double	3	*sǫgubъ
 Supostat	noun	enemy	3	*sǫpostatъ
 susjek	noun	grain bin	3	*sǫsěkъ
 susza	noun	drought	3	*suša
@@ -3001,12 +3008,12 @@ svjerjep	noun	burdock	3	*sverěpъ#1
 svora	noun	pack	3	*sъvora
 sytitj	verb	sate	3	*sytiti
 szalitj	verb	kid	3	*šaliti
-szczepatj'	verb	take	3	*ščepati
+szczepatj'	verb	chip	3	*ščepati
 szczepitj	verb	chip	3	*ščepiti
 szev	noun	stitch	3	*šьvъ
 szstije	noun	march	3	*šьstьje
 szuljga	noun	maimed	3	*šulьga
-tjes	noun	blow	3	*tesъ
+tjes	noun	timber	3	*tesъ
 tkanj'	noun	fabric	3	*tъkanь
 tknutj	verb	jab	3	*tъknǫti
 tolknutj	verb	push	3	*tьlknǫti
@@ -3020,7 +3027,7 @@ tvjerditj	verb	harden	3	*tvьrditi
 tyjdjenj	noun	week	3	*tъjьdьnь
 tyl	noun	nape	3	*tylъ
 uczstiv	adj	civil	3	*učьstivъ
-ugoda	noun	settlement	3	*ugoda
+ugoda	noun	pleasantness	3	*ugoda
 upvatj	verb	trust	3	*upъvati
 utl	adj	bottomless	3	*ǫtьlъ
 utor	noun	croze	3	*ǫtorъ
@@ -3049,12 +3056,12 @@ zjerkalo	noun	mirror	3	*zьrkadlo
 zloba	noun	wickedness	3	*zъloba
 znamjenije	noun	sign	3	*znamenьje
 znoj	noun	heat	3	*znojь
-zorok	noun	air	3	*zorkъ
+zorok	noun	sunbeam	3	*zorkъ
 zrjel	adj	ripe	3	*zьrělъ
 zvuk	noun	sound	3	*zvǫkъ
 zzabj	adj	frog	3	*žabь
 zzatva	noun	harvest	3	*žętva
-zzega	noun	burn	3	*žega
+zzega	noun	scorching heat	3	*žega
 zzegzica	noun	cuckoo	3	*žegъzica
 zzertva	noun	sacrifice	3	*žьrtva
 abak	noun	aback	5	loan:abak
@@ -3317,7 +3324,6 @@ mjetro	noun	subway	5	loan:mjetro
 moljekula	noun	molecula	5	loan:moljekula
 Monah	noun	monk	5	loan:Monah
 Morzz	noun	ice swimmer	5	loan:Morzz
-nadavatj	verb	curse	5	loan:nadavatj
 nafta	noun	NAFTA	5	loan:nafta
 namibija	noun	Namibia	5	loan:namibija
 natrij	noun	natrium	5	loan:natrij
@@ -3371,7 +3377,6 @@ praktika	noun	praxis	5	loan:praktika
 pribratj'	verb	fatten	5	loan:pribratj'
 Prjezidjent	noun	president	5	loan:Prjezidjent
 prodatj	verb	sell	5	loan:prodatj
-prodavatj	verb	deal	5	loan:prodavatj
 prognatj'	verb	banish	5	loan:prognatj'
 proporcija	noun	proportion	5	loan:proporcija
 prospjekt	noun	prospekt	5	loan:prospjekt
@@ -3395,7 +3400,6 @@ rozpoznatj	verb	recognize	5	loan:rozpoznatj
 ruanda	noun	Kinyarwanda	5	loan:ruanda
 Satana'	noun	devil	5	loan:Satana'
 sbratj'	verb	build	5	loan:sbratj'
-sdavatj	verb	let	5	loan:sdavatj
 Simjeon	noun	Simon	5	loan:Simjeon
 sinagoga	noun	synagogue	5	loan:sinagoga
 singapur	noun	Singapore	5	loan:singapur

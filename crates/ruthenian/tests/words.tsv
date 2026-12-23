@@ -392,7 +392,7 @@ Smjerd	noun	*smьrděti *smьrdъ	smerd
 Snjegyrj	noun	*sněgъ *sněgyřь	Eurasian bullfinch, bullfinch, snow bunting, snowboot, snowman
 Sobaka'	noun	*sobaka	at sign, dog
 Sobolj	noun	*sobolь	sable
-Sojka	noun		Eurasian jay, Sojka, gray jay, jay, yawl
+Sojka	noun	*sojьka	Eurasian jay, Sojka, gray jay, jay, yawl
 Sokol	noun	*sočiti *sokolъ	Sokil, Sokol, battering ram, falcon, hawk, kestrel
 Solovij	noun	*solvьjь *solvъ	nightingale
 Soroka	noun	*sorka#1	Eurasian magpie, Soroca, Soroka, magpie, organ gun
@@ -622,13 +622,13 @@ bazar	noun		Bazar, bazaar, fair, market, marketplace
 bgatj	verb	*bъgati	
 bicz	noun	*biti *bičь	bane, knout, lash, plague, quirt, scourge
 bikini	noun	loan:bikini	Bikini, bikini
-bilo	noun	*biti	Bilo, batten, beater, bilo, chine, perch
+bilo	noun	*biti *bidlo	Bilo, batten, beater, bilo, chine, perch
 binoklj	noun		binoculars
 biratj	verb	*bьrati *birati	
 biszkjek	noun		Bishkek
 bitj	verb	*biti	bash, batter, be, beat, chastise, clobber
 bitjsja	verb	*biti	battle, fight, jibe, pulsate, scuffle, struggle
-bitka	noun	*biti	battle, brawl, chop, combat, confrontation, cutlet
+bitka	noun	*biti *bitъka	battle, brawl, chop, combat, confrontation, cutlet
 bitva	noun	*bitva	battle, bollard, cleat, combat, fight, struggle
 biznjes	noun	loan:biznjes	business
 bjazj'	noun		calico
@@ -778,9 +778,9 @@ buditj	verb	*buditi	arouse, awake, awaken, wake, wake up
 bug	noun	*bugъ	Bug, Bugg, Western Bug, bug
 bugor	noun	*bugъrъ	bulge, hump, knoll, lump, mogul
 buhatj	verb	*buxati	batter, booze, drink like a fish, guzzle
-buj	adj	*bujь	
-bujatj	verb		thrive
-bujn	adj		boisterous, exuberant, fertile, fierce, fiery, frenetic
+buj	adj	*bujati *bujь	
+bujatj	verb	*bujati	thrive
+bujn	adj	*bujati	boisterous, exuberant, fertile, fierce, fiery, frenetic
 buk	noun	*bukъ#2	Buk, beech, bouk, buk, fart, little one
 bukva	noun	*buky	beech, beech nut, beechmast, beechnut, book, buky
 bukvica	noun	*buky	Bukvitsa, Glagolitic, beechnut, betony, drop cap, initial
@@ -899,7 +899,7 @@ dar	noun	*darъ	Dar, Darr, aptitude, boon, bounty, dar
 daritj	verb	*darъ *dariti	bestow, donate, gift, give, present
 darovatj	verb	*darъ *darovati	bestow, donate, excuse, forgive, gift, give
 datj	verb	*dati	bequeath, bring on, donate, give, let, put
-davatj	verb		afford, allow, amount, bear, bequeath, bring on
+davatj	verb	*davati	afford, allow, amount, bear, bequeath, bring on
 davitj	verb	*daviti	crush, drown, mash, press, snuff out, strangle
 davn	adj	*davьnъ	ancient, bygone, erstwhile, foregone, immemorial
 davno	adv		long ago
@@ -1127,7 +1127,7 @@ garj'	noun	*gorěti *garь	Harry
 garjem	noun		garum, harem
 gasitj	verb	*gasiti	damp, dampen, douse, extinguish, put out, quench
 gasnutj	verb	*gasnǫti	fade, fade away, go out, trail off, wane
-gatitj	verb	*gatь	
+gatitj	verb	*gatь *gatiti	
 gatj'	noun	*gatь	causeway, corduroy road, dam, wattle
 gavjazj	noun	*ęzykъ *gavęzь	comfrey
 gavjedj'	noun	*gavědь	
@@ -1282,8 +1282,7 @@ gubitj	verb	*gubiti	forfeit, lose, scupper, throw off
 gudba	noun	*gǫdьba	music
 gudjetj'	verb	*gǫděti *gǫsti	blare, boom, buzz, honk
 guglitj	verb		google
-gul	verb	*gulъ	
-guljatj	verb	*gulъ	amble, cheat, gallivant, have an affair, hike, revel
+guljatj	verb		amble, cheat, gallivant, have an affair, hike, revel
 gumno	noun	*gumьno	barn, stackyard, threshing floor
 guna	noun	*guna	Guna, gooner, guna
 gurt	noun		band, bunch, crowd, drove, herd
@@ -1472,13 +1471,13 @@ jama	noun	*jama	Jama, Mobilian, Yama, burrow, cavity, crater
 jamajka	noun	loan:jamajka	Jamaica, Jamaican
 japonija	noun	loan:japonija	Japan, Japonia, Japony
 japonskij	adj		Japanese, Japonic, Nipponese
-jar	adj	*jarъ#1 *jarъ#2	ardent, fierce, hot-tempered, irascible
+jar	adj	*jarъ#1	ardent, fierce, hot-tempered, irascible
 jarjab	noun	*arębъ *rębъ	fritillary, grouse, hazel grouse, mountain ash, partridge, rowan
 jarjabina	noun	*rębъ	pockmark, rowan, rowanberry
-jark	adj	*jarъ#1 *jarъkъ *jarъ#2	blazing, bright, brilliant, colorful, flamboyant, flaming
+jark	adj	*jarъ#1 *jarъkъ	blazing, bright, brilliant, colorful, flamboyant, flaming
 jarmo	noun	*arьmo	Jarmo, yoke
-jaroslav	noun	*slava *jarъ#1 *jarъ#2	Yaroslav, Yaroslavl
-jarostj'	noun	*jarъ#1 *jarostь *jarъ#2	frenzy, fury, ire, outrage, rabidness, rage
+jaroslav	noun	*slava *jarъ#1	Yaroslav, Yaroslavl
+jarostj'	noun	*jarъ#1 *jarostь	frenzy, fury, ire, outrage, rabidness, rage
 jarov	adj	*jarovъ	
 jasjenj	noun	*asenь	ash, ash tree
 jaslj'	noun	*jasli	crib, daycare, hayrack, manger, nursery, nursery school
@@ -1636,7 +1635,7 @@ konkurs	noun	loan:konkurs	competition, concursion, contest
 konn	adj	*koňь#1 *konьnъ	equestrian, equine, horse-drawn, horsy, mounted
 konnica	noun	*koňь#1	cavalry, stable
 konopj	noun	*konopь	cannabis, hemp, marijuana
-konotop	noun	*koňь#1 *topiti#1 *topiti#2	Konotop
+konotop	noun	*koňь#1 *topiti#1 *topiti#2 *konotopъ#2	Konotop
 konsk	adj	*koňь#1 *konьskъ	equine, horsy
 konstrukcija	noun	loan:konstrukcija	construct, construction, design, formation, framework
 kopanica	noun	*kopati *kopanica	
@@ -2143,7 +2142,7 @@ mstitj	verb	*mьstiti	avenge, requite, retaliate, revenge, take revenge, wreak
 muczitj	verb	*mǫčiti	afflict, bedevil, excruciate, fash, haunt, maul
 mudr	adj	*mǫdrъ	fly, profound, sage, sapient, wise
 mudrostj'	noun	*mǫdrъ	discernment, prudence, sagacity, wisdom
-muka	noun	*mǫka#1 *mǫka#2	anguish, flour, grief, heartache, martyrdom, misery
+muka	noun	*mǫka#2 *mǫka#1	anguish, flour, grief, heartache, martyrdom, misery
 mur	adj	*murъ	muramic
 murava	noun	*murava	Morava, glaze, grass, greensward, sward
 musuljmanskij	adj		Islamic, Muslim
@@ -2165,7 +2164,7 @@ naboj	noun	*biti *nabojь	cartridge, charge, hub, round
 nabor	noun	*borъ#1 *naborъ	Nabor, age-mate, assortment, class, collection, crease
 nacizm	noun		Nazism
 naczatj'	verb	*načęti *čęti	begin, broach, embark, start
-nadavatj	verb	*dati loan:nadavatj	accord, afford, broadcast, curse, cuss, grant
+nadavatj	verb	*dati	accord, afford, broadcast, curse, cuss, grant
 nadjedzza	noun	*děti#3 *děti#2	Hope, Nadezhda, Nadiya, aspiration, expectation, hope
 nadjeja	noun	*naděja	Hope, Nadezhda, Nadia, Nadiya, aspiration, expectation
 nadjejn	adj	*nadějьnъ	abysmal, auspicious, dependable, forlorn, hopeful, hopeless
@@ -2309,7 +2308,7 @@ obliczije	noun	*likъ	appearance, countenance, face, image, visage
 obnjatj'	verb	*jьmati	embrace, fathom, hug
 obolodstj'	noun	*obolstь	area, branch, compass, district, domain, field
 obolok	noun	*obolkъ	cloud, cumulus
-obora	noun	*bьrati *obora#1 *obora#2	byre, cowshed
+obora	noun	*bьrati *obora#2 *obora#1	byre, cowshed
 oborona	noun		defense, defensive, protection
 oborot	noun	*obortъ	circulation, cycle, expression, gyration, peripeteia, revolution
 obpjeka	noun	*peťi *o(b)peka	brick, care, custody, guardianship, patronage, tutelage
@@ -2403,7 +2402,7 @@ otczina	noun	*otьčina	barony, country seat, domain, fatherland, home, home cou
 otcztnutj	verb	*oťьtnǫti	come to one's senses, resuscitate
 otczutitj	verb		feel, sense, smell
 otdatj	verb	*dati loan:otdatj	give back, give up, hand over, pass up, relinquish, return
-otdavatj	verb		give away, give back, hand over, pass up, relinquish, return
+otdavatj	verb	*davati	give away, give back, hand over, pass up, relinquish, return
 otgovoritj	verb	*govorъ	answer, deter, discourage, reply
 otjecz	adj	*otьčь	
 otkazatj'	verb	*kazati	answer, bequeath, cancel, decline, devise, forbid
@@ -2467,7 +2466,7 @@ pczelin	adj	*bьčela	apian
 pczeljnik	noun	*bьčela	apiary, dragonhead, horehound
 phatj	verb	*pьxati	bonk, infix, lay, prickle, push, shaft
 pica	noun	loan:pica	cunt, pizza, pussy
-pijan	adj	*piti	boozy, canned, cocked, drunk, drunken, intoxicated
+pijan	adj	*piti *pьjanъ	boozy, canned, cocked, drunk, drunken, intoxicated
 pikatj	verb	*pikati#2	
 pila	noun	*pila	file, handsaw, pila, piles, pyla, pylangium
 piljn	adj	*pila *pilьnъ	assiduous, audient, aware, careful, diligent, dusty
@@ -2612,7 +2611,7 @@ podbor	noun	*borъ#1 *podъborъ	draft, selection
 poddatjsja	verb	*dati	cave in, give, give in, give way
 poddavatjsja	verb	*dati	cave in, give, give in, give way, roll over
 podjelitj	verb	*dělъ	allot, compartmentalize, divide, divide up, divvy, divvy up
-podkova	noun	*kovati	black eye, horseshoe, horseshoe vetch
+podkova	noun	*kovati *podъkova	black eye, horseshoe, horseshoe vetch
 podl	adj	*podьlъ	bad, base, contemptible, dirty, ignominious, lousy
 podlostj'	noun		ignominiousness, ignominy, meanness, turpitude
 podnjatj'	verb	*jьmati	crank up, elevate, heft, hoist, lift, open
@@ -2789,7 +2788,7 @@ probitj	verb	*probiti	punch, stab
 probljema	noun		challenge, glitch, hassle, issue, kink, nevermind
 proczitatj	verb	*čisti	peruse, read
 prodatj	verb	*dati loan:prodatj	market, realize, sell
-prodavatj	verb	*dati loan:prodavatj	deal, hawk, market, realize, sell, traffic
+prodavatj	verb	*dati	deal, hawk, market, realize, sell, traffic
 prodavatjsja	verb	*dati	sell, sell out
 profilaktika	noun		prevention, prophylaxis
 profjesija	noun		career, occupation, profession, trade
@@ -3034,7 +3033,7 @@ sczastije	noun	*kǫsati	Shchastia, cheerfulness, fortune, good luck, goodhap, ha
 sczava'	noun	*sьcati *sьčava	dock, juice, oxalis, pep, snot, sorrel
 sczemitj	verb	*sčemiti	
 sdatjsja	verb	*dati	capitulate, concede, forfeit, give in, give up, strike
-sdavatj	verb	*dati loan:sdavatj	deal, give up, hand over, let, pass, relinquish
+sdavatj	verb	*dati	deal, give up, hand over, let, pass, relinquish
 sdavatjsja	verb	*dati	capitulate, cave in, concede, forfeit, give in, give up
 sdoba	noun	*doba *sъdoba	
 sdutj	verb	*dǫti	blow, deflate
@@ -3405,7 +3404,6 @@ svoj	adj	*svojь	her, his, its, one's, own
 svorjenj	noun	*sъvorьnь	coupling pin, kingpin, pivot
 svorob	noun	*svorbъ	itch, mange, scabies
 svyczaj	noun	*sъvyčajь	custom, habit, practice, usage
-sy	verb		
 syjem	noun	*ęti *sъjьmъ	Sejm, diet, fair, parliament, pickup
 sypatj'	verb	*sypati	pour, rain, rat, snow, strew
 syr	adj	*syrъ	clammy, crude, damp, green, raw, rude
@@ -3435,7 +3433,6 @@ szczit	noun	*ščitъ	Mount Everest, Scutum, apex, billboard, carapace, crest
 szczupatj	verb	*ščupati	feel, grope
 szczupl	adj	*ščuplъ	exiguous, gaunt, slim
 szedjevr	noun		magnum opus, masterpiece
-szel	verb		
 szelom	noun	*šelmъ	hard hat, helmet
 szepot	noun	*šьpъtъ	knickpoint, murmur, rapid, whisper, white water
 szeptatj'	verb	*šьpъtati	breathe, croon, murmur, prompt, whisper
@@ -3853,7 +3850,7 @@ vybjegatj	verb	*běťi *běžati	burst out
 vybratj'	verb	*vybrati	choose, cull, dial, elect, go for, impanel
 vybratjsja	verb	*bьrati	
 vydatj	verb	*dati *vydati	betray, bring out, dob in, emit, expend, extradite
-vydavatj	verb	*vydavati	betray, bewray, bring out, dob in, emit, extradite
+vydavatj	verb	*davati *vydavati	betray, bewray, bring out, dob in, emit, extradite
 vygnatj'	verb	*gъnati	banish, drive away, drive out, eject, excommunicate, exorcise
 vyhoditj	verb	*vyxoditi	alight, bunk off, come out, depart, emanate, emerge
 vyidti	verb	*vyjьti	alight, bunk off, come off, come out, depart, emerge

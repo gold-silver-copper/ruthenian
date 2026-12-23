@@ -255,7 +255,10 @@ impl Word {
     /// Slovo v citatnoj formi. Prilagatjeljnoje jest dolgo, jesli jest strojeno.
     pub fn lemma(&self) -> String {
         match self.class().pos {
-            Pos::Adjective if !matches!(self, Word::Root(_)) => join(&self.spell(), "yj"),
+            Pos::Adjective => match self {
+                Word::Root(root) => root.form.to_owned(),
+                _ => join(&self.spell(), "yj"),
+            },
             _ => self.spell(),
         }
     }
@@ -263,6 +266,15 @@ impl Word {
     /// Pisjmo slovogo: prilagatjeljnoje jest tut golaja osnova.
     pub fn spell(&self) -> String {
         match self {
+            // Zaimstvovano prilagatjeljnoje jest v spisku dolgo: osnova jest bjez okonczanijego.
+            Word::Root(root) if root.pos == Pos::Adjective => {
+                let stem = plain(root.form, Pos::Adjective);
+                if vowels(&stem) > 0 {
+                    stem
+                } else {
+                    root.form.to_owned()
+                }
+            }
             Word::Root(root) => root.form.to_owned(),
             Word::Joined(left, right) => {
                 let (stem, soft) = left.stem();

@@ -26,6 +26,7 @@ entries, inherited, loans = {}, {}, []
 for line in open(f"{out}/slovnik-qru.jsonl"):
     e = json.loads(line); p = e["provenance"]
     if " " in e["word"]: continue
+    if e["pos"] == "verb" and not re.search(r"t[ij](sja)?'?$", e["word"]): continue
     row = (e["word"], e["pos"], set(p["attested_sources"]), p["attested_sources"].get("en", []))
     entries.setdefault((e["word"], e["pos"]), []).append(row)
     if p["layer"] != "Layer1ProtoSlavic" and e["pos"] in POS and tier(row[2]) < 3 and len(row[2] & (WEST | SOUTH)) >= 2:
@@ -33,10 +34,11 @@ for line in open(f"{out}/slovnik-qru.jsonl"):
     if p["layer"] == "Layer1ProtoSlavic" and e["pos"] in POS:
         inherited.setdefault(p.get("source_etymon"), []).append(row)
 
-concepts, names = {}, set()
+concepts, lesser, names = {}, {}, set()
 for c in json.load(open(f"{out}/site-data/stations/core.json"))["concepts"]:
     names.add(c["e"])
     for place, (word, _, count) in enumerate(c["w"]):
+        lesser.setdefault((word, c["p"]), set()).add(c["e"])
         if place and count < c["w"][0][2] / 2: continue
         concepts.setdefault((word, c["p"]), []).append((count, c["e"]))
 
@@ -47,13 +49,15 @@ def meaning(word, gloss, english, pos):
     text = re.sub(r"\([^)]*\)", "", re.sub(r"^alternative form of.*?“|”", "", gloss))
     senses = [re.sub(r"^(to|a|an|the) ", "", s.strip()) for s in re.split(r"[,;/→]| or ", text)]
     senses = [s for s in senses if s and re.fullmatch(r"[a-z][a-z -]*", s) and len(s.split()) <= 3]
-    both = [s for s in senses if s in english]
+    both = [s for s in senses if s in english and s in names] or [s for s in senses if s in english]
     plain = [e for e in english if e.islower() and re.fullmatch(r"[a-z][a-z -]*", e)]
     basic = [e for e in plain if e in names]
     # An agent is named by its trade: `teacher` before `guru`.
     trade = [e for e in plain if word[0].isupper() and re.search(r"(er|or|ist|man)$", e)]
-    old = (both or basic or senses or trade or sorted(plain, key=len) or [""])[0]
-    if today and (today[0][0] >= 7 or today[0][0] >= 4 and old not in both or today[0][0] >= 4 and old in [e for _, e in today[1:]]):
+    # The etymon's own sense in plain English comes before any translation of today.
+    clear = [e for e in senses if e in names]
+    old = (both or clear or senses or basic or trade or sorted(plain, key=len) or [""])[0]
+    if today and (today[0][0] >= 7 or today[0][0] >= 4 and old not in both or today[0][0] >= 4 and today[0][1] != old and old in lesser[word, pos]):
         return today[0][1]
     return old
 
@@ -62,6 +66,7 @@ for line in open(f"{dumps}/ProtoSlavic.jsonl"):
     d = json.loads(line); name = d["word"].strip("*")
     gloss = next((g for sense in d.get("senses", []) for g in sense.get("glosses", [])), "")
     pages.setdefault(name, gloss)
+    pages[f"{name}#{d.get('etymology_number', 1)}"] = gloss
     for t in d.get("etymology_templates", []):
         if t["name"] in {"af", "affix", "suffix", "suf", "prefix", "pre", "surf", "deverbal"}:
             for k, v in t["args"].items():
@@ -88,7 +93,7 @@ for etymon, found in inherited.items():
     word, pos, langs, english = found[0]
     level, name = tier(langs), re.sub(r"#.*", "", etymon).strip("*")
     if level > 3 or word.startswith("-") or word.endswith("-"): continue
-    gloss = meaning(word, pages.get(name, ""), english, pos)
+    gloss = meaning(word, pages.get(etymon.strip("*"), pages.get(name, "")), english, pos)
     if not gloss: continue
     rows.append((level, word.lower(), word, pos, gloss, etymon, {f"*{b}" for b in above(name)}))
 known = {(r[2], r[3]) for r in rows}
@@ -99,14 +104,15 @@ for word, pos, langs, english, foreign in loans:
     gloss = min(alike, key=len) if alike else meaning(word, "", english, pos) or english[0]
     rows.append((5, word.lower(), word, pos, gloss, f"loan:{word}", None if not foreign else set()))
 letters = lambda form: len(re.sub(r"(ovatj|nutj|atj|itj|jetj|[aeiouyj]+)$", "", form.rstrip("'").lower()))
-gone, kept = set(), []
+gone, kept, drifted = set(), [], []
 for row in sorted(rows, key=lambda r: (len(r[2]), r[:2])):
     level, _, word, pos, gloss, etymon, named = row
     # A word that is neither inherited nor foreign was built in Slavic: three letters are enough.
     least, named = (3, set()) if named is None else (4, named)
-    if any((root in named or letters(form) >= least and letters(form) < letters(word) and int(steps) <= 2 and int(seen))
+    # A root of one consonant proves nothing, even where the etymology guesses at it: `ryba`, `ryti`.
+    if any((root in named and letters(form) >= 2 or letters(form) >= least and letters(form) < letters(word) and int(steps) <= 2 and int(seen))
            and (form, root) not in gone for form, root, steps, seen in built.get((word, pos, etymon), [])):
-        gone.add((word, etymon)); dropped.append(word)
+        gone.add((word, etymon)); dropped.append(word); drifted.append(row)
     else: kept.append(row)
 rows = sorted(kept, key=lambda r: r[:5])
 # The words these roots must rebuild: attested in all of East Slavic, with their family.
@@ -120,6 +126,10 @@ size = lambda r: len(kin.get(re.sub(r"#.*", "", r[5]).strip("*"), ()))
 rows.sort(key=lambda r: (r[0], -size(r), r[1]))
 with open(f"{crate}/src/roots.tsv", "w") as f:
     for level, _, word, pos, gloss, etymon, _ in rows: f.write(f"{word}\t{pos}\t{gloss}\t{level}\t{etymon}\n")
+# The meaning of today for the words the list no longer holds. It is no part of the grammar: the
+# library builds and explains them without it.
+with open(f"{crate}/src/today.tsv", "w") as f:
+    for level, _, word, pos, gloss, *_ in sorted(drifted, key=lambda r: r[:3]): f.write(f"{word}\t{pos}\t{gloss}\n")
 tiers = {t: sum(r[0] == t for r in rows) for t in (1, 2, 3, 5)}
 print(f"{len(rows)} roots {tiers}, {len(dropped)} built from others: {' '.join(dropped[::max(1, len(dropped) // 80)])}")
 

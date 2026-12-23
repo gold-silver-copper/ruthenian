@@ -1,5 +1,7 @@
 //! Mjestoimjennyje slova iz sjetky: ukazanije i vopros, a nje spisok slovov.
 //!
+//! Priczina: `poczemu`, `potomu`, `posjemu`.
+//!
 //! |  | kto | czto | gdje | kuda | otkuda | kogda | kako | koliko | kakov |
 //! |---|---|---|---|---|---|---|---|---|---|
 //! | `k-` vopros | kto | czto | gdje | kuda | otkuda | kogda | kako | koliko | kakov |
@@ -44,6 +46,8 @@ pub enum About {
     Amount,
     /// Kaczestvo.
     Kind,
+    /// Priczina.
+    Reason,
 }
 
 /// Obszcza czastica pjerjed slovom.
@@ -75,7 +79,7 @@ const POINTS: [Point; 5] = [
     Point::Other,
     Point::Every,
 ];
-const ABOUTS: [About; 9] = [
+const ABOUTS: [About; 10] = [
     About::Person,
     About::Thing,
     About::Place,
@@ -85,6 +89,7 @@ const ABOUTS: [About; 9] = [
     About::Manner,
     About::Amount,
     About::Kind,
+    About::Reason,
 ];
 
 /// Vsja sjetka; czasticy stojat toljko pri voprosi.
@@ -132,6 +137,12 @@ impl Closed {
             (About::Person, Point::This) => "sjej".into(),
             (About::Person, Point::Other) => "in".into(),
             (About::Person, Point::Every) => "vjesj".into(),
+            // Priczina jest `po` i datjeljnyj padjezz.
+            (About::Reason, Point::Which) => "poczemu".into(),
+            (About::Reason, Point::That) => "potomu".into(),
+            (About::Reason, Point::This) => "posjemu".into(),
+            (About::Reason, Point::Other) => "poinomu".into(),
+            (About::Reason, Point::Every) => "povsjemu".into(),
             (About::Thing, _) => linked.to_owned(),
             (About::Goal, _) => format!("{hard}uda"),
             (About::Source, _) => format!("ot{hard}uda"),
@@ -159,6 +170,7 @@ impl Closed {
             About::Manner => ("how", "way"),
             About::Amount => ("how much", "amount"),
             About::Kind => ("what kind", "kind"),
+            About::Reason => ("why", "reason"),
         };
         let path = match self.about {
             About::Goal => "to ",
@@ -169,6 +181,8 @@ impl Closed {
             (Scope::None, _, About::Person) => "nobody".into(),
             (Scope::None, _, About::Thing) => "nothing".into(),
             (Scope::None, _, About::Time) => "never".into(),
+            (Scope::None, _, About::Reason) => "for no reason".into(),
+            (Scope::Some, _, About::Reason) => "for some reason".into(),
             (Scope::None, _, About::Manner | About::Amount | About::Kind) => {
                 format!("in no {noun}")
             }
@@ -188,12 +202,18 @@ impl Closed {
             (_, Point::This, About::Time) => "now".into(),
             (_, Point::Other, About::Time) => "sometimes".into(),
             (_, Point::Every, About::Time) => "always".into(),
+            (_, Point::That, About::Reason) => "therefore".into(),
+            (_, _, About::Reason) => match self.point {
+                Point::This => "for this reason".into(),
+                Point::Other => "for another reason".into(),
+                _ => "for every reason".into(),
+            },
             (_, Point::That, About::Manner) => "so".into(),
             (_, Point::This, About::Manner) => "thus".into(),
             (_, Point::Other, About::Manner) => "otherwise".into(),
             (_, Point::That, About::Amount) => "so much".into(),
             (_, Point::That, About::Kind) => "such".into(),
-            (_, Point::That, _) => "that".into(),
+            (_, Point::That, _) => format!("that {noun}"),
             (_, Point::This, _) => format!("this {noun}"),
             (_, Point::Other, About::Place | About::Goal | About::Source) => {
                 format!("{path}elsewhere")
