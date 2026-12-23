@@ -1,0 +1,683 @@
+//! Rjeszenije prjedlozzenijego. Czelovjek davajet malo, a zakony nahodjat ostaljno.
+//!
+//! Kazzdyj uzl imjejet mnozzestvo vozmozznyh znaczenijev kazzdogo priznakogo. Zakon toljko
+//! udaljajet znaczenija, poetomu rjezuljtat nje zavisit od porjadokogo zakonov.
+use crate::root::{Pos, roots};
+use crate::word::Word;
+use ruthenian_core::{Animacy, Case, Gender, Number, Person};
+
+/// Priznak uzlogo.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Feature {
+    /// Slovo iz njeskoljkov podobnyh.
+    Word,
+    /// Padjezz.
+    Case,
+    /// Czislo.
+    Number,
+    /// Rod.
+    Gender,
+    /// Lico.
+    Person,
+    /// Vrjemjeno.
+    Tense,
+    /// Kratka ili dolga forma prilagatjeljnogo.
+    Style,
+}
+
+const CASES: [(&str, Case); 7] = [
+    ("nominative", Case::Nominative),
+    ("genitive", Case::Genitive),
+    ("dative", Case::Dative),
+    ("accusative", Case::Accusative),
+    ("instrumental", Case::Instrumental),
+    ("locative", Case::Locative),
+    ("ablative", Case::Ablative),
+];
+const NUMBERS: [(&str, Number); 3] = [
+    ("singular", Number::Singular),
+    ("plural", Number::Plural),
+    ("dual", Number::Dual),
+];
+const GENDERS: [(&str, Gender); 3] = [
+    ("masculine", Gender::Masculine),
+    ("feminine", Gender::Feminine),
+    ("neuter", Gender::Neuter),
+];
+const PERSONS: [(&str, Person); 3] = [
+    ("third", Person::Third),
+    ("first", Person::First),
+    ("second", Person::Second),
+];
+const TENSES: [&str; 4] = ["present", "past", "future", "command"];
+const STYLES: [&str; 2] = ["a new description", "the known one"];
+
+fn names(feature: Feature) -> Vec<&'static str> {
+    match feature {
+        Feature::Word => Vec::new(),
+        Feature::Case => CASES.iter().map(|x| x.0).collect(),
+        Feature::Number => NUMBERS.iter().map(|x| x.0).collect(),
+        Feature::Gender => GENDERS.iter().map(|x| x.0).collect(),
+        Feature::Person => PERSONS.iter().map(|x| x.0).collect(),
+        Feature::Tense => TENSES.to_vec(),
+        Feature::Style => STYLES.to_vec(),
+    }
+}
+
+/// Zakon, izze jest udalil znaczenija.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Reason {
+    /// Uzl, jako czelovjek jest jega nazval.
+    pub node: String,
+    /// Priznak.
+    pub feature: Feature,
+    /// Znaczenija, jazze sut ostali.
+    pub left: Vec<String>,
+    /// Priczina.
+    pub because: String,
+}
+
+/// Otkryt vopros: zakony dopuskajut njeskoljko, i tjekst zavisit ot vyborogo.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Ambiguity {
+    /// Uzl.
+    pub node: String,
+    /// Priznak.
+    pub feature: Feature,
+    /// Vybrano znaczenije.
+    pub taken: String,
+    /// Drugije znaczenija i jih tjekst.
+    pub others: Vec<(String, String)>,
+}
+
+/// Dva zakona, jazze nje mogut bytj vmjestje.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Clash {
+    /// Uzl.
+    pub node: String,
+    /// Priznak.
+    pub feature: Feature,
+    /// Priczina, jazze nje jest prinjata.
+    pub refused: String,
+}
+
+/// Otvjet: vsjegda s tjekstom.
+#[derive(Clone, Debug, PartialEq, Eq, Default)]
+pub struct Solved {
+    /// Gotovo prjedlozzenije.
+    pub text: String,
+    /// Bukvaljno anglijskoje tolkovanije slovov.
+    pub literal: String,
+    /// Priczina kazzdogo rjeszenijego.
+    pub why: Vec<Reason>,
+    /// Otkryty voprosy.
+    pub open: Vec<Ambiguity>,
+    /// Protivorjeczija.
+    pub clashes: Vec<Clash>,
+    /// Czasti vhodogo, jih biblioteka nje jest ponjala.
+    pub unknown: Vec<String>,
+}
+
+#[derive(Clone, Debug)]
+enum Head {
+    Verb,
+    Noun,
+    Adjective,
+    /// Licno mjestoimjenije i jego mjesto v zapisi.
+    Pronoun,
+}
+
+#[derive(Clone, Debug)]
+struct Node {
+    name: String,
+    head: Head,
+    words: Vec<Word>,
+    preposition: &'static str,
+    /// Mnozzestva znaczenijev: bit jest porjadok v spisku.
+    sets: [(Feature, u32); 7],
+    negative: bool,
+}
+
+const FEATURES: [Feature; 7] = [
+    Feature::Word,
+    Feature::Case,
+    Feature::Number,
+    Feature::Gender,
+    Feature::Person,
+    Feature::Tense,
+    Feature::Style,
+];
+
+type Var = (usize, Feature);
+
+enum Law {
+    Is(Var, u32, String),
+    Same(Var, Var, String),
+}
+
+/// Vhod: `(verb subject object …)`, gdje slovo jest anglijskij smysl ili rusinskaja ljema.
+#[derive(Clone, Debug)]
+enum Tree {
+    Atom(String),
+    List(Vec<Tree>),
+}
+
+fn read_tree(source: &str) -> Tree {
+    let mut stack = vec![Vec::new()];
+    let spaced = source.replace('(', " ( ").replace(')', " ) ");
+    for token in spaced.split_whitespace() {
+        match token {
+            "(" => stack.push(Vec::new()),
+            ")" => {
+                if stack.len() > 1
+                    && let Some(done) = stack.pop()
+                    && let Some(outer) = stack.last_mut()
+                {
+                    outer.push(Tree::List(done));
+                }
+            }
+            word => {
+                if let Some(open) = stack.last_mut() {
+                    open.push(Tree::Atom(word.to_owned()));
+                }
+            }
+        }
+    }
+    while stack.len() > 1 {
+        if let (Some(done), Some(outer)) = (stack.pop(), stack.last_mut()) {
+            outer.push(Tree::List(done));
+        }
+    }
+    let mut top = stack.pop().unwrap_or_default();
+    match top.len() {
+        1 => top.remove(0),
+        _ => Tree::List(top),
+    }
+}
+
+/// Slova dlja anglijskogo smyslogo ili ljemy.
+fn lookup(name: &str, pos: Pos) -> Vec<Word> {
+    let bare = name.replace('_', " ");
+    let known: Vec<Word> = roots()
+        .iter()
+        .filter(|r| r.pos == pos && (r.gloss == bare || r.form.trim_end_matches('\'') == name))
+        .map(Word::Root)
+        .collect();
+    if !known.is_empty() {
+        return known;
+    }
+    let read = crate::word::read(name)
+        .into_iter()
+        .filter(|w| w.class().pos == pos);
+    read.take(1).collect()
+}
+
+const PREPOSITIONS: [(&str, &str, Case); 12] = [
+    ("in", "v", Case::Locative),
+    ("on", "na", Case::Locative),
+    ("into", "v", Case::Accusative),
+    ("onto", "na", Case::Accusative),
+    ("to", "", Case::Dative),
+    ("toward", "k", Case::Dative),
+    ("with", "s", Case::Instrumental),
+    ("by", "", Case::Instrumental),
+    ("without", "bjez", Case::Genitive),
+    ("from", "ot", Case::Ablative),
+    ("of", "", Case::Genitive),
+    ("under", "pod", Case::Instrumental),
+];
+
+struct Builder {
+    nodes: Vec<Node>,
+    laws: Vec<Law>,
+    unknown: Vec<String>,
+}
+
+fn bit<T: PartialEq>(all: &[(&str, T)], value: T) -> u32 {
+    all.iter().position(|x| x.1 == value).map_or(0, |i| 1 << i)
+}
+
+impl Builder {
+    fn node(&mut self, name: &str, head: Head, words: Vec<Word>) -> usize {
+        let full = |feature: Feature| match feature {
+            Feature::Word => (1u32 << words.len().clamp(1, 31)) - 1,
+            _ => (1u32 << names(feature).len()) - 1,
+        };
+        self.nodes.push(Node {
+            name: name.to_owned(),
+            sets: FEATURES.map(|f| (f, full(f))),
+            head,
+            words,
+            preposition: "",
+            negative: false,
+        });
+        self.nodes.len() - 1
+    }
+
+    fn is(&mut self, var: Var, set: u32, why: impl Into<String>) {
+        self.laws.push(Law::Is(var, set, why.into()));
+    }
+
+    fn noun(&mut self, tree: &Tree) -> Option<usize> {
+        let (name, rest): (&str, &[Tree]) = match tree {
+            Tree::Atom(name) => (name, &[]),
+            Tree::List(items) => match items.split_first() {
+                Some((Tree::Atom(name), rest)) => (name, rest),
+                _ => return None,
+            },
+        };
+        let pronoun = match name {
+            "I" => Some((1, 0)),
+            "we" => Some((1, 1)),
+            "you" => Some((2, 0)),
+            "he" | "she" | "it" => Some((0, 0)),
+            "they" => Some((0, 1)),
+            _ => None,
+        };
+        if let Some((person, number)) = pronoun {
+            let id = self.node(name, Head::Pronoun, Vec::new());
+            self.is(
+                (id, Feature::Person),
+                1 << person,
+                format!("the word \"{name}\""),
+            );
+            self.is(
+                (id, Feature::Number),
+                1 << number,
+                format!("the word \"{name}\""),
+            );
+            let gender = match name {
+                "he" => Some(Gender::Masculine),
+                "she" => Some(Gender::Feminine),
+                "it" => Some(Gender::Neuter),
+                _ => None,
+            };
+            if let Some(gender) = gender {
+                self.is(
+                    (id, Feature::Gender),
+                    bit(&GENDERS, gender),
+                    format!("the word \"{name}\""),
+                );
+            }
+            return Some(id);
+        }
+        let words = lookup(name, Pos::Noun);
+        if words.is_empty() {
+            self.unknown.push(name.to_owned());
+            return None;
+        }
+        let id = self.node(name, Head::Noun, words.clone());
+        self.is((id, Feature::Person), 1, "a noun is third person");
+        if let [word] = &words[..] {
+            let gender = word.class().gender;
+            self.is(
+                (id, Feature::Gender),
+                bit(&GENDERS, gender),
+                format!("{} itself", word.lemma()),
+            );
+        }
+        for item in rest {
+            match item {
+                Tree::Atom(mark) if mark == "many" => self.is((id, Feature::Number), 2, "\"many\""),
+                Tree::Atom(mark) if mark == "one" => self.is((id, Feature::Number), 1, "\"one\""),
+                Tree::Atom(mark) if mark == "two" => self.is((id, Feature::Number), 4, "\"two\""),
+                Tree::Atom(name) if name == "the" => {
+                    self.nodes.get_mut(id)?.name = format!("the {}", self.nodes.get(id)?.name);
+                }
+                Tree::Atom(name) => {
+                    let words = lookup(name, Pos::Adjective);
+                    if words.is_empty() {
+                        self.unknown.push(name.clone());
+                        continue;
+                    }
+                    let adj = self.node(name, Head::Adjective, words);
+                    let known = rest
+                        .iter()
+                        .any(|t| matches!(t, Tree::Atom(a) if a == "the"));
+                    if known {
+                        self.is((adj, Feature::Style), 2, "\"the\"");
+                    }
+                    for f in [Feature::Case, Feature::Number, Feature::Gender] {
+                        let why =
+                            format!("\"{name}\" agrees with \"{}\"", self.nodes.get(id)?.name);
+                        self.laws.push(Law::Same((adj, f), (id, f), why));
+                    }
+                }
+                Tree::List(_) => self.adjunct(item),
+            }
+        }
+        Some(id)
+    }
+
+    fn adjunct(&mut self, tree: &Tree) {
+        if let Tree::List(items) = tree
+            && let [Tree::Atom(name), inner] = &items[..]
+            && let Some((_, word, case)) = PREPOSITIONS.iter().find(|p| p.0 == name)
+            && let Some(id) = self.noun(inner)
+        {
+            if let Some(node) = self.nodes.get_mut(id) {
+                node.preposition = word;
+            }
+            self.is(
+                (id, Feature::Case),
+                bit(&CASES, *case),
+                format!("\"{name}\" takes this case"),
+            );
+        } else {
+            self.unknown.push(format!("{tree:?}"));
+        }
+    }
+
+    fn clause(&mut self, tree: &Tree) {
+        let items = match tree {
+            Tree::List(items) => items.clone(),
+            atom => vec![atom.clone()],
+        };
+        let mut items = items.into_iter().peekable();
+        let (mut negative, mut tense) = (false, None);
+        let mut head = None;
+        for item in items.by_ref() {
+            match item {
+                Tree::Atom(word) => match word.as_str() {
+                    "not" => negative = true,
+                    "past" | "did" => tense = Some(1),
+                    "will" => tense = Some(2),
+                    "do" | "!" => tense = Some(3),
+                    _ => {
+                        head = Some(word);
+                        break;
+                    }
+                },
+                Tree::List(_) => break,
+            }
+        }
+        let Some(name) = head else { return };
+        let words = lookup(&name, Pos::Verb);
+        if words.is_empty() {
+            self.unknown.push(name);
+            return;
+        }
+        let verb = self.node(&name, Head::Verb, words);
+        if let Some(node) = self.nodes.get_mut(verb) {
+            node.negative = negative;
+        }
+        if let Some(tense) = tense {
+            self.is((verb, Feature::Tense), 1 << tense, "the mark of time");
+        } else {
+            self.is((verb, Feature::Tense), 1, "no mark of time: the present");
+        }
+        let mut place = usize::from(tense == Some(3));
+        if place == 1 {
+            self.is(
+                (verb, Feature::Person),
+                bit(&PERSONS, Person::Second),
+                "a command",
+            );
+        }
+        for item in items {
+            let adjunct = matches!(&item, Tree::List(parts)
+                if matches!(parts.first(), Some(Tree::Atom(p)) if PREPOSITIONS.iter().any(|x| x.0 == p)));
+            if adjunct {
+                self.adjunct(&item);
+                continue;
+            }
+            let Some(id) = self.noun(&item) else { continue };
+            match place {
+                0 => {
+                    self.is(
+                        (id, Feature::Case),
+                        bit(&CASES, Case::Nominative),
+                        "it is the subject",
+                    );
+                    for f in [Feature::Person, Feature::Number, Feature::Gender] {
+                        let why = format!("\"{name}\" agrees with its subject");
+                        self.laws.push(Law::Same((verb, f), (id, f), why));
+                    }
+                }
+                _ => {
+                    let (case, why) = match negative {
+                        true => (Case::Genitive, "the object of a negated verb"),
+                        false => (Case::Accusative, "it is the object"),
+                    };
+                    self.is((id, Feature::Case), bit(&CASES, case), why);
+                }
+            }
+            place += 1;
+        }
+    }
+}
+
+fn get(nodes: &[Node], (id, feature): Var) -> u32 {
+    nodes
+        .get(id)
+        .and_then(|n| n.sets.iter().find(|s| s.0 == feature))
+        .map_or(0, |s| s.1)
+}
+
+fn set(nodes: &mut [Node], (id, feature): Var, value: u32) {
+    if let Some(slot) = nodes
+        .get_mut(id)
+        .and_then(|n| n.sets.iter_mut().find(|s| s.0 == feature))
+    {
+        slot.1 = value;
+    }
+}
+
+fn shown(feature: Feature, node: &Node, set: u32) -> Vec<String> {
+    let all: Vec<String> = match feature {
+        Feature::Word => node.words.iter().map(Word::lemma).collect(),
+        _ => names(feature).into_iter().map(str::to_owned).collect(),
+    };
+    all.into_iter()
+        .enumerate()
+        .filter(|(i, _)| set & (1 << i) != 0)
+        .map(|(_, n)| n)
+        .collect()
+}
+
+/// Rjeszajet prjedlozzenije, dano jako `(verb subject object …)`.
+///
+/// ```
+/// let solved = ruthenian::solve("(lead I (cow young))");
+/// assert_eq!(solved.text, "Vjedu molodu korovu.");
+/// ```
+pub fn solve(source: &str) -> Solved {
+    let mut b = Builder {
+        nodes: Vec::new(),
+        laws: Vec::new(),
+        unknown: Vec::new(),
+    };
+    b.clause(&read_tree(source));
+    let Builder {
+        mut nodes,
+        laws,
+        unknown,
+    } = b;
+    let mut out = Solved {
+        unknown,
+        ..Solved::default()
+    };
+    let mut changed = true;
+    let mut refused = Vec::new();
+    while changed {
+        changed = false;
+        for (at, law) in laws.iter().enumerate() {
+            let (targets, mask, why) = match law {
+                Law::Is(var, mask, why) => (vec![*var], *mask, why),
+                Law::Same(a, b, why) => (vec![*a, *b], get(&nodes, *a) & get(&nodes, *b), why),
+            };
+            for var in targets {
+                let old = get(&nodes, var);
+                let new = old & mask;
+                let Some(node) = nodes.get(var.0).cloned() else {
+                    continue;
+                };
+                if new == 0 {
+                    if !refused.contains(&at) {
+                        refused.push(at);
+                        out.clashes.push(Clash {
+                            node: node.name,
+                            feature: var.1,
+                            refused: why.clone(),
+                        });
+                    }
+                } else if new != old {
+                    set(&mut nodes, var, new);
+                    changed = true;
+                    out.why.push(Reason {
+                        left: shown(var.1, &node, new),
+                        node: node.name,
+                        feature: var.1,
+                        because: why.clone(),
+                    });
+                }
+            }
+        }
+    }
+    // Uzly, jazze sut svjazany, vybirajut vmjestje: vybor na odinom uzli idjet po zakonam.
+    let choose = |nodes: &[Node], var: Var, value: u32| -> Vec<Node> {
+        let mut next = nodes.to_vec();
+        set(&mut next, var, value);
+        for _ in 0..next.len() {
+            for law in &laws {
+                if let Law::Same(a, b, _) = law {
+                    let both = get(&next, *a) & get(&next, *b);
+                    if both != 0 {
+                        set(&mut next, *a, both);
+                        set(&mut next, *b, both);
+                    }
+                }
+            }
+        }
+        next
+    };
+    out.text = render(&nodes);
+    let mut asked: Vec<Vec<(String, String)>> = Vec::new();
+    for id in 0..nodes.len() {
+        for feature in FEATURES {
+            let have = get(&nodes, (id, feature));
+            if have.count_ones() < 2 {
+                continue;
+            }
+            let Some(node) = nodes.get(id) else { continue };
+            let first = have & have.wrapping_neg();
+            let mut others = Vec::new();
+            for i in 0..32 {
+                let one = 1u32 << i;
+                if have & one != 0 && one != first {
+                    let text = render(&choose(&nodes, (id, feature), one));
+                    if text != out.text {
+                        others.push((shown(feature, node, one).concat(), text));
+                    }
+                }
+            }
+            if !others.is_empty() && !asked.contains(&others) {
+                asked.push(others.clone());
+                out.open.push(Ambiguity {
+                    node: node.name.clone(),
+                    feature,
+                    taken: shown(feature, node, first).concat(),
+                    others,
+                });
+            }
+        }
+    }
+    let literal = nodes
+        .iter()
+        .filter_map(|n| n.words.first())
+        .map(|w| format!("{} = {}", w.lemma(), w.mean().english()));
+    out.literal = literal.collect::<Vec<_>>().join("; ");
+    out
+}
+
+fn pick<T: Copy>(node: &Node, feature: Feature, all: &[(&str, T)], default: T) -> T {
+    let have = node.sets.iter().find(|s| s.0 == feature).map_or(1, |s| s.1);
+    all.get(have.trailing_zeros() as usize)
+        .map_or(default, |x| x.1)
+}
+
+fn index(node: &Node, feature: Feature) -> usize {
+    node.sets
+        .iter()
+        .find(|s| s.0 == feature)
+        .map_or(0, |s| s.1.trailing_zeros() as usize)
+}
+
+fn render(nodes: &[Node]) -> String {
+    let mut words: Vec<String> = Vec::new();
+    let mut verb: Vec<String> = Vec::new();
+    let mut after = Vec::new();
+    for (id, node) in nodes.iter().enumerate() {
+        let case = pick(node, Feature::Case, &CASES, Case::Nominative);
+        let number = pick(node, Feature::Number, &NUMBERS, Number::Singular);
+        let gender = pick(node, Feature::Gender, &GENDERS, Gender::Masculine);
+        let person = pick(node, Feature::Person, &PERSONS, Person::Third);
+        let word = node.words.get(index(node, Feature::Word));
+        match node.head {
+            Head::Verb => {
+                let Some(word) = word else { continue };
+                let lemma = word.spell();
+                let reflexive = lemma.ends_with("sja");
+                let bare = lemma.strip_suffix("sja").unwrap_or(&lemma);
+                let form = match index(node, Feature::Tense) {
+                    1 => ruthenian_core::perfect(bare, person, number, gender),
+                    2 => ruthenian_core::future(bare, person, number),
+                    3 => ruthenian_core::imperative(bare, person, number),
+                    _ => ruthenian_core::verb(bare, person, number),
+                };
+                if node.negative {
+                    verb.push("nje".into());
+                }
+                verb.push(form);
+                if reflexive {
+                    verb.push("sja".into());
+                }
+            }
+            Head::Noun | Head::Pronoun => {
+                let mut phrase: Vec<String> = Vec::new();
+                if !node.preposition.is_empty() {
+                    phrase.push(node.preposition.into());
+                }
+                let animate = word.is_some_and(|w| w.class().animate);
+                let animacy = if animate {
+                    Animacy::Animate
+                } else {
+                    Animacy::Inanimate
+                };
+                for adj in nodes.iter().skip(id + 1) {
+                    let Head::Adjective = adj.head else { break };
+                    let Some(stem) = adj.words.get(index(adj, Feature::Word)) else {
+                        continue;
+                    };
+                    let stem = stem.spell();
+                    phrase.push(match index(adj, Feature::Style) {
+                        0 => ruthenian_core::short_adjective(&stem, case, number, gender, animacy),
+                        _ => ruthenian_core::adjective(&stem, case, number, gender, animacy),
+                    });
+                }
+                match (word, &node.head) {
+                    (Some(word), _) => {
+                        phrase.push(ruthenian_core::noun(&word.spell(), case, number))
+                    }
+                    // Podljezzaszcze-mjestoimjenije jest vidno v glagoli.
+                    (None, _) if case == Case::Nominative => {}
+                    _ => phrase.push(ruthenian_core::pronoun(person, number, gender, case)),
+                }
+                if case == Case::Nominative {
+                    words.extend(phrase)
+                } else {
+                    after.extend(phrase)
+                }
+            }
+            Head::Adjective => {}
+        }
+    }
+    words.extend(verb);
+    words.extend(after);
+    let text = words.join(" ");
+    let mut chars = text.chars();
+    match chars.next() {
+        Some(first) => format!("{}{}.", first.to_uppercase(), chars.as_str()),
+        None => String::new(),
+    }
+}
