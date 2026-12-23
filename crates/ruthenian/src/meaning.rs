@@ -57,6 +57,7 @@ impl Meaning {
             Meaning::Root(root) => root.pos,
             Meaning::Joined(.., pos) => *pos,
             Meaning::Made(sense, from, _) => match sense {
+                Toward(_) if *from == Pos::Noun => Pos::Noun,
                 Toward(_) | Again | Begin | Finish | AWhile | Once | Often | Oneself | Make
                 | Become | Practise => Pos::Verb,
                 Agent | Female | Doing | Tool | Quality | State | Person | Big | Thing => Pos::Noun,
@@ -130,6 +131,7 @@ impl Meaning {
                 (Person, Pos::Adjective) => format!("one who is {}", base.quality()),
                 (Person, _) => format!("a person of {}", base.thing()),
                 (Not, _) => format!("not {}", base.thing()),
+                (Toward(way), _) => format!("{} {way}", base.thing()),
                 _ => base.english(),
             },
         }

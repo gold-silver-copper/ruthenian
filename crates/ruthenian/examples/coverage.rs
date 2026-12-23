@@ -1,5 +1,6 @@
 //! Pokrytije: koliko slovov dajut korjenjy i zakony, i koliko dajut slucajnyje slova.
 use ruthenian::{Pos, plain, read, roots};
+use std::collections::BTreeSet;
 
 fn scrambled(word: &str, salt: usize) -> String {
     // Soglasnyje i glasnyje mjenjajut mjesta mjezzdu soboj: forma ostajet slavjanska.
@@ -21,94 +22,122 @@ fn scrambled(word: &str, salt: usize) -> String {
         .collect()
 }
 
-fn main() {
-    let show = std::env::args().nth(1).is_some();
-    let known: std::collections::BTreeSet<&str> = roots().iter().map(|r| r.etymon).collect();
-    let (mut all, mut hit, mut wrong) = ([0; 4], [0; 4], 0);
-    let (mut noise, mut noise_hit, mut other, mut other_hit) = (0, 0, 0, 0);
-    let mut missed = Vec::new();
-    let mut strangers = Vec::new();
-    for (i, line) in include_str!("../tests/words.tsv").lines().enumerate() {
+/// Rjezuljtat odinoj czasti spiska.
+#[derive(Default)]
+struct Score {
+    all: [usize; 4],
+    hit: [usize; 4],
+    kin: usize,
+    stored: usize,
+    noise: usize,
+    noise_hit: usize,
+    missed: Vec<String>,
+    odd: Vec<String>,
+}
+
+const POS: [Pos; 4] = [Pos::Noun, Pos::Verb, Pos::Adjective, Pos::Adverb];
+
+fn score(lines: &[&str], known: &BTreeSet<&str>, whole: bool) -> Score {
+    let mut s = Score::default();
+    for line in lines {
         let cells: Vec<&str> = line.split('\t').collect();
         let [word, pos, family, english] = cells[..] else {
             continue;
         };
+        let ours = family.split(' ').any(|f| known.contains(f));
+        if !whole && !ours {
+            continue;
+        }
         let kind = match pos {
             "noun" => 0,
             "verb" => 1,
             "adj" => 2,
             _ => 3,
         };
-        let pos = [Pos::Noun, Pos::Verb, Pos::Adjective, Pos::Adverb][kind];
-        let covered = |text: &str| {
+        let find = |text: &str| -> Vec<_> {
             read(text)
                 .into_iter()
-                .filter(|w| w.class().pos == pos)
-                .collect::<Vec<_>>()
+                .filter(|w| w.class().pos == POS[kind])
+                .collect()
         };
-        if family.is_empty() {
-            if i % 8 == 0 {
-                other += 1;
-                let found = covered(word);
-                if let (Some(term), true) = (found.first(), show) {
-                    strangers.push(format!(
-                        "{word} < {} {:?}",
-                        term.root().form,
-                        term.affixes().iter().map(|a| a.shape).collect::<Vec<_>>()
-                    ));
-                }
-                other_hit += usize::from(!found.is_empty());
-            }
-            continue;
+        s.all[kind] += 1;
+        let terms = find(word);
+        let right = terms
+            .iter()
+            .any(|w| family.split(' ').any(|f| f == w.root().etymon));
+        s.kin += usize::from(right);
+        s.stored += usize::from(terms.iter().any(|w| w.affixes().is_empty()));
+        match terms.first() {
+            Some(_) if right || whole => s.hit[kind] += 1,
+            _ => s.missed.push(format!("{word} ({english})")),
         }
-        all[kind] += 1;
-        let terms = covered(word);
-        let right = terms.iter().any(|w| {
-            family
-                .split(' ')
-                .any(|f| f == w.root().etymon && known.contains(f))
-        });
-        if right {
-            hit[kind] += 1
-        } else {
-            wrong += usize::from(!terms.is_empty());
-            missed.push(format!("{word} ({family}: {english})"));
+        if let (Some(term), false) = (terms.first(), right) {
+            let path: Vec<_> = term.affixes().iter().map(|a| a.shape).collect();
+            s.odd
+                .push(format!("{word} < {} {path:?}", term.root().form));
         }
-        for salt in 1..4 {
-            let fake = scrambled(&plain(word, pos), salt);
-            if fake != plain(word, pos) {
-                noise += 1;
-                noise_hit += usize::from(!covered(&fake).is_empty());
-            }
+        let fake = scrambled(&plain(word, POS[kind]), 1);
+        if fake != plain(word, POS[kind]) {
+            s.noise += 1;
+            s.noise_hit += usize::from(!find(&fake).is_empty());
         }
     }
-    let sum = |x: [usize; 4]| x.iter().sum::<usize>();
+    s
+}
+
+fn main() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let (show, whole) = (
+        args.iter().any(|a| a == "show"),
+        args.iter().any(|a| a == "all"),
+    );
+    let known: BTreeSet<&str> = roots().iter().map(|r| r.etymon).collect();
+    let lines: Vec<&str> = include_str!("../tests/words.tsv").lines().collect();
+    let parts: Vec<Vec<&str>> = (0..6)
+        .map(|i| lines.iter().skip(i).step_by(6).copied().collect())
+        .collect();
+    let scores: Vec<Score> = std::thread::scope(|scope| {
+        let runs: Vec<_> = parts
+            .iter()
+            .map(|part| scope.spawn(|| score(part, &known, whole)))
+            .collect();
+        runs.into_iter().filter_map(|run| run.join().ok()).collect()
+    });
+    let sum = |f: &dyn Fn(&Score) -> usize| scores.iter().map(f).sum::<usize>();
     let share = |a: usize, b: usize| 100.0 * a as f64 / b.max(1) as f64;
+    let (hit, all) = (sum(&|s| s.hit.iter().sum()), sum(&|s| s.all.iter().sum()));
     println!(
-        "covered   {}/{} = {:.1}%",
-        sum(hit),
-        sum(all),
-        share(sum(hit), sum(all))
+        "{} roots; covered {hit}/{all} = {:.1}%",
+        roots().len(),
+        share(hit, all)
     );
-    for (name, i) in [("noun", 0), ("verb", 1), ("adj", 2), ("adv", 3)] {
-        println!(
-            "  {name:5} {}/{} = {:.1}%",
-            hit[i],
-            all[i],
-            share(hit[i], all[i])
-        );
+    for (i, name) in ["noun", "verb", "adj", "adv"].iter().enumerate() {
+        let (h, a) = (sum(&|s| s.hit[i]), sum(&|s| s.all[i]));
+        println!("  {name:5} {h}/{a} = {:.1}%", share(h, a));
     }
-    println!("wrong root only {wrong}");
+    let stored = sum(&|s| s.stored);
     println!(
-        "control: scrambled {noise_hit}/{noise} = {:.1}%, words of other roots {other_hit}/{other} = {:.1}%",
-        share(noise_hit, noise),
-        share(other_hit, other)
+        "  stored as roots {stored}, built {} of {} others = {:.1}%",
+        hit - stored.min(hit),
+        all - stored,
+        share(hit - stored.min(hit), all - stored)
     );
+    println!("from a root its etymology names: {}", sum(&|s| s.kin));
+    let (h, n) = (sum(&|s| s.noise_hit), sum(&|s| s.noise));
+    println!("control, scrambled words: {h}/{n} = {:.1}%", share(h, n));
     if show {
+        let list = |f: &dyn Fn(&Score) -> &Vec<String>| {
+            scores
+                .iter()
+                .flat_map(f)
+                .cloned()
+                .collect::<Vec<_>>()
+                .join("; ")
+        };
         println!(
-            "strangers: {}\nmissed: {}",
-            strangers.join("; "),
-            missed.join("; ")
+            "missed: {}\nother root: {}",
+            list(&|s| &s.missed),
+            list(&|s| &s.odd)
         );
     }
 }

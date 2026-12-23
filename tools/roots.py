@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """Emits the root list of `crates/ruthenian` and its coverage words from a built dictionary.
 
-    tools/roots_slice.py OUT_DIR N
+    tools/roots.py OUT_DIR DUMPS_DIR [BUILT]
 
-OUT_DIR is an output of `slovnik-compile`. Tier 1 is an inherited word alive in Russian, Ukrainian
-and Belarusian and in West and South Slavic. The N largest families are taken, by a rule only.
+OUT_DIR is an output of `slovnik-compile`, DUMPS_DIR has `ProtoSlavic.jsonl`. Tier 1 is an inherited
+word alive in Russian, Ukrainian and Belarusian and in West and South Slavic; tier 2 in the three;
+tier 3 in two of them. BUILT is the output of the example `reduce`: words the library builds from
+other roots. Such a word leaves the list if its own etymology names that root as its base.
 """
 import json, os, re, sys
 
-out, limit = sys.argv[1], int(sys.argv[2])
+out, dumps = sys.argv[1], sys.argv[2]
 crate = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../crates/ruthenian")
 EAST, WEST, SOUTH = {"ru", "uk", "be"}, {"pl", "cs"}, {"sh", "bg"}
 POS = {"noun", "verb", "adj"}
@@ -44,17 +46,45 @@ def meaning(word, gloss, english, pos):
         return today[0][1]
     return old
 
-rows = []
-for r in json.load(open(f"{out}/site-data/stations/roots.json"))["roots"]:
-    page = json.load(open(f"{out}/site-data/stations/roots/{r['file']}.json"))
-    page = page if page.get("root", {}).get("id") == r["id"] else None
-    for word, pos, langs, english in inherited.get(r["id"], []) + inherited.get(r["citation"], []):
-        rows.append((tier(langs), -r["words"], word, pos, meaning(word, r["gloss"], english, pos), r, page))
-        break
-rows.sort(key=lambda x: x[:3])
-rows = [r for r in rows if r[4]][:limit]
+pages, bases = {}, {}
+for line in open(f"{dumps}/ProtoSlavic.jsonl"):
+    d = json.loads(line); name = d["word"].strip("*")
+    gloss = next((g for sense in d.get("senses", []) for g in sense.get("glosses", [])), "")
+    pages.setdefault(name, gloss)
+    for t in d.get("etymology_templates", []):
+        if t["name"] in {"af", "affix", "suffix", "suf", "prefix", "pre", "surf", "deverbal"}:
+            for k, v in t["args"].items():
+                if k.isdigit() and k != "1" and not v.strip("*").startswith("-") and not v.endswith("-"):
+                    bases.setdefault(name, set()).add(v.strip("*"))
+
+def above(name, seen=()):
+    """Every base an etymon names, and the bases of those."""
+    found = set()
+    for base in bases.get(name, ()):
+        if base not in seen: found |= {base} | above(base, (*seen, base))
+    return found
+
+built = {}
+if len(sys.argv) > 3:
+    for line in open(sys.argv[3]):
+        form, pos, etymon, roots = line.rstrip("\n").split("\t")
+        built[form, pos, etymon] = set(roots.split())
+
+rows, dropped = [], []
+for etymon, found in inherited.items():
+    if not etymon: continue
+    word, pos, langs, english = found[0]
+    level, name = tier(langs), re.sub(r"#.*", "", etymon).strip("*")
+    if level > 3 or word.startswith("-") or word.endswith("-"): continue
+    gloss = meaning(word, pages.get(name, ""), english, pos)
+    if not gloss: continue
+    if built.get((word, pos, etymon), set()) & {f"*{b}" for b in above(name)}:
+        dropped.append(word); continue
+    rows.append((level, word.lower(), word, pos, gloss, etymon))
+rows.sort()
 with open(f"{crate}/src/roots.tsv", "w") as f:
-    for t, _, word, pos, gloss, r, _ in rows: f.write(f"{word}\t{pos}\t{gloss}\t{t}\t{r['citation']}\n")
+    for level, _, word, pos, gloss, etymon in rows: f.write(f"{word}\t{pos}\t{gloss}\t{level}\t{etymon}\n")
+print(f"{len(rows)} roots, {len(dropped)} built from others: {' '.join(dropped[:60])}")
 
 # The words these roots must rebuild: attested in all of East Slavic, with their family.
 kin = {}
@@ -62,10 +92,10 @@ for name in os.listdir(f"{out}/site-data/stations/etymons"):
     for key, page in json.load(open(f"{out}/site-data/stations/etymons/{name}")).items():
         if key.startswith("sla-pro:"):
             for w in page.get("w", []): kin.setdefault(page["f"].strip("*"), set()).add((w["w"], w["p"]))
-mine = {(r[2], r[3]): r[5]["citation"] for r in rows}
 family = {}
 for r in rows:
-    for w in kin.get(r[5]["citation"].strip("*"), ()): family.setdefault(w, []).append(r[5]["citation"])
+    name = re.sub(r"#.*", "", r[5]).strip("*")
+    for w in kin.get(name, set()) | {(r[2], r[3])}: family.setdefault(w, []).append(r[5])
 with open(f"{crate}/tests/words.tsv", "w") as f:
     for (word, pos), found in sorted(entries.items()):
         langs = set().union(*(row[2] for row in found))

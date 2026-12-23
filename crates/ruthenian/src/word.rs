@@ -103,6 +103,16 @@ fn grades(word: &str) -> Option<Grades> {
         });
     }
     let bare = ruthenian_core::verb::has_bare_root(word) && word.ends_with('\'');
+    // `slatj'`, `zvatj'`: pjerjed `l` i `v` jest byl tvjerdyj jer: `posylatj`, `nazyvatj`, `posol`.
+    if let Some(root) = past.strip_suffix('a').filter(|_| bare)
+        && let Some((at, 'l' | 'v')) = root.char_indices().last()
+    {
+        let (head, last) = root.split_at(at);
+        return Some(Grades {
+            noun: format!("{head}o{last}"),
+            often: format!("{head}y{last}"),
+        });
+    }
     let steady = !past.ends_with(VOWELS) || past.ends_with("erje");
     let at = present.rfind("je").filter(|_| bare || steady);
     match at {
@@ -124,6 +134,11 @@ fn grades(word: &str) -> Option<Grades> {
         }
         _ => None,
     }
+}
+
+/// Vidjen li jest glasnyj korjenjego v infinitivi?
+fn steady_root(word: &str) -> bool {
+    !ruthenian_core::verb::has_bare_root(word)
 }
 
 /// Stavit pristavku.
@@ -161,13 +176,21 @@ impl Word {
         if affix.from != self.class().pos || reflexive(self) {
             return false;
         }
-        if affix.prefix || affix.from != Pos::Verb {
+        if affix.prefix {
             return true;
+        }
+        if affix.from != Pos::Verb {
+            // Imja djejstvijego nje strojit novogo glagologo: glagol juzze jest.
+            let action = matches!(self, Word::Affixed(last, _) if last.from == Pos::Verb);
+            return !(affix.to == Pos::Verb
+                && (action && affix.shape != "i" || affix.shape == "a" && !self.is_root()));
         }
         let closed = !self.stem().0.ends_with(VOWELS);
         match affix.shape {
             "" => self.is_primary() && !self.clone().with(affix).spell().ends_with(VOWELS),
-            "a" | "ja" | "ok" | "j" | "tj" if affix.to == Pos::Noun => self.is_primary(),
+            "a" | "ja" | "ok" | "j" | "tj" | "snj" | "nja" if affix.to == Pos::Noun => {
+                self.is_primary()
+            }
             "k" | "ka" => closed,
             "va" => !closed,
             "yva" => closed,
@@ -259,6 +282,10 @@ impl Word {
         }
     }
 
+    fn is_root(&self) -> bool {
+        matches!(self, Word::Root(_))
+    }
+
     /// Prostoj glagol ili jego pristavka: jego korjenj jeszcze mjenjajet stupjenj.
     fn is_primary(&self) -> bool {
         match self {
@@ -310,7 +337,11 @@ impl Word {
                     Some(rest) if soft && !rest.starts_with('k') => format!("je{rest}"),
                     _ => affix.shape.to_owned(),
                 };
-                join(&stem, &shape)
+                match shape.as_str() {
+                    // `Bogynja`: `y` ostajet i po zadnjejazycznom.
+                    "ynja" => format!("{stem}ynja"),
+                    _ => join(&stem, &shape),
+                }
             }
         };
         self.cite(formed)
@@ -365,6 +396,14 @@ fn verbal(word: &str, root: &str, affix: &Affix) -> String {
             "" => return grades.noun,
             "a" if affix.to == Pos::Noun => return format!("{}a", grades.noun),
             "a" => return format!("{}a", grades.often),
+            // `posylka`, `sborka`; `sbornyj`.
+            "ka" if !steady_root(word) => return format!("{}ka", grades.often),
+            "n" | "nik" | "szczik" => {
+                return join(
+                    &ruthenian_orthography::before_jer(&grades.noun, shape),
+                    shape,
+                );
+            }
             _ => {}
         }
     }
@@ -409,7 +448,7 @@ pub fn plain(word: &str, pos: Pos) -> String {
 }
 
 /// Najdlinnjejszyj putj ot korjenja, izze iszczet [`read`].
-const DEPTH: usize = 4;
+const DEPTH: usize = 3;
 
 /// Soglasnyje slovogo. Bukvy, jazze sja prjevraszczajut odina v druguju, jesut tut odina bukva:
 /// `k`, `t`, `c`, `cz`; `g`, `d`, `z`, `zz`; `h`, `s`, `sz`. `l` po gubnom jest toljko sljed `j`.
@@ -499,13 +538,18 @@ fn without_prefix(text: &str) -> Vec<Word> {
 
 /// To zze drjevo s pristavkoj na prostom glagoli: `po-` i `sylka` dajetje `posylka` iz `poslatj'`.
 /// Slovo bjez glagologo prinimajet pristavku samo.
-fn prefixed(word: &Word, prefix: &'static Affix) -> Option<Word> {
-    if let Word::Affixed(affix, base) = word
-        && let Some(inner) = prefixed(base, prefix)
-    {
-        return Some(inner.with(affix));
+fn prefixed(word: &Word, prefix: &'static Affix) -> Vec<Word> {
+    let mut places = match word {
+        Word::Affixed(affix, base) => prefixed(base, prefix)
+            .into_iter()
+            .map(|inner| inner.with(affix))
+            .collect(),
+        _ => Vec::new(),
+    };
+    if word.takes(prefix) {
+        places.push(word.clone().with(prefix));
     }
-    word.takes(prefix).then(|| word.clone().with(prefix))
+    places
 }
 
 /// Vsje drjeva, jazze dajut to pisjmo. Pjervoje jest najkorotczejszoje.
@@ -545,8 +589,7 @@ fn peel(text: &str, prefixes: usize) -> Vec<Word> {
         found.extend(
             words
                 .iter()
-                .filter_map(|word| prefixed(word, affix))
-                .filter(&same),
+                .filter_map(|word| prefixed(word, affix).into_iter().find(&same)),
         );
     }
     if let Some(rest) = low.strip_prefix("bjez") {
