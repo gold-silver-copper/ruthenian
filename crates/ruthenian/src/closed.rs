@@ -87,6 +87,8 @@ pub enum Det {
     One,
     /// `svoj`.
     Own,
+    /// `sjedmj`: czislitjeljnoje ljubogo czislogo.
+    Count(u64),
     /// `moj`, `tvoj`, `jego`: lico, czislo i rod vladjeljego.
     Of(Person, Number, Gender),
 }
@@ -136,6 +138,7 @@ impl Det {
             Det::That => ruthenian_core::that(case, number, gender, life),
             Det::Every => ruthenian_core::adjective("kazzd", case, number, gender, life),
             Det::One => ruthenian_core::numeral(1, case, gender, life),
+            Det::Count(value) => ruthenian_core::numeral(value, case, gender, life),
             Det::Own => ruthenian_core::short_reflexive_possessive(case, number, gender, life),
             Det::Of(person, own, sex) => {
                 ruthenian_core::short_possessive(person, own, sex, case, number, gender, life)

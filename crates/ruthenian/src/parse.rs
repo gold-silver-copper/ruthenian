@@ -264,9 +264,46 @@ fn names(tokens: &[String]) -> Vec<(usize, Item)> {
             let Shape::Noun(case, number, gender) = entry.shape else {
                 continue;
             };
+            let mut governed = false;
             let mut paths: Vec<(String, String, bool, bool)> =
                 vec![(String::new(), String::new(), false, false)];
             for adj in tokens.iter().take(count) {
+                // `tri`, `sjedmj`: czislitjeljnoje do dvadcatjego.
+                let count = (3..=20u64).find(|n| {
+                    let own = |case| {
+                        Animacy::ALL
+                            .iter()
+                            .any(|life| ruthenian_core::numeral(*n, case, gender, *life) == *adj)
+                    };
+                    number == Number::Plural
+                        && (own(case) || *n > 4 && case == Case::Genitive && own(Case::Accusative))
+                });
+                if let Some(count) = count {
+                    let case = match count > 4 && case == Case::Genitive {
+                        true => Some(
+                            ruthenian_core::numeral(
+                                count,
+                                Case::Genitive,
+                                gender,
+                                Animacy::Inanimate,
+                            ) != *adj,
+                        ),
+                        false => None,
+                    };
+                    governed |= case == Some(true);
+                    paths = paths
+                        .into_iter()
+                        .map(|(tree, english, long, _)| {
+                            (
+                                format!("{tree} {count}"),
+                                format!("{count} {english}"),
+                                long,
+                                true,
+                            )
+                        })
+                        .collect();
+                    continue;
+                }
                 let det = DETS.iter().find(|(_, det)| {
                     Animacy::ALL
                         .iter()
@@ -315,7 +352,9 @@ fn names(tokens: &[String]) -> Vec<(usize, Item)> {
                 paths = next;
             }
             for (tree, english, long, det) in paths {
+                let counted = tree.split(' ').any(|w| w.parse::<u64>().is_ok());
                 let mark = match number {
+                    _ if counted => "",
                     Number::Singular => "",
                     Number::Plural => " many",
                     Number::Dual => " two",
@@ -335,16 +374,21 @@ fn names(tokens: &[String]) -> Vec<(usize, Item)> {
                     _ => phrase,
                 };
                 let tree = format!("({name}{tree}{mark}{the})");
-                out.push((
-                    count + 1,
-                    Item::Name {
-                        tree,
-                        english,
+                // `sjedmj volkov` stojit i podljezzaszczim, i objektom.
+                let cases = match governed {
+                    true => vec![Case::Nominative, Case::Accusative],
+                    false => vec![case],
+                };
+                for case in cases {
+                    let item = Item::Name {
+                        tree: tree.clone(),
+                        english: english.clone(),
                         case,
                         number,
                         link: None,
-                    },
-                ));
+                    };
+                    out.push((count + 1, item));
+                }
             }
         }
         if out.len() > LIMIT {
