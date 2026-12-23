@@ -521,6 +521,11 @@ fn with_relative(tokens: &[String], used: usize, item: &Item) -> Vec<(usize, Ite
     let Some(bare) = tree.strip_suffix(')') else {
         return out;
     };
+    // Vjelika bukva ljemy znaczit oduszevljeno; `baba` jest zzenszczina po smyslu.
+    let person = tree.trim_start_matches('(').starts_with(char::is_uppercase)
+        || ["woman", "grandmother", "man", "child"]
+            .iter()
+            .any(|w| english.ends_with(w));
     for own in [Case::Nominative, Case::Accusative, Case::Genitive] {
         let agrees = Gender::ALL.iter().any(|gender| {
             Animacy::ALL
@@ -544,12 +549,14 @@ fn with_relative(tokens: &[String], used: usize, item: &Item) -> Vec<(usize, Ite
             let Some(inner) = readings.iter().find_map(|items| build(items)) else {
                 continue;
             };
-            let said = inner.english.replacen("which ", "", 1);
+            // `which` stojit v anglijskom prjed czastju, a v drjevi na svojem mjesti.
+            let said: Vec<&str> = inner.english.split(' ').filter(|w| *w != "which").collect();
+            let said = said.join(" ");
             out.push((
                 end,
                 Item::Name {
                     tree: format!("{bare} {})", inner.tree),
-                    english: format!("{english} which {said}"),
+                    english: format!("{english} {} {said}", if person { "who" } else { "which" }),
                     case: *case,
                     number: *number,
                     link: *link,
@@ -611,6 +618,26 @@ fn split(tokens: &[String], items_so_far: &mut Vec<Item>, out: &mut Vec<Vec<Item
     }
 }
 
+/// Glagoly bjez objekta: `idti` nikogo nje idjet.
+const ALONE: [&str; 16] = [
+    "go",
+    "come",
+    "sleep",
+    "sit",
+    "stand",
+    "lie",
+    "run",
+    "fly",
+    "live",
+    "die",
+    "fall",
+    "arrive",
+    "disappear",
+    "shine",
+    "flow",
+    "grow",
+];
+
 /// Zapis i pjerjevod iz czastjev, jesli ona dajut odno prjedlozzenije.
 fn build(items: &[Item]) -> Option<Reading> {
     let (lemma, gloss, person, number, time) = items.iter().find_map(|i| match i {
@@ -661,6 +688,9 @@ fn build(items: &[Item]) -> Option<Reading> {
             }
             _ => {}
         }
+    }
+    if object.is_some() && ALONE.contains(&gloss) {
+        return None;
     }
     let command = time == 3;
     if subject.is_none() && !command {
