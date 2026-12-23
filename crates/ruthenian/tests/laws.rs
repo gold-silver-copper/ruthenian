@@ -259,3 +259,85 @@ fn a_ruthenian_word_is_one_word() {
             .all(|a| a.feature != ruthenian::solve::Feature::Word)
     );
 }
+
+fn verb(form: &str) -> Word {
+    read(form)
+        .into_iter()
+        .find(|w| w.class().pos == Pos::Verb)
+        .unwrap()
+}
+
+#[test]
+fn the_last_step_decides_the_aspect() {
+    use ruthenian::Aspect::{Finished, Ongoing};
+    for (form, aspect) in [
+        ("pisatj'", Ongoing),
+        ("podpisatj'", Finished),
+        ("podpisyvatj", Ongoing),
+        ("datj", Finished),
+        ("davatj", Ongoing),
+        ("prihoditj", Ongoing),
+        ("proczitatj", Finished),
+        ("skakatj'", Ongoing),
+    ] {
+        assert_eq!(verb(form).aspect(), Some(aspect), "{form}");
+    }
+    assert!(
+        roots()
+            .iter()
+            .filter(|r| r.pos != Pos::Verb)
+            .all(|r| Word::Root(r).aspect().is_none())
+    );
+}
+
+#[test]
+fn a_pair_has_one_verb_of_each_aspect() {
+    for (ongoing, finished) in [
+        ("pisatj'", "napisatj'"),
+        ("djelatj", "sdjelatj"),
+        ("prihoditj", "priidti"),
+        ("ubivatj", "ubitj"),
+        ("umiratj", "umjerjetj'"),
+        ("davatj", "datj"),
+        ("skakatj'", "skoczitj"),
+    ] {
+        assert_eq!(verb(ongoing).partner().unwrap().lemma(), finished);
+        assert_eq!(verb(finished).partner().unwrap().lemma(), ongoing);
+    }
+    // Raznyje korjenjy: jih paru znajet toljko tablica.
+    assert_eq!(verb("vzjatj'").partner().unwrap().lemma(), "bratj'");
+}
+
+#[test]
+fn aspect_and_time_fit_each_other() {
+    let own = |source: &str| write_out(source, Notation::Ruthenian);
+    // Gotovo djejstvije nje jest nynje, i zakon govorit, poczemu glagol jest inyj.
+    let now = own("(napisatj' ja pismo)");
+    assert_eq!(now.text, "Piszu pismo.");
+    assert!(now.why.iter().any(|r| r.because.contains("ongoing")));
+    assert_eq!(own("(budu napisatj' ja pismo)").text, "Napiszu pismo.");
+    assert_eq!(own("(budu pisatj' ja pismo)").text, "Budu pisatj pismo.");
+    // Rusinskij glagol govorit svoj vid sam; anglijskij trjebujet voprosogo.
+    let asks = |s: &Solved| {
+        s.open
+            .iter()
+            .filter(|a| a.feature == ruthenian::solve::Feature::Aspect)
+            .count()
+    };
+    assert_eq!(asks(&own("(byl pisatj' ja pismo)")), 0);
+    assert_eq!(asks(&solve("(past write I pismo)")), 1);
+    assert_eq!(asks(&solve("(write I pismo)")), 0);
+}
+
+#[test]
+fn the_reader_hears_the_aspect() {
+    let english = |text: &str| {
+        ruthenian::parse(text)
+            .into_iter()
+            .map(|r| r.english)
+            .next()
+            .unwrap()
+    };
+    assert_eq!(english("Napiszu pismo."), "I will write a letter");
+    assert_eq!(english("Budu pisatj pismo."), "I will be writing a letter");
+}

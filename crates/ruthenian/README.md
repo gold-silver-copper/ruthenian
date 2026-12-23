@@ -7,6 +7,7 @@ cargo run --release -p ruthenian --example sentences -- "(vidjetj ja (zvjezda ma
 cargo run --release -p ruthenian --example understand -- "Vidzzu malu zvjezdu."
 cargo run --release -p ruthenian --example define -- czitatj molodostj
 cargo run --release -p ruthenian --example small_words
+cargo run --release -p ruthenian --example aspect -- "pisatj'" priidti
 cargo run --release -p ruthenian --example coverage -- all show
 ```
 
@@ -21,6 +22,7 @@ English one, where `(know I truth)` first has to ask which Ruthenian word is mea
 | `Word` | a tree of root and affixes; spelling, grammar and English meaning are three readings of it |
 | `read` | the trees that spell a word |
 | `closed` | question words and pronouns from a grid |
+| `Word::aspect`, `Word::partner` | finished or ongoing, and the other verb of the pair |
 | `Clause` | a sentence as a tree of roots and grammar |
 | `solve` | the text of a tree, from little input, with reasons and open questions |
 | `notation` | the tree as text for people, in Ruthenian or English |

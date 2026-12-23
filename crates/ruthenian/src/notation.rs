@@ -3,6 +3,7 @@
 //! Glavn zapis jest rusinskij: slovo jest korjenj, i jego smysl jest odin. Anglijskij zapis jest
 //! dlja udobstvogo: `see` i `know` mogut znacziti njeskoljko slovov, i to jest vopros zapisogo, a
 //! nje jazykogo.
+use crate::aspect::Aspect;
 use crate::closed::{Closed, DETS, Det, Point, closed};
 use crate::root::{Pos, roots, today};
 use crate::solve::{Ambiguity, Feature, Solved, solve};
@@ -431,9 +432,20 @@ pub fn write_out(source: &str, notation: Notation) -> Solved {
     let input = read(source, notation);
     let mut out = solve(&input.clause);
     out.unknown = input.unknown;
+    if notation == Notation::English {
+        out.open.extend(aspect_question(&input.clause, &out.text));
+    }
     for (name, words) in input.choices.into_iter().rev() {
         let mut others = Vec::new();
+        // O vidu jest otdjeljnyj vopros.
+        let pair = words.first().and_then(Word::partner);
         for (at, word) in words.iter().enumerate().skip(1).take(3) {
+            if pair
+                .as_ref()
+                .is_some_and(|pair| pair.lemma() == word.lemma())
+            {
+                continue;
+            }
             let other = solve(&read_with(source, notation, vec![(name.clone(), at)]).clause);
             if other.text != out.text {
                 others.push((
@@ -456,6 +468,30 @@ pub fn write_out(source: &str, notation: Notation) -> Solved {
         }
     }
     out
+}
+
+/// Anglijskij glagol nje govorit, trajet li djejstvije ili jest gotovo; rusinskij glagol govorit sam.
+fn aspect_question(clause: &Clause, text: &str) -> Option<Ambiguity> {
+    let act = clause.act.as_ref()?;
+    let partner = act.partner().filter(|_| clause.time != Time::Present)?;
+    let named = |word: &Word| {
+        let kind = match word.aspect() {
+            Some(Aspect::Finished) => "finished",
+            Some(Aspect::Ongoing) => "ongoing or repeated",
+            _ => "either",
+        };
+        format!("{} ({kind})", word.lemma())
+    };
+    let (taken, other) = (named(act), named(&partner));
+    let mut changed = clause.clone();
+    changed.act = Some(partner);
+    let changed = solve(&changed).text;
+    (changed != text).then(|| Ambiguity {
+        node: act.lemma(),
+        feature: Feature::Aspect,
+        taken,
+        others: vec![(other, changed)],
+    })
 }
 
 /// Zapis drjeva po-rusinskomu. [`read`] czitajet jego nazad.
