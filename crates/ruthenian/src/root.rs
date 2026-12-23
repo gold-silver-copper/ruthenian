@@ -23,10 +23,19 @@ pub struct Root {
     pub pos: Pos,
     /// Korotk anglijskij smysl.
     pub gloss: &'static str,
+    /// Drugije obyczny smysly, czerjez `;`: `svjet` jest i `light`, i `world`.
+    pub also: &'static str,
     /// Stupjenj jasnosti: 1 jest jadro.
     pub tier: u8,
     /// Praslavjanskoje slovo. Jim sja rozliczajut odinaki korjenjy.
     pub etymon: &'static str,
+}
+
+impl Root {
+    /// Vsje obyczny smysly, pjervyj jest glavn.
+    pub fn glosses(&self) -> impl Iterator<Item = &'static str> {
+        std::iter::once(self.gloss).chain(self.also.split(';').filter(|s| !s.is_empty()))
+    }
 }
 
 /// Slova, jih biblioteka strojit sama, s jih sjegodnjesznjim smyslom: forma, czastj rjeczi, smysl.
@@ -70,6 +79,7 @@ pub fn roots() -> &'static [Root] {
                     gloss: cells.next()?,
                     tier: cells.next()?.parse().ok()?,
                     etymon: cells.next()?,
+                    also: cells.next().unwrap_or_default(),
                 })
             })
             .collect()

@@ -248,11 +248,15 @@ fn built_word(form: &'static str, pos: Pos) -> Option<Word> {
 
 fn candidates(name: &str, pos: Pos) -> Vec<Word> {
     let bare = name.replace('_', " ");
-    let known: Vec<Word> = roots()
+    let mut known: Vec<Word> = roots()
         .iter()
-        .filter(|r| r.pos == pos && (r.gloss == bare || r.form.trim_end_matches('\'') == name))
+        .filter(|r| {
+            r.pos == pos
+                && (r.glosses().any(|g| g == bare) || r.form.trim_end_matches('\'') == name)
+        })
         .map(Word::Root)
         .collect();
+    known.sort_by_key(|w| w.root().gloss != bare);
     // Potom slova, jih biblioteka strojit sama: `czitatj`, `gorodsk`.
     let built = crate::root::today().iter().filter(|(form, kind, gloss)| {
         *kind == pos && (*gloss == bare || form.trim_end_matches('\'') == name)

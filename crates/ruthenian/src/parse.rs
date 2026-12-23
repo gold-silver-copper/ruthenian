@@ -49,7 +49,9 @@ fn forms() -> &'static HashMap<String, Vec<Entry>> {
             };
             all.entry(form.to_lowercase()).or_default().push(entry);
         };
-        let stored = roots().iter().map(|r| (r.form, r.pos, r.gloss));
+        let stored = roots()
+            .iter()
+            .flat_map(|r| r.glosses().map(|g| (r.form, r.pos, g)));
         for (form, pos, gloss) in stored.chain(today().iter().copied()) {
             let (stem, gender) = crate::word::cited(form, pos);
             match pos {
@@ -500,6 +502,64 @@ fn distinct(items: Vec<(usize, Item)>) -> Vec<(usize, Item)> {
         .collect()
 }
 
+/// Imja s otnositjeljnoj czastju: `baba, jazze pjejet`.
+fn with_relative(tokens: &[String], used: usize, item: &Item) -> Vec<(usize, Item)> {
+    let mut out = Vec::new();
+    let (
+        Item::Name {
+            tree,
+            english,
+            case,
+            number,
+            link,
+        },
+        Some(word),
+    ) = (item, tokens.get(used))
+    else {
+        return out;
+    };
+    let Some(bare) = tree.strip_suffix(')') else {
+        return out;
+    };
+    for own in [Case::Nominative, Case::Accusative, Case::Genitive] {
+        let agrees = Gender::ALL.iter().any(|gender| {
+            Animacy::ALL
+                .iter()
+                .any(|life| ruthenian_core::relative(own, *number, *gender, *life) == *word)
+        });
+        if !agrees {
+            continue;
+        }
+        let which = Item::Name {
+            tree: "which".into(),
+            english: "which".into(),
+            case: own,
+            number: *number,
+            link: None,
+        };
+        for end in (used + 2..=tokens.len()).rev() {
+            let mut readings = Vec::new();
+            let body = tokens.get(used + 1..end).unwrap_or_default();
+            split(body, &mut vec![which.clone()], &mut readings);
+            let Some(inner) = readings.iter().find_map(|items| build(items)) else {
+                continue;
+            };
+            let said = inner.english.replacen("which ", "", 1);
+            out.push((
+                end,
+                Item::Name {
+                    tree: format!("{bare} {})", inner.tree),
+                    english: format!("{english} which {said}"),
+                    case: *case,
+                    number: *number,
+                    link: *link,
+                },
+            ));
+        }
+    }
+    out
+}
+
 fn split(tokens: &[String], items_so_far: &mut Vec<Item>, out: &mut Vec<Vec<Item>>) {
     if out.len() >= LIMIT {
         return;
@@ -508,7 +568,13 @@ fn split(tokens: &[String], items_so_far: &mut Vec<Item>, out: &mut Vec<Vec<Item
         out.push(items_so_far.clone());
         return;
     }
-    for (used, item) in distinct(items(tokens)) {
+    let mut all = distinct(items(tokens));
+    let described: Vec<(usize, Item)> = all
+        .iter()
+        .flat_map(|(used, item)| with_relative(tokens, *used, item))
+        .collect();
+    all.extend(described);
+    for (used, item) in all {
         // Odna czastj imjejet odino podljezzaszczeje i odin objekt bjez prjedlogogo.
         let role = |item: &Item| match item {
             Item::Name {

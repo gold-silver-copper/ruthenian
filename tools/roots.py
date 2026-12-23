@@ -61,6 +61,14 @@ def meaning(word, gloss, english, pos):
         return today[0][1]
     return old
 
+def also(word, etymon, gloss, english, pos):
+    """The other plain senses of a word: `svjet` is light and world."""
+    old = re.sub(r"\([^)]*\)", "", pages.get(etymon.strip("*"), pages.get(re.sub(r"#.*", "", etymon).strip("*"), "")))
+    senses = [re.sub(r"^(to|a|an|the) ", "", s.strip()) for s in re.split(r"[,;/→]| or ", old)]
+    today = [e for n, e in sorted(concepts.get((word, pos), []), reverse=True) if n >= 3]
+    found = dict.fromkeys([*today, *(s for s in senses if s in names and s in english)])
+    return ";".join([e for e in found if e != gloss][:3])
+
 pages, bases = {}, {}
 for line in open(f"{dumps}/ProtoSlavic.jsonl"):
     d = json.loads(line); name = d["word"].strip("*")
@@ -125,7 +133,9 @@ size = lambda r: len(kin.get(re.sub(r"#.*", "", r[5]).strip("*"), ()))
 # The largest family of a tier first: of two words with one meaning the common one leads.
 rows.sort(key=lambda r: (r[0], -size(r), r[1]))
 with open(f"{crate}/src/roots.tsv", "w") as f:
-    for level, _, word, pos, gloss, etymon, _ in rows: f.write(f"{word}\t{pos}\t{gloss}\t{level}\t{etymon}\n")
+    for level, _, word, pos, gloss, etymon, _ in rows:
+        english = next((r[3] for r in entries.get((word, pos), []) if r[3]), [])
+        f.write(f"{word}\t{pos}\t{gloss}\t{level}\t{etymon}\t{also(word, etymon, gloss, english, pos)}\n")
 # The meaning of today for the words the list no longer holds. It is no part of the grammar: the
 # library builds and explains them without it.
 with open(f"{crate}/src/today.tsv", "w") as f:
