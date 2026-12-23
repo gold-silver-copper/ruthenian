@@ -2,6 +2,7 @@
 import { renderEtymTreeSvg, sisterForms } from './atlas.js';
 import { articleHash, articleLabel } from './data.js';
 import { coreMark, loadLangNames, originHtml } from './etymon.js';
+import { libraryHtml, libraryWords } from './library.js';
 import { ROUTES, specialHash, t } from './strings.js';
 
 const CASES = ['Nominative', 'Vocative', 'Accusative', 'Genitive', 'Ablative', 'Dative', 'Instrumental', 'Locative'];
@@ -221,6 +222,7 @@ export async function renderArticle(container, ctx, rawWord, subTab = ROUTES.sub
     if (!['noun', 'verb', 'adj'].includes(e.pos)) return null;
     return ctx.wasm.call(`inflect_${e.pos}`, { lemma: word }).catch(() => null);
   }));
+  const library = await libraryWords(ctx, entries);
   const diagnostics = distinguishingForms(entries, tables);
   const hasDoublet = entries.some((e) => e.provenance?.ocs_doublet || e.provenance?.doublet_of);
 
@@ -228,7 +230,7 @@ export async function renderArticle(container, ctx, rawWord, subTab = ROUTES.sub
   const tocItems = entries.map((e, idx) => {
     const n = e.h || idx + 1;
     const posQ = e.pos_qru || ctx.posLabel(e.pos);
-    const gloss = e.senses?.[0]?.glosses?.[0];
+    const gloss = library[idx].reading?.meaning || e.senses?.[0]?.glosses?.[0];
     const hint = entries.length > 1 && gloss ? `: ${esc(gloss.slice(0, 48))}${gloss.length > 48 ? '...' : ''}` : '';
     const diag = diagnostics[idx] ? ` <b>${esc(diagnostics[idx])}</b>` : '';
     return `<li value="${n}"><a href="${articleHash(e.word, n)}">${esc(posQ)}${hint}${diag}</a></li>`;
@@ -284,6 +286,7 @@ export async function renderArticle(container, ctx, rawWord, subTab = ROUTES.sub
         </div>
 
         ${showAll ? `
+          ${libraryHtml(library[idx], entry, esc)}
           ${senses.length ? `<ol class="def-list">${senses.map((s) => {
             const tags = (s.tags || []).map((tg) => `<span class="tag-chip">${esc(tg)}</span> `).join('');
             const sl = s.source_langs || [];
@@ -295,7 +298,7 @@ export async function renderArticle(container, ctx, rawWord, subTab = ROUTES.sub
               return `<a class="wikilink" href="${articleHash(w, target)}">${esc(articleLabel(w, target))}</a>`;
             }).join(', ')).join('; ');
             return `<li>${tags}${text || '<span class="dim">—</span>'}${langs}</li>`;
-          }).join('')}</ol>` : `<p class="dim">${esc(t('article.no_glosses'))}</p>`}
+          }).join('')}</ol>` : library[idx].reading ? '' : `<p class="dim">${esc(t('article.no_glosses'))}</p>`}
         ` : ''}
 
         ${showZakon ? `
@@ -305,7 +308,7 @@ export async function renderArticle(container, ctx, rawWord, subTab = ROUTES.sub
             <span class="gold">${esc(layerFull)}</span>
             ${p.tier_qru ? ` · <span class="dim">${esc(p.tier_qru)}</span>` : ''}
             ${p.confidence_qru ? ` · <span class="dim">${esc(p.confidence_qru)}</span>` : ''}.
-            ${p.source_etymon ? ` ${esc(t('article.etym_root'))} ${proto ? `<a class="wikilink" href="${articleHash(proto)}">${esc(p.source_etymon)}</a>` : `<code>${esc(p.source_etymon)}</code>`}.` : ''}
+            ${p.source_etymon && !(p.source_etymon.startsWith('root:') && library[idx].roots.length) ? ` ${esc(t('article.etym_root'))} ${proto ? `<a class="wikilink" href="${articleHash(proto)}">${esc(p.source_etymon)}</a>` : `<code>${esc(p.source_etymon)}</code>`}.` : ''}
             ${p.pie_root ? ` ${esc(t('article.etym_pie'))} <b>${esc(p.pie_root)}</b>.` : ''}
             ${p.pbs_etymon ? ` ${esc(t('article.etym_pbs'))} <b>${esc(p.pbs_etymon)}</b>.` : ''}
             ${p.ocs_doublet ? ` ${esc(t('article.etym_ocs'))} <a class="wikilink" href="${articleHash(p.ocs_doublet)}">${esc(p.ocs_doublet)}</a>.` : ''}

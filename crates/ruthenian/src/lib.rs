@@ -30,4 +30,4 @@ pub use parse::{Reading, parse};
 pub use root::{Pos, Root, roots, today};
 pub use solve::{Ambiguity, Clash, Reason, Solved, solve};
 pub use tree::{Clause, Link, Phrase, Relation, Time, Who};
-pub use word::{Class, Word, plain, read};
+pub use word::{Class, Word, plain, read, read_from};

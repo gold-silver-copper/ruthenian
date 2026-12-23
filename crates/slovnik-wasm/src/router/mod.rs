@@ -6,6 +6,7 @@ use slovnik_ling::{self as ling, Pos};
 use slovnik_phonology as ph;
 use std::collections::BTreeMap;
 mod conversion;
+mod library;
 mod morphology;
 
 type Response = Result<Value, String>;
@@ -182,6 +183,10 @@ routes! {
         }
         Ok(json!(out))
     },
+    "lib_stored" {} => Ok(library::stored()),
+    "lib_word" { word: String, etymons: Vec<String> } => Ok(library::word(&word, &etymons)),
+    "lib_write" { source: String } => Ok(library::write(&source)),
+    "lib_read" { text: String } => Ok(library::read(&text)),
     "ast_reader" {
         register: Option<ast::Register>,
         script: Option<ast::Script>

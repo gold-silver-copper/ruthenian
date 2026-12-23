@@ -70,7 +70,7 @@ Czelovjek	noun	*čelověkъ	Man, bloke, chap, cheque, fellow, guy
 Czerjepaha	noun	*čerpъ *čerpaxa	testudo, tortoise, turtle
 Czert	noun	*čьrtъ	demon, deuce, devil, fiend, three-spined stickleback
 Czeszka	noun	*čelověkъ	Czech, Czech Republic, Czechia, kneecap
-Czizz	noun		Eurasian siskin
+Czizz	noun	*čižь	Eurasian siskin
 Czmjelj	noun	*čьmeľь	bumblebee, shemale
 Dada'	noun	*dada	maternal uncle, paternal uncle, the man, uncle
 Dadka'	noun	*dadьka	uncle
@@ -140,7 +140,7 @@ Holopjec	noun	*xolpъ	boy, boyfriend, friend, lad, youth
 Homjek	noun	*xoměkъ	Thomas, hamster, home run
 Hort	noun	*xъrtъ	bloodhound, borzoi, fortitude, greyhound, hound, sighthound
 Hortica	noun	*xъrtъ	Chortitza
-Horvat	noun		Croatian, Horwath
+Horvat	noun	*xъrvatъ	Croatian, Horwath
 Hristos	noun	loan:Hristos	Christ
 Hruszcz	noun	*xvorstъ *xrǫščь	beetle, cockchafer, melolonthine
 Hujlo	noun	*xujь	asshole, dickhead, piece of shit, shithead
@@ -183,7 +183,7 @@ Kavka	noun	*kavъka *kava	jackdaw, kava
 Kiril	noun		Cyril, Kirill, Kyrylo
 Kisindzzer	noun		Kissinger
 Kisingjer	noun		Kissinger
-Kljenj	noun		European chub
+Kljenj	noun	*klenь	European chub
 Kljeszcz	noun	*klěščь	mite, tick
 Klop	noun	*klopъ	bedbug, bug, true bug
 Knjagynja	noun	*kъnędzь *kъnęgyni	abbess, duchess, princess
@@ -873,7 +873,7 @@ czestn	adj		above-board, candid, clean-handed, conscientious, fair, forthright
 czeszuja	noun	*česati *češuja	scale, silique
 czetvjerg	noun	*četvьrgъ	Thursday
 czetvjert	adj	*četvьrtъ	4th, fourth
-czetvjertok	noun	*četvьrtъ	Thu, Thursday
+czetvjertok	noun	*četvьrtъ *četvьrtъkъ	Thu, Thursday
 czeznutj	verb	*čeznǫti	disappear, go away, languish, long, pine, wane
 czihatj	verb	*čixati	sneeze
 czij	adj	*čьjь	whose
@@ -1268,7 +1268,7 @@ grub	adj	*grǫbъ	bluff, blunt, boorish, brusque, brute, caddish
 gruda	noun	*gruda	clod, clump, heap, nub, pile, rock
 grudastyj	adj	*grǫdь	big-breasted, busty
 grudj'	noun	*grǫdь	bosom, breast, chest, thorax
-grudjenj	noun	*gruda	Dec, December, GRU, November
+grudjenj	noun	*gruda *grudьňь	Dec, December, GRU, November
 grudn	adj	*gruda	pectoral, thoracic
 grupa	noun		band, body, bunch, class, cluster, clutch
 gruz	noun	*grǫzъ	burden, cargo, charge, debris, freight, invoice
@@ -1769,7 +1769,7 @@ kuna	noun	*kuna	jougs, kuna, marten
 kupa	noun	*kupa	bowl, bundle, cartload, cluster, cone, cowl
 kupalo	noun	*kǫpadlo	
 kupatj	verb	*kǫpati	bath, bathe
-kupitj	verb	*kupiti#2 *kupiti#1	amass, buy, purchase
+kupitj	verb	*kupiti#1 *kupiti#2	amass, buy, purchase
 kupljatj	verb	*kupľati	buy
 kuritj	verb	*kuriti	fume, give head, smoke
 kurjec	noun	*kuriti *kurьcь#2 *kurъ	dick, fuck all, jack shit, shit, smoker
@@ -1969,7 +1969,7 @@ maljovatj	verb	*malъ	daub, draw, paint
 maljta	noun		Malta
 maljuk	noun	*malъ *maľukъ	baby, infant, kid, toddler, tot
 malota	noun	*malъ	
-mamin	adj	*mama	
+mamin	adj	*mama *maminъ	
 mamitj	verb	*mamiti	bait, cheat, con, cozen, deceive, dupe
 mana	noun	*mana	Mani, Manna, farina, fault, flaw, manna
 manitj	verb	*maniti	beckon, lure
@@ -2225,7 +2225,7 @@ niszczeta	noun	*niščь	beggary, destitution, misery, penury, poverty, want
 nitj'	noun	*nitь	clue, fibre, filament, line, ply, strand
 niva	noun	*ňiva	blue cheese, cornfield, field
 niz	noun	loan:niz	array, bottom, foot, nisus, sequence, string
-nizatj'	verb		
+nizatj'	verb	*nizati	
 nizina	noun	*nizina	Nizina, hollow, lowland, swale
 nizk	adj	*nizъkъ	abject, base, contemptible, deep, grave, ignoble
 nizzij	adj	*nižьjь	inferior, subordinate
@@ -2308,7 +2308,7 @@ obliczije	noun	*likъ	appearance, countenance, face, image, visage
 obnjatj'	verb	*jьmati	embrace, fathom, hug
 obolodstj'	noun	*obolstь	area, branch, compass, district, domain, field
 obolok	noun	*obolkъ	cloud, cumulus
-obora	noun	*bьrati *obora#2 *obora#1	byre, cowshed
+obora	noun	*bьrati *obora#1 *obora#2	byre, cowshed
 oborona	noun		defense, defensive, protection
 oborot	noun	*obortъ	circulation, cycle, expression, gyration, peripeteia, revolution
 obpjeka	noun	*peťi *o(b)peka	brick, care, custody, guardianship, patronage, tutelage
@@ -2672,7 +2672,7 @@ polova	noun	*pelva	chaff, half, shell, zonk
 poloz	noun	*polzъ	amphibian, blade, bob, reptile, runner, skid
 polstj'	noun	*pьlstь	felt, fur
 polzatj	verb	*pьlzati	crawl, creep, grovel
-pomnitj	verb		
+pomnitj	verb	*pomьniti	
 pomnjetj'	verb	*mьněti *pomьněti	go down, mind, remember
 pomorije	noun	*moře *pomorьje	Pomerania, Pomerelia
 pomotczj'	noun	*moťь	aid, ancillary, assistance, easement, favor, good offices
@@ -3067,7 +3067,7 @@ sjagatj	verb	*sęgati	encroach, impinge, reach, trespass
 sjagnutj	verb	*sęgnǫti	reach, reach for
 sjazzenj	noun	*sęženь	fathom, sazhen
 sje	adj	*sь	this
-sjeczenj	noun	*sěťi	February, Jan, January
+sjeczenj	noun	*sěťi *sěčьňь	February, Jan, January
 sjedjetj'	verb	*sěděti	do, do time, fit, sit
 sjedlo	noun	*sedъlo	anticline, col, gap, harness saddle, saddle, village
 sjedm	adj	*sedmъ	7th, septenary, seventh
@@ -3103,7 +3103,7 @@ sjerjedina	noun	*serda	center, core, dead, middle, midst
 sjerjedn	adj	*serda	average, comme ci comme ça, intermediate, mean, medial, median
 sjerjen	noun	*sernъ	firn, frost, frosting, ground frost, hoar frost, serene
 sjerp	noun	*sьrpъ	Aug, Jul, hook, sickle
-sjerpjenj	noun	*sьrpъ	Aug, August, July
+sjerpjenj	noun	*sьrpъ *sьrpьňь	Aug, August, July
 sjerstj'	noun	*sьrstь	bristle, coat, fleece, fur, fur coat, hair
 sjerviz	noun		dinner service, garage, service, tableware
 sjestrin	adj	*sestra	
@@ -3354,7 +3354,7 @@ stvol	noun	*stьvolъ	axis, barrel, bole, gun, scape, shaft
 stvoritj	verb		bring forth, create, do, found, generate, institute
 styd	noun	*stydъ	embarrassment, shame
 stydnutj	verb	*stydnǫti	cool down, cool off
-subota	noun		Sabbath, Sat, Saturday
+subota	noun	*sǫbota	Sabbath, Sat, Saturday
 sucjeljn	adj	*sǫcělьnъ	
 sud	noun	*sǫdъ	Sud, Sudd, barrel, container, court, court of law
 suda	adv	*sǫda	here, hither, over here
@@ -3578,7 +3578,7 @@ tranzit	noun		transit
 tratitj	verb	*tratiti	burn, dissipate, kill, lose, outlay, pass up
 trava	noun	*trava	grass, herb, pot, tree, weed
 travitj	verb	*traviti	break down, digest, etch, hound, poison, spend
-travjenj	noun	*trava	May
+travjenj	noun	*trava *travьňь	May
 travnik	noun	*trava	common redshank, grass, herbalist, lawn, turf
 trijtczi	adv	*jьti *trijьťi	thrice
 trjasti	verb	*tręsti	jiggle, jolt, shag, shake, sway
@@ -3766,7 +3766,7 @@ vjerjed	noun	*verdъ	abscess, anbury, damage, detriment, forfeit, harm
 vjerjeditj	verb	*verdъ *verditi	blight, harm
 vjerjemjeno	noun	*vermę	age, date, hour, spell, tense, tide
 vjerjes	noun	*versъ	Veres, heath, heather, ling
-vjerjesjenj	noun	*versъ	Sep, Sept, September
+vjerjesjenj	noun	*versъ *versьňь	Sep, Sept, September
 vjerjesk	noun	*verskъ#2	savory, scream, shriek, yell
 vjerjeszczatj'	verb	*verščati	caterwaul, cry out, scream, screech, shriek, shrill
 vjerjetjeno	noun	*verteno	beam, modiolus, spindle
@@ -3845,7 +3845,7 @@ vsjegda	adv	*vьsegъda *vьśegъda	always, ever, every time
 vsjudu	adv	*vьśǫdu	everywhere, throughout
 vstatj	verb	*stati loan:vstatj	arise, bristle, freeze, get up, halt, rise
 vstavatj	verb	*stati	arise, freeze, get up, rise, stand, stand up
-vtorok	noun	*vъtorъ	Tuesday
+vtorok	noun	*vъtorъkъ *vъtorъ	Tuesday
 vybjegatj	verb	*běťi *běžati	burst out
 vybratj'	verb	*vybrati	choose, cull, dial, elect, go for, impanel
 vybratjsja	verb	*bьrati	

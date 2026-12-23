@@ -5,6 +5,7 @@
 import { buildLiveParadigmHtml, gramLabel, LAYER_RANK, layerBadgeClass, renderAblationStrip, wikilinkText } from './article.js';
 import { articleHash, articleLabel } from './data.js';
 import { renderCore } from './etymon.js';
+import { bindSentenceForm, sentenceForm } from './library.js';
 import { renderRootSpecial } from './root.js';
 import { specialHash, specialKey, t } from './strings.js';
 
@@ -512,6 +513,9 @@ async function renderSyntaxSpecial(container, ctx, param) {
     <h1 class="article-title"><span>${esc(t('route.title.sintaksis'))}</span><span class="layer-tag">§9 · VASM</span></h1>
     <div class="article-sub">${esc(t('syntax.sub'))}</div>
 
+    <h2 class="wiki-h2">${esc(t('syntax.tree_heading'))}</h2>
+    ${sentenceForm(esc)}
+
     <h2 class="wiki-h2">${esc(t('syntax.heading'))}</h2>
     <div class="chips" id="sx-pre">${synPresets.map((s) => `<button type="button">${esc(s)}</button>`).join('')}</div>
     <div class="form-row">
@@ -564,6 +568,7 @@ async function renderSyntaxSpecial(container, ctx, param) {
     </details>
   `;
 
+  await bindSentenceForm(container, ctx);
   const sxIn = container.querySelector('#sx-in');
   const sxOut = container.querySelector('#sx-out');
   async function runSyntax() {

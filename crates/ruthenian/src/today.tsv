@@ -2,9 +2,9 @@ bjedn	adj	poor
 bjegl	adj	fluent
 bjegun	noun	runner
 bjelilo	noun	bleach
-Bjelka	noun	doe
+Bjelka	noun	squirrel
 bjelok	noun	protein
-bjerjezov	adj	birchen
+bjerjezov	adj	birch
 bjezimjenn	adj	nameless
 bjezstraszn	adj	fearless
 blizk	adj	close
@@ -20,13 +20,13 @@ brusnica	noun	mountain cranberry
 bujn	adj	exuberant
 bukvica	noun	beechnut
 byvatj	verb	be
-cjelina	noun	virgin
+cjelina	noun	tselina
 cjelostj'	noun	wholeness
 cjelovatj	verb	kiss
 cjenitj	verb	value
 cjevka	noun	bobbin
 czaditj	verb	smoke
-czajka	noun	gull
+czajka	noun	seagull
 Czaplja	noun	heron
 Czarovnik	noun	wizard
 czasza	noun	cup
@@ -40,8 +40,8 @@ czernota	noun	blackness
 czervjen	adj	red
 czesnok	noun	garlic
 czestj'	noun	honor
-czestn	adj	honourable
-czinitj	verb	cause
+czestn	adj	honest
+czinitj	verb	make
 czistostj'	noun	cleanliness
 czitatj	verb	read
 djatjelina	noun	clover
@@ -60,7 +60,7 @@ dostojn	adj	worthy
 dozzdzzev	adj	pluvial
 drobn	adj	small
 druzzba	noun	friendship
-druzzina	noun	team
+druzzina	noun	band
 druzzitj	verb	be friends
 duhov	adj	spiritual
 dusza	noun	spirit
@@ -75,21 +75,21 @@ golosn	adj	vocalic
 golovacz	noun	big-headed man
 golovn	adj	main
 gorbat	adj	humpbacked
-gorczica	noun	bitter appetizer
+gorczica	noun	mustard
 gorodiszcze	noun	fort
 gorodsk	adj	urban
 gorodzza	noun	fence
 Gospodarj	noun	master
-Gospodynja	noun	mistress
+Gospodynja	noun	landlady
 Goszcza	noun	guest
 govoritj	verb	speak
-grabjezz	noun	grabbing
+grabjezz	noun	robbery
 granica	noun	frontier
-grivna	noun	necklace
+grivna	noun	hryvnia
 grjeszitj	verb	sin
-grjeszn	adj	erroneous
+grjeszn	adj	sinful
 grozn	adj	terrible
-grudn	adj	uneven
+grudn	adj	pectoral
 guszcza	noun	sediment
 hljebnica	noun	breadbox
 hljebnik	noun	baker
@@ -109,7 +109,7 @@ izmjena	noun	change
 izrjekti	verb	utter
 jabloczn	adj	apple
 Jagnjato	noun	lamb
-jajecznik	noun	egg product
+jajecznik	noun	ovary
 jarjabina	noun	rowan
 jasnjetj	verb	become clear
 jasnostj'	noun	clearness
@@ -122,19 +122,19 @@ Kat	noun	executioner
 Kobylica	noun	mare
 Kobylka	noun	bridge
 kolositj	verb	form ears
-konczina	noun	end
+konczina	noun	death
 konjeczn	adj	last
 konjuszna	noun	stable
 konnica	noun	cavalry
 kopitj	verb	stack
-kopriva	noun	stinging nettle
+kopriva	noun	nettle
 Korczmarj	noun	innkeeper
 koristn	adj	beneficial
 korotk	adj	short
-kostka	noun	small bone
+kostka	noun	bone
 kostn	adj	osseous
 kotitj	verb	roll
-kozzuh	noun	fur
+kozzuh	noun	sheepskin coat
 krasiv	adj	beautiful
 kraska	noun	paint
 krasn	adj	beautiful
@@ -148,7 +148,7 @@ krusza	noun	pear
 kysl	adj	sour
 kyszka	noun	intestine
 laskav	adj	gentle
-liczitj	verb	reveal
+liczitj	verb	count
 lisiczka	noun	chanterelle
 ljeczitj	verb	cure
 ljegatj	verb	lie down
@@ -157,9 +157,9 @@ Ljekarj	noun	physician
 ljeniv	adj	lazy
 ljeska	noun	hazel
 ljudsk	adj	human
-lom	noun	digging bar
+lom	noun	crowbar
 lov	noun	hunt
-luska	noun	shell
+luska	noun	scale
 luszczitj	verb	peel
 lyzzka	noun	spoon
 masljen	adj	oil
@@ -169,13 +169,13 @@ mjakk	adj	soft
 mjedjen	adj	copper
 mjedzza	noun	border
 mjelivo	noun	grist
-mjelk	adj	small
+mjelk	adj	shallow
 mjerjezza	noun	net
 mjestitj	verb	move
 mjeszatj	verb	stir
-mjeszok	noun	bag
+mjeszok	noun	sack
 mjetla	noun	broom
-mjezinjec	noun	pinkie
+mjezinjec	noun	little finger
 mnozzitj	verb	multiply
 moczilo	noun	bog
 moloczn	adj	dairy
@@ -194,20 +194,20 @@ nalog	noun	duty
 napadstj'	noun	downfall
 napjerstok	noun	thimble
 napor	noun	pressure
-narjeczije	noun	idiom
-narjekti	verb	call
+narjeczije	noun	dialect
+narjekti	verb	name
 narodn	adj	popular
 naskakatj'	verb	prance
 naslatj'	verb	send
-nastroj	noun	tool
+nastroj	noun	mood
 niszczeta	noun	poverty
-Njemjec	noun	foreigner
+Njemjec	noun	German
 njemjeczsk	adj	German
 njemjetj	verb	mute
 njemota	noun	muteness
 njenavidjetj'	verb	hate
 njenavidstj'	noun	hatred
-njepogoda	noun	weather
+njepogoda	noun	bad weather
 Njeprijatjelj	noun	enemy
 njevjedom	adj	unknown
 njezzn	adj	tender
@@ -235,7 +235,7 @@ otczutitj	verb	feel
 otkrytj	verb	open
 otpor	noun	resistance
 otpustitj	verb	forgive
-otrjekti	verb	respond
+otrjekti	verb	renounce
 otskakatj'	verb	bounce
 otvjetczatj	verb	answer
 ovjes	noun	oats
@@ -258,11 +258,11 @@ pjesoczn	adj	sand
 pjesok	noun	sand
 pjeszka	noun	pawn
 platitj	verb	pay
-pljesna	noun	sole
+pljesna	noun	metatarsus
 pljesnj'	noun	mould
-poczatok	noun	ear
+poczatok	noun	beginning
 podbjel	noun	coltsfoot
-podlostj'	noun	treachery
+podlostj'	noun	baseness
 podobn	adj	similar
 poduszka	noun	pillow
 poklon	noun	bow
@@ -274,7 +274,7 @@ porazitj	verb	strike
 porjadok	noun	order
 poroszitj	verb	raise dust
 porotcza	noun	sling
-postavitj	verb	build
+postavitj	verb	put
 posylatj	verb	send
 potjerjebovatj	verb	need
 povjedatj	verb	say
@@ -287,9 +287,9 @@ praviljn	adj	right
 pravilo	noun	rule
 prazzitj	verb	roast
 priczina	noun	cause
-priczinitj	verb	account for
+priczinitj	verb	cause
 Prijatjelj	noun	friend
-prisjaga	noun	vow
+prisjaga	noun	oath
 prjadzza	noun	yarn
 Prorok	noun	prophet
 prostjerjetj'	verb	extend
@@ -301,7 +301,7 @@ pszenica	noun	wheat
 pustynja	noun	desert
 puszcza	noun	desolate place
 radostn	adj	joyful
-raz	noun	tact
+raz	noun	time
 rdzzav	adj	rusty
 rjezk	adj	sharp
 rjumatj	verb	shout
@@ -314,17 +314,17 @@ rotn	adj	war
 rovnina	noun	plain
 rozkrutitj	verb	unroll
 rozmjer	noun	measure
-rozmjeszatj	verb	mix
-rozpustitj	verb	thaw
+rozmjeszatj	verb	stir
+rozpustitj	verb	dismiss
 rozrazitj	verb	smash
 rozsvjet	noun	dawn
 rukavica	noun	glove
 Ryba	noun	fish
-rylo	noun	spade
+rylo	noun	snout
 sczastije	noun	happiness
 sjeljsk	adj	rural
 sjerjedn	adj	mean
-Sjerna	noun	roe
+Sjerna	noun	roe deer
 skoczitj	verb	jump
 skromn	adj	modest
 skrytj	verb	hide
@@ -342,24 +342,24 @@ smjetije	noun	rubbish
 smokva	noun	fig
 snjezzn	adj	snowy
 solodk	adj	sweet
-solonina	noun	salt-cured meat
+solonina	noun	salo
 Sosjel	noun	ground squirrel
 spor	noun	quarrel
 sporn	adj	arguable
 srjebro	noun	silver
-staja	noun	stall
+staja	noun	stable
 Starjec	noun	old man
-starostj'	noun	senility
+starostj'	noun	old age
 stavljatj	verb	put
 stjena	noun	wall
-stolica	noun	chair
+stolica	noun	capital
 stozzar	noun	pivotal stake
 stradstj'	noun	passion
 straszitj	verb	scare
 straszn	adj	horrible
 strjeljatj	verb	fire
-strjeljba	noun	fire
-strojitj	verb	make ready
+strjeljba	noun	shooting
+strojitj	verb	build
 strup	noun	scab
 stvoritj	verb	create
 suszitj	verb	dry
@@ -368,11 +368,11 @@ Svjekrova	noun	mother-in-law
 svjetcza	noun	candle
 svjetcznik	noun	candlestick
 svjetitj	verb	shine
-svjetl	adj	luminous
+svjetl	adj	bright
 svjetlo	noun	light
 svobodn	adj	free
 syrovatka	noun	whey
-Szevjec	noun	seamster
+Szevjec	noun	shoemaker
 szevjelitj	verb	move
 szibk	adj	quick
 szija	noun	neck
@@ -383,23 +383,23 @@ tjazzk	adj	heavy
 tjeljato	noun	calf
 tjemnica	noun	prison
 tjenk	adj	thin
-tjerjeba	noun	need
+tjerjeba	noun	ceremony
 tjesla	noun	adze
 tjesn	adj	tight
 Tjestj	noun	father-in-law
-tjeszitj	verb	calm
+tjeszitj	verb	please
 Tjetka	noun	aunt
 toczka	noun	point
-tok	noun	stream
+tok	noun	flow
 travnik	noun	lawn
 trjevozzitj	verb	disturb
 trjevozzn	adj	alarming
 truditj	verb	toil
 trudn	adj	difficult
-tulitj	verb	constrict
+tulitj	verb	cuddle
 tuzzitj	verb	yearn
 ukrajina	noun	borderland
-urjad	noun	agency
+urjad	noun	office
 uspjeh	noun	success
 utjekti	verb	flee
 utok	noun	weft
@@ -412,12 +412,12 @@ vjenjec	noun	wreath
 vjerba	noun	willow
 vjern	adj	faithful
 vjernostj'	noun	loyalty
-vjersza	noun	fishing basket
+vjersza	noun	fish-trap
 vjeslo	noun	oar
 vjesna	noun	spring
 vjeszatj	verb	hang
 vjetrjen	adj	windy
-Vodnik	noun	creature
+Vodnik	noun	vodyanoy
 vojenn	adj	military
 Volczica	noun	she-wolf
 volodstj'	noun	power
@@ -445,19 +445,19 @@ zzadn	adj	avid
 zzeludok	noun	stomach
 Zzenka	noun	woman
 Zzerjebjato	noun	foal
-Zzerjebjec	noun	bed-hopper
-zzerjelo	noun	throat
-Bogacz	noun	wealthy man
+Zzerjebjec	noun	stallion
+zzerjelo	noun	spring
+Bogacz	noun	rich man
 brudn	adj	dirty
 bylo	noun	dwelling
 czutk	adj	attentive
-div	noun	astonishment
+div	noun	wonder
 dobljestn	adj	valiant
 dolgota	noun	length
-dostavatj	verb	acquire
+dostavatj	verb	get
 glazok	noun	small ball
 grjeczsk	adj	Greek
-gryzza	noun	physical discomfort
+gryzza	noun	hernia
 gutoritj	verb	speak
 hmurn	adj	cloudy
 horoszczn	adj	beautiful
@@ -465,7 +465,7 @@ hvoroba	noun	disease
 Jaszczerka	noun	lizard
 kolzk	adj	slippery
 korczovatj	verb	extirpate
-korobka	noun	little basket
+korobka	noun	box
 korovijak	noun	cow manure
 Kotczka	noun	female cat
 Kura	noun	chicken
@@ -476,34 +476,34 @@ malota	noun	minority
 mjatjezz	noun	riot
 mjedvjedjato	noun	bear cub
 mjerzl	adj	frozen
-molvn	adj	speech
+molvn	adj	linguistic
 Muzzik	noun	short man
 nadjedzza	noun	hope
 Nosacz	noun	big-nosed man
 ob'jezd	noun	detour
 obdjejalo	noun	blanket
-objedatj	verb	have meal
-obsad	noun	residue
+objedatj	verb	lunch
+obsad	noun	sediment
 okunjev	adj	perch-related
-oszczep	noun	log
+oszczep	noun	javelin
 otruba	noun	bran
-pjeczenj'	noun	roast
+pjeczenj'	noun	liver
 pjeprjenik	noun	gingerbread
 pjerdjezz	noun	farting
 pjerun	noun	lightning
-pjesjec	noun	puppy
+pjesjec	noun	arctic fox
 platjezz	noun	payment
-pljena	noun	membrane
+pljena	noun	stain
 pljeskovj'	noun	clear
 pljeva	noun	membrane
 porok	noun	sling
-porotcza	noun	toil
+porotcza	noun	work
 povjetrije	noun	air
 Praszczur	noun	ancestor
-pribiratj	verb	fatten
+pribiratj	verb	clean up
 prijezzdzzatj	verb	come
 proholoda	noun	coolness
-rozczarovatj	verb	let down
+rozczarovatj	verb	disappoint
 Rozzjeva	noun	gawk
 sjemijstvo	noun	family
 sjerjedina	noun	middle
@@ -514,10 +514,10 @@ spjeszitj	verb	hurry
 statok	noun	wealth
 stjezzka	noun	trail
 stradstn	adj	passionate
-strava	noun	food
+strava	noun	dish
 sulica	noun	spear
 svinjec	noun	lead
-szczelina	noun	aperture
+szczelina	noun	crack
 tajenstvo	noun	mystery
 Tjeszcza	noun	mother-in-law
 Tvorjec	noun	creator
@@ -525,14 +525,14 @@ utica	noun	duck
 utjato	noun	duckling
 Utka	noun	duck
 vidim	adj	visible
-vjenik	noun	wreath
+vjenik	noun	broom
 vjenok	noun	wreath
 vjerovatj	verb	believe
 vjezza	noun	tower
 voroszitj	verb	stir
-vyljetjetj'	verb	crash
-vyplatitj	verb	withdraw
-vypustitj	verb	emit
+vyljetjetj'	verb	fly out
+vyplatitj	verb	pay out
+vypustitj	verb	let out
 zjemljan	adj	earthen
 zvjerin	adj	animal
 zvjerina	noun	game
@@ -547,7 +547,7 @@ bjerjezzanin	noun	resident
 blizzn	adj	close
 bljedostj'	noun	paleness
 bodrostj'	noun	vivacity
-bogatstvo	noun	fortune
+bogatstvo	noun	wealth
 bolotina	noun	marsh
 boroszenn	adj	flour
 branj'	noun	collection
@@ -565,15 +565,15 @@ czerta	noun	line
 czertjezz	noun	drawing
 czudn	adj	strange
 czujn	adj	sensuous
-czutn	adj	sensuous
+czutn	adj	audible
 davnina	noun	antiquity
 Div	noun	giant
 divota	noun	delight
 djebjelostj'	noun	thickness
 djerba	noun	shrike
-djerzzavn	adj	national
+djerzzavn	adj	state
 dobrina	noun	goodness
-dosada	noun	disgrace
+dosada	noun	vexation
 doszczka	noun	board
 dozzdzzan	adj	rain
 drabina	noun	ladder
@@ -621,7 +621,7 @@ kopanj'	noun	digging
 kopytnik	noun	hazelwort
 korczitj	verb	contort
 koroblja	noun	box
-koszara	noun	basket
+koszara	noun	sheepfold
 kotitj	verb	brood
 kotjec	noun	pen
 krivditj	verb	hurt
@@ -637,18 +637,18 @@ Lada	noun	wife
 liczba	noun	count
 ljadina	noun	untilled
 ljekarn	adj	medical
-ljetn	adj	old
-Ljevak	noun	left-handed
+ljetn	adj	estival
+Ljevak	noun	left-hander
 log	noun	lair
 lozzn	adj	false
-lukavstvo	noun	cunningness
-matjerin	adj	maternal
+lukavstvo	noun	slyness
+matjerin	adj	mother's
 matjerinstvo	noun	maternity
 milostynja	noun	alms
 Mjeczka	noun	she-bear
 mjenjatj	verb	change
 mjerilo	noun	measure
-mjerzk	adj	cold
+mjerzk	adj	odious
 mjestj'	noun	revenge
 molodostj'	noun	youth
 molotba	noun	threshing
@@ -661,10 +661,10 @@ namjet	noun	stand
 namjetka	noun	tack
 Nasiljnik	noun	rapist
 nasjenije	noun	seed
-nastupitj	verb	dawn
+nastupitj	verb	step on
 nauczn	adj	scientific
 naustitj	verb	incite
-nizzn	adj	bottom
+nizzn	adj	lower
 njebask	adj	ugly
 njepravda	noun	untruth
 njeuspjeh	noun	failure
@@ -674,50 +674,50 @@ notczka	noun	night shift
 obgorod	noun	garden
 obkrajinn	adj	outskirts
 oblozzitj	verb	assess
-obrazitj	verb	form
+obrazitj	verb	offend
 obvoloczka	noun	envelope
 obvorotitj	verb	turn
 ocziszczenije	noun	purge
-odobritj	verb	ratify
+odobritj	verb	approve
 oplakatj'	verb	bewail
 otoslatj'	verb	send off
 otpoczivatj	verb	rest
 otvjerjezti	verb	untie
 otvor	noun	opening
 otvoritj	verb	open
-padjezz	noun	fall
+padjezz	noun	case
 paljba	noun	firing
-paritj	verb	fly
+paritj	verb	plane
 paritj	verb	burn
 pczeljn	adj	bee
-pjeczara	noun	something roasted
+pjeczara	noun	champignon
 pjeczenka	noun	liver
 pjeczivo	noun	baked good
-pjerina	noun	cushion
+pjerina	noun	duvet
 pjerjeczitatj	verb	read
 pjerjeczitj	verb	interfere with
 pjerjegnoj	noun	humus
 pjerjenos	noun	transfer
 pjertj'	noun	trail
 pljetka	noun	whip
-plotn	adj	carnal
+plotn	adj	dense
 pluzzitj	verb	drag
-pobjeda	noun	defeat
+pobjeda	noun	victory
 poczinatj	verb	begin
 poczivatj	verb	rest
 Podljec	noun	scoundrel
 pogljad	noun	look
-pogolovije	noun	head
+pogolovije	noun	sex
 pohotliv	adj	lustful
 pokrov	noun	cloak
 polovjel	noun	weed
 ponjedjelok	noun	Monday
 porok	noun	vice
 poruszitj	verb	break
-poslanije	noun	letter
+poslanije	noun	message
 posljedn	adj	last
 posoljstvo	noun	embassy
-postava	noun	character
+postava	noun	posture
 postupitj	verb	act
 potjerjeba	noun	necessity
 Prisluga	noun	favor
@@ -726,23 +726,23 @@ proklinatj	verb	curse
 prostitj	verb	forgive
 pruzzina	noun	spring
 rjasnica	noun	eyelash
-rjedkostj'	noun	curio
+rjedkostj'	noun	rarity
 rjezba	noun	carving
 rjeznja	noun	carnage
 robsk	adj	servile
-rozdjevatj	verb	strip
+rozdjevatj	verb	undress
 rozdor	noun	discord
-rozorjatj	verb	break
+rozorjatj	verb	ravage
 rozpad	noun	decay
 roztvor	noun	solution
 rucznik	noun	towel
 sczastn	adj	happy
-sjedmica	noun	septuple
+sjedmica	noun	week
 sjerditj	verb	anger
 skalka	noun	plunger
 skljep	noun	cellar
 sklon	noun	slope
-skoblitj	verb	carve
+skoblitj	verb	scrape
 skoljcje	noun	glass
 Skopjec	noun	eunuch
 skorbitj	verb	be wretched
@@ -750,7 +750,7 @@ slizk	adj	slippery
 sljeditj	verb	follow
 sljedovatj	verb	follow
 sljepitj	verb	blind
-Sljepjec	noun	blind person
+Sljepjec	noun	blind man
 sluszn	adj	right
 smorodina	noun	currant
 smugl	adj	swarthy
@@ -763,21 +763,21 @@ spustitj	verb	lower
 statj'	noun	form
 stavatj	verb	stand up
 stjenatj	verb	groan
-stjerjetj	verb	extend
+stjerjetj	verb	wipe
 stravitj	verb	destroy
 strizzka	noun	do
 Strjeljec	noun	archer
 strogostj'	noun	severity
-Suprug	noun	yokemate
-susjedstvo	noun	presence
+Suprug	noun	husband
+susjedstvo	noun	neighbourhood
 svjatostj'	noun	holiness
-svjatynja	noun	holy
+svjatynja	noun	shrine
 Svjetczarj	noun	chandler
-sziritj	verb	broaden
+sziritj	verb	widen
 szutitj	verb	joke
-Tjeljec	noun	calf
+Tjeljec	noun	Taurus
 tjerjatj	verb	demand
-tjerpjenije	noun	woe
+tjerpjenije	noun	patience
 tjerpk	adj	tangy
 tjesak	noun	knife
 toczn	adj	exact
@@ -794,17 +794,17 @@ upasti	verb	fall
 usjenica	noun	caterpillar
 ustavitj	verb	set
 utin	adj	duck-related
-utjeszitj	verb	please
-uzzas	noun	awe
+utjeszitj	verb	console
+uzzas	noun	terror
 valjezz	noun	deadfall
 vdovica	noun	widow
 Vdovjec	noun	widower
 vjeczerjatj	verb	sup
-vjeliczina	noun	extent
-vjerszitj	verb	top out
+vjeliczina	noun	size
+vjerszitj	verb	do
 vjesjelitj	verb	regale
 vjetrilo	noun	sail
-vojevodstvo	noun	duchy
+vojevodstvo	noun	voivodeship
 Volczato	noun	wolf cub
 volitj	verb	will
 volok	noun	train
@@ -816,7 +816,7 @@ vytjagnutj	verb	draw
 zaczinatj	verb	begin
 zajczata	noun	leveret
 zaklinatj	verb	conjure
-zamjena	noun	change
+zamjena	noun	replacement
 zamjenitj	verb	change
 zamjerjetj'	verb	halt
 zaportok	noun	addled egg
@@ -829,7 +829,7 @@ zrjelostj'	noun	maturity
 zvjerjato	noun	baby animal
 zzark	adj	glowing
 zzelodica	noun	glazed frost
-Zzerjec	noun	priest
+Zzerjec	noun	pagan priest
 zzidk	adj	liquid
 zzivica	noun	galipot
 zzivjec	noun	feldspar
@@ -843,89 +843,89 @@ azjerbajdzzanskij	adj	Azerbaijani
 bagazznik	noun	trunk
 bazar	noun	bazaar
 braziljskij	adj	Brazilian
-budiljnik	noun	alarm
-cjerkovnyj	adj	clerical
-czasovyj	adj	run-time
+budiljnik	noun	alarm clock
+cjerkovnyj	adj	church
+czasovyj	adj	temporal
 Czeszka	noun	kneecap
 dojehatj	verb	arrive
-dolar	noun	buck
+dolar	noun	dollar
 doljetjetj'	verb	arrive
-dosjagnutj	verb	manage
+dosjagnutj	verb	reach
 Estonka	noun	Estonian
 estonskij	adj	Estonian
 golovka	noun	head
-granata	noun	Granata
+granata	noun	grenade
 Gruzinka	noun	Georgian
 gruzinskij	adj	Georgian
 Iranjec	noun	Iranian
-Iranka	noun	white-throated robin
+Iranka	noun	female Iranian
 iranskij	adj	Iranian
 islamskij	adj	Islamic
 japonskij	adj	Japanese
 Kaczka	noun	duck
 kanadskij	adj	Canadian
-Karlik	noun	runt
+Karlik	noun	dwarf
 Korovka	noun	fudge
 Kotok	noun	road roller
-kozznyj	adj	any
+kozznyj	adj	leather
 latinskij	adj	Latin
 ljekarstvo	noun	medicine
 lozza	noun	box
-majka	noun	mother
+majka	noun	tank top
 makjedonskij	adj	Macedonian
-marka	noun	make
+marka	noun	brand
 maszina	noun	car
 mjedovyj	adj	honey
 Mjeljnik	noun	miller
 Molodjec	noun	daredevil
 mostok	noun	bridge
 motcznyj	adj	strong
-myszak	noun	mouse
-nadavatj	verb	curse
+myszak	noun	arsenic
+nadavatj	verb	give
 nakazatj'	verb	command
 nanjesti	verb	throw
 napadatj	verb	attack
 naroditj	verb	give birth
 nasypatj'	verb	pour
-natisk	noun	push
+natisk	noun	pressure
 navjedsti	verb	roll over
 navoditj	verb	steer
-njedjeljnyj	adj	weekly
-njejasnyj	adj	dim
+njedjeljnyj	adj	Sunday
+njejasnyj	adj	unclear
 Njemka	noun	German
 njepal	noun	Nepal
-notcznyj	adj	all-night
-novina	noun	news
-ocjenitj	verb	judge
-opisatj'	verb	crib
-opustitj	verb	desert
+notcznyj	adj	night
+novina	noun	novelty
+ocjenitj	verb	evaluate
+opisatj'	verb	describe
+opustitj	verb	lower
 otgovoritj	verb	answer
 otkazatj'	verb	answer
-otpravitj	verb	field
-otrjezatj'	verb	snip
-otskoczitj	verb	shy
+otpravitj	verb	send
+otrjezatj'	verb	cut off
+otskoczitj	verb	jump back
 otstupitj	verb	withdraw
-otvjedsti	verb	allot
-ozzivitj	verb	liven
-pjepjeljnica	noun	bin
+otvjedsti	verb	take
+ozzivitj	verb	bring back to life
+pjepjeljnica	noun	ashtray
 pjerjebiratj	verb	run
 pjerjenjesti	verb	carry
-pjerjepisatj'	verb	clobber
-pjerjestavatj	verb	nark
+pjerjepisatj'	verb	rewrite
+pjerjestavatj	verb	stop
 pjerjevjedsti	verb	remit
-pjerjevoditj	verb	conduct
-pjerjezzitj	verb	know
-pjerspjektivnyj	adj	likely
-platina	noun	platina
+pjerjevoditj	verb	lead
+pjerjezzitj	verb	survive
+pjerspjektivnyj	adj	promising
+platina	noun	platinum
 pocjelovatj	verb	kiss
 podjelitj	verb	divide
 podnositj	verb	lift
-podpisatj'	verb	ink
+podpisatj'	verb	sign
 pogovoritj	verb	have a word
 pogrozitj	verb	threaten
 pohvalitj	verb	praise
 pojehatj	verb	go
-pokrytj	verb	iron
+pokrytj	verb	cover
 poljetjetj'	verb	fly
 ponjesti	verb	carry
 ponositj	verb	wear
@@ -935,70 +935,70 @@ povjedsti	verb	conduct
 povjeritj	verb	believe
 povoditj	verb	conduct
 Pradjed	noun	great-grandfather
-prakticznyj	adj	handy
+prakticznyj	adj	practical
 priklad	noun	butt
-prinjesti	verb	provide
+prinjesti	verb	bring
 prirodnyj	adj	natural
 privjedsti	verb	lead
 privjezti	verb	bring
 privoditj	verb	lead
 proczitatj	verb	read
-prodavatj	verb	deal
+prodavatj	verb	sell
 proidti	verb	pass
-propustitj	verb	drop
+propustitj	verb	let through
 provjedsti	verb	lead
 rjeszenije	noun	answer
-rodnyj	adj	road
+rodnyj	adj	native
 rozklad	noun	decay
-roznica	noun	delta
-rozstavitj	verb	set
-rozumnyj	adj	sage
-rozvjazatj'	verb	figure
+roznica	noun	difference
+rozstavitj	verb	arrange
+rozumnyj	adj	reasonable
+rozvjazatj'	verb	untie
 ruczka	noun	arm
 rucznyj	adj	tame
 sbiratj	verb	harvest
-sdavatj	verb	let
+sdavatj	verb	hand over
 sgorjetj'	verb	burn
 sjerbskij	adj	Serbian
 skladka	noun	crease
-slovnik	noun	lexicon
+slovnik	noun	dictionary
 smak	noun	taste
 sostavljatj	verb	set
 spalitj	verb	burn
 spjekti	verb	bake
 spjesznyj	adj	hasty
 sport	noun	sport
-stihnutj	verb	simmer down
+stihnutj	verb	fall silent
 stisnutj	verb	grip
 storonka	noun	page
 strjelka	noun	arrow
-Studjentka	noun	co-ed
+Studjentka	noun	student
 sumka	noun	bag
 Synok	noun	son
 tajskij	adj	Thai
 udar	noun	attack
-upustitj	verb	down
+upustitj	verb	drop
 varta	noun	guard
-vazznyj	adj	grave
+vazznyj	adj	important
 vinnica	noun	vineyard
 vodka	noun	vodka
-vodnyj	adj	watery
+vodnyj	adj	water
 vstavatj	verb	rise
-vybjegatj	verb	burst out
+vybjegatj	verb	run out
 vynjesti	verb	bear
 vyprositj	verb	show someone the door
-vyskoczitj	verb	pop up
+vyskoczitj	verb	jump out
 vystavitj	verb	hang
-vysunutj	verb	eject
+vysunutj	verb	stick out
 zaczarovatj	verb	hex
-zagadka	noun	crux
+zagadka	noun	riddle
 zahoditj	verb	set
 zakrytj	verb	close
 zaplatitj	verb	pay
 zasada	noun	base
 zasunutj	verb	tuck
 zavalitj	verb	pile
-zavoditj	verb	wind
+zavoditj	verb	take
 znaczenije	noun	sense
 zubnyj	adj	dental
 zvonok	noun	call

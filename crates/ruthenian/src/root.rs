@@ -32,6 +32,11 @@ pub struct Root {
 }
 
 impl Root {
+    /// Obycznoje slovo: ono zzivet vo vsjeh trjeh vostocznoslavjanskih jazycih.
+    pub fn is_common(&self) -> bool {
+        self.tier < 3
+    }
+
     /// Vsje obyczny smysly, pjervyj jest glavn.
     pub fn glosses(&self) -> impl Iterator<Item = &'static str> {
         std::iter::once(self.gloss).chain(self.also.split(';').filter(|s| !s.is_empty()))
