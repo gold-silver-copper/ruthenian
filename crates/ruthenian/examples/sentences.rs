@@ -1,19 +1,19 @@
 //! Desjatj prjedlozzenijev iz malogo vhodogo: `cargo run -p ruthenian --example sentences`.
-use ruthenian::solve;
+use ruthenian::{Notation, notation, write, write_out};
 
 fn main() {
     let given: Vec<String> = std::env::args().skip(1).collect();
     let ten = [
-        "(lead I (cow young))",
-        "(give god (to (slave good)) (city white))",
-        "(sing (woman many) (in (city the new)))",
-        "(not drink (goat black) rain)",
-        "(past steal he (bull white))",
-        "(will ask we (lord good))",
-        "(do put (city one) (on head))",
-        "(go they (toward (city whole)))",
-        "(cut (woman young) (birch black) (by (arm two)))",
-        "(drink (cat two) (of rain))",
+        "(vjedsti ja (Korova molod))",
+        "(datj Bog (komu (Rob dobr)) (gorod bjel))",
+        "(pjetj (baba mn) (v (gorod nov izv)))",
+        "(nje pitj (Koza czern) dozzdzz)",
+        "(byl kradsti on (Byk bjel))",
+        "(vjedjetj ja (czto (ljubitj on ona)))",
+        "(ljubitj ja (kniga (czitatj Bratr izze)))",
+        "(spatj (Kot czern 3))",
+        "(poczemu vidjetj ty (zvjezda mal))",
+        "(! kladsti (kniga jedin) (na> stol))",
     ];
     let all: Vec<&str> = if given.is_empty() {
         ten.to_vec()
@@ -21,8 +21,19 @@ fn main() {
         given.iter().map(String::as_str).collect()
     };
     for source in all {
-        let s = solve(source);
-        println!("{source}\n  {}\n  words: {}", s.text, s.literal);
+        // Glavn zapis jest rusinskij; anglijskij, jesli rusinskij nje znajet slovov.
+        let known = |n| notation::read(source, n).unknown.len();
+        let which = match known(Notation::Ruthenian) <= known(Notation::English) {
+            true => Notation::Ruthenian,
+            false => Notation::English,
+        };
+        let s = write_out(source, which);
+        println!(
+            "{source}\n  {}\n  tree:  {}\n  words: {}",
+            s.text,
+            write(&notation::read(source, which).clause),
+            s.literal
+        );
         for r in s.why {
             println!(
                 "  {} {:?} = {}: {}",

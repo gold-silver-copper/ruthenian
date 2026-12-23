@@ -1,5 +1,10 @@
 //! Zakony biblioteky, a nje spiski gotovyh slovov.
-use ruthenian::{AFFIXES, Pos, Word, plain, read, roots, solve};
+use ruthenian::{AFFIXES, Notation, Pos, Solved, Word, plain, read, roots, write, write_out};
+
+/// Anglijskij zapis: tak primjery sut korotczejsze.
+fn solve(source: &str) -> Solved {
+    write_out(source, Notation::English)
+}
 
 #[test]
 fn a_word_reads_back_as_the_tree_that_spelled_it() {
@@ -82,7 +87,7 @@ fn an_unknown_word_or_a_clash_still_gives_text() {
     let s = solve("(vjedsti I (cow blorp))");
     assert_eq!(s.unknown, ["blorp"]);
     assert_eq!(s.text, "Vjedu korovu.");
-    let s = solve("(vjedsti I (cow many one))");
+    let s = solve("(vjedsti I (cow 3 one))");
     assert_eq!(s.clashes.len(), 1);
     assert!(!s.text.is_empty());
     assert_eq!(solve("").text, "");
@@ -136,7 +141,7 @@ fn what_the_library_writes_it_can_read() {
         assert!(!readings.is_empty(), "{tree}: {text}");
         // Kazzdoje cztjenije piszet tje zze slova.
         for reading in readings {
-            let mut again: Vec<String> = solve(&reading.tree)
+            let mut again: Vec<String> = ruthenian::solve(&reading.tree)
                 .text
                 .to_lowercase()
                 .split(' ')
@@ -202,4 +207,55 @@ fn a_verb_that_takes_no_object_gets_none() {
             reading.english
         );
     }
+}
+
+#[test]
+fn two_notations_write_one_tree() {
+    for (own, english) in [
+        ("(vidjetj ja (zvjezda mal))", "(see I (star small))"),
+        (
+            "(byl datj on (komu baba) (jabloko rud))",
+            "(past give he (to woman) (apple red))",
+        ),
+        ("(nje spatj ona)", "(not sleep she)"),
+        (
+            "(ljubitj ja (baba (pjetj izze)))",
+            "(love I (woman (which sing)))",
+        ),
+        ("(vidjetj ja (Volk 7))", "(see I (wolf 7))"),
+        (
+            "(kladsti my (kniga mn moj) (na> stol))",
+            "(put we (book many my) (onto table))",
+        ),
+        ("(poczemu nje vidjetj ty)", "(why not see you)"),
+        (
+            "(vjedjetj ja (czto (spatj nikto)))",
+            "(know I (that (sleep nobody)))",
+        ),
+    ] {
+        let (a, b) = (
+            ruthenian::notation::read(own, Notation::Ruthenian),
+            ruthenian::notation::read(english, Notation::English),
+        );
+        assert_eq!(a.clause, b.clause, "{own}");
+        assert!(
+            a.unknown.is_empty() && a.choices.is_empty(),
+            "{own}: {:?}",
+            a.unknown
+        );
+        // Zapis i cztjenije sut obratny.
+        let again = ruthenian::notation::read(&write(&a.clause), Notation::Ruthenian);
+        assert_eq!(again.clause, a.clause, "{}", write(&a.clause));
+    }
+}
+
+#[test]
+fn a_ruthenian_word_is_one_word() {
+    // `vjedjetj` i `znatj` jesut dva slova, a anglijskoje `know` jest odino.
+    assert!(
+        write_out("(znatj ja istina)", Notation::Ruthenian)
+            .open
+            .iter()
+            .all(|a| a.feature != ruthenian::solve::Feature::Word)
+    );
 }

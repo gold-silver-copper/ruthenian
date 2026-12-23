@@ -7,7 +7,11 @@ fn main() {
             println!("  I cannot read this.");
         }
         for reading in readings.iter().take(5) {
-            println!("  {}\n      {}", reading.english, reading.tree);
+            println!(
+                "  {}\n      {}",
+                reading.english,
+                ruthenian::write(&reading.tree)
+            );
         }
     }
 }
