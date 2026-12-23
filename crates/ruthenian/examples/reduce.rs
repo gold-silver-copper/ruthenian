@@ -9,10 +9,19 @@ fn main() {
                 scope.spawn(move || {
                     let mut out = Vec::new();
                     for root in all.iter().skip(i).step_by(6) {
-                        let from: Vec<&str> = read(root.form)
+                        let from: Vec<String> = read(root.form)
                             .iter()
                             .filter(|w| w.root() != root && w.class().pos == root.pos)
-                            .map(|w| w.root().etymon)
+                            .map(|w| {
+                                let steps = w.affixes();
+                                let seen = steps.iter().filter(|a| !a.shape.is_empty()).count();
+                                format!(
+                                    "{}|{}|{}|{seen}",
+                                    w.root().form,
+                                    w.root().etymon,
+                                    steps.len()
+                                )
+                            })
                             .collect();
                         let pos = match root.pos {
                             Pos::Verb => "verb",

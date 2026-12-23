@@ -3,6 +3,8 @@
 
 /// Affiksy i jih smysl.
 pub mod affix;
+/// Sjetka mjestoimjennyh slovov.
+pub mod closed;
 /// Anglijskije okonczanija.
 pub mod english;
 /// Smysl.
@@ -15,6 +17,7 @@ pub mod solve;
 pub mod word;
 
 pub use affix::{AFFIXES, Affix, Sense};
+pub use closed::{Closed, closed};
 pub use meaning::Meaning;
 pub use root::{Pos, Root, roots};
 pub use solve::{Ambiguity, Clash, Reason, Solved, solve};

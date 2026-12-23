@@ -557,7 +557,25 @@ fn prefixed(word: &Word, prefix: &'static Affix) -> Vec<Word> {
 /// Slovo sja rozbirajet s kraja: snaczala pristavky, potom korjenj i suffiksy.
 pub fn read(text: &str) -> Vec<Word> {
     let mut found = peel(text, 2);
-    found.sort_by_key(|word| word.affixes().len());
+    // Pri rovnom putji pjervo jest imja: `vodnyj` jest ot vody, a potom ot `voditj`.
+    let rank = |word: &Word| {
+        let root = word.root();
+        let verbal = word
+            .affixes()
+            .iter()
+            .filter(|a| a.from == Pos::Verb && !a.prefix)
+            .count();
+        (word.affixes().len(), verbal, root.tier)
+    };
+    found.sort_by_key(rank);
+    found.dedup();
+    // Dolgyj putj pri korotkom jest sluczajno sovpadjenije, a nje dvuznacznostj.
+    let least = found.first().map_or(0, |word| word.affixes().len());
+    found.retain(|word| word.affixes().len() <= least.max(1) + 1);
+    // Znak dan v zapisi rozliczajet glagoly: `pisatj'`, a nje `pisatj`.
+    if text.ends_with('\'') && found.iter().any(|word| word.lemma().ends_with('\'')) {
+        found.retain(|word| word.lemma().ends_with('\''));
+    }
     found
 }
 

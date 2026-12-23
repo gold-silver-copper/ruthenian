@@ -61,6 +61,10 @@ fn score(lines: &[&str], known: &BTreeSet<&str>, whole: bool) -> Score {
                 .collect()
         };
         s.all[kind] += 1;
+        if kind == 3 && ruthenian::closed().iter().any(|w| w.spell() == word) {
+            s.hit[kind] += 1;
+            continue;
+        }
         let terms = find(word);
         let right = terms
             .iter()
