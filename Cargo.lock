@@ -144,6 +144,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "ruthenian"
+version = "0.1.0"
+dependencies = [
+ "ruthenian-core",
+ "ruthenian-orthography",
+]
+
+[[package]]
 name = "ruthenian-ast"
 version = "0.1.0"
 dependencies = [

@@ -1,0 +1,27 @@
+//! Rusinskij jazyk iz korjenjev: slova, formy, smysl i prjedlozzenija.
+#![forbid(unsafe_code)]
+
+/// Affiksy i jih smysl.
+pub mod affix;
+/// Sjetka mjestoimjennyh slovov.
+pub mod closed;
+/// Anglijskije okonczanija.
+pub mod english;
+/// Smysl.
+pub mod meaning;
+/// Cztjenije tjekstogo.
+pub mod parse;
+/// Korjenjy.
+pub mod root;
+/// Rjeszenije prjedlozzenijego.
+pub mod solve;
+/// Drjevo slovogo.
+pub mod word;
+
+pub use affix::{AFFIXES, Affix, Sense};
+pub use closed::{Closed, closed};
+pub use meaning::Meaning;
+pub use parse::{Reading, parse};
+pub use root::{Pos, Root, roots, today};
+pub use solve::{Ambiguity, Clash, Reason, Solved, solve};
+pub use word::{Class, Word, plain, read};

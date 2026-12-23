@@ -1,5 +1,6 @@
 [workspace]
 members = [
+    "crates/ruthenian",
     "crates/ruthenian-ast",
     "crates/ruthenian-core",
     "crates/ruthenian-grammar",
