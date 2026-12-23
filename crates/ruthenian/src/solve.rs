@@ -2,6 +2,7 @@
 //!
 //! Kazzdyj uzl imjejet mnozzestvo vozmozznyh znaczenijev kazzdogo priznakogo. Zakon toljko
 //! udaljajet znaczenija, poetomu rjezuljtat nje zavisit od porjadokogo zakonov.
+use crate::aspect::Aspect;
 use crate::closed::{About, Det, Point, Scope};
 use crate::tree::{Clause, LINKS, Link, Phrase, Relation, Time, Who};
 use crate::word::Word;
@@ -24,6 +25,8 @@ pub enum Feature {
     Tense,
     /// Kratka ili dolga forma prilagatjeljnogo.
     Style,
+    /// Vid glagologo: trajet ili jest gotovo.
+    Aspect,
 }
 
 const CASES: [(&str, Case); 7] = [
@@ -55,7 +58,7 @@ const STYLES: [&str; 2] = ["a new description", "the known one"];
 
 fn names(feature: Feature) -> Vec<&'static str> {
     match feature {
-        Feature::Word => Vec::new(),
+        Feature::Word | Feature::Aspect => Vec::new(),
         Feature::Case => CASES.iter().map(|x| x.0).collect(),
         Feature::Number => NUMBERS.iter().map(|x| x.0).collect(),
         Feature::Gender => GENDERS.iter().map(|x| x.0).collect(),
@@ -383,8 +386,20 @@ impl Builder {
         let negative = clause.negative
             || clause.grid.iter().any(|w| w.scope == Scope::None)
             || clause.subject.iter().chain(&clause.object).any(none);
-        let name = clause.act.as_ref().map(Word::lemma).unwrap_or_default();
-        let verb = self.node(&name, Head::Verb, clause.act.iter().cloned().collect());
+        // Gotovo djejstvije nje jest nynje: `napisatj'` v nastojaszczem jest `pisatj'`.
+        let finished = clause
+            .act
+            .as_ref()
+            .filter(|act| clause.time == Time::Present && act.aspect() == Some(Aspect::Finished));
+        let ongoing = finished.and_then(Word::partner);
+        let why = match (&finished, &ongoing) {
+            (Some(_), Some(_)) => "what goes on now is not finished, so the ongoing verb is taken",
+            _ => "the time is given",
+        };
+        let alone = finished.is_some() && ongoing.is_none();
+        let act = ongoing.or(clause.act.clone());
+        let name = act.as_ref().map(Word::lemma).unwrap_or_default();
+        let verb = self.node(&name, Head::Verb, act.into_iter().collect());
         if let Some(node) = self.nodes.get_mut(verb) {
             node.negative = negative;
         }
@@ -394,7 +409,11 @@ impl Builder {
             Time::Future => 4,
             Time::Command => 8,
         };
-        self.is((verb, Feature::Tense), tense, "the time is given");
+        self.is((verb, Feature::Tense), tense, why);
+        if alone {
+            let why = "a finished act is not going on now, and its ongoing verb is not known";
+            self.is((verb, Feature::Tense), 4, why);
+        }
         if clause.time == Time::Command {
             self.is(
                 (verb, Feature::Person),
@@ -660,6 +679,10 @@ fn render(nodes: &[Node], whole: &[Node]) -> String {
                 let bare = lemma.strip_suffix("sja").unwrap_or(&lemma);
                 let form = match index(node, Feature::Tense) {
                     1 => ruthenian_core::perfect(bare, person, number, gender),
+                    // `napiszu`: gotov glagol v nastojaszczej formi govorit o buduszczem.
+                    2 if word.aspect() == Some(Aspect::Finished) => {
+                        ruthenian_core::verb(bare, person, number)
+                    }
                     2 => ruthenian_core::future(bare, person, number),
                     3 => ruthenian_core::imperative(bare, person, number),
                     _ => ruthenian_core::verb(bare, person, number),

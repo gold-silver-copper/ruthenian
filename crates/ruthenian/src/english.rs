@@ -110,6 +110,38 @@ const DONE: &[(&str, &str)] = &[
     ("write", "written"),
 ];
 
+/// Sostojanija: anglijskij jazyk nje govorit `is knowing`.
+const STATES: &[&str] = &[
+    "be",
+    "believe",
+    "belong",
+    "can",
+    "contain",
+    "cost",
+    "fear",
+    "hate",
+    "have",
+    "hear",
+    "know",
+    "like",
+    "love",
+    "mean",
+    "must",
+    "need",
+    "own",
+    "remember",
+    "see",
+    "seem",
+    "understand",
+    "want",
+    "wish",
+];
+
+/// Znaczit li anglijskij glagol sostojanije?
+pub(crate) fn is_state(verb: &str) -> bool {
+    STATES.contains(&verb)
+}
+
 const VOWELS: [char; 5] = ['a', 'e', 'i', 'o', 'u'];
 
 /// `cut`, `stop`: korotk glasnyj i odin soglasnyj sja udvajajut.

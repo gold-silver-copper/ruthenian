@@ -52,14 +52,19 @@ struct Entry {
     lemma: String,
     gloss: &'static str,
     shape: Shape,
+    /// Glagol gotovogo djejstvijego.
+    finished: bool,
 }
 
 /// Vsje formy vsjeh prostyh slovov. Tablica sja strojit odin raz.
 fn forms() -> &'static HashMap<String, Vec<Entry>> {
     static FORMS: LazyLock<HashMap<String, Vec<Entry>>> = LazyLock::new(|| {
         let mut all: HashMap<String, Vec<Entry>> = HashMap::new();
+        let finished = crate::aspect::finished();
         let mut add = |form: String, lemma: &str, gloss, shape| {
+            let finished = finished.contains(lemma);
             let entry = Entry {
+                finished,
                 lemma: lemma.to_owned(),
                 gloss,
                 shape,
@@ -168,6 +173,7 @@ enum Item {
         person: Person,
         number: Number,
         time: u8,
+        finished: bool,
     },
     /// Narjeczije.
     When(String),
@@ -481,10 +487,15 @@ fn items(tokens: &[String]) -> Vec<(usize, Item)> {
         person,
         number,
         time,
+        finished: entry.finished,
     };
     for entry in forms().get(first).into_iter().flatten() {
         match entry.shape {
-            Shape::Present(person, number) => out.push((1, act(entry, person, number, 0))),
+            // `napiszu` jest buduszczeje: gotovo djejstvije nje jest nynje.
+            Shape::Present(person, number) => {
+                let time = if entry.finished { 2 } else { 0 };
+                out.push((1, act(entry, person, number, time)));
+            }
             Shape::Command(number) => out.push((1, act(entry, Person::Second, number, 3))),
             Shape::Adverb => out.push((1, Item::Plain(entry.lemma.clone(), entry.gloss))),
             _ => {}
@@ -656,14 +667,15 @@ const ALONE: [&str; 16] = [
 
 /// Zapis i pjerjevod iz czastjev, jesli ona dajut odno prjedlozzenije.
 fn build(items: &[Item]) -> Option<Draft> {
-    let (lemma, gloss, person, number, time) = items.iter().find_map(|i| match i {
+    let (lemma, gloss, person, number, time, finished) = items.iter().find_map(|i| match i {
         Item::Act {
             lemma,
             gloss,
             person,
             number,
             time,
-        } => Some((lemma, *gloss, *person, *number, *time)),
+            finished,
+        } => Some((lemma, *gloss, *person, *number, *time, *finished)),
         _ => None,
     })?;
     let not = items.iter().any(|i| matches!(i, Item::Not));
@@ -732,7 +744,16 @@ fn build(items: &[Item]) -> Option<Draft> {
     tree.push_str(lemma.trim_end_matches('\''));
     let third = person == Person::Third && number == Number::Singular;
     let negative = not && !nobody;
+    // `budu pisatj`: `I will be writing`; `napiszu`: `I will write`.
+    let going = !finished && !crate::english::is_state(gloss);
+    let ing = english_verb(gloss, English::Ing);
+    let was = match (person, number) {
+        (Person::First | Person::Third, Number::Singular) => "was",
+        _ => "were",
+    };
     let act = match (time, negative) {
+        (1, no) if going => format!("{was}{} {ing}", if no { " not" } else { "" }),
+        (2, no) if going => format!("will{} be {ing}", if no { " not" } else { "" }),
         (0, false) => english_verb(gloss, if third { English::Third } else { English::Base }),
         (0, true) => format!("{} not {gloss}", if third { "does" } else { "do" }),
         (1, no) => format!(
