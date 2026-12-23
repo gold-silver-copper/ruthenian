@@ -965,6 +965,19 @@ fn site_files_contain_no_unconverted_interface_literals() {
         "Liturgical",
         "Latin",
         "Cyrillic",
+        // Prefix of a guessed root in the data, not shown text.
+        "root:",
+        // Operations and playground presets of `library.js`.
+        "lib_word",
+        "lib_stored",
+        "lib_write",
+        "lib_read",
+        "(vidjetj ja (zvjezda mal))",
+        "(ljubitj ja (kniga (czitatj Bratr izze)))",
+        "(spatj (Kot czern 3))",
+        "(know I truth)",
+        "Moja sjestra ljubit svoj staryj dom.",
+        "Czto vidisz?",
     ]
     .into_iter()
     .collect();
@@ -978,6 +991,7 @@ fn site_files_contain_no_unconverted_interface_literals() {
         "site/js/data.js",
         "site/js/grammar.js",
         "site/js/inspect.js",
+        "site/js/library.js",
         "site/js/root.js",
         "site/js/special.js",
         "site/js/strings.js",

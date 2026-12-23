@@ -496,7 +496,7 @@ fn frame(word: &str) -> String {
 ///
 /// Suffiks toljko prodolzzajet slovo, poetomu soglasnyje kazzdogo drjevogo na putji jesut naczalo
 /// soglasnyh slovogo. Czto tomu nje sootvjetstvujet, dalje nje rostet.
-fn without_prefix(text: &str) -> Vec<Word> {
+fn without_prefix(text: &str, only: Only) -> Vec<Word> {
     let target = text.trim_end_matches('\'').to_lowercase();
     let whole = frame(&target);
     let room = vowels(&target);
@@ -526,6 +526,7 @@ fn without_prefix(text: &str) -> Vec<Word> {
     let fits = |stem: &str| both(stem) || present(stem).is_some_and(|stem| both(&stem));
     let mut level: Vec<Word> = roots()
         .iter()
+        .filter(|root| allowed(only, root))
         .map(Word::Root)
         .filter(|word| begins(&word.stem().0) && rooted(&word.stem().0))
         .collect();
@@ -575,13 +576,40 @@ fn prefixed(word: &Word, prefix: &'static Affix) -> Vec<Word> {
     places
 }
 
+/// Praslavjanskije slova, od jih sja dozvoljajet korjenj. Bjez spiska sut dozvoljeny vsje.
+type Only<'a> = Option<&'a [&'a str]>;
+
+fn allowed(only: Only, root: &Root) -> bool {
+    only.is_none_or(|etymons| etymons.contains(&root.etymon.trim_start_matches('*')))
+}
+
 /// Vsje drjeva, jazze dajut to pisjmo. Pjervoje jest najkorotczejszoje.
 ///
 /// Slovo sja rozbirajet s kraja: snaczala pristavky, potom korjenj i suffiksy.
 pub fn read(text: &str) -> Vec<Word> {
-    let mut found = peel(text, 2);
+    read_only(text, None)
+}
+
+/// Jako [`read`], no toljko iz korjenjev, jih etimologija slovogo znajet. Etimony sut bjez `*`.
+///
+/// Pisjmo samo mozzet obmanutj: `podluzznyj` jest ot `dolg`, a nje ot `lug`.
+///
+/// ```
+/// use ruthenian::read_from;
+/// assert!(read_from("podluzznyj", &["dьlgъ"]).iter().all(|w| w.root().form != "lug"));
+/// assert_eq!(read_from("vodnyj", &["voda"])[0].root().form, "voda");
+/// ```
+pub fn read_from(text: &str, etymons: &[&str]) -> Vec<Word> {
+    if !roots().iter().any(|root| allowed(Some(etymons), root)) {
+        return Vec::new();
+    }
+    read_only(text, Some(etymons))
+}
+
+fn read_only(text: &str, only: Only) -> Vec<Word> {
+    let mut found = peel(text, 2, only);
     if found.is_empty() {
-        found = joined(text);
+        found = joined(text, only);
     }
     // Pri rovnom putji pjervo jest imja: `vodnyj` jest ot vody, a potom ot `voditj`.
     let rank = |word: &Word| {
@@ -607,7 +635,7 @@ pub fn read(text: &str) -> Vec<Word> {
 
 /// Slozzno slovo: dvje osnovi i `-o-` ili `-je-` mjezzdu jimi. Kazzdaja imjejet tri bukvy ili boleje:
 /// v korotkih czastjah sovpadjenije jest sluczajno.
-fn joined(text: &str) -> Vec<Word> {
+fn joined(text: &str, only: Only) -> Vec<Word> {
     static STEMS: LazyLock<HashMap<String, Vec<&'static Root>>> = LazyLock::new(|| {
         let mut all: HashMap<String, Vec<&'static Root>> = HashMap::new();
         for root in roots()
@@ -629,9 +657,10 @@ fn joined(text: &str) -> Vec<Word> {
             if left.len() < 3 || right.len() < 3 {
                 continue;
             }
-            for first in STEMS.get(left).into_iter().flatten() {
+            let firsts = STEMS.get(left).into_iter().flatten();
+            for first in firsts.filter(|root| allowed(only, root)) {
                 let first = Box::new(Word::Root(first));
-                let mut heads: Vec<Word> = peel(right, 1)
+                let mut heads: Vec<Word> = peel(right, 1, only)
                     .into_iter()
                     .filter(|w| w.affixes().len() <= 2)
                     .collect();
@@ -641,7 +670,7 @@ fn joined(text: &str) -> Vec<Word> {
                     .get(bare)
                     .into_iter()
                     .flatten()
-                    .filter(|r| r.pos == Pos::Noun);
+                    .filter(|r| r.pos == Pos::Noun && allowed(only, r));
                 let having = nouns
                     .map(|r| Word::Joined(first.clone(), Box::new(Word::Root(r))).with(&HAVING));
                 found.extend(having);
@@ -661,8 +690,8 @@ fn joined(text: &str) -> Vec<Word> {
     found
 }
 
-fn peel(text: &str, prefixes: usize) -> Vec<Word> {
-    let mut found = without_prefix(text);
+fn peel(text: &str, prefixes: usize, only: Only) -> Vec<Word> {
+    let mut found = without_prefix(text, only);
     let low = text.to_lowercase();
     if prefixes == 0 {
         return found;
@@ -685,7 +714,7 @@ fn peel(text: &str, prefixes: usize) -> Vec<Word> {
         if rest.len() < 2 {
             continue;
         }
-        let words = peel(rest, prefixes - 1);
+        let words = peel(rest, prefixes - 1, only);
         found.extend(
             words
                 .iter()
@@ -693,7 +722,7 @@ fn peel(text: &str, prefixes: usize) -> Vec<Word> {
         );
     }
     if let Some(rest) = low.strip_prefix("bjez") {
-        for word in peel(rest.trim_start_matches('\''), 0) {
+        for word in peel(rest.trim_start_matches('\''), 0, only) {
             if let Word::Affixed(affix, base) = word
                 && affix.shape == "n"
                 && affix.from == Pos::Noun

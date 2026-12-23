@@ -35,6 +35,16 @@ fn all_advertised_operations_are_deterministic() {
     });
     let mut requests = requests.as_object().unwrap().clone();
     requests.insert("write".into(), json!({ "source": "(davatj zakon slovo)" }));
+    requests.insert("lib_stored".into(), json!({}));
+    requests.insert(
+        "lib_word".into(),
+        json!({"word": "vodnyj", "etymons": ["voda"]}),
+    );
+    requests.insert(
+        "lib_write".into(),
+        json!({"source": "(vidjetj ja zvjezda)"}),
+    );
+    requests.insert("lib_read".into(), json!({"text": "Vidzzu zvjezdu."}));
     requests.insert("ast_reader".into(), json!({}));
     let ping = call("ping", json!({}));
     let ops = ping["ops"].as_array().unwrap();
@@ -258,5 +268,42 @@ fn a_slavic_loan_takes_the_gender_it_is_given() {
             json!({"source_lang": lang, "lemma": lemma, "pos": pos}),
         );
         assert_eq!(data["paradigm"]["lemma"], word, "{lemma} {pos}");
+    }
+}
+
+#[test]
+fn a_word_is_read_only_from_its_attested_root() {
+    let word =
+        |word: &str, etymons: &[&str]| call("lib_word", json!({"word": word, "etymons": etymons}));
+    // `podluzznyj` jest ot `*dьlgъ`; pisjmo samo dajetje `lug`.
+    let long = word("podluzznyj", &["dьlgъ"]);
+    assert!(long["readings"].as_array().unwrap().is_empty(), "{long}");
+    assert_eq!(long["roots"][0]["etymon"], "*dьlgъ");
+    // Bjez etimologijy jest toljko zapisano slovo.
+    assert!(
+        word("vodnyj", &[])["readings"]
+            .as_array()
+            .unwrap()
+            .is_empty()
+    );
+    let water = word("voda", &[]);
+    assert_eq!(water["readings"][0]["meaning"], "water");
+    assert_eq!(water["readings"][0]["attested"], false);
+    assert_eq!(word("voda", &["voda"])["readings"][0]["attested"], true);
+}
+
+#[test]
+fn a_tree_and_its_text_agree() {
+    for source in ["(vidjetj ja (zvjezda mal))", "(see I (star small))"] {
+        let own = call("lib_write", json!({ "source": source }));
+        assert!(own["unknown"].as_array().unwrap().is_empty(), "{own}");
+        let back = call("lib_read", json!({"text": own["text"]}));
+        assert!(
+            back.as_array()
+                .unwrap()
+                .iter()
+                .any(|r| r["tree"] == own["tree"]),
+            "{own} {back}"
+        );
     }
 }

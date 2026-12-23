@@ -203,14 +203,18 @@ impl Reader {
             })
             .map(Word::Root)
             .collect();
-        if english {
-            known.sort_by_key(|w| w.root().gloss != bare);
-        }
         let built = today()
             .iter()
             .filter(|t| t.1 == pos && (by_form(t.0) || english && t.2 == bare))
             .filter_map(|t| built_word(t.0, pos));
         known.extend(built.take(4));
+        if english {
+            // `read` jest `czitatj`: rjedk korjenj `czitsti` stojit poslje obycznogo slovogo.
+            known.sort_by_key(|word| match word {
+                Word::Root(root) => (root.gloss != bare, !root.is_common()),
+                _ => (false, false),
+            });
+        }
         if known.is_empty() {
             let read = crate::word::read(name)
                 .into_iter()

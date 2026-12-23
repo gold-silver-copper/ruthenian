@@ -10,7 +10,7 @@ BUILT is the output of the example `reduce`: words the library builds from other
 leaves the list if its own etymology names that root, or if a shorter root of four letters or more
 gives it in one or two steps: letters agree by chance only in short words.
 """
-import json, os, re, sys
+import json, os, re, sys, unicodedata
 
 out, dumps = sys.argv[1], sys.argv[2]
 crate = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../crates/ruthenian")
@@ -22,15 +22,16 @@ def tier(langs):
     if EAST <= langs: return 2
     return 3 if len(langs & EAST) == 2 else 4
 
-entries, inherited, loans = {}, {}, []
+entries, inherited, loans, sources = {}, {}, [], {}
 for line in open(f"{out}/slovnik-qru.jsonl"):
     e = json.loads(line); p = e["provenance"]
     if " " in e["word"]: continue
     if e["pos"] == "verb" and not re.search(r"t[ij](sja)?'?$", e["word"]): continue
     row = (e["word"], e["pos"], set(p["attested_sources"]), p["attested_sources"].get("en", []))
+    sources[e["word"], e["pos"], p.get("source_etymon")] = p["attested_sources"]
     entries.setdefault((e["word"], e["pos"]), []).append(row)
     if p["layer"] != "Layer1ProtoSlavic" and e["pos"] in POS and tier(row[2]) < 3 and len(row[2] & (WEST | SOUTH)) >= 2:
-        loans.append((*row, p["layer"][5] in "34"))
+        loans.append((*row, p["layer"][5] in "34", p.get("source_etymon")))
     if p["layer"] == "Layer1ProtoSlavic" and e["pos"] in POS:
         inherited.setdefault(p.get("source_etymon"), []).append(row)
 
@@ -61,13 +62,73 @@ def meaning(word, gloss, english, pos):
         return today[0][1]
     return old
 
+LIVING = {"ru": "Russian", "uk": "Ukrainian", "be": "Belarusian", "pl": "Polish", "cs": "Czech", "sh": "SerboCroatian", "bg": "Bulgarian"}
+OLD = {"form-of", "alt-of", "obsolete", "archaic", "dated", "historical", "dialectal", "regional"}
+
+def unstressed(word, lang):
+    """The headword of a page: the marks of stress and tone are not part of it."""
+    if lang in {"pl", "cs"}: return word
+    kept = ""
+    for c in unicodedata.normalize("NFD", word):
+        # An acute on a consonant is a letter of its own: `ć`.
+        if c in "\u0300\u0304\u030f\u0311" or c == "\u0301" and kept[-1:].lower() in set("aeiourаеиоуыэюяіє"): continue
+        kept += c
+    return unicodedata.normalize("NFC", kept)
+
+def terms(gloss):
+    plain = re.sub(r"\([^)]*\)", "", gloss)
+    return [t for t in (re.sub(r"^(to|a|an|the|A|An|The|To) ", "", s.strip(" .")) for s in re.split(r"[,;/]| or ", plain)) if t]
+
+living = {}
+for lang, name in LIVING.items():
+    for line in open(f"{dumps}/{name}.jsonl"):
+        d = json.loads(line)
+        if d.get("pos") not in POS: continue
+        senses = [terms(s["glosses"][-1]) for s in d.get("senses", []) if s.get("glosses") and not OLD & set(s.get("tags", []))]
+        ways = {(t["name"].rstrip("+"), t["args"].get("2")) for t in d.get("etymology_templates", [])}
+        kind = 1 if ("inh", "sla-pro") in ways else -1 if any(n in {"bor", "lbor", "slbor", "ubor"} and source != "cu" for n, source in ways) else 0
+        if any(senses): living.setdefault((lang, unstressed(d["word"], lang), d["pos"]), []).append((kind, [s for s in senses if s]))
+
+def pages_of(lang, form, pos, inherited):
+    """The pages of a form. An inherited word is not its borrowed namesake: `bor` is no boron."""
+    found = living.get((lang, unstressed(form, lang), pos), [])
+    if inherited: found = [p for p in found if p[0] >= 0]
+    return [senses for _, senses in found]
+
+alike = lambda term: re.sub(r"our\b", "or", term.lower()).replace("grey", "gray").replace("centre", "center")
+
+def witnessed(word, pos, etymon, english, gloss):
+    """The meaning, if two living languages still have it; else the first sense that three share, or
+    two if it is also a translation of the word and nobody has the old one. In a word with full
+    vowels (`horonitj`) a meaning that neither Russian nor Ukrainian has yields to the one both lead
+    with: that shape of the word is theirs."""
+    first, every = {}, {}
+    for lang in LIVING:
+        for form in sources[word, pos, etymon].get(lang, []):
+            for senses in pages_of(lang, form, pos, (etymon or "").startswith("*")):
+                for t in senses[0]: first.setdefault(t, set()).add(lang)
+                for t in (t for s in senses for t in s): every.setdefault(alike(t), set()).add(lang)
+    own, east = every.get(alike(gloss), set()), {"ru", "uk"}
+    def better(term, langs):
+        if not re.fullmatch(r"[A-Za-z][A-Za-z' -]*", term) or re.match(r"(of|there|be there) ", term): return False
+        if len(own) > 1: return bool(re.search(r"oro|olo|jerje", word)) and not own & east and east <= langs
+        return len(langs) >= (2 if not own and term in english else 3)
+    shared = [t for t, langs in first.items() if better(t, langs)]
+    return max(shared, key=lambda t: (len(first[t]), t in names, -len(t), t), default=gloss)
+
+def spoken(word, pos, etymon, term):
+    """Whether a living language has this sense. A word without pages keeps its senses."""
+    pages = [s for lang in LIVING for form in sources.get((word, pos, etymon), {}).get(lang, [])
+             for senses in pages_of(lang, form, pos, etymon.startswith("*")) for s in senses]
+    return not pages or any(alike(term) == alike(t) for s in pages for t in s)
+
 def also(word, etymon, gloss, english, pos):
     """The other plain senses of a word: `svjet` is light and world."""
     old = re.sub(r"\([^)]*\)", "", pages.get(etymon.strip("*"), pages.get(re.sub(r"#.*", "", etymon).strip("*"), "")))
     senses = [re.sub(r"^(to|a|an|the) ", "", s.strip()) for s in re.split(r"[,;/→]| or ", old)]
     today = [e for n, e in sorted(concepts.get((word, pos), []), reverse=True) if n >= 3]
     found = dict.fromkeys([*today, *(s for s in senses if s in names and s in english)])
-    return ";".join([e for e in found if e != gloss][:3])
+    return ";".join([e for e in found if e != gloss and spoken(word, pos, etymon, e)][:3])
 
 pages, bases = {}, {}
 for line in open(f"{dumps}/ProtoSlavic.jsonl"):
@@ -102,14 +163,16 @@ for etymon, found in inherited.items():
     level, name = tier(langs), re.sub(r"#.*", "", etymon).strip("*")
     if level > 3 or word.startswith("-") or word.endswith("-"): continue
     gloss = meaning(word, pages.get(etymon.strip("*"), pages.get(name, "")), english, pos)
+    gloss = witnessed(word, pos, etymon, english, gloss)
     if not gloss: continue
     rows.append((level, word.lower(), word, pos, gloss, etymon, {f"*{b}" for b in above(name)}))
 known = {(r[2], r[3]) for r in rows}
-for word, pos, langs, english, foreign in loans:
+for word, pos, langs, english, foreign, source in loans:
     if (word, pos) in known or not english or "-" in word: continue
     known.add((word, pos))
-    alike = [e for e in english if foreign and e.lower()[:3] == word.lower()[:3]]
-    gloss = min(alike, key=len) if alike else meaning(word, "", english, pos) or english[0]
+    near = [e for e in english if foreign and e.lower()[:3] == word.lower()[:3]]
+    gloss = min(near, key=len) if near else meaning(word, "", english, pos) or english[0]
+    gloss = witnessed(word, pos, source, english, gloss)
     rows.append((5, word.lower(), word, pos, gloss, f"loan:{word}", None if not foreign else set()))
 letters = lambda form: len(re.sub(r"(ovatj|nutj|atj|itj|jetj|[aeiouyj]+)$", "", form.rstrip("'").lower()))
 gone, kept, drifted = set(), [], []

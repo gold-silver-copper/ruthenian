@@ -6,6 +6,7 @@ import { speakRuthenian } from './voice.js';
 import { createWasmClient } from './wasm.js';
 import { articleHash, articleLabel, createDataClient } from './data.js';
 import { layerBadgeClass } from './article.js';
+import { createLibraryIndex } from './library.js';
 import { renderSpecial } from './special.js';
 import { renderAppendix } from './appendix.js';
 import {
@@ -20,7 +21,7 @@ import {
 } from './strings.js';
 
 const wasm = createWasmClient('./wasm/slovnik_wasm.wasm');
-const data = createDataClient('./data');
+const data = createDataClient('./data', createLibraryIndex(wasm));
 
 let uiCatalog = null;
 let featuredCache = null;

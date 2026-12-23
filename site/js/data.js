@@ -72,7 +72,7 @@ function shardFor(manifest, word) {
   return null;
 }
 
-export function createDataClient(baseUrl = './data') {
+export function createDataClient(baseUrl = './data', library = null) {
   const jsonCache = new Map();
 
   async function fetchJson(relPath) {
@@ -212,7 +212,6 @@ export function createDataClient(baseUrl = './data') {
     const revFold = Array.from(revNorm, (c) => String.fromCharCode(97 + (c.codePointAt(0) % 26))).join('');
     const revKey = revManifest && revNorm.length >= 2 ? shardPrefix(revFold, 2) : null;
     const hasRev = Boolean(revKey && revManifest?.shards?.[revKey]);
-    if (shardKeys.length === 0 && !hasRev) return [];
 
     const [chunks, revRows, legend] = await Promise.all([
       Promise.all(
@@ -225,6 +224,7 @@ export function createDataClient(baseUrl = './data') {
     ]);
 
     const matches = [];
+    const [stored, meant] = library ? await Promise.all([library.has(), library.byMeaning(trimmed)]) : [new Set(), []];
     for (const rows of chunks) {
       if (!Array.isArray(rows)) continue;
       for (const row of rows) {
@@ -239,7 +239,7 @@ export function createDataClient(baseUrl = './data') {
         } else {
           continue;
         }
-        matches.push({ row, score, rqLen: rq.length });
+        matches.push({ row, score, rqLen: rq.length, own: stored.has(`${row.w}\0${row.p}`) });
       }
     }
 
@@ -264,11 +264,23 @@ export function createDataClient(baseUrl = './data') {
       }
     }
 
-    // An exact match first; then inherited words before derived and learned
-    // ones, those before words of one Slavic language, respelled English last;
+    // Words the library means by this English word, with the section and layer of their entry.
+    const meantRows = await Promise.all(meant.slice(0, limit).map(async (m) => {
+      const key = shardFor(langManifest, m.w);
+      const rows = key ? await fetchJson(`search/qru/${encodeURIComponent(key)}.json`).catch(() => []) : [];
+      const row = rows.find((r) => r.w === m.w && r.p === m.p);
+      return row && { ...row, g: m.g };
+    }));
+    meantRows.filter(Boolean).forEach((row, rank) => matches.push({ row, score: 0, rqLen: 0, own: true, rank }));
+
+    // An exact match first; words of the library before others; then inherited
+    // words before derived and learned ones, those before words of one Slavic language, respelled English last;
     // within a group, words with a definition, then the shorter.
     matches.sort((a, b) => {
       if (a.score !== b.score) return a.score - b.score;
+      if (Boolean(a.own) !== Boolean(b.own)) return a.own ? -1 : 1;
+      // A word by its own form, then words by their English meaning in the order of the library.
+      if (a.rank !== b.rank) return (a.rank ?? -1) - (b.rank ?? -1);
       const ga = LAYER_GROUP[a.row.l] ?? 9;
       const gb = LAYER_GROUP[b.row.l] ?? 9;
       if (ga !== gb) return ga - gb;
