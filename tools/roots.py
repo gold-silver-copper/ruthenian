@@ -15,7 +15,7 @@ import json, os, re, sys
 out, dumps = sys.argv[1], sys.argv[2]
 crate = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../crates/ruthenian")
 EAST, WEST, SOUTH = {"ru", "uk", "be"}, {"pl", "cs"}, {"sh", "bg"}
-POS = {"noun", "verb", "adj"}
+POS = {"noun", "verb", "adj", "adv"}
 
 def tier(langs):
     if EAST <= langs and langs & WEST and langs & SOUTH: return 1
@@ -140,6 +140,6 @@ for r in rows:
 with open(f"{crate}/tests/words.tsv", "w") as f:
     for (word, pos), found in sorted(entries.items()):
         langs = set().union(*(row[2] for row in found))
-        if not EAST <= langs or pos not in POS | {"adv"}: continue
+        if not EAST <= langs or pos not in POS: continue
         english = sorted({e for row in found for e in row[3]})[:6]
         f.write(f"{word}\t{pos}\t{' '.join(family.get((word, pos), []))}\t{', '.join(english)}\n")

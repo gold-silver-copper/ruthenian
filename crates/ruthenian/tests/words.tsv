@@ -89,7 +89,7 @@ Djevica	noun	*děva	damsel, girl, maid, maiden, miss, pucelle
 Djevjerj	noun	*děverь	best man, brother-in-law
 Djevka	noun	*děva	bitch, broad, floozie, girl, ho, lass
 Doktor	noun	loan:Doktor	Docktor, Doctor, doctor, physician
-Domasjed	noun	*sěděti *domasědъ	couch potato, homebody
+Domasjed	noun	*sěděti *doma *domasědъ	couch potato, homebody
 Dotczerj'	noun	*dъťi	child, daughter
 Drakon	noun		Draco, dragon, worm
 Drozd	noun	*drozdъ	Drozd, blackbird, thrush
@@ -254,7 +254,7 @@ Ljev	noun	*lьvъ	Leo, lev, lion
 Ljudije'	noun	*ľudьje	guy, human, human being, humanity, man, men
 Ljudina	noun		human, human being, man, person
 Lobudj	noun	*olbǫdь	Cygnus, cob, swan
-Lonija	noun	*olni#1	deer, doe, fallow deer, hind
+Lonija	noun	*olni#2 *olni#1	deer, doe, fallow deer, hind
 Losj	noun	*olsь	lottery ticket, moose
 Lososj	noun	*lososь	salmon
 Lovjec	noun	*lovьcь	bishop, hunter
@@ -901,8 +901,8 @@ darovatj	verb	*darъ *darovati	bestow, donate, excuse, forgive, gift, give
 datj	verb	*dati	bequeath, bring on, donate, give, let, put
 davatj	verb	*davati	afford, allow, amount, bear, bequeath, bring on
 davitj	verb	*daviti	crush, drown, mash, press, snuff out, strangle
-davn	adj	*davьnъ	ancient, bygone, erstwhile, foregone, immemorial
-davno	adv		long ago
+davn	adj	*davьnъ *davě	ancient, bygone, erstwhile, foregone, immemorial
+davno	adv	*davě loan:davno	long ago
 dbatj	verb	*dъbati	care, heed, look after, mind, nourish, strive
 diftjera	noun		daftar, defter, diphtheria
 dik	adj		apeshit, barbarian, barbaric, boisterous, catawampus, feral
@@ -969,21 +969,21 @@ doidti	verb	*dojьti	arrive, click, come, cum, get at, reach
 dojehatj	verb		arrive, come, reach
 dojitj	verb	*dojiti	booze, breastfeed, juice, milk, nurse, suckle
 dokazatj'	verb	*dokazati	approve, evidence, prove, verify, vouch
-dol	noun	*dolъ	Dol, Doll, bottom, dale, dingle, dole
+dol	noun		Dol, Doll, bottom, dale, dingle, dole
 dolar	noun		Dollar, buck, dollar
 dolbatj	verb	*dьlbati	chisel, excavate, pick
 dolbitj	verb	*dьlbiti	gouge, thrash
 dolg	adj	*dьlgъ	long, long-form, sesquipedalian
 dolg	noun	*dъlgъ	arrearage, debt, duty, incumbency, indebtedness, liability
 dolgota	noun	*dьlgъ	longitude
-dolina	noun	*dolъ *dolina	Dolina, Dolyna, bottom, dale, lowland, trough
+dolina	noun	*dolina	Dolina, Dolyna, bottom, dale, lowland, trough
 dolja	noun	*doľa	contingent, doom, fate, fortune, lobe, moiety
 doljetatj	verb	*letъ	arrive
 doljetjetj'	verb	*letъ	arrive
 dolonj'	noun	*dolnь	hand, metacarpus, palm
 doloto	noun	*dolto	chisel
 dom	noun	*domъ#1	DOM, building, domus, dorm, home, homestead
-doma	adv		home
+doma	adv	*doma	home
 don	noun	*donъ	DON, Don, Donets, Donn, Seversky Donets, don
 dorob	noun		
 dorog	adj	*dorgъ	costly, darling, dear, expensive, lief, precious
@@ -992,7 +992,7 @@ dorozzitj	verb	*dorgъ	auction, cherish, value
 dortmund	noun		Dortmund
 dosjagatj	verb		accomplish, achieve, acquire, reach
 dosjagnutj	verb		accomplish, achieve, attain, manage, reach
-dosjelje	adv		heretofore, so far, thus far
+dosjelje	adv	*doselě	heretofore, so far, thus far
 dostatj	verb	*dostati	acquire, break out, come by, come up with, get, get it
 dostatok	noun	*dostati	affluence, plenty, profusion, sufficiency, well-being
 dostavatj	verb		acquire, bug, come by, come up with, get, get it
@@ -1048,7 +1048,7 @@ dvjerj'	noun	*dvьrь	door
 dvjernyj	adj	*dvьrь	
 dvojak	adj	*dъvojakъ	double, dual, twofold
 dvojn	adj	*dъvojьnъ	binary, double, dual, duplex, geminate, twofold
-dvojtczi	adv	*jьti	twice
+dvojtczi	adv	*jьti *dъvojьťi	twice
 dvor	noun	*dvorъ	Dvor, court, courtyard, farmyard, manor, manor house
 dybatj	verb	*dybati	
 dyh	noun	*dyxъ	breath
@@ -1136,7 +1136,7 @@ gaz	noun	*gazъ	Gaz, accelerator, ford, gas, gauze, gods
 gaza	noun	loan:gaza	Gaza, Gaza Strip, gauze, gazet, gazetteer, kerosene
 gazjeta	noun	loan:gazjeta	gazette, journal, newspaper, newsprint
 gbnutj	verb	*gъbnǫti	bend, flex
-gdje	adv		where, whereabouts, wherever
+gdje	adv	*kъde	where, whereabouts, wherever
 gimn	noun		anthem, hymn
 gitara	noun		guitar
 gjenjealogija	noun		genealogy, pedigree
@@ -1412,7 +1412,7 @@ imjeno	noun	*jьmę	Christian name, denomination, forename, given name, name, no
 imjetj	verb	*jьměti	be, have, have to, own, possess, there be
 imunitjet	noun	loan:imunitjet	exemption, immunity, privilege
 in	adj	*jьnъ	another, different, else, i+1, other
-inako	adv	*jьnъ	differently, else, failing that, otherwise
+inako	adv	*jьnъ *jьnako	differently, else, failing that, otherwise
 incidjent	noun	loan:incidjent	incident
 indi-pop	noun		indie pop
 indigo	noun		anil, carbon, carbon paper, indigo
@@ -1423,7 +1423,7 @@ inij	noun	*jьnьjь	frost, hoar frost, iniencephaly, inion, rime
 injercija	noun	loan:injercija	inertia, inertness
 injercijnyj	adj		inertial
 injertnyj	adj		sluggish
-inogda	adv	*jьnъ	occasionally, once in a while, sometimes
+inogda	adv	*jьnъ *jьnogъda	occasionally, once in a while, sometimes
 inovacija	noun	loan:inovacija	innovation
 institut	noun		college, institute, institution, school
 instrumjent	noun	loan:instrumjent	implement, instrument, loom, tool, utensil
@@ -1464,7 +1464,7 @@ jajcje	noun	*ajьce	Jajce, ball, bollock, egg, nut
 jajeczn	adj	*ajьčьnъ	
 jajecznik	noun		advocaat, eggcup, ovary
 jajko	noun	*ajьko	ball, egg, kernel
-jako	adv		as, as in, as much as possible, damn, how
+jako	adv	*jako	as, as in, as much as possible, damn, how
 jalov	adj	*jalovъ	barren, fruitless, futile, jejune, lifeless
 jalta	noun	loan:jalta	Yalta
 jama	noun	*jama	Jama, Mobilian, Yama, burrow, cavity, crater
@@ -1497,7 +1497,7 @@ jed	noun	*ědъ#1	JED, atter, misery, poison, venom
 jeda	noun	*ěda	diet, dinner, dish, eating, feed, food
 jedk	adj	*ěsti *ědъ#1	acerb, acid, acrid, acrimonious, caustic, edible
 jedsti	verb	*ěsti	eat, eat away, eat away at, feed, make a meal of, partake
-jedva	adv		barely, hardly, just, just about, scarcely, slightly
+jedva	adv	*edъva	barely, hardly, just, just about, scarcely, slightly
 jedzza	noun	*ěďa	diet, eating, food, meal
 jehatj	verb	*jěxati	diss, drive, fetch, go, ride, stink
 jelbjadj	noun	*elbędь	Cygnus, swan
@@ -1506,7 +1506,7 @@ jelov	adj	*edlovъ *edlь	deal
 jerjevan	noun		Yerevan
 jes	noun		EU, ess, short s
 jestj	verb	*estь	there be
-jeszcze	adv		any, even, more, still, yet
+jeszcze	adv	*ješče	any, even, more, still, yet
 jez	noun	*ězъ	EU, barrage, sluice, weir
 jezditj	verb	*jězditi	break in, commute, drive, go, ride, travel
 jezzina	noun	*ežь	blackberry, bramble
@@ -1594,7 +1594,7 @@ kniga	noun	*kъňiga	book, must-read, omasum, piece of paper, tome, volume
 knizzka	noun	*kъňiga	book, booklet, brochure, omasum
 knrj'	noun		PRC
 koczan	noun	*kočanъ	corncob, gourd, loaf, nut
-kogda	adv		when
+kogda	adv	*kogъda	when
 kogotj	noun	*kogъtь	claw, talon
 kohatj	verb	*koxati	love
 kokljusz	noun		whooping cough
@@ -1755,7 +1755,7 @@ kuba	noun	loan:kuba	Cham, Cuba, Cubba, qubba
 kuc	adj	*kucь	lame
 kucza	noun	*kuča	bunch, crowd, heap, latch, pile
 kuczerav	adj	*kučeravъ	curly, kinky
-kuda	adv		where, whither
+kuda	adv	*kǫda	where, whither
 kudjelj'	noun	*kǫdělь	hemp, oakum, tow
 kudla	noun	*kǫdьlo	
 kuhnja	noun	loan:kuhnja	back end, cooking, cuisine, galley, kitchen
@@ -1828,7 +1828,7 @@ licje	noun	*lice	LYCE, face, figure, grammatical person, individual, obverse
 liczitj	verb	*likъ	count, number
 lift	noun	loan:lift	Lyft, chairlift, lift
 lih	adj	*lixъ	bad, crummy, daring, dinky, odd, pants
-liho	noun	*lixo	adversity, bad luck, catastrophe, catawampus, deuce, devil
+liho	noun		adversity, bad luck, catastrophe, catawampus, deuce, devil
 lihtjensztjejn	noun		Liechtenstein
 lik	noun	*likъ	Leek, Lick, character, count, countenance, face
 linjatj	verb	*liňati	exuviate, moult, run, shed, slough
@@ -1889,7 +1889,7 @@ ljudsk	adj	*ľudъ	human, humane
 ljuk	noun		Luke, hatch, hatchway, manhole, sunroof, trap
 ljuksjemburg	noun		Luxembourg
 ljut	adj	*ľutъ	biting, bitter, ferocious, fierce, hot, rabid
-ljut	noun	*ljutъ	Feb, lute
+ljut	noun		Feb, lute
 ljutjeranstvo	noun		Lutheranism
 ljutyj	noun	*ľutъ	February
 ljvov	noun		Lviv
@@ -1907,7 +1907,7 @@ lokotj	noun	*olkъtь	cubit, elbow, ell
 lom	noun	*lomiti	Lom, crow, crowbar, debris, digging bar, fracture
 lomitj	verb	*lomiti	break, diffract, smatter, spall
 lomk	adj	*lomiti *lomъkъ	breakable, brittle, fragile, frail, friable, rickety
-loni	adv	*olni#1	last year
+loni	adv	*olni#2 *olni#1	last year
 lono	noun	*lono	fold, lap, mons pubis, womb
 lop	noun	*lopъ#1	Lop, lope
 lopata	noun	*lopata *lopъ#1	blade, bucket, paddle, peel, shovel, shovelful
@@ -2211,7 +2211,7 @@ navidjetj'	verb	*viděti *naviděti
 navjedsti	verb	*vesti	roll over
 navjerh	adv	*vьrxъ	up, uphill, upstairs, upward, upwards
 navoditj	verb	*voditi	adduce, engender, steer, tip off
-nazad	adv	*zadъ	aback, aft, again, astern, back, backward
+nazad	adv	*zadъ loan:nazad	aback, aft, again, astern, back, backward
 nazola	noun	*nazola	
 nazvatjsja	verb	*zъvati	
 nic	adj	*nicь	nefarious, prone
@@ -2219,7 +2219,7 @@ nidjerland	noun		Low Countries, Netherlands
 nigjerija	noun	loan:nigjerija	Nigeria
 niju-jork	noun		New York, New York City
 nikaragua	noun	loan:nikaragua	Nicaragua
-nikdje	adv		nowhere
+nikdje	adv	*kъde *nikъde	nowhere
 niknutj	verb	*nicь *niknǫti	
 niszczeta	noun	*niščь	beggary, destitution, misery, penury, poverty, want
 nitj'	noun	*nitь	clue, fibre, filament, line, ply, strand
@@ -2257,7 +2257,7 @@ njerv	noun	loan:njerv	nerue, nervation, nerve
 njesczastije	noun	*kǫsati loan:njesczastije	accident, adversity, affliction, bad luck, bane, blight
 njespokojnyj	adj		apprehensive, fitful, restless, turbulent, uneasy, unquiet
 njesti	verb	*nesti	bear, cadge, carry, lay, take, tote
-njetu	adv	*byti	nay, net, no
+njetu	adv	*byti *nětu	nay, net, no
 njevjedom	adj	*věděti	oblivious, unconscious, unknown
 njevjelikij	adj		
 njevod	noun	*nevodъ	dragnet, seine
@@ -2364,7 +2364,7 @@ omjela	noun	*emela	mistletoe, pomelo
 onutcza	noun	*onuťa	cloth, duster, footwrap, grandchild, rag
 opisatj'	verb	*pьsati	circumscribe, crib, define, depict, describe, escribe
 opium	noun	loan:opium	opium
-opjatj	adv		again, once again, over
+opjatj	adv	*opętь	again, once again, over
 opjekatj	verb	*opekati	broil, patronize, toast, watch over
 opjekti	verb	*peťi	broil, burn, toast
 opjera	noun		opera, opera house, operameter, ure
@@ -3357,7 +3357,7 @@ stydnutj	verb	*stydnǫti	cool down, cool off
 subota	noun		Sabbath, Sat, Saturday
 sucjeljn	adj	*sǫcělьnъ	
 sud	noun	*sǫdъ	Sud, Sudd, barrel, container, court, court of law
-suda	adv		here, hither, over here
+suda	adv	*sǫda	here, hither, over here
 suditj	verb	*sǫdi *sǫditi	adjudge, adjudicate, believe, judge, suppose, try
 sudno	noun	*sǫdьno	bedpan, ship, vessel
 sufiks	noun	loan:sufiks	suffix
@@ -3465,7 +3465,7 @@ szok	noun	loan:szok	Shock, cheque, jolt, shalk, shock, startle
 szpaga	noun	loan:szpaga	epee, rapier, smallsword, sword
 szpinat	noun		spinach
 szpric	noun	loan:szpric	syringe
-szri-lanka	noun	*olni#1	Sri Lanka
+szri-lanka	noun	*olni#2 *olni#1	Sri Lanka
 sztan	noun		pants
 sztutgart	noun		Stuttgart
 szulo	noun	*šulo	
@@ -3485,10 +3485,10 @@ tajn	adj	*tajiti *tajьnъ	arcane, clandestine, classified, confidential, covert
 tajna	noun	*tajiti *tajьna	mystery, secrecy, secret
 tajskij	adj		Thai
 tak	adj	*takъ	so, such, suchlike, that, this
-tako	adv		as, now, sic, so, so much, that
+tako	adv	*tako	as, now, sic, so, so much, that
 taksi	noun	loan:taksi	taxi
 takticznyj	adj	loan:takticznyj	considerate, discreet, tactful, tactical
-tamo	adv		over there, there, thereat, thither, yonder
+tamo	adv	*tamo	over there, there, thereat, thither, yonder
 tanzanija	noun	loan:tanzanija	Tanzania
 tczudzz	adj	*ťuďь	alien, extraneous, extrinsic, foreign, strange
 thnutj	verb	*dъxnǫti *dъxъ	die off
@@ -3547,7 +3547,7 @@ tljetj	verb	*tьlěti	smolder, smother
 tma	noun	*tьma#1 *tьma#2	dark, darkness, gloom, moth, murk, myriad
 toczitj	verb	*točiti	hone, lathe, roll, sharpen, tap, turn
 toczka	noun		dit, full stop, item, period, pip, point
-togda	adv		then, thus
+togda	adv	*togъda	then, thus
 tok	noun		Tok, courtship display, current, electric current, electricity, flow
 tolitj	verb	*toliti	quench
 tolk	noun	*tъlkъ	benefit, good, interpreter, meaning
@@ -3560,7 +3560,7 @@ tolst	adj	*tъlstъ	adipose, bold, chubby, corpulent, fat, fatty
 tom	noun	loan:tom	Thom, book, part, tome, tomos, volume
 tomitj	verb	*tomiti	
 topitj	verb	*topiti#1 *topiti#2	drown, melt, ret, sink, stoke, thaw
-topjervo	adv	*pьrvъ	currently, just, now, nowadays, only, today
+topjervo	adv	*pьrvъ *topьrvo	currently, just, now, nowadays, only, today
 topnutj	verb	*topnǫti	drown, founder, sink, stamp
 topolj	noun	*topolь	aspen, cottonwood, poplar
 topor	noun	*toporъ	axe, battle axe, hatchet, poleaxe
@@ -3580,7 +3580,7 @@ trava	noun	*trava	grass, herb, pot, tree, weed
 travitj	verb	*traviti	break down, digest, etch, hound, poison, spend
 travjenj	noun	*trava	May
 travnik	noun	*trava	common redshank, grass, herbalist, lawn, turf
-trijtczi	adv	*jьti	thrice
+trijtczi	adv	*jьti *trijьťi	thrice
 trjasti	verb	*tręsti	jiggle, jolt, shag, shake, sway
 trjebuh	noun	*trьbuxъ	abdomen, belly, offal, paunch, rumen, stomach
 trjepatj	verb	*trepati	scutch
@@ -3600,10 +3600,10 @@ trudn	adj	*trudъ	arduous, burdensome, challenging, complex, difficult, hairy
 trup	noun	*trupъ	body, cadaver, corpse, dead duck, fuselage, hull
 trus	noun		Truss, briefs, dung, panties, pants, underpants
 tska	noun	*tъska	angst, anguish, batten, blackboard, board, cake
-tu	adv		here, herein, over here, there
+tu	adv	*tu	here, herein, over here, there
 tualjet	noun		flush toilet, restroom, toilet
 tucza	noun	*tǫča	cloud, fight, hail, rainbow, storm cloud
-tuda	adv		hereabout, there, thither
+tuda	adv	*tǫda	hereabout, there, thither
 tug	adj	*tǫgъ	rigid, solid, stark, stout, taut, tense
 tuga	noun	*tǫga	Dougga, aspiration, desire, graphite, grief, lamentation
 tuhnutj	verb	*tuxnǫti	go out
@@ -3701,7 +3701,7 @@ varszava	noun	loan:varszava	Warsaw, Warszawa
 varta	noun	*vьrtěti	Warta, guard, vigil, watch
 vasz	adj	*vašь	your
 vazznyj	adj		considerable, earnest, essential, far-reaching, grave, important
-vczera	adv		yesterday
+vczera	adv	*vьčera	yesterday
 vid	noun	*vidъ	Guy, air, aspect, brand, eyesight, genre
 vidatj	adj		
 vidim	adj	*viděti	apparent, observable, optical, visible
@@ -3749,7 +3749,7 @@ vjejatj'	verb	*vějati	blow, breathe, fan, stink, waft, whiff
 vjek	noun	*věkъ	Weck, age, century, date, eon, lifetime
 vjeko	noun	*věko	Vico, blinker, cover, eyelid, lid
 vjelik	adj	*velikъ	big, bodacious, bulk, bulky, golden, grand
-vjeljmi	adv		right, very
+vjeljmi	adv	*velьmi	right, very
 vjenik	noun	*viti	broom
 vjenjec	noun		Viennese, capstone, cornice, crown, garland, gum
 vjenjera	noun	loan:vjenjera	Lucifer, Venus
@@ -3798,7 +3798,7 @@ vjezza	noun	*vezti	rook, sail, tower
 vkljuczatj	verb	*kľučь	activate, comprise, count in, embrace, enable, encompass
 vnikatj	verb	*nicь	avoid, probe
 vniknutj	verb	*nicь	avoid, probe
-vnutrj	adv	*ǫtro	indoors, inside, inward, inwards
+vnutrj	adv	*ǫtro *vъnǫtrь	indoors, inside, inward, inwards
 vnutrjen	adj	*ǫtro *vъnǫtrьnъ	domestic, esoteric, indoor, inland, inlying, inner
 voda	noun	*voda	it, water
 voditj	verb	*voditi	captain, conduct, drive, guide, lead, manage
@@ -3824,7 +3824,7 @@ volokno	noun	*volkъno	fibre, filament, galaxy filament, strand, thread, yarn
 volokti	verb	*velťi	bring about, drag, entail, hale, haul, pull
 volos	noun	*volsъ	Volos, balance wheel, body hair, hair, inch, whisker
 volozzitj	verb		moisten
-von	adv		away, down, off, outside
+von	adv	*vъnъ	away, down, off, outside
 vonjatj	verb	*voňati	hum, pong, reek, smell, stink
 vorczatj'	verb	*vъrčati	coo, gnarl, growl, grumble, grunt, murmur
 voroh	noun	*vorxъ	heap, threshing floor
@@ -3840,9 +3840,9 @@ vozitj	verb	*voziti	carry, drive, haul, ride, run
 vozkrjesnutj	verb		rerise, resurrect, rise
 vrjetj	verb	*vьrěti	boil, seethe
 vroclav	noun	loan:vroclav	Wrocław
-vsjako	adv		nevertheless
-vsjegda	adv		always, ever, every time
-vsjudu	adv		everywhere, throughout
+vsjako	adv	*vьśako	nevertheless
+vsjegda	adv	*vьsegъda *vьśegъda	always, ever, every time
+vsjudu	adv	*vьśǫdu	everywhere, throughout
 vstatj	verb	*stati loan:vstatj	arise, bristle, freeze, get up, halt, rise
 vstavatj	verb	*stati	arise, freeze, get up, rise, stand, stand up
 vtorok	noun	*vъtorъ	Tuesday

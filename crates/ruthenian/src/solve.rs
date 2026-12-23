@@ -6,6 +6,8 @@ use crate::closed::{About, Point, Scope};
 use crate::root::{Pos, roots};
 use crate::word::Word;
 use ruthenian_core::{Animacy, Case, Gender, Number, Person};
+use std::collections::HashMap;
+use std::sync::{LazyLock, Mutex};
 
 /// Priznak uzlogo.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -128,6 +130,10 @@ enum Head {
     Pronoun,
     /// `kto`, `czto` i jih `ni-`, `nje-`.
     Asked(crate::Closed),
+    /// `sjej`, `moj`, `kazzdyj` pjerjed imjenjem.
+    Det(crate::closed::Det),
+    /// Prostoje narjeczije: `domoj`.
+    Plain(String),
     /// `gdje`, `kogda`, `vsjegda`: stojit pjerjed glagolom.
     Adverb(crate::Closed),
 }
@@ -143,6 +149,8 @@ struct Node {
     /// Mnozzestva znaczenijev: bit jest porjadok v spisku.
     sets: [(Feature, u32); 7],
     negative: bool,
+    /// Uzl jest izvjestn i nje jest napisan.
+    silent: bool,
 }
 
 const FEATURES: [Feature; 7] = [
@@ -213,6 +221,27 @@ fn lookup(name: &str, pos: Pos, prefer: &[(String, usize)]) -> Vec<Word> {
     words
 }
 
+/// Rozobrany slova.
+type Known = HashMap<(&'static str, Pos), Option<Word>>;
+
+/// Drjevo slovogo, jezze biblioteka strojit sama. Rozbor jest dolg, poetomu sja djelajet odin raz.
+fn built_word(form: &'static str, pos: Pos) -> Option<Word> {
+    static KNOWN: LazyLock<Mutex<Known>> = LazyLock::new(Mutex::default);
+    let known = KNOWN
+        .lock()
+        .ok()
+        .and_then(|known| known.get(&(form, pos)).cloned());
+    known.unwrap_or_else(|| {
+        let word = crate::word::read(form)
+            .into_iter()
+            .find(|w| w.class().pos == pos);
+        if let Ok(mut known) = KNOWN.lock() {
+            known.insert((form, pos), word.clone());
+        }
+        word
+    })
+}
+
 fn candidates(name: &str, pos: Pos) -> Vec<Word> {
     let bare = name.replace('_', " ");
     let known: Vec<Word> = roots()
@@ -224,11 +253,7 @@ fn candidates(name: &str, pos: Pos) -> Vec<Word> {
     let built = crate::root::today().iter().filter(|(form, kind, gloss)| {
         *kind == pos && (*gloss == bare || form.trim_end_matches('\'') == name)
     });
-    let built = built.filter_map(|(form, ..)| {
-        crate::word::read(form)
-            .into_iter()
-            .find(|w| w.class().pos == pos)
-    });
+    let built = built.filter_map(|(form, ..)| built_word(form, pos));
     let known: Vec<Word> = known.into_iter().chain(built.take(4)).collect();
     if !known.is_empty() {
         return known;
@@ -239,7 +264,7 @@ fn candidates(name: &str, pos: Pos) -> Vec<Word> {
     read.take(1).collect()
 }
 
-const PREPOSITIONS: [(&str, &str, Case); 12] = [
+pub(crate) const PREPOSITIONS: [(&str, &str, Case); 26] = [
     ("in", "v", Case::Locative),
     ("on", "na", Case::Locative),
     ("into", "v", Case::Accusative),
@@ -252,6 +277,20 @@ const PREPOSITIONS: [(&str, &str, Case); 12] = [
     ("from", "ot", Case::Ablative),
     ("of", "", Case::Genitive),
     ("under", "pod", Case::Instrumental),
+    ("across", "czerjez", Case::Accusative),
+    ("through", "skvozj", Case::Accusative),
+    ("over", "nad", Case::Instrumental),
+    ("before", "pjerjed", Case::Instrumental),
+    ("behind", "za", Case::Instrumental),
+    ("between", "mjezzdu", Case::Instrumental),
+    ("out_of", "iz", Case::Ablative),
+    ("up_to", "do", Case::Ablative),
+    ("near", "okolo", Case::Genitive),
+    ("at", "u", Case::Genitive),
+    ("for", "dlja", Case::Genitive),
+    ("against", "protiv", Case::Genitive),
+    ("instead_of", "vmjesto", Case::Genitive),
+    ("about", "o", Case::Locative),
 ];
 
 /// Slovo sjetky po anglijskomu smyslu ili po pisjmu.
@@ -263,7 +302,7 @@ fn grid(name: &str) -> Option<crate::Closed> {
 }
 
 /// Sojuzy: anglijskoje slovo i rusinskoje so zapjatojej, jesli ona nuzzna.
-const LINKS: [(&str, &str); 7] = [
+pub(crate) const LINKS: [(&str, &str); 7] = [
     ("that", ", czto"),
     ("if", ", jesli"),
     ("because", ", potomu czto"),
@@ -310,6 +349,7 @@ impl Builder {
             words,
             preposition: "",
             negative: false,
+            silent: false,
         });
         self.nodes.len() - 1
     }
@@ -326,6 +366,11 @@ impl Builder {
                 _ => return None,
             },
         };
+        // `_she`: podljezzaszcze jest izvjestno i nje jest napisano.
+        let (name, silent) = match name.strip_prefix('_') {
+            Some(bare) => (bare, true),
+            None => (name, false),
+        };
         let pronoun = match name {
             "I" => Some((1, 0)),
             "we" => Some((1, 1)),
@@ -336,6 +381,9 @@ impl Builder {
         };
         if let Some((person, number)) = pronoun {
             let id = self.node(name, Head::Pronoun, Vec::new());
+            if let Some(node) = self.nodes.get_mut(id) {
+                node.silent = silent;
+            }
             self.is(
                 (id, Feature::Person),
                 1 << person,
@@ -399,6 +447,16 @@ impl Builder {
                 Tree::Atom(name) if name == "the" => {
                     self.nodes.get_mut(id)?.name = format!("the {}", self.nodes.get(id)?.name);
                 }
+                Tree::Atom(name) if crate::closed::DETS.iter().any(|d| d.0 == name) => {
+                    let Some((_, det)) = crate::closed::DETS.iter().find(|d| d.0 == name) else {
+                        continue;
+                    };
+                    let det = self.node(name, Head::Det(*det), Vec::new());
+                    for f in [Feature::Case, Feature::Number, Feature::Gender] {
+                        let why = format!("\"{name}\" agrees with its noun");
+                        self.laws.push(Law::Same((det, f), (id, f), why));
+                    }
+                }
                 Tree::Atom(name) => {
                     let words = lookup(name, Pos::Adjective, &self.prefer);
                     if words.is_empty() {
@@ -406,9 +464,11 @@ impl Builder {
                         continue;
                     }
                     let adj = self.node(name, Head::Adjective, words);
-                    let known = rest
-                        .iter()
-                        .any(|t| matches!(t, Tree::Atom(a) if a == "the"));
+                    // Po `moj`, `sjej`, `kazzdyj` vjeszczj jest izvjestna: forma jest dolga.
+                    let known = rest.iter().any(|t| {
+                        matches!(t, Tree::Atom(a) if a == "the" || a != "a_certain"
+                            && crate::closed::DETS.iter().any(|d| d.0 == a))
+                    });
                     if known {
                         self.is((adj, Feature::Style), 2, "\"the\"");
                     }
@@ -546,6 +606,14 @@ impl Builder {
                 continue;
             }
             if self.inner(&item) {
+                continue;
+            }
+            // `domoj` nje jest imja, no moglo by bytj: snaczala iszczem imja.
+            if let Tree::Atom(name) = &item
+                && lookup(name, Pos::Noun, &[]).is_empty()
+                && let Some(word) = lookup(name, Pos::Adverb, &[]).first()
+            {
+                self.node(name, Head::Plain(word.lemma()), Vec::new());
                 continue;
             }
             let Some(id) = self.noun(&item) else { continue };
@@ -851,6 +919,12 @@ fn render(nodes: &[Node]) -> String {
                     Animacy::Inanimate
                 };
                 for adj in nodes.iter().skip(id + 1) {
+                    if let Head::Det(det) = adj.head {
+                        // Opredjeljajuszcze slovo stojit prjed vsjimi prilagatjeljnymi.
+                        let at = usize::from(!node.preposition.is_empty());
+                        phrase.insert(at, det.form(case, number, gender, animacy));
+                        continue;
+                    }
                     let Head::Adjective = adj.head else { break };
                     let Some(stem) = adj.words.get(index(adj, Feature::Word)) else {
                         continue;
@@ -866,6 +940,7 @@ fn render(nodes: &[Node]) -> String {
                         phrase.push(ruthenian_core::noun(&word.spell(), case, number))
                     }
                     // Podljezzaszcze-mjestoimjenije jest vidno v glagoli.
+                    (None, _) if node.silent => {}
                     // Lico `on`, `ona` glagol nje pokazyvajet, poetomu ono ostajet.
                     (None, _) if case == Case::Nominative && person != Person::Third => {}
                     _ => phrase.push(ruthenian_core::pronoun(person, number, gender, case)),
@@ -877,6 +952,8 @@ fn render(nodes: &[Node]) -> String {
                 }
             }
             Head::Adjective => {}
+            Head::Det(_) => {}
+            Head::Plain(ref word) => after.push(word.clone()),
             Head::Adverb(word) => words.push(word.spell()),
             Head::Asked(word) => {
                 let form = match word.about {

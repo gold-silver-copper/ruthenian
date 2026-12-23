@@ -42,6 +42,7 @@ pub fn today() -> &'static [(&'static str, Pos, &'static str)] {
                 let pos = match pos {
                     "verb" => Pos::Verb,
                     "adj" => Pos::Adjective,
+                    "adv" => Pos::Adverb,
                     _ => Pos::Noun,
                 };
                 Some((form, pos, gloss))
@@ -63,6 +64,7 @@ pub fn roots() -> &'static [Root] {
                     pos: match cells.next()? {
                         "verb" => Pos::Verb,
                         "adj" => Pos::Adjective,
+                        "adv" => Pos::Adverb,
                         _ => Pos::Noun,
                     },
                     gloss: cells.next()?,

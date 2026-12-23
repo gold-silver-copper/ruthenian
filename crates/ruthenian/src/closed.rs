@@ -10,6 +10,8 @@
 //! | `in-` drugoj | in | ino | indje | inuda | otinuda | inogda | inako | inoliko | inakov |
 //! | `vsj-` vjesj | vjesj | vsje | vjezdje | vsjuda | otvsjuda | vsjegda | vsjako | vsjeliko | vsjakov |
 
+use ruthenian_core::{Animacy, Case, Gender, Number, Person};
+
 /// Na czto slovo ukazyvajet.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Point {
@@ -70,6 +72,76 @@ pub struct Closed {
     pub point: Point,
     /// Vopros.
     pub about: About,
+}
+
+/// Opredjeljajuszcze slovo pjerjed imjenjem: `sjej`, `moj`, `kazzdyj`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Det {
+    /// `sjej`.
+    This,
+    /// `tot`.
+    That,
+    /// `kazzdyj`.
+    Every,
+    /// `odin`.
+    One,
+    /// `svoj`.
+    Own,
+    /// `moj`, `tvoj`, `jego`: lico, czislo i rod vladjeljego.
+    Of(Person, Number, Gender),
+}
+
+/// Anglijskije nazvanija opredjeljajuszczih slovov.
+pub const DETS: [(&str, Det); 12] = [
+    ("this", Det::This),
+    ("that", Det::That),
+    ("every", Det::Every),
+    ("a_certain", Det::One),
+    ("own", Det::Own),
+    (
+        "my",
+        Det::Of(Person::First, Number::Singular, Gender::Masculine),
+    ),
+    (
+        "your",
+        Det::Of(Person::Second, Number::Singular, Gender::Masculine),
+    ),
+    (
+        "his",
+        Det::Of(Person::Third, Number::Singular, Gender::Masculine),
+    ),
+    (
+        "her",
+        Det::Of(Person::Third, Number::Singular, Gender::Feminine),
+    ),
+    (
+        "its",
+        Det::Of(Person::Third, Number::Singular, Gender::Neuter),
+    ),
+    (
+        "our",
+        Det::Of(Person::First, Number::Plural, Gender::Masculine),
+    ),
+    (
+        "their",
+        Det::Of(Person::Third, Number::Plural, Gender::Masculine),
+    ),
+];
+
+impl Det {
+    /// Forma pri imjeni.
+    pub fn form(self, case: Case, number: Number, gender: Gender, life: Animacy) -> String {
+        match self {
+            Det::This => ruthenian_core::this(case, number, gender, life),
+            Det::That => ruthenian_core::that(case, number, gender, life),
+            Det::Every => ruthenian_core::adjective("kazzd", case, number, gender, life),
+            Det::One => ruthenian_core::numeral(1, case, gender, life),
+            Det::Own => ruthenian_core::short_reflexive_possessive(case, number, gender, life),
+            Det::Of(person, own, sex) => {
+                ruthenian_core::short_possessive(person, own, sex, case, number, gender, life)
+            }
+        }
+    }
 }
 
 const POINTS: [Point; 5] = [

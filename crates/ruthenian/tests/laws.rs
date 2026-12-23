@@ -118,3 +118,39 @@ fn the_grid_has_no_two_words_for_one_cell() {
         }
     }
 }
+
+#[test]
+fn what_the_library_writes_it_can_read() {
+    for tree in [
+        "(see I (star small))",
+        "(past give (man old) (to woman) (apple red))",
+        "(not drink (goat black) rain)",
+        "(know nobody truth)",
+        "(sing (woman young) (when (sleep child)))",
+        "(put we (book many new) (on table))",
+        "(why love you she)",
+        "(will read brother (book two))",
+    ] {
+        let text = solve(tree).text;
+        let readings = ruthenian::parse(&text);
+        assert!(!readings.is_empty(), "{tree}: {text}");
+        // Kazzdoje cztjenije piszet tje zze slova.
+        for reading in readings {
+            let mut again: Vec<String> = solve(&reading.tree)
+                .text
+                .to_lowercase()
+                .split(' ')
+                .map(|w| w.trim_matches(['.', ',', '?']).to_owned())
+                .collect();
+            let mut given: Vec<String> = text
+                .to_lowercase()
+                .split(' ')
+                .map(|w| w.trim_matches(['.', ',', '?']).to_owned())
+                .collect();
+            again.sort();
+            given.sort();
+            assert_eq!(again, given);
+        }
+    }
+    assert!(ruthenian::parse("Zzzyx blorp.").is_empty());
+}

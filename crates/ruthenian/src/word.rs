@@ -162,6 +162,23 @@ fn with_prefix(prefix: &str, base: &str) -> String {
     format!("{prefix}{seam}{low}")
 }
 
+/// Osnova i rod slovogo v citatnoj formi: ih pokazyvajet samo pisjmo.
+pub(crate) fn cited(form: &str, pos: Pos) -> (String, Gender) {
+    let gender = match form {
+        form if form.ends_with("j'") => Gender::Feminine,
+        form if form.ends_with('\'') => Gender::Masculine,
+        form if form.ends_with('a') => Gender::Feminine,
+        form if form.ends_with(['o', 'e']) => Gender::Neuter,
+        _ => Gender::Masculine,
+    };
+    // Zaimstvovano prilagatjeljnoje jest v spisku dolgo: osnova jest bjez okonczanijego.
+    let short = plain(form, pos);
+    match pos {
+        Pos::Adjective if vowels(&short) > 0 => (short, gender),
+        _ => (form.to_owned(), gender),
+    }
+}
+
 impl Word {
     /// Slovo s jeszcze odinom affiksom, jesli affiks prinimajet jego czastj rjeczi.
     pub fn with(self, affix: &'static Affix) -> Word {
@@ -225,13 +242,7 @@ impl Word {
         match self {
             Word::Root(root) => {
                 let animate = capital(root.form);
-                let gender = match root.form {
-                    form if form.ends_with("j'") => Gender::Feminine,
-                    form if form.ends_with('\'') => Gender::Masculine,
-                    form if form.ends_with('a') => Gender::Feminine,
-                    form if form.ends_with(['o', 'e']) => Gender::Neuter,
-                    _ => Gender::Masculine,
-                };
+                let gender = cited(root.form, root.pos).1;
                 Class {
                     pos: root.pos,
                     gender,
@@ -266,16 +277,7 @@ impl Word {
     /// Pisjmo slovogo: prilagatjeljnoje jest tut golaja osnova.
     pub fn spell(&self) -> String {
         match self {
-            // Zaimstvovano prilagatjeljnoje jest v spisku dolgo: osnova jest bjez okonczanijego.
-            Word::Root(root) if root.pos == Pos::Adjective => {
-                let stem = plain(root.form, Pos::Adjective);
-                if vowels(&stem) > 0 {
-                    stem
-                } else {
-                    root.form.to_owned()
-                }
-            }
-            Word::Root(root) => root.form.to_owned(),
+            Word::Root(root) => cited(root.form, root.pos).0,
             Word::Joined(left, right) => {
                 let (stem, soft) = left.stem();
                 let link = if soft { "je" } else { "o" };
@@ -513,10 +515,18 @@ fn without_prefix(text: &str) -> Vec<Word> {
             && vowels(stem) <= room
             && whole.starts_with(&frame(stem))
     };
+    // `psovatj`, `psuju`: v nastojaszczem vrjemji `-ov-` jest `-uj-`.
+    let present = |stem: &str| {
+        let bare = stem.strip_suffix("ova").or(stem.strip_suffix("ov"));
+        bare.map(|bare| format!("{bare}u"))
+    };
+    let rooted = |stem: &str| opens(stem) || present(stem).is_some_and(|stem| opens(&stem));
+    let both = |stem: &str| settled(stem) && opens(stem);
+    let fits = |stem: &str| both(stem) || present(stem).is_some_and(|stem| both(&stem));
     let mut level: Vec<Word> = roots()
         .iter()
         .map(Word::Root)
-        .filter(|word| begins(&word.stem().0) && opens(&word.stem().0))
+        .filter(|word| begins(&word.stem().0) && rooted(&word.stem().0))
         .collect();
     let useful: Vec<&'static Affix> = AFFIXES
         .iter()
@@ -534,7 +544,7 @@ fn without_prefix(text: &str) -> Vec<Word> {
                     let new = word.clone().with(affix);
                     let key = (new.spell(), new.root().etymon, new.class().pos);
                     let stem = new.stem().0;
-                    if settled(&stem) && opens(&stem) && seen.insert(key) {
+                    if fits(&stem) && seen.insert(key) {
                         next.push(new);
                     }
                 }
