@@ -110,6 +110,21 @@ impl Meaning {
     fn thing(&self) -> String {
         match self {
             Meaning::Root(root) => root.gloss.to_owned(),
+            // `zjemljekop`: djejstvije nad pjervoj czastju.
+            Meaning::Joined(left, right, _)
+                if left.pos() == Pos::Noun
+                    && matches!(&**right, Meaning::Made(Doing | Agent, ..)) =>
+            {
+                match &**right {
+                    Meaning::Made(Agent, _, base) => {
+                        format!("one who {} {}", base.act(Form::Third), left.thing())
+                    }
+                    Meaning::Made(_, _, base) => {
+                        format!("the {} of {}", base.act(Form::Ing), left.thing())
+                    }
+                    _ => right.thing(),
+                }
+            }
             Meaning::Joined(left, right, _) => match left.pos() {
                 Pos::Adjective => format!("{} {}", left.quality(), right.thing()),
                 _ => format!("{} {}", left.thing(), right.thing()),

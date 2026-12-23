@@ -157,3 +157,49 @@ fn what_the_library_writes_it_can_read() {
     let long = "V odinoj notczi moloda lisica idjet czerjez bjelo polje k holodni rjeci.";
     assert!(!ruthenian::parse(long).is_empty());
 }
+
+#[test]
+fn a_numeral_from_five_up_governs_the_genitive() {
+    let form = |n: u32| solve(&format!("(see I (table {n}))")).text;
+    let (three, seven) = (form(3), form(7));
+    assert!(three.ends_with("stoly."), "{three}");
+    assert!(seven.ends_with("stolov."), "{seven}");
+    // V inom padjezzi czislitjeljnoje sja soglasujet.
+    assert!(solve("(sing I (to (son 7)))").text.ends_with("synom."));
+}
+
+#[test]
+fn a_relative_takes_gender_from_its_noun_and_case_from_its_clause() {
+    let subject = solve("(love I (woman (which sing)))").text;
+    let object = solve("(love I (book (read brother which)))").text;
+    assert!(subject.contains(", jazze pjejet"), "{subject}");
+    assert!(object.contains(", juzze "), "{object}");
+    // V srjedini sja zakryvajet zapjatojej.
+    let inside = solve("(read (woman (which sing)) book)").text;
+    assert!(inside.contains("pjejet, czitajet"), "{inside}");
+}
+
+#[test]
+fn two_stems_make_one_word() {
+    use ruthenian::Word;
+    for text in ["vodoprovod", "miroslav", "zjemljekop"] {
+        let words = read(text);
+        assert!(words.iter().any(|w| !matches!(w, Word::Root(_))), "{text}");
+        for word in words {
+            assert_eq!(plain(&word.lemma(), word.class().pos), text);
+        }
+    }
+    assert!(read("vodozzyk").is_empty());
+}
+
+#[test]
+fn a_verb_that_takes_no_object_gets_none() {
+    // `jeje svjet idjet`: svjet nje jest objekt glagola `idti`.
+    for reading in ruthenian::parse("Jeje svjet idjet k tjebje.") {
+        assert!(
+            !reading.english.starts_with("he or she"),
+            "{}",
+            reading.english
+        );
+    }
+}

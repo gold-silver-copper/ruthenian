@@ -49,7 +49,9 @@ fn forms() -> &'static HashMap<String, Vec<Entry>> {
             };
             all.entry(form.to_lowercase()).or_default().push(entry);
         };
-        let stored = roots().iter().map(|r| (r.form, r.pos, r.gloss));
+        let stored = roots()
+            .iter()
+            .flat_map(|r| r.glosses().map(|g| (r.form, r.pos, g)));
         for (form, pos, gloss) in stored.chain(today().iter().copied()) {
             let (stem, gender) = crate::word::cited(form, pos);
             match pos {
@@ -264,9 +266,46 @@ fn names(tokens: &[String]) -> Vec<(usize, Item)> {
             let Shape::Noun(case, number, gender) = entry.shape else {
                 continue;
             };
+            let mut governed = false;
             let mut paths: Vec<(String, String, bool, bool)> =
                 vec![(String::new(), String::new(), false, false)];
             for adj in tokens.iter().take(count) {
+                // `tri`, `sjedmj`: czislitjeljnoje do dvadcatjego.
+                let count = (3..=20u64).find(|n| {
+                    let own = |case| {
+                        Animacy::ALL
+                            .iter()
+                            .any(|life| ruthenian_core::numeral(*n, case, gender, *life) == *adj)
+                    };
+                    number == Number::Plural
+                        && (own(case) || *n > 4 && case == Case::Genitive && own(Case::Accusative))
+                });
+                if let Some(count) = count {
+                    let case = match count > 4 && case == Case::Genitive {
+                        true => Some(
+                            ruthenian_core::numeral(
+                                count,
+                                Case::Genitive,
+                                gender,
+                                Animacy::Inanimate,
+                            ) != *adj,
+                        ),
+                        false => None,
+                    };
+                    governed |= case == Some(true);
+                    paths = paths
+                        .into_iter()
+                        .map(|(tree, english, long, _)| {
+                            (
+                                format!("{tree} {count}"),
+                                format!("{count} {english}"),
+                                long,
+                                true,
+                            )
+                        })
+                        .collect();
+                    continue;
+                }
                 let det = DETS.iter().find(|(_, det)| {
                     Animacy::ALL
                         .iter()
@@ -315,7 +354,9 @@ fn names(tokens: &[String]) -> Vec<(usize, Item)> {
                 paths = next;
             }
             for (tree, english, long, det) in paths {
+                let counted = tree.split(' ').any(|w| w.parse::<u64>().is_ok());
                 let mark = match number {
+                    _ if counted => "",
                     Number::Singular => "",
                     Number::Plural => " many",
                     Number::Dual => " two",
@@ -335,16 +376,21 @@ fn names(tokens: &[String]) -> Vec<(usize, Item)> {
                     _ => phrase,
                 };
                 let tree = format!("({name}{tree}{mark}{the})");
-                out.push((
-                    count + 1,
-                    Item::Name {
-                        tree,
-                        english,
+                // `sjedmj volkov` stojit i podljezzaszczim, i objektom.
+                let cases = match governed {
+                    true => vec![Case::Nominative, Case::Accusative],
+                    false => vec![case],
+                };
+                for case in cases {
+                    let item = Item::Name {
+                        tree: tree.clone(),
+                        english: english.clone(),
                         case,
                         number,
                         link: None,
-                    },
-                ));
+                    };
+                    out.push((count + 1, item));
+                }
             }
         }
         if out.len() > LIMIT {
@@ -456,6 +502,71 @@ fn distinct(items: Vec<(usize, Item)>) -> Vec<(usize, Item)> {
         .collect()
 }
 
+/// Imja s otnositjeljnoj czastju: `baba, jazze pjejet`.
+fn with_relative(tokens: &[String], used: usize, item: &Item) -> Vec<(usize, Item)> {
+    let mut out = Vec::new();
+    let (
+        Item::Name {
+            tree,
+            english,
+            case,
+            number,
+            link,
+        },
+        Some(word),
+    ) = (item, tokens.get(used))
+    else {
+        return out;
+    };
+    let Some(bare) = tree.strip_suffix(')') else {
+        return out;
+    };
+    // Vjelika bukva ljemy znaczit oduszevljeno; `baba` jest zzenszczina po smyslu.
+    let person = tree.trim_start_matches('(').starts_with(char::is_uppercase)
+        || ["woman", "grandmother", "man", "child"]
+            .iter()
+            .any(|w| english.ends_with(w));
+    for own in [Case::Nominative, Case::Accusative, Case::Genitive] {
+        let agrees = Gender::ALL.iter().any(|gender| {
+            Animacy::ALL
+                .iter()
+                .any(|life| ruthenian_core::relative(own, *number, *gender, *life) == *word)
+        });
+        if !agrees {
+            continue;
+        }
+        let which = Item::Name {
+            tree: "which".into(),
+            english: "which".into(),
+            case: own,
+            number: *number,
+            link: None,
+        };
+        for end in (used + 2..=tokens.len()).rev() {
+            let mut readings = Vec::new();
+            let body = tokens.get(used + 1..end).unwrap_or_default();
+            split(body, &mut vec![which.clone()], &mut readings);
+            let Some(inner) = readings.iter().find_map(|items| build(items)) else {
+                continue;
+            };
+            // `which` stojit v anglijskom prjed czastju, a v drjevi na svojem mjesti.
+            let said: Vec<&str> = inner.english.split(' ').filter(|w| *w != "which").collect();
+            let said = said.join(" ");
+            out.push((
+                end,
+                Item::Name {
+                    tree: format!("{bare} {})", inner.tree),
+                    english: format!("{english} {} {said}", if person { "who" } else { "which" }),
+                    case: *case,
+                    number: *number,
+                    link: *link,
+                },
+            ));
+        }
+    }
+    out
+}
+
 fn split(tokens: &[String], items_so_far: &mut Vec<Item>, out: &mut Vec<Vec<Item>>) {
     if out.len() >= LIMIT {
         return;
@@ -464,7 +575,13 @@ fn split(tokens: &[String], items_so_far: &mut Vec<Item>, out: &mut Vec<Vec<Item
         out.push(items_so_far.clone());
         return;
     }
-    for (used, item) in distinct(items(tokens)) {
+    let mut all = distinct(items(tokens));
+    let described: Vec<(usize, Item)> = all
+        .iter()
+        .flat_map(|(used, item)| with_relative(tokens, *used, item))
+        .collect();
+    all.extend(described);
+    for (used, item) in all {
         // Odna czastj imjejet odino podljezzaszczeje i odin objekt bjez prjedlogogo.
         let role = |item: &Item| match item {
             Item::Name {
@@ -500,6 +617,26 @@ fn split(tokens: &[String], items_so_far: &mut Vec<Item>, out: &mut Vec<Vec<Item
         items_so_far.pop();
     }
 }
+
+/// Glagoly bjez objekta: `idti` nikogo nje idjet.
+const ALONE: [&str; 16] = [
+    "go",
+    "come",
+    "sleep",
+    "sit",
+    "stand",
+    "lie",
+    "run",
+    "fly",
+    "live",
+    "die",
+    "fall",
+    "arrive",
+    "disappear",
+    "shine",
+    "flow",
+    "grow",
+];
 
 /// Zapis i pjerjevod iz czastjev, jesli ona dajut odno prjedlozzenije.
 fn build(items: &[Item]) -> Option<Reading> {
@@ -551,6 +688,9 @@ fn build(items: &[Item]) -> Option<Reading> {
             }
             _ => {}
         }
+    }
+    if object.is_some() && ALONE.contains(&gloss) {
+        return None;
     }
     let command = time == 3;
     if subject.is_none() && !command {

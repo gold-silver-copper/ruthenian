@@ -1,10 +1,11 @@
 //! Slovo jest drjevo: korjenj, affiks na slovi ili dva slova vmjestje. Pisjmo, grammatika i smysl
 //! jesut tri cztjenija odinogo drjevogo.
-use crate::affix::{AFFIXES, Affix, Life, WITHOUT};
+use crate::affix::{AFFIXES, Affix, HAVING, Life, WITHOUT};
 use crate::root::{Pos, Root, roots};
 use ruthenian_core::Gender;
 use ruthenian_core::spelling::{Palatal, join, mutate_present_stem, palatalize};
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
+use std::sync::LazyLock;
 
 /// Drjevo slovogo.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -579,6 +580,9 @@ fn prefixed(word: &Word, prefix: &'static Affix) -> Vec<Word> {
 /// Slovo sja rozbirajet s kraja: snaczala pristavky, potom korjenj i suffiksy.
 pub fn read(text: &str) -> Vec<Word> {
     let mut found = peel(text, 2);
+    if found.is_empty() {
+        found = joined(text);
+    }
     // Pri rovnom putji pjervo jest imja: `vodnyj` jest ot vody, a potom ot `voditj`.
     let rank = |word: &Word| {
         let root = word.root();
@@ -598,6 +602,62 @@ pub fn read(text: &str) -> Vec<Word> {
     if text.ends_with('\'') && found.iter().any(|word| word.lemma().ends_with('\'')) {
         found.retain(|word| word.lemma().ends_with('\''));
     }
+    found
+}
+
+/// Slozzno slovo: dvje osnovi i `-o-` ili `-je-` mjezzdu jimi. Kazzdaja imjejet tri bukvy ili boleje:
+/// v korotkih czastjah sovpadjenije jest sluczajno.
+fn joined(text: &str) -> Vec<Word> {
+    static STEMS: LazyLock<HashMap<String, Vec<&'static Root>>> = LazyLock::new(|| {
+        let mut all: HashMap<String, Vec<&'static Root>> = HashMap::new();
+        for root in roots()
+            .iter()
+            .filter(|r| matches!(r.pos, Pos::Noun | Pos::Adjective))
+        {
+            all.entry(Word::Root(root).stem().0).or_default().push(root);
+        }
+        all
+    });
+    let low = text.trim_end_matches('\'').to_lowercase();
+    let mut found = Vec::new();
+    for link in ["o", "je", "e"] {
+        for (at, _) in low.match_indices(link) {
+            let (left, right) = (low.get(..at), low.get(at + link.len()..));
+            let (Some(left), Some(right)) = (left, right) else {
+                continue;
+            };
+            if left.len() < 3 || right.len() < 3 {
+                continue;
+            }
+            for first in STEMS.get(left).into_iter().flatten() {
+                let first = Box::new(Word::Root(first));
+                let mut heads: Vec<Word> = peel(right, 1)
+                    .into_iter()
+                    .filter(|w| w.affixes().len() <= 2)
+                    .collect();
+                // `bjelo-nog`: imja bjez okonczanijego dajet prilagatjeljnoje.
+                let bare = right.trim_end_matches("yj").trim_end_matches("ij");
+                let nouns = STEMS
+                    .get(bare)
+                    .into_iter()
+                    .flatten()
+                    .filter(|r| r.pos == Pos::Noun);
+                let having = nouns
+                    .map(|r| Word::Joined(first.clone(), Box::new(Word::Root(r))).with(&HAVING));
+                found.extend(having);
+                heads.truncate(4);
+                found.extend(
+                    heads
+                        .into_iter()
+                        .map(|w| Word::Joined(first.clone(), Box::new(w))),
+                );
+            }
+        }
+    }
+    found.retain(|word| {
+        let pos = word.class().pos;
+        plain(&word.lemma(), pos) == plain(text, pos)
+    });
     found
 }
 

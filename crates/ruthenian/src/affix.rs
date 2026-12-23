@@ -318,6 +318,17 @@ pub static AFFIXES: &[Affix] = &[
     other("o", Adjective, Adverb, false, &[Manner]),
 ];
 
+/// Slozzno prilagatjeljnoje bjez suffiksogo: `bjelonog` imjejet bjelu nogu.
+pub static HAVING: Affix = Affix {
+    shape: "",
+    prefix: false,
+    from: Noun,
+    to: Adjective,
+    noun: (Masculine, No),
+    soft: false,
+    senses: &[Having],
+};
+
 /// `bjez-` strojit prilagatjeljnoje iz suszczestvitjeljnogo so suffiksom.
 pub static WITHOUT: Affix = Affix {
     shape: "bjez",

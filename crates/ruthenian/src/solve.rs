@@ -134,6 +134,8 @@ enum Head {
     Det(crate::closed::Det),
     /// Prostoje narjeczije: `domoj`.
     Plain(String),
+    /// `izze`, `jazze` v otnositjeljnoj czasti.
+    Relative(Animacy),
     /// `gdje`, `kogda`, `vsjegda`: stojit pjerjed glagolom.
     Adverb(crate::Closed),
 }
@@ -151,6 +153,8 @@ struct Node {
     negative: bool,
     /// Uzl jest izvjestn i nje jest napisan.
     silent: bool,
+    /// Otnositjeljna czastj, jaza opisyvajet to imja.
+    relative: Option<usize>,
 }
 
 const FEATURES: [Feature; 7] = [
@@ -244,11 +248,15 @@ fn built_word(form: &'static str, pos: Pos) -> Option<Word> {
 
 fn candidates(name: &str, pos: Pos) -> Vec<Word> {
     let bare = name.replace('_', " ");
-    let known: Vec<Word> = roots()
+    let mut known: Vec<Word> = roots()
         .iter()
-        .filter(|r| r.pos == pos && (r.gloss == bare || r.form.trim_end_matches('\'') == name))
+        .filter(|r| {
+            r.pos == pos
+                && (r.glosses().any(|g| g == bare) || r.form.trim_end_matches('\'') == name)
+        })
         .map(Word::Root)
         .collect();
+    known.sort_by_key(|w| w.root().gloss != bare);
     // Potom slova, jih biblioteka strojit sama: `czitatj`, `gorodsk`.
     let built = crate::root::today().iter().filter(|(form, kind, gloss)| {
         *kind == pos && (*gloss == bare || form.trim_end_matches('\'') == name)
@@ -329,6 +337,8 @@ struct Builder {
     clauses: usize,
     /// Sojuzy czastjev po porjadoku.
     links: Vec<String>,
+    /// Imja, jego otnositjeljna czastj opisyvajet, i jego oduszevljennostj.
+    described: Option<(usize, Animacy)>,
 }
 
 fn bit<T: PartialEq>(all: &[(&str, T)], value: T) -> u32 {
@@ -350,6 +360,7 @@ impl Builder {
             preposition: "",
             negative: false,
             silent: false,
+            relative: None,
         });
         self.nodes.len() - 1
     }
@@ -366,6 +377,17 @@ impl Builder {
                 _ => return None,
             },
         };
+        if name == "which"
+            && let Some((noun, life)) = self.described
+        {
+            let id = self.node(name, Head::Relative(life), Vec::new());
+            self.is((id, Feature::Person), 1, "it stands for a noun");
+            for f in [Feature::Number, Feature::Gender] {
+                let why = "\"which\" agrees with the noun it describes".to_owned();
+                self.laws.push(Law::Same((id, f), (noun, f), why));
+            }
+            return Some(id);
+        }
         // `_she`: podljezzaszcze jest izvjestno i nje jest napisano.
         let (name, silent) = match name.strip_prefix('_') {
             Some(bare) => (bare, true),
@@ -441,6 +463,21 @@ impl Builder {
         }
         for item in rest {
             match item {
+                Tree::Atom(mark) if mark.parse::<u64>().is_ok() => {
+                    let value = mark.parse().unwrap_or(1);
+                    let set = match value {
+                        1 => 1,
+                        2 => 4,
+                        _ => 2,
+                    };
+                    self.is((id, Feature::Number), set, format!("\"{mark}\" things"));
+                    let count = crate::closed::Det::Count(value);
+                    let det = self.node(mark, Head::Det(count), Vec::new());
+                    for f in [Feature::Case, Feature::Number, Feature::Gender] {
+                        let why = format!("\"{mark}\" agrees with its noun");
+                        self.laws.push(Law::Same((det, f), (id, f), why));
+                    }
+                }
                 Tree::Atom(mark) if mark == "many" => self.is((id, Feature::Number), 2, "\"many\""),
                 Tree::Atom(mark) if mark == "one" => self.is((id, Feature::Number), 1, "\"one\""),
                 Tree::Atom(mark) if mark == "two" => self.is((id, Feature::Number), 4, "\"two\""),
@@ -477,6 +514,34 @@ impl Builder {
                             format!("\"{name}\" agrees with \"{}\"", self.nodes.get(id)?.name);
                         self.laws.push(Law::Same((adj, f), (id, f), why));
                     }
+                }
+                Tree::List(parts)
+                    if parts
+                        .iter()
+                        .any(|p| matches!(p, Tree::Atom(a) if a == "which")) =>
+                {
+                    let life = self.nodes.get(id).and_then(|n| n.words.first());
+                    let life = match life.is_some_and(|w| w.class().animate) {
+                        true => Animacy::Animate,
+                        false => Animacy::Inanimate,
+                    };
+                    let (outer, before) = (self.clause, self.described.replace((id, life)));
+                    self.clause = self.clauses;
+                    self.clauses += 1;
+                    self.links.push(RELATIVE.to_owned());
+                    if let Some(node) = self.nodes.get_mut(id) {
+                        node.relative = Some(self.clause);
+                    }
+                    // `(which sing)` i `(sing which)` jesut odno.
+                    let mut parts = parts.clone();
+                    if matches!(parts.first(), Some(Tree::Atom(a)) if a == "which")
+                        && parts.len() > 1
+                    {
+                        parts.swap(0, 1);
+                    }
+                    self.clause(&Tree::List(parts));
+                    self.clause = outer;
+                    self.described = before;
                 }
                 Tree::List(_) => self.adjunct(item, false),
             }
@@ -715,6 +780,7 @@ fn solve_with(source: &str, prefer: Vec<(String, usize)>) -> (Solved, Choices) {
         clause: 0,
         clauses: 1,
         links: vec![String::new()],
+        described: None,
     };
     b.clause(&read_tree(source));
     let Builder {
@@ -840,6 +906,9 @@ fn index(node: &Node, feature: Feature) -> usize {
         .map_or(0, |s| s.1.trailing_zeros() as usize)
 }
 
+/// Znak otnositjeljnoj czasti: ona stojit pri svojem imjeni, a nje v konjeci.
+const RELATIVE: &str = "\u{0}";
+
 /// Vsje czasti po porjadoku, kazzdaja so svojim sojuzom.
 fn render_all(nodes: &[Node], links: &[String]) -> String {
     let mut text = String::new();
@@ -850,7 +919,10 @@ fn render_all(nodes: &[Node], links: &[String]) -> String {
             .filter(|n| n.clause == clause)
             .cloned()
             .collect();
-        let part = render(&own);
+        if link == RELATIVE {
+            continue;
+        }
+        let part = render(&own, nodes);
         let bare = part.trim_end_matches(['.', '?']);
         asks |= clause == 0 && part.ends_with('?');
         if bare.is_empty() {
@@ -867,13 +939,14 @@ fn render_all(nodes: &[Node], links: &[String]) -> String {
             .unwrap_or_default();
         text.push_str(&format!("{link} {first}{}", chars.as_str()));
     }
+    let mut text = text.trim_end_matches(',').replace(",,", ",");
     if !text.is_empty() {
         text.push(if asks { '?' } else { '.' });
     }
     text
 }
 
-fn render(nodes: &[Node]) -> String {
+fn render(nodes: &[Node], whole: &[Node]) -> String {
     let mut words: Vec<String> = Vec::new();
     let mut verb: Vec<String> = Vec::new();
     let mut after = Vec::new();
@@ -883,6 +956,17 @@ fn render(nodes: &[Node]) -> String {
         let gender = pick(node, Feature::Gender, &GENDERS, Gender::Masculine);
         let person = pick(node, Feature::Person, &PERSONS, Person::Third);
         let word = node.words.get(index(node, Feature::Word));
+        // `sjedmj volkov`: ot pjati czislitjeljnoje v imjenitjeljnom upravljajet roditjeljnym.
+        let counted = nodes
+            .iter()
+            .skip(id + 1)
+            .take_while(|n| matches!(n.head, Head::Det(_) | Head::Adjective));
+        let governed = matches!(case, Case::Nominative | Case::Accusative)
+            && counted.clone().any(|n| {
+                matches!(n.head, Head::Det(crate::closed::Det::Count(n)) if !(1..=4).contains(&(n % 10)) || (11..=14).contains(&(n % 100)))
+            });
+        let given = case;
+        let case = if governed { Case::Genitive } else { case };
         match node.head {
             Head::Verb => {
                 let Some(word) = word else { continue };
@@ -922,7 +1006,11 @@ fn render(nodes: &[Node]) -> String {
                     if let Head::Det(det) = adj.head {
                         // Opredjeljajuszcze slovo stojit prjed vsjimi prilagatjeljnymi.
                         let at = usize::from(!node.preposition.is_empty());
-                        phrase.insert(at, det.form(case, number, gender, animacy));
+                        let own = match det {
+                            crate::closed::Det::Count(_) => given,
+                            _ => case,
+                        };
+                        phrase.insert(at, det.form(own, number, gender, animacy));
                         continue;
                     }
                     let Head::Adjective = adj.head else { break };
@@ -945,7 +1033,22 @@ fn render(nodes: &[Node]) -> String {
                     (None, _) if case == Case::Nominative && person != Person::Third => {}
                     _ => phrase.push(ruthenian_core::pronoun(person, number, gender, case)),
                 }
-                if case == Case::Nominative {
+                // Otnositjeljna czastj: `baba, jazze pjejet,`.
+                if let Some(clause) = node.relative {
+                    let own: Vec<Node> = whole
+                        .iter()
+                        .filter(|n| n.clause == clause)
+                        .cloned()
+                        .collect();
+                    let inner = render(&own, whole);
+                    let inner = inner.trim_end_matches(['.', '?']);
+                    let mut chars = inner.chars();
+                    let first = chars.next().map(|c| c.to_lowercase().to_string());
+                    if let (Some(first), Some(last)) = (first, phrase.last_mut()) {
+                        last.push_str(&format!(", {first}{},", chars.as_str()));
+                    }
+                }
+                if given == Case::Nominative {
                     words.extend(phrase)
                 } else {
                     after.extend(phrase)
@@ -953,6 +1056,13 @@ fn render(nodes: &[Node]) -> String {
             }
             Head::Adjective => {}
             Head::Det(_) => {}
+            Head::Relative(life) => {
+                let mut phrase = vec![ruthenian_core::relative(case, number, gender, life)];
+                if !node.preposition.is_empty() {
+                    phrase.insert(0, node.preposition.into());
+                }
+                words.splice(0..0, phrase);
+            }
             Head::Plain(ref word) => after.push(word.clone()),
             Head::Adverb(word) => words.push(word.spell()),
             Head::Asked(word) => {
