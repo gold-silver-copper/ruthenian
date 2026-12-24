@@ -20,7 +20,8 @@ import {
   t,
 } from './strings.js';
 
-const wasm = createWasmClient('./wasm/slovnik_wasm.wasm');
+const engineRevision = ''; // Stamped by Pages; local builds need no release.
+const wasm = createWasmClient(`./wasm/slovnik_wasm.wasm?v=${engineRevision}`);
 const data = createDataClient('./data', createLibraryIndex(wasm));
 
 let uiCatalog = null;
@@ -487,6 +488,7 @@ async function hydrateChrome() {
     if (el) {
       el.className = 'wasm-line ready';
       el.textContent = t('rail.wasm_ready', { n: meta.ops.length || 27 });
+      if (engineRevision) el.textContent += ` · ${engineRevision.slice(0, 12)}`;
     }
   }).catch(() => {
     const el = document.getElementById('wasm-pill');

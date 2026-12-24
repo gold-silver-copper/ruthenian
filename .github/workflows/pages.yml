@@ -1,21 +1,21 @@
 # Publishes Slovnik (site/) to GitHub Pages. Because grift.rs is the custom
 # domain of the user site, this project site is served at grift.rs/ruthenian/.
 #
-# The dictionary data and the WebAssembly engine are generated from 6.8 GB of
-# Wiktionary dumps and are not in git. tools/publish_site_data.sh packs a
+# The dictionary data is generated from 6.8 GB of
+# Wiktionary dumps and is not in git. tools/publish_site_data.sh packs a
 # build into a release asset and pins it in site/data.lock; this workflow
-# fetches exactly that asset.
+# fetches exactly that asset. The engine has a separate release per source revision.
 name: pages
 
 on:
   push:
     branches: [master]
-    paths: ['site/**', '.github/workflows/pages.yml']
+    paths: ['Cargo.toml', 'Cargo.lock', 'crates/**', 'tools/site_engine.sh', 'site/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
   actions: read
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -31,6 +31,8 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Fetch the pinned data
         env:
           GH_TOKEN: ${{ github.token }}
@@ -39,9 +41,16 @@ jobs:
           . site/data.lock
           gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "$asset" --dir "$RUNNER_TEMP"
           echo "$sha256  $RUNNER_TEMP/$asset" | sha256sum --check
-          tar --zstd -xf "$RUNNER_TEMP/$asset" -C site
+          tar --zstd -xf "$RUNNER_TEMP/$asset" -C site data
           test -f site/data/ui_qru.json
-          test -f site/wasm/slovnik_wasm.wasm
+      - name: Publish or reuse the tested engine
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rustup target add wasm32-unknown-unknown
+          tools/site_engine.sh
+          rev=$(jq -r .revision site/wasm/engine.json)
+          sed -i "s/const engineRevision = '';/const engineRevision = '$rev';/" site/js/app.js
           du -sh site
       # Cloudflare keeps .js and .css for four hours, so every reference to one
       # carries the commit, including the imports between modules.
