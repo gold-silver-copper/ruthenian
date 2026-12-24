@@ -6,7 +6,7 @@ rev=$(git log -1 --format=%H -- Cargo.toml Cargo.lock crates)
 tag=engine-$rev
 asset=slovnik_wasm.wasm
 repo=gold-silver-copper/ruthenian
-out=$(mktemp -d "${TMPDIR:-$HOME/.cache}/engine.XXXXXX")
+out=$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-$HOME/.cache}}/engine.XXXXXX")
 trap 'rm -rf "$out"' EXIT
 if ! gh release view "$tag" -R "$repo" >/dev/null 2>&1; then
   test -z "$(git status --porcelain -- Cargo.toml Cargo.lock crates)"
