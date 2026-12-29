@@ -1,4 +1,4 @@
-// Slovnik — Wiktionary Monobook × grift.rs router, Main Page, live search,
+// Slovnik — Wiktionary Monobook × mogy.la router, Main Page, live search,
 // smart query routing, inline inspection, and Grift's Great Schema cloth.
 
 import { renderQuery, inspectClick } from './inspect.js';
@@ -407,7 +407,7 @@ async function initBackground() {
   let weave = null;
   try {
     const mod = await import(new URL('../../cloth.js?v=5', import.meta.url).href)
-      .catch(() => import(new URL('https://grift.rs/cloth.js?v=5').href));
+      .catch(() => import(new URL('https://mogy.la/cloth.js?v=5').href));
     const setPart = mod.startCloth(null);
     setPart(2); // Grift reserves part 2 for Slovnik; cloth.js applies the visit seed.
     if (canvas?.hidden) enabled = false;

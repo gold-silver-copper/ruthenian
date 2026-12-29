@@ -1,4 +1,4 @@
-/* Slovnik — Wiktionary Monobook × grift.rs great-schema obsidian aesthetic.
+/* Slovnik — Wiktionary Monobook × mogy.la great-schema obsidian aesthetic.
    Palette: bone white & warm ash on obsidian #050404; gold, silver, and copper
    reserved for etymological layers, structural accents, and key highlights. */
 
@@ -41,7 +41,7 @@
 
 * { box-sizing: border-box; }
 
-/* ── Tab bar of the whole site (matches grift.rs nav) ────────────────── */
+/* ── Tab bar of the whole site (matches mogy.la nav) ────────────────── */
 
 .site-nav {
   display: flex;
@@ -361,7 +361,7 @@ a:hover {
 .search-row .s-word { font-weight: 700; }
 .search-row .s-gloss { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* ── Main Wiktionary paper panel (grift.rs double-border + ╬ corners) ── */
+/* ── Main Wiktionary paper panel (mogy.la double-border + ╬ corners) ── */
 
 .panel {
   position: relative;

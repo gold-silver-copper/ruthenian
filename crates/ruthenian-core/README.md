@@ -21,7 +21,7 @@ inflects exactly as well as one it has.
 
 The language is this code: each rule is a declaration and its doc comment is the
 explanation, written in Ruthenian and rendered at
-<https://grift.rs/ruthenian/#/Prilozzjenije:Grammatika>. There is no separate
+<https://mogy.la/ruthenian/#/Prilozzjenije:Grammatika>. There is no separate
 specification. The crate's design is
 [`DIRECTION.md`](../../DIRECTION.md); the grammar itself is written in
 `src/dsl.rs`'s notation — SPE rewrite rules (`"y" => "i" / [k g h] _ ;`) and

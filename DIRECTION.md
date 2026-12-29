@@ -2,7 +2,7 @@
 
 > The language itself is specified by the code: each rule is a declaration and
 > its doc comment, in Ruthenian, is the explanation (rendered at
-> grift.rs/ruthenian/#/Prilozzjenije:Grammatika). There is no separate
+> mogy.la/ruthenian/#/Prilozzjenije:Grammatika). There is no separate
 > specification any more; where this document says "the specification", read
 > "the doc comments". This document is about the crate's design.
 
